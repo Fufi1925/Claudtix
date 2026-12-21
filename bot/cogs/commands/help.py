@@ -33,8 +33,7 @@ from utils.Tools import *
 from utils.cv2 import CV2, CV2Embed
 from utils.config import *
 
-color = 0xFF0000
-client = universitybot()
+color = 0xC7C7CC
 
 from utils.config import BotName
 from utils.panels import from_view
@@ -50,16 +49,17 @@ class HelpCommand(commands.HelpCommand):
       await ctx.reply(f"You are ignored.", mention_author=False)
 
   async def on_help_command_error(self, ctx, error):
-    errors = [
-      commands.CommandOnCooldown, commands.CommandNotFound,
-      discord.HTTPException, commands.CommandInvokeError
-    ]
-    if not type(error) in errors:
-      await self.context.reply(f"Help could not be displayed. Please try again. ({type(error).__name__})",
-                               mention_author=False)
-    else:
-      if type(error) == commands.CommandOnCooldown:
-        return
+    import logging
+    cause = getattr(error, "original", error)
+    if isinstance(cause, commands.CommandOnCooldown):
+      return
+    logging.getLogger(__name__).error("Help delivery failed (%s, Discord code %s)",
+        type(cause).__name__, getattr(cause, "code", None))
+    if isinstance(cause, discord.HTTPException) and cause.code == 50035:
+      from utils.links import dashboard_url
+      await ctx.send(f"Command directory: {dashboard_url()}/commands",
+                     allowed_mentions=discord.AllowedMentions.none())
+      return
     return await super().on_help_command_error(ctx, error)
 
   async def command_not_found(self, string: str) -> None:
@@ -80,7 +80,7 @@ class HelpCommand(commands.HelpCommand):
     embed = CV2Embed(
         title=f"{BotName} Helper",
         description=f">>> **Ops! Command not found with the name** `{string}`.",
-        color=0xFF0000
+        color=color
     )
 
     await ctx.reply(view=embed, mention_author=True)
@@ -111,7 +111,7 @@ class HelpCommand(commands.HelpCommand):
         color=0xFFFFFF)
 
     view = vhelp.View(mapping=mapping, ctx=self.context, homeembed=embed, ui=2)
-    await ctx.reply(view=from_view(view))
+    await ctx.reply(view=from_view(view), mention_author=False)
 
   async def send_command_help(self, command):
     ctx = self.context
@@ -219,15 +219,14 @@ class HelpCommand(commands.HelpCommand):
         if hint:
             lines.append(hint)
 
-    embeds = FieldPagePaginator(
+    source = FieldPagePaginator(
       entries=entries,
       title=f"{group.qualified_name.title()} [{count}]",
       description="\n".join(lines) + "\n",
       per_page=4
-    ).get_pages()   
-    
-    paginator = Paginator(ctx, embeds)
-    await paginator.paginate()
+    )
+    paginator = Paginator(source=source, ctx=ctx)
+    await paginator.paginate(previous_button_emoji=vhelp.safe_emoji(vhelp.PREVIOUS) or "◀️")
 
   async def send_cog_help(self, cog):
     ctx = self.context
@@ -250,10 +249,10 @@ class HelpCommand(commands.HelpCommand):
       entries=entries,
       title=f"{BRAND_NAME}'s {cog.qualified_name.title()} ({len(cog.get_commands())})",
       description="`<..> Required | [..] Optional`\n\n",
-      color=0xFF0000,
+      color=color,
       per_page=4),
                           ctx=self.context)
-    await paginator.paginate()
+    await paginator.paginate(previous_button_emoji=vhelp.safe_emoji(vhelp.PREVIOUS) or "◀️")
 
 
 class Help(Cog, name="help"):

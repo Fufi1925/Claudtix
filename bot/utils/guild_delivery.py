@@ -91,6 +91,36 @@ def _copy(kwargs):
     return frozenset(protected)
 
 
+_RED_ACCENTS = {0xFF0000, 0xED4245, 0xEF4444, 0xE74C3C, 0xE11D48}
+_CLOUDTIX_GREY = 0xC7C7CC
+
+
+def _message_copy(value, language):
+    import copy
+    packet = guild_i18n.payload(value, language, _protected.get()) if language else copy.deepcopy(value)
+    message = packet.get("data", packet)
+    if not isinstance(message, dict):
+        return packet
+    rows = message.get("components") or []
+    if not ((message.get("flags") or 0) & 32768 or any(row.get("type") == 17 for row in rows)):
+        return packet
+
+    def style(item):
+        kind = item.get("type")
+        if kind == 17 and item.get("accent_color") in _RED_ACCENTS:
+            item["accent_color"] = _CLOUDTIX_GREY
+        if kind == 2 and item.get("style") == 4:
+            item["style"] = 2
+        for child in item.get("components") or []:
+            style(child)
+        if isinstance(item.get("accessory"), dict):
+            style(item["accessory"])
+
+    for row in rows:
+        style(row)
+    return packet
+
+
 def transform(route, kwargs, *, bot=None):
     """All JSON and multipart message sends/edits, including webhook callbacks."""
     if route.method not in ("POST", "PATCH") or not (any(part in route.path for part in ("/messages", "/callback")) or route.path.startswith("/webhooks/")):
@@ -100,15 +130,13 @@ def transform(route, kwargs, *, bot=None):
     if cid:
         channel = bot._connection.get_channel(int(cid)) if bot is not None else None
         gid = getattr(getattr(channel, "guild", None), "id", None) or _channels.get(int(cid)) or gid
-    if not gid:
-        return kwargs
-    language = guild_locale.language(gid)
+    language = guild_locale.language(gid) if gid else None
     kwargs = dict(kwargs)
     for key in ("json", "payload"):
-        if isinstance(kwargs.get(key), dict): kwargs[key] = guild_i18n.payload(kwargs[key], language, _protected.get())
+        if isinstance(kwargs.get(key), dict): kwargs[key] = _message_copy(kwargs[key], language)
     for key in ("form", "multipart"):
         if kwargs.get(key):
-            kwargs[key] = [dict(part, value=json.dumps(guild_i18n.payload(json.loads(part["value"]), language, _protected.get())))
+            kwargs[key] = [dict(part, value=json.dumps(_message_copy(json.loads(part["value"]), language)))
                            if part.get("name") == "payload_json" else part for part in kwargs[key]]
     return kwargs
 

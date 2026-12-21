@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-help-menu-repair",
+    label: "Channel Log · Help menu and panel colours",
+    summary: "One Moderation category, working group help and neutral panel accents.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "21.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Find commands with `>help`" },
+      { type: "text", text: "Open **Moderation** to see all its commands in one place. Try `>help automod` for a list of subcommands. New Components V2 panels now use light grey accents and neutral buttons in place of red." },
+    ],
+  },
+  {
     id: "2026-12-server-welcome",
     label: "Channel Log · Welcome to CloudTIX",
     summary: "New servers get an English introduction with dashboard and support links.",

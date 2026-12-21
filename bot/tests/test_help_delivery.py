@@ -1,0 +1,47 @@
+import json
+from types import SimpleNamespace as NS
+from unittest import IsolatedAsyncioTestCase
+from unittest.mock import AsyncMock, patch
+
+import discord
+from discord.http import Route
+from utils import guild_delivery, help
+from utils.cv2 import CV2Embed
+
+
+class MenuDelivery(IsolatedAsyncioTestCase):
+    async def test_same_category_different_ranks(self):
+        commands = [NS(cog_name=cog, name=name, qualified_name=name, signature='',
+                       parent=None, help='Example', description='')
+                    for cog, name in [('Snipe', 'snipe'), ('Moderation', 'mod')]]
+        bot = NS(walk_commands=lambda: commands, tree=NS(get_commands=lambda: []))
+        ctx = NS(author=NS(display_name='User'), bot=bot, guild=NS(id=42), prefix='>')
+        with patch.object(help, 'PREVIOUS', '«'):
+            view = help.View({}, ctx, CV2Embed(title='Commands'), 2)
+        self.assertEqual([o.value for o in view.options], ['Home', 'Moderation'])
+        self.assertEqual(len(view.pages[view.find_index_from_select('Moderation')]['fields']), 2)
+        self.assertNotIn('«', json.dumps(view.to_components(), ensure_ascii=False))
+
+    async def test_command_group_can_send(self):
+        from cogs.commands import help as cog
+        ctx = NS(send=AsyncMock(), prefix='>', guild=NS(id=1), author=NS(display_name='User'))
+        group = NS(qualified_name='automod', commands=[NS(qualified_name='automod set', short_doc='Set')])
+        handler = cog.HelpCommand()
+        handler.context = ctx
+        check = NS(predicate=AsyncMock(return_value=True))
+        with patch.object(cog, 'ignore_check', return_value=check), patch.object(cog, 'blacklist_check', return_value=check):
+            await handler.send_group_help(group)
+        ctx.send.assert_awaited_once()
+
+    async def test_neutral_v2_wire_payload(self):
+        route = Route('POST','/channels/{channel_id}/messages',channel_id=42)
+        packet = {'flags':32768, 'components':[{'type':17,'accent_color':0xff0000,
+                  'components':[{'type':1,'components':[{'type':2,'style':4,'custom_id':'delete'}]}]},
+                  {'type':17,'accent_color':None}, {'type':17,'accent_color':0}]}
+        rows = guild_delivery.transform(route, {'json':packet})['json']['components']
+        self.assertEqual([r['accent_color'] for r in rows], [0xc7c7cc,None,0])
+        self.assertEqual(rows[0]['components'][0]['components'][0],{'type':2,'style':2,'custom_id':'delete'})
+        self.assertEqual(packet['components'][0]['accent_color'],0xff0000)
+        form = [{'name':'payload_json','value':json.dumps({'data':packet})}]
+        result = guild_delivery.transform(route, {'multipart':form})
+        self.assertEqual(json.loads(result['multipart'][0]['value'])['data']['components'], rows)

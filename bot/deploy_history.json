@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "316fda8f226ab6bb09e8c7bf1e9b579147321c45",
+   "at": "1797886876",
+   "subject": "Neue Server mit englischer CloudTIX-Karte und zwei animierten Bannern begrüßen",
+   "body": "Nach der Beitrittsprüfung sendet der Hauptbot eine farblose Components-V2-Karte mit Hilfe, Server-Dashboard und Support. Die Auswahl bevorzugt gut sichtbare öffentliche Textkanäle. Fehlende Anhänge-Rechte und die globale Premium-Ausblendung werden berücksichtigt. Die interne Protokollierung versendet keine Einladungen mehr, die private Begrüßung prüft die Bot-ID. Englische Channel-Log-Vorlage hinzugefügt.\n\n23 lokale Tests zu Beitritt, Discord-Datenformat und Bannern sowie die Dashboard-Link-Prüfung bestanden. Kein echter Beitritt ausgelöst.\n\n```diff\n- Die Begrüßung hing vom internen Log-Kanal und Einladungsrechten ab.\n+ Neue Server erhalten eine englische Components-V2-Karte ohne Akzentfarbe.\n+ Zwei animierte Banner und direkte Dashboard- und Support-Links ergänzen die Hilfe.\n```"
+  },
+  {
    "commit": "a13d9770bd492489d76d499d575ffdc3ee3c74b7",
    "at": "1797882791",
    "subject": "Ratenlimit für wiederkehrende Statusabfragen in PostgreSQL vorab abbuchen",

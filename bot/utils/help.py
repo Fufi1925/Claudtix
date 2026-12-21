@@ -52,7 +52,7 @@ def safe_emoji(value):
         return text
     # A unicode emoji is one or two codepoints plus optional modifiers;
     # anything longer is a broken custom-emoji string.
-    if "<" not in text and ":" not in text and len(text) <= 8:
+    if "<" not in text and ":" not in text and len(text) <= 8 and any(ord(c) >= 0x2000 for c in text):
         return text
     return None
 
@@ -113,9 +113,9 @@ class View(LayoutView):
         is_last = self.index >= len(self.pages) - 1
 
         homeB = discord.ui.Button(label="", emoji=REWIND, style=discord.ButtonStyle.secondary, disabled=is_first)
-        backB = discord.ui.Button(label="", emoji=PREVIOUS, style=discord.ButtonStyle.secondary, disabled=is_first)
-        quitB = discord.ui.Button(label="", emoji=DELETE, style=discord.ButtonStyle.danger)
-        nextB = discord.ui.Button(label="", emoji=NEXT, style=discord.ButtonStyle.secondary, disabled=is_last)
+        backB = discord.ui.Button(label="", emoji=safe_emoji(PREVIOUS) or "◀️", style=discord.ButtonStyle.secondary, disabled=is_first)
+        quitB = discord.ui.Button(label="", emoji=DELETE, style=discord.ButtonStyle.secondary)
+        nextB = discord.ui.Button(label="", emoji=safe_emoji(NEXT) if NEXT != FORWARD else "▶️", style=discord.ButtonStyle.secondary, disabled=is_last)
         lastB = discord.ui.Button(label="", emoji=FORWARD, style=discord.ButtonStyle.secondary, disabled=is_last)
 
         homeB.callback = self._home_cb
@@ -206,7 +206,6 @@ class View(LayoutView):
     def gen_pages(self, homeembed):
         options, pages = [], []
         total_pages = 0
-        used_labels = set()
 
         options.append(discord.SelectOption(
             label="Home", emoji=safe_emoji(HOME), description=""))
@@ -229,24 +228,28 @@ class View(LayoutView):
 
         pages.append(home_page)
         total_pages += 1
-        used_labels.add("Home")
 
         from utils.command_catalog import KATEGORIEN, prefix_commands, public_slash_commands
         from utils.command_metadata import command_description
         from utils.command_surface import surface_badge
+        # Select values identify categories, not the ordering rank of each cog.
+        # E.g. Snipe and Moderation belong in the same menu entry.
         grouped = {}
+        ranks = {}
         for command in prefix_commands(self.ctx.bot):
             category, rank = KATEGORIEN.get(command.cog_name or "", ("Weitere Befehle", 50))
-            grouped.setdefault((rank, category), []).append(command)
+            ranks[category] = min(rank, ranks.get(category, rank))
+            grouped.setdefault(category, []).append(command)
         from types import SimpleNamespace
         prefix_names = {command.qualified_name for commands in grouped.values() for command in commands}
         for name, command in public_slash_commands(self.ctx.bot).items():
             if name in prefix_names: continue
             signature = ' '.join(f'<{p.name}>' if p.required else f'[{p.name}]' for p in command.parameters)
-            grouped.setdefault((8, 'Slash'), []).append(SimpleNamespace(qualified_name=name, signature=signature,
+            ranks['Slash'] = 8
+            grouped.setdefault('Slash', []).append(SimpleNamespace(qualified_name=name, signature=signature,
                 help=command.description, description=command.description, parent=None, with_app_command=True))
         self.category_indexes = {"Home": 0}
-        for (_, category), commands_in_category in sorted(grouped.items()):
+        for category, commands_in_category in sorted(grouped.items(), key=lambda item: (ranks[item[0]], item[0])):
             self.category_indexes[category] = len(pages)
             category_icon = icons.help_category_emoji(category, icons.ZMODULE)
             options.append(discord.SelectOption(label=category[:100], value=category,
