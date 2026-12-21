@@ -59,7 +59,11 @@ class Autorole(Cog):
 
     @commands.Cog.listener(name="on_guild_join")
     async def send_msg_to_adder(self, guild: discord.Guild):
-        async for entry in guild.audit_logs(limit=3):
+        if not guild.me or not guild.me.guild_permissions.view_audit_log:
+            return
+        async for entry in guild.audit_logs(limit=3, action=discord.AuditLogAction.bot_add):
+            if not entry.target or entry.target.id != guild.me.id or not entry.user:
+                continue
             if entry.action == discord.AuditLogAction.bot_add:
                 embed = discord.Embed(
                  description=_welcome_text(guild),
@@ -105,3 +109,4 @@ class Autorole(Cog):
                     await entry.user.send(view=from_embed(embed, view))
                 except Exception as e:
                     print(e)
+                return

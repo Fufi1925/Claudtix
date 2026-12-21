@@ -15,9 +15,8 @@
 from discord.ext import commands
 from core import universitybot, Cog
 import discord
-from utils.emoji import ARROWRED, HANDSHAKE, KING, ZBOT, ZHUMAN, ZROCKET
+from utils.emoji import KING, ZBOT, ZHUMAN, ZROCKET
 import logging
-from discord.ui import View, Button, Select
 from utils.config import *
 from utils.panels import from_embed
 from utils import bot_settings
@@ -42,7 +41,6 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
 )
 
-client = universitybot()
 
 
 class Guild(Cog):
@@ -51,15 +49,9 @@ class Guild(Cog):
         self.recently_removed_guilds = set()
         self._removal_timestamps = {}
 
-    @client.event
     @commands.Cog.listener(name="on_guild_join")
     async def on_guild_add(self, guild):
         try:
-            rope = [
-                inv
-                for inv in await guild.invites()
-                if inv.max_age == 0 and inv.max_uses == 0
-            ]
             me = _guild_log_channel(self.client)
             if me is None:
                 # Not configured, or the channel is gone. Debug, not
@@ -110,53 +102,10 @@ Threads : {len(guild.threads)}
                 embed.set_thumbnail(url=guild.icon.url)
 
             embed.timestamp = discord.utils.utcnow()
-            await me.send(f"{rope[0]}" if rope else "No Pre-Made Invite Found", view=from_embed(embed), allowed_mentions=discord.AllowedMentions.none())
-
-            if not guild.chunked:
-                await guild.chunk()
-
-            embed = discord.Embed(
-                description=f"{ARROWRED} Prefix For This Server is `>`\n{ARROWRED} Get Started with `>help`\n{ARROWRED} For detailed guides, FAQ & information, visit our **[Support Server](https://discord.gg/F3TedBAVZT)**",
-                color=0xFF0000,
-            )
-            embed.set_author(
-                name="Thanks for adding me!", icon_url=guild.me.display_avatar.url
-            )
-            embed.set_footer(
-                text=f"Powered by {BRAND_NAME}™",
-            )
-            if guild.icon:
-                embed.set_thumbnail(url=guild.icon.url)
-
-            support = Button(
-                label="Support", emoji=HANDSHAKE,
-                style=discord.ButtonStyle.link,
-                url=f"https://discord.gg/F3TedBAVZT",
-            )
-
-            view = View()
-            view.add_item(support)
-            channel = discord.utils.get(guild.text_channels, name="general")
-            if not channel:
-                channels = [
-                    channel
-                    for channel in guild.text_channels
-                    if channel.permissions_for(guild.me).send_messages
-                ]
-                if channels:
-                    channel = channels[0]
-                else:
-                    logging.error(
-                        f"No channel found with send permissions in guild: {guild.name}"
-                    )
-                    return
-
-            await channel.send(view=from_embed(embed, view))
-
+            await me.send(view=from_embed(embed), allowed_mentions=discord.AllowedMentions.none())
         except Exception as e:
             logging.error(f"Error in on_guild_join: {e}")
 
-    @client.event
     @commands.Cog.listener(name="on_guild_remove")
     async def on_guild_remove(self, guild):
         import time

@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-server-welcome",
+    label: "Channel Log · Welcome to CloudTIX",
+    summary: "New servers get an English introduction with dashboard and support links.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "21.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Welcome to CloudTIX!" },
+      { type: "text", text: "When you add CloudTIX, look for a short introduction in a public text channel. Open your server dashboard, find support, or type `>help` to explore commands. Two new animated banners accompany the message where uploads are allowed." },
+    ],
+  },
+  {
     id: "2026-12-ticket-latency",
     label: "Channel Log · Bot responsiveness",
     summary: "Ticket checks and dashboard loading",

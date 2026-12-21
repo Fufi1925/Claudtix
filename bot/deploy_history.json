@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a13d9770bd492489d76d499d575ffdc3ee3c74b7",
+   "at": "1797882791",
+   "subject": "Ratenlimit für wiederkehrende Statusabfragen in PostgreSQL vorab abbuchen",
+   "body": "Nur GET /api/v1/health ohne Nutzerkennung nutzt bis zu vier vorab abgebuchte Anfragen pro IP und Zeitfenster. Beide Limits bleiben aktiv. Bis zu drei ungenutzte Plätze pro Reservierung können verfallen. Sechs lokale PostgreSQL-Integrationstests einschließlich paralleler Zugriffe und Fensterwechsel bestanden.\n\n```diff\n- Für jede Statusprobe fiel ein separater Schreibzugriff an.\n+ PostgreSQL zählt bis zu vier Proben vorab gegen beide Limits.\n+ Jede Probe prüft weiter Firewall, Zugang und aktuellen Bot-Status.\n```"
+  },
+  {
    "commit": "a35324ba4475e1f5d5501baf084deca57b3ee306",
    "at": "1797882348",
    "subject": "Backend-Proben von Discord entkoppeln und Firewall-Lesezugriffe isolieren",

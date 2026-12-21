@@ -84,11 +84,11 @@ class FeatureEnforcement(Cog):
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild):
-        if not flags.is_enabled("guild_join_guard"):
-            return
-
-        reason = await self._screen_guild(guild)
+        reason = await self._screen_guild(guild) if flags.is_enabled("guild_join_guard") else None
         if reason is None:
+            from utils import custom_bots, guild_welcome
+            if not custom_bots.WORKER:
+                await guild_welcome.send_welcome(guild)
             return
 
         await audit.log_action(
@@ -124,7 +124,7 @@ class FeatureEnforcement(Cog):
                 async for eintrag in guild.audit_logs(
                     limit=5, action=discord.AuditLogAction.bot_add
                 ):
-                    if eintrag.target and eintrag.target.id == self.bot.user.id:
+                    if eintrag.target and eintrag.target.id == self.client.user.id:
                         einlader = eintrag.user
                         break
             except (discord.Forbidden, discord.HTTPException):

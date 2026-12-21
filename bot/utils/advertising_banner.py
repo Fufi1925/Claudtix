@@ -19,8 +19,11 @@ _limit_lock = threading.Lock()
 _log = logging.getLogger(__name__)
 
 
+_BRANDED_FILES = {name: FOOTER.parent / name for name in (FILENAME, "join-welcome.gif", "join-support.gif")}
+
+
 def _own_file(file):
-    try:return file.filename==FILENAME and Path(file.fp.name).resolve()==FOOTER.resolve()
+    try:return file.filename in _BRANDED_FILES and Path(file.fp.name).resolve()==_BRANDED_FILES[file.filename].resolve()
     except (AttributeError,TypeError,ValueError):return False
 
 
@@ -41,9 +44,10 @@ def without_banner(kwargs):
     """
     files=kwargs.get('files') or []
     removed={i for i,file in enumerate(files) if _own_file(file)}
+    removed_urls = {"attachment://" + files[i].filename for i in removed}
     def advertisement(url):
         if not isinstance(url,str):return False
-        if url==ATTACHMENT_URL:return bool(removed)
+        if url in removed_urls:return True
         parsed=urlsplit(url)
         return parsed.scheme=='https' and parsed.hostname in {'cloudtix.vercel.app','cloudtix-kostenlos.vercel.app'} and parsed.path in {'/support-footer.gif','/banner_cloudtix_nur_wolken_weiss.gif'}
     def components(rows):
