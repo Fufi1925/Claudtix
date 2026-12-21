@@ -94,6 +94,8 @@ class SupportOwnerConsole(commands.Cog):
         # tree.sync() does not publish guild commands, so without this explicit
         # sync Discord never receives them even though the Cog is loaded.
         try:
+            from utils.command_catalog import guard_sync
+            await guard_sync(self.bot.tree, SUPPORT_GUILD)
             synced = await self.bot.tree.sync(guild=SUPPORT_GUILD)
             logger.info("Synced %s support-owner commands to guild %s", len(synced), MAIN_SUPPORT_GUILD_ID)
         except Exception:

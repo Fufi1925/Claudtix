@@ -102,12 +102,13 @@ class HelpCommand(commands.HelpCommand):
     counts = command_counts(ctx.bot)
     prefix = ctx.prefix or ">"
     dashboard = guild_dashboard_url(ctx.guild.id) if ctx.guild else dashboard_url() + "/dashboard"
-    embed = CV2Embed(title=f"{BotName} · Commands",
-        description=(f"Try `{prefix}help ticket` for details, or choose a category below.\n"
-            f"**Prefix commands:** `{counts['prefix']}` · **Slash commands:** `{counts['slash']}`\n"
-            f"[Dashboard]({dashboard}) · [Command directory]({dashboard_url()}/commands) · "
-            f"[Docs]({dashboard_url()}/docs) · [System status]({dashboard_url()}/status)"),
-        color=0xFFFFFF)
+    arrow = vhelp.glyph("arrow") or "»"
+    setup = f"**{arrow} Type `{prefix}antinuke enable`**\n" if ctx.bot.get_command("antinuke") else ""
+    embed = CV2Embed(description=(
+        f"**{arrow} __Start {BotName} Today__**\n"
+        f"{setup}**{arrow} Server Prefix:** `{prefix}`\n"
+        f"**{arrow} Commands:** `{counts['prefix']}` mit Prefix · `{counts['slash']}` im `/`-Menü\n"
+        f"**{arrow} Einrichten:** [Dashboard]({dashboard}) · [Commands]({dashboard_url()}/commands)"))
 
     view = vhelp.View(mapping=mapping, ctx=self.context, homeembed=embed, ui=2)
     await ctx.reply(view=from_view(view), mention_author=False)

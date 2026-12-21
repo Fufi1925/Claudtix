@@ -142,3 +142,30 @@ def public_slash_commands(bot):
             result[name] = command
     walk(bot.tree.get_commands())
     return result
+
+
+def slash_signature(command):
+    return " ".join(f"<{p.name}>" if p.required else f"[{p.name}]" for p in getattr(command, "parameters", ()))
+
+
+def registered_paths(commands):
+    """Compare root names and all subcommands, including nested groups."""
+    result = set()
+    def visit(items, prefix):
+        for command in items:
+            row = command if isinstance(command, dict) else command.to_dict()
+            kind = row.get("type", 1)
+            path = prefix + ((kind, row["name"]),)
+            result.add(path)
+            visit([x for x in row.get("options", ()) if x["type"] in (1, 2)], path)
+    visit(commands, ())
+    return result
+
+
+async def guard_sync(tree, guild=None):
+    local = registered_paths([c.to_dict(tree) for c in tree.get_commands(guild=guild)])
+    if not local:
+        raise RuntimeError("Empty command tree; keeping Discord registrations")
+    remote = registered_paths(await tree.fetch_commands(guild=guild))
+    if remote - local:
+        raise RuntimeError(f"Keeping {len(remote-local)} Discord command paths absent from local tree")

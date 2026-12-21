@@ -265,6 +265,8 @@ async def on_ready():
     if not _COMMANDS_SYNCED:
         _COMMANDS_SYNCED = True
         try:
+            from utils.command_catalog import guard_sync
+            await guard_sync(client.tree)
             synced = await client.tree.sync()
             print(
                 f"Synced {len(list(client.commands))} prefix commands and "

@@ -387,6 +387,12 @@ class universitybot(commands.AutoShardedBot):
 
         async def on_error(interaction, error):
             try:
+                from utils import command_errors
+                await command_errors.respond(interaction, error)
+            except (discord.HTTPException, discord.InteractionResponded, AttributeError):
+                # Expired responses must not suppress the incident report.
+                pass
+            try:
                 command = getattr(interaction, "command", None)
                 name = (
                     getattr(command, "qualified_name", "")

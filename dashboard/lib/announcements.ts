@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-help-gray",
+    label: "Channel Log · Help and command errors",
+    summary: "Classic help sections, grayscale icons and clearer error messages.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "21.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} The classic help menu is back" },
+      { type: "text", text: "Open `>help` to browse Main Features and Extra Features with new grayscale icons. The command list now shows parameters for slash-only commands. Common errors explain what to check and link to our documentation and support server." },
+    ],
+  },
+  {
     id: "2026-12-help-shortcuts",
     label: "Channel Log · Quick command guide",
     summary: "Common commands on the help home page and distinct category icons.",

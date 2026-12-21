@@ -116,7 +116,7 @@ def text_markers(text):
         match = re.match(r"^(\s*(?:>{1,3}\s*|#{1,3}\s+)?(?:\*\*|__)?)(<a?:\w+:\d+>|[^\w\s`*<>]{1,8})(\s+(?:`»`\s*)?)(.*?)(\r?\n)?$", line)
         if match:
             custom = CUSTOM.fullmatch(match[2])
-            if custom and custom[1] in MANUAL_NAMES:
+            if custom and (custom[1] in MANUAL_NAMES or custom[1].startswith("ct_help_")):
                 lines.append(line)
                 continue
             if custom and custom[2] not in _ids and not (custom[1].startswith("ct_") and custom[1] in _names):
@@ -142,7 +142,7 @@ def emoji_payload(value, label=""):
     old = f"<{'a' if value.get('animated') else ''}:{value.get('name') or 'emoji'}:{value['id']}>" if value.get("id") else value.get("name", "")
     if value.get("id") and str(value["id"]) not in _ids and not (str(value.get("name", "")).startswith("ct_") and value.get("name") in _names):
         return value
-    replacement = (replace_custom(old) if value.get("name") in MANUAL_NAMES
+    replacement = (replace_custom(old) if value.get("name") in MANUAL_NAMES or str(value.get("name")).startswith("ct_help_")
                    else icons.help_category_emoji(label) or replace_custom(old))
     if replacement == old:
         replacement = _fallbacks.get(old, old)

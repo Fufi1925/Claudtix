@@ -12,7 +12,8 @@ from utils.cv2 import CV2Embed
 class MenuDelivery(IsolatedAsyncioTestCase):
     def test_quick_commands_use_active_prefix_and_loaded_names(self):
         sections = list(help.quick_commands("!", {"ping", "ticket create", "ban"}))
-        self.assertEqual(len(sections), 3)
+        self.assertEqual(len(sections), 1)
+        self.assertIn("Main Features", sections[0])
         text = " ".join(sections)
         for command in ("ping", "ticket create", "ban"):
             self.assertIn(f"`!{command}`", text)
@@ -25,7 +26,7 @@ class MenuDelivery(IsolatedAsyncioTestCase):
         keys = list(help.CATEGORY_ICONS.values())
         self.assertEqual(len(keys), len(set(keys)))
         for key in keys:
-            self.assertIn(f"neutral_{key}", help.icons.EMOJIS)
+            self.assertIn(f"help_{key}", help.icons.EMOJIS)
 
     async def test_same_category_different_ranks(self):
         commands = [NS(cog_name=cog, name=name, qualified_name=name, signature='',
@@ -62,3 +63,29 @@ class MenuDelivery(IsolatedAsyncioTestCase):
         form = [{'name':'payload_json','value':json.dumps({'data':packet})}]
         result = guild_delivery.transform(route, {'multipart':form})
         self.assertEqual(json.loads(result['multipart'][0]['value'])['data']['components'], rows)
+
+
+class CommandSafety(IsolatedAsyncioTestCase):
+    async def test_remote_subcommand_is_preserved(self):
+        from utils.command_catalog import guard_sync
+        tree = NS(get_commands=lambda **kw: [NS(to_dict=lambda tree: {"name": "ticket"})],
+                  fetch_commands=AsyncMock(return_value=[{"name": "ticket", "options": [
+                      {"type": 1, "name": "open"}]}]))
+        with self.assertRaises(RuntimeError):
+            await guard_sync(tree)
+        tree.fetch_commands.return_value = [{"name": "ticket"}]
+        await guard_sync(tree)
+
+    async def test_role_card_is_private_and_safe(self):
+        from utils import command_errors
+        from discord.ext.commands import RoleNotFound
+        response = NS(is_done=lambda: False, send_message=AsyncMock())
+        interaction = NS(guild_id=1, is_expired=lambda: False, response=response)
+        with patch.object(command_errors.guild_locale, "language", return_value="de"):
+            await command_errors.respond(interaction, RoleNotFound("123456789"))
+            self.assertNotIn("sensitive", str(command_errors.card(Exception("sensitive")).to_components()))
+        opts = response.send_message.await_args.kwargs
+        self.assertTrue(opts["ephemeral"])
+        body = str(opts["view"].to_components())
+        for part in ("Brauchst du Hilfe", "123456789", "Dokumentation", "Supportserver"):
+            self.assertIn(part, body)

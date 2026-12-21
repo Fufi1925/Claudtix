@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "cfaf5da241410110973787958cecdf2bb86b98e6",
+   "at": "1797888577",
+   "subject": "Wichtige Befehle auf der Hilfe-Startseite und eigene Kategorie-Emojis",
+   "body": "Die Hilfe zeigt bis zu 16 geladene Befehle in vier Gruppen mit dem aktuellen Präfix. Alle Kategorien einschließlich Team und Bewerbungen nutzen eigene Symbole des aktiven CloudTIX-Pakets. Englische Channel-Log-Vorlage ergänzt.\n\nLokale Hilfe-, Link- und Auslieferungstests, 93 Hilfeseiten und 21 eindeutige Anwendungs-Emoji-IDs im geladenen Menü geprüft.\n\n```diff\n- Auf der Startseite fehlte die Befehlsübersicht. Viele Kategorien teilten ein Symbol.\n+ Vier Gruppen zeigen wichtige Befehle mit dem Serverpräfix.\n+ Jeder Dropdown-Eintrag erhält ein eigenes CloudTIX-Emoji.\n```"
+  },
+  {
    "commit": "bb3517b4e4263caa14b6b779977edace3c1c3a74",
    "at": "1797887983",
    "subject": "Hilfemenü reparieren und rote Components-V2-Standardfarben neutral darstellen",

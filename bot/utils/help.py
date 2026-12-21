@@ -70,22 +70,50 @@ CATEGORY_ICONS = {
 }
 
 
+def glyph(key):
+    # Until an upload completes, prefer a plain text label to coloured Unicode.
+    return icons.EMOJIS.get("help_" + key, "")
+
+
 def category_icon_for(label):
-    key = CATEGORY_ICONS.get(label)
-    return icons.EMOJIS.get(f"neutral_{key}") or icons.help_category_emoji(label, icons.ZMODULE)
+    return glyph(CATEGORY_ICONS.get(label, "book"))
+
+
+FEATURES = (
+    ("cloud", "Main Features", (
+        ("security", "Security", "antinuke"), ("bot", "Automoderation", "automod"),
+        ("tools", "Utility", "ping"), ("headphone", "Music", "play"),
+        ("repeat", "Autoreact & responder", "react autoresponder"),
+        ("gavel", "Moderation", "warn mute kick ban clear"),
+        ("role", "Autorole & Invc", "autorole vcrole"), ("party", "Fun", "hug"),
+        ("game", "Games", "chess"), ("eye", "Ignore Channels", "ignore"),
+        ("info", "Server", "serverinfo userinfo avatar"), ("mic", "Voice", "voice"),
+        ("welcome", "Welcomer", "greet"), ("gift", "Giveaway", "gstart"),
+        ("ticket", "Ticket", "ticket"), ("invite", "Invite Tracker", "invites"),
+    )),
+    ("book", "Extra Features", (
+        ("audit", "Advance Logging", "log"), ("owner", "Vanityroles", "vanity"),
+        ("count", "Counting", "counting"), ("headphone", "J2C", "j2csetup"),
+        ("ai", "AI", "ai"), ("boost", "Boost", "boost"),
+        ("star", "Leveling", "level"), ("pin", "Sticky", "stickymessage"),
+        ("verify", "Verification", "verification"), ("lock", "Encryption", "encryption"),
+        ("pickaxe", "Minecraft", "minecraft"), ("message", "Joindm", "joindm"),
+        ("custom_role", "Customrole", "customrole role"),
+    )),
+)
 
 
 def quick_commands(prefix, available):
-    sections = (
-        ("Allgemein", "Essentials", ("ping", "serverinfo", "userinfo", "avatar")),
-        ("Tickets", "Tickets", ("ticket create", "ticket claim", "ticket close")),
-        ("Moderation", "Moderation", ("warn", "mute", "kick", "ban", "clear")),
-        ("Schutz", "Server setup", ("automod config", "antinuke", "autorole config", "log setup")),
-    )
-    for category, title, names in sections:
-        commands = [f"`{prefix}{name}`" for name in names if name in available]
-        if commands:
-            yield f"{category_icon_for(category)} **{title}**\n" + " · ".join(commands)
+    for icon, heading, entries in FEATURES:
+        rows = []
+        for key, label, names in entries:
+            live = [f"`{prefix}{name}`" for name in names.split() if name in available]
+            if label == "Ticket" and "ticket create" in available:
+                live = [f"`{prefix}ticket create`"]
+            if live:
+                rows.append(f"{glyph(key)} `»` {label}  " + " ".join(live))
+        if rows:
+            yield f"{glyph(icon)} **{heading}**\n>>> " + "\n".join(rows)
 
 
 class Dropdown(discord.ui.Select):
@@ -135,6 +163,8 @@ class View(LayoutView):
             if items:
                 items.append(Separator(visible=True))
             items.append(TextDisplay(page['description']))
+        for block in page.get('shortcuts', []):
+            items.append(TextDisplay(block))
         for name, value in page.get('fields', []):
             items.append(Separator(visible=True))
             items.append(TextDisplay(f"**{name}**\n{value}"))
@@ -143,11 +173,16 @@ class View(LayoutView):
         is_first = self.index == 0
         is_last = self.index >= len(self.pages) - 1
 
-        homeB = discord.ui.Button(label="", emoji=REWIND, style=discord.ButtonStyle.secondary, disabled=is_first)
-        backB = discord.ui.Button(label="", emoji=safe_emoji(PREVIOUS) or "◀️", style=discord.ButtonStyle.secondary, disabled=is_first)
-        quitB = discord.ui.Button(label="", emoji=DELETE, style=discord.ButtonStyle.secondary)
-        nextB = discord.ui.Button(label="", emoji=safe_emoji(NEXT) if NEXT != FORWARD else "▶️", style=discord.ButtonStyle.secondary, disabled=is_last)
-        lastB = discord.ui.Button(label="", emoji=FORWARD, style=discord.ButtonStyle.secondary, disabled=is_last)
+        def control(key, label, disabled=False):
+            emoji = glyph(key)
+            return discord.ui.Button(label=None if emoji else label, emoji=emoji or None,
+                                     style=discord.ButtonStyle.secondary, disabled=disabled)
+
+        homeB = control("home", "Home", is_first)
+        backB = control("prev", "Back", is_first)
+        quitB = control("close", "Close")
+        nextB = control("next", "Next", is_last)
+        lastB = control("last", "Last", is_last)
 
         homeB.callback = self._home_cb
         backB.callback = self._back_cb
@@ -175,7 +210,7 @@ class View(LayoutView):
         if dashboard:
             items.append(ActionRow(discord.ui.Button(
                 label="Dashboard",
-                emoji=PC,
+                emoji=glyph("dashboard") or None,
                 style=discord.ButtonStyle.link,
                 url=dashboard,
             )))
@@ -193,6 +228,8 @@ class View(LayoutView):
         elif self.ui == 3:
             items.append(ActionRow(Dropdown(ctx=self.ctx, options=self.options)))
 
+        if self.index == 0:
+            page['footer'] += f" | [Support]({links.support_url() or 'https://discord.gg/F3TedBAVZT'})"
         # Add footer after controls
         if page.get('footer'):
             items.append(Separator(visible=True))
@@ -260,9 +297,8 @@ class View(LayoutView):
         pages.append(home_page)
         total_pages += 1
 
-        from utils.command_catalog import KATEGORIEN, prefix_commands, public_slash_commands
+        from utils.command_catalog import KATEGORIEN, prefix_commands, public_slash_commands, slash_signature
         from utils.command_metadata import command_description
-        from utils.command_surface import surface_badge
         # Select values identify categories, not the ordering rank of each cog.
         # E.g. Snipe and Moderation belong in the same menu entry.
         grouped = {}
@@ -274,11 +310,11 @@ class View(LayoutView):
         from types import SimpleNamespace
         prefix_names = {command.qualified_name for commands in grouped.values() for command in commands}
         shortcuts = list(quick_commands(self.ctx.prefix or ">", prefix_names))
-        if shortcuts:
-            home_page["description"] = "\n\n".join(filter(None, [home_page["description"], *shortcuts]))
-        for name, command in public_slash_commands(self.ctx.bot).items():
+        home_page["shortcuts"] = shortcuts
+        slash = public_slash_commands(self.ctx.bot)
+        for name, command in slash.items():
             if name in prefix_names: continue
-            signature = ' '.join(f'<{p.name}>' if p.required else f'[{p.name}]' for p in command.parameters)
+            signature = slash_signature(command)
             ranks['Slash'] = 8
             grouped.setdefault('Slash', []).append(SimpleNamespace(qualified_name=name, signature=signature,
                 help=command.description, description=command.description, parent=None, with_app_command=True))
@@ -292,8 +328,8 @@ class View(LayoutView):
                 fields = []
                 for command in commands_in_category[offset:offset + 6]:
                     usage = f"{'/' if category == 'Slash' else self.ctx.prefix}{command.qualified_name} {command.signature}".strip()
-                    description = (command_description(command).splitlines() or ["Details: " + self.ctx.prefix + "help " + command.qualified_name])[0][:180]
-                    badge = "nur `/`" if category == 'Slash' else surface_badge(command)
+                    description = (command_description(command).splitlines() or ["Details: " + (self.ctx.prefix or '>') + "help " + command.qualified_name])[0][:180]
+                    badge = "nur `/`" if category == 'Slash' else ("`/` + Prefix" if command.qualified_name in slash else "nur Prefix")
                     fields.append((usage[:230], f"{description}\n{badge}"))
                 pages.append({'title': f"{category_icon} {category}",
                     'description': f"{self.ctx.prefix}help <command> · <required> [optional]",

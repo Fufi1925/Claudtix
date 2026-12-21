@@ -49,7 +49,7 @@ TOP_COUNT = 100
 # Der Rang entscheidet die Reihenfolge, solange keine Nutzungszahlen
 # vorliegen. Kleinere Zahl heisst weiter oben: Moderation und Tickets
 # sind das, wofuer der Bot geholt wird; Spiele sind Beiwerk.
-from utils.command_catalog import KATEGORIEN, VERSTECKT, prefix_commands, public_slash_commands
+from utils.command_catalog import KATEGORIEN, VERSTECKT, prefix_commands, public_slash_commands, slash_signature
 from utils.command_metadata import command_description
 
 
@@ -65,7 +65,7 @@ def _slash_namen(bot) -> set[str]:
 
 @router.get("/", summary="Alle Befehle des Bots")
 async def alle(bot: "universitybot" = Depends(get_bot), days: int = 30):
-    slash = _slash_namen(bot)
+    slash = public_slash_commands(bot)
 
     # Die Nutzungszahlen. Fehlen sie, ist das kein Fehler -- dann
     # zaehlt allein die handverlesene Rangfolge.
@@ -111,22 +111,13 @@ async def alle(bot: "universitybot" = Depends(get_bot), days: int = 30):
         })
 
     # Slash-Befehle, die es nicht als Prefix gibt.
-    def slash_details(items, parent=""):
-        details = {}
-        from discord import app_commands
-        for item in items:
-            name = f"{parent} {item.name}".strip()
-            if isinstance(item, app_commands.Group): details.update(slash_details(item.commands, name))
-            else: details[name] = item.description or ""
-        return details
-    descriptions = slash_details(bot.tree.get_commands())
     for name in sorted(slash):
         if name in gesehen:
             continue
         befehle.append({
             "name": name, "category": "Slash", "rank": 8,
-            "description": descriptions.get(name, ""), "aliases": [], "slash": True,
-            "signature": "", "uses": nutzung.get(name, 0),
+            "description": (slash[name].description or "")[:200], "aliases": [], "slash": True,
+            "signature": slash_signature(slash[name])[:120], "uses": nutzung.get(name, 0),
         })
 
     # Sortierung: erst nach echter Nutzung, dann nach Rang, dann
