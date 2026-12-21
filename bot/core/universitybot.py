@@ -217,6 +217,10 @@ class universitybot(commands.AutoShardedBot):
         from utils import custom_bots
         from utils.custom_bot_runtime import prepare_worker
 
+        if not custom_bots.WORKER:
+            from utils import gateway_health
+            gateway_health.install(self)
+
         await prepare_worker(self)
         await asyncio.to_thread(custom_bots.initialize_assignments)
         self.custom_routing_refresh = asyncio.create_task(

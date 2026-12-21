@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "f5c1d1a4da786e66b69c2956852053664047bc5f",
+   "at": "1797878261",
+   "subject": "Discord-Ereignisschleife entlasten und Statusmonitor bei TLS-Fehlern kurz pausieren",
+   "body": "Ticket- und Rollenabfragen sowie synchrone Firewall- und Einstellungszugriffe in Arbeitsthreads ausführen. Für eigene Tickets entfällt die Rollenabfrage. Identische parallele Serverlisten teilen ihre Premium-Abfrage ohne Ergebniscache. Bei einem TLS-Protokollfehler pro Instanz 60 Sekunden direkt prüfen und den Verlauf als unbekannt kennzeichnen. Keine Konfigurationsänderung erforderlich. Englische Vorlage für den Supportserver ergänzt.\n\n18 Python-Tests, Ticket- und Firewall-Skripte, 42 API-Prüfungen und 15 Dashboard-Tests erfolgreich. Lokaler TLS-Integrationstest ohne Testadresse übersprungen. Infynix-Logs nicht verfügbar.\n\n```diff\n- Ticketabfragen blockierten die Discord-Ereignisschleife.\n- Gleichzeitige Serverlisten fragten Premium mehrfach ab.\n+ Ticket-, Firewall- und Einstellungsabfragen laufen in Arbeitsthreads.\n+ Identische parallele Serverlisten teilen eine Premium-Abfrage.\n+ Bei TLS-Protokollfehlern prüft die Statusseite 60 Sekunden direkt das Backend.\n```"
+  },
+  {
    "commit": "becffc127105f4daa7c9c341187459a6fff73e9e",
    "at": "1797777428",
    "subject": "Nutzer-Sidebar in kurze Gruppen aufteilen und Bedienelemente ausrichten",
