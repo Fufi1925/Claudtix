@@ -26,3 +26,21 @@ test('malformed or failed independent monitoring falls back without exposing tra
   const response=await status({monitor:'https://private.example.test',fetcher}).get('');assert.equal(response.data.source,'direct');assert.equal(JSON.stringify(response).includes('private-monitor'),false);
  }
 });
+test('TLS protocol mismatch pauses monitor attempts but checks live readiness each time', async () => {
+  let calls = 0;
+  const route = status({monitor:'https://monitor.example.test', fetcher:async () => {
+    calls++;
+    throw new Error('TLS', {cause:{code:'ERR_SSL_WRONG_VERSION_NUMBER'}});
+  }});
+  assert.equal((await route.get('')).source, 'direct');
+  assert.equal((await route.get('?was=history')).data.uptime.known, false);
+  assert.equal((await route.get('')).source, 'direct');
+  assert.equal(calls, 1);
+  assert.equal(route.checks(), 2);
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 61000;
+    await route.get('');
+    assert.equal(calls, 2);
+  } finally { Date.now = now; }
+});

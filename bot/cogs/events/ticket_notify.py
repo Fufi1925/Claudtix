@@ -25,6 +25,7 @@ Nachricht: der Bot startet auf Railway staendig neu. Ein wartender
 Task waere danach weg, ein Eintrag in der Datenbank nicht.
 """
 
+import asyncio
 import logging
 import sqlite3
 
@@ -117,7 +118,7 @@ class TicketNotify(commands.Cog):
             logger.debug(f"Team-Rollen nicht lesbar: {exc}")
         return rollen
 
-    def _is_staff(self, member: discord.Member, guild_id: int) -> bool:
+    async def _is_staff(self, member: discord.Member, guild_id: int) -> bool:
         """
         Zaehlt dieses Mitglied als Team?
 
@@ -130,7 +131,7 @@ class TicketNotify(commands.Cog):
             return False
         if member.guild_permissions.manage_channels:
             return True
-        rollen = self._staff_role_ids(guild_id)
+        rollen = await asyncio.to_thread(self._staff_role_ids, guild_id)
         if not rollen:
             return False
         return any(r.id in rollen for r in member.roles)
@@ -142,17 +143,17 @@ class TicketNotify(commands.Cog):
         if message.author.bot or not message.guild:
             return
 
-        ticket = self._ticket_row(message.channel.id)
+        ticket = await asyncio.to_thread(self._ticket_row, message.channel.id)
         if ticket is None or ticket["closed_at"]:
             return
-
-        istaff = self._is_staff(message.author, message.guild.id)
 
         # Der Ersteller ist nie "Team" in seinem eigenen Ticket. Ohne
         # diese Zeile wuerde ein Moderator, der selbst ein Ticket
         # aufmacht, sich seine eigenen Antworten melden.
         if int(ticket["creator_id"]) == message.author.id:
             istaff = False
+        else:
+            istaff = await self._is_staff(message.author, message.guild.id)
 
         try:
             await ticket_notify.note_message(
@@ -220,7 +221,7 @@ class TicketNotify(commands.Cog):
             await ticket_notify.forget(channel_id)
             return
 
-        ticket = self._ticket_row(channel_id)
+        ticket = await asyncio.to_thread(self._ticket_row, channel_id)
         if ticket is None or ticket["closed_at"]:
             await ticket_notify.forget(channel_id)
             return
@@ -270,12 +271,12 @@ class TicketNotify(commands.Cog):
     @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.channel)
     async def _sleep(self, ctx):
-        ticket = self._ticket_row(ctx.channel.id)
+        ticket = await asyncio.to_thread(self._ticket_row, ctx.channel.id)
         if ticket is None or ticket["closed_at"]:
             return await ctx.reply(
                 "Das geht nur in einem offenen Ticket."
             )
-        if not self._is_staff(ctx.author, ctx.guild.id):
+        if not await self._is_staff(ctx.author, ctx.guild.id):
             return await ctx.reply("Das darf nur das Team.")
 
         await ticket_notify.register_ticket(
@@ -296,10 +297,10 @@ class TicketNotify(commands.Cog):
     @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.channel)
     async def _wake(self, ctx):
-        ticket = self._ticket_row(ctx.channel.id)
+        ticket = await asyncio.to_thread(self._ticket_row, ctx.channel.id)
         if ticket is None or ticket["closed_at"]:
             return await ctx.reply("Das geht nur in einem offenen Ticket.")
-        if not self._is_staff(ctx.author, ctx.guild.id):
+        if not await self._is_staff(ctx.author, ctx.guild.id):
             return await ctx.reply("Das darf nur das Team.")
 
         if await ticket_notify.set_sleeping(ctx.channel.id, False):

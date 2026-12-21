@@ -7,6 +7,7 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api.dependencies import get_bot, limiter, run_on_bot_loop
 from api.db_manager import db_manager
+from api.read_flights import ReadFlights
 from api.patch_utils import merge_partial, model_updates, changed_fields
 from api.schemas import (
     GuildSummary, GuildDetails, PrefixConfig,
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     from core.universitybot import universitybot
 
 router = APIRouter()
+_picker_reads = ReadFlights()
 
 class GuildSetupUpdate(BaseModel):
     language: str
@@ -95,7 +97,10 @@ async def list_guilds(bot: "universitybot" = Depends(get_bot)):
         guilds = bot.guilds
     guilds = list(guilds)
     from utils import premium_membership
-    premium = await asyncio.to_thread(premium_membership.guild_statuses, [guild.id for guild in guilds])
+    ids = tuple(guild.id for guild in guilds)
+    premium = await _picker_reads.run(
+        ids, lambda: asyncio.to_thread(premium_membership.guild_statuses, ids)
+    ) if ids else {}
     for guild in guilds:
         state = premium[guild.id]
         guilds_list.append(GuildSummary(

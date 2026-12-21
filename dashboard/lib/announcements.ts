@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ticket-latency",
+    label: "Channel Log · Bot responsiveness",
+    summary: "Ticket checks and dashboard loading",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "21.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Smoother ticket checks" },
+      { type: "text", text: "CloudTIX can keep processing Discord events while ticket checks run. Simultaneous requests for the same server list now share one Premium lookup." },
+    ],
+  },
+  {
     id: "2026-12-sidebar",
     label: "Channel Log · Dashboard navigation",
     summary: "Find server settings in smaller groups and pin your favourite tools.",

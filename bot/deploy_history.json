@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "becffc127105f4daa7c9c341187459a6fff73e9e",
+   "at": "1797777428",
+   "subject": "Nutzer-Sidebar in kurze Gruppen aufteilen und Bedienelemente ausrichten",
+   "body": "```diff\n- Sieben große Kategorien bündelten bis zu 16 Einträge mit Zwischenüberschriften.\n- User Pull war erst nach Auswahl der Verifizierung sichtbar.\n+ 15 Gruppen enthalten jeweils höchstens sechs Einträge und zeigen die Anzahl in der Standardansicht.\n+ Symbole, Namen und Aktionen folgen drei Spalten. User Pull steht direkt unter Sicherheit.\n+ Touch und Desktop nutzen eigene Zielgrößen und Übergänge mit Rücksicht auf reduzierte Bewegung.\n```\n\nStatistik & Logs bündelt Einladungen und Protokolle. Roblox & RP führt\nzur Discord Kontrolle, dem Case-Menü und den Roblox-Nicknames. Über die\nSuche und die Pin-Tasten lassen sich häufige Ziele direkt aufrufen.\nUnterseiten markieren den passenden Menüeintrag. Die englische Vorlage\nunter Eigene Nachricht → Channel Logs beschreibt die neue Navigation.\n\nGeprüft mit Testdaten in Chromium und WebKit bei 320, 390, 1024 und\n1440 Pixeln. Next-Browsertest für Serverwechsel, Favoriten, Suche,\nZugriffsgrenzen, Tastatur und Sonderlayout bestanden. Alle bisherigen\nPfade sind vorhanden. Produktionsbuild, Sidebar-, Verify- und\nAnkündigungsprüfungen erfolgreich."
+  },
+  {
    "commit": "8ba04457ceff89aed1be1a8caa06fd7ec3e09bba",
    "at": "1797775524",
    "subject": "Dashboard-Ankündigung mit vier Vergleichsbildern veröffentlichen",

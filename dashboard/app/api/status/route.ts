@@ -9,6 +9,7 @@ const STATUS_BOT_URL = (process.env.STATUS_BOT_URL || "")
 // The browser also leaves time for the bounded direct backend probe.
 const TIMEOUT_MS = 3000;
 let lastMonitorWarning = 0;
+let retryMonitorAt = 0;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 const response = (value: unknown) =>
@@ -103,7 +104,8 @@ export async function GET(request: NextRequest) {
   const history = request.nextUrl.searchParams.get("was") === "history";
   const requested = Number(request.nextUrl.searchParams.get("stunden") || 24);
   const hours = [24, 168, 720, 2160].includes(requested) ? requested : 24;
-  if (!STATUS_BOT_URL) return direct(request, history, hours);
+  if (!STATUS_BOT_URL || Date.now() < retryMonitorAt)
+    return direct(request, history, hours);
   const url = history
     ? `${STATUS_BOT_URL}/history.json?hours=${hours}`
     : `${STATUS_BOT_URL}/status.json`;
@@ -159,10 +161,14 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     // Server logs must distinguish a missing CA from a timeout. Do not log
     // URLs, certificates or arbitrary upstream error messages.
+    const failure = error as { name?: string; cause?: { code?: string } } | null;
+    const code = failure?.cause?.code || failure?.name || "unknown";
+    // A protocol mismatch affects both history and current status. Keep
+    // probing the backend directly, then retry HTTPS on the next request.
+    if (code === "ERR_SSL_WRONG_VERSION_NUMBER")
+      retryMonitorAt = Date.now() + 60_000;
     if (Date.now() - lastMonitorWarning > 60_000) {
       lastMonitorWarning = Date.now();
-      const failure = error as { name?: string; cause?: { code?: string } };
-      const code = failure.cause?.code || failure.name || "unknown";
       console.warn("[status-monitor] unavailable", /^[A-Za-z0-9_]{1,64}$/.test(code) ? code : "transport");
     }
   }
