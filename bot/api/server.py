@@ -190,7 +190,9 @@ async def api_rate_limit(request: Request):
     limit = RATE_LIMIT_BOOSTED if feature_flags.is_enabled("api_rate_limit_boost") else RATE_LIMIT_STANDARD
     if any(part in request.url.path for part in ("/pull/confirm", "/unlock", "/umzug/")):
         limit = 10
+    started = time.perf_counter()
     retry = await asyncio.to_thread(take, ip, claim.get("actor", ""), request.method, request.url.path, limit)
+    request.state.limit_ms = round((time.perf_counter() - started) * 1000)
     if retry:
         raise HTTPException(429, "Rate limit exceeded", headers={"Retry-After": str(retry)})
 
@@ -258,6 +260,10 @@ def create_app() -> FastAPI:
         start_time = time.perf_counter()
         response = await call_next(request)
         duration_ms = (time.perf_counter() - start_time) * 1000
+        if request.url.path in ("/health", "/api/v1/health") and duration_ms >= 100:
+            from utils.gateway_health import slow_probe
+            slow_probe(request.url.path == "/api/v1/health", round(duration_ms),
+                       getattr(request.state, "firewall_ms", 0), getattr(request.state, "limit_ms", 0))
         request_log_policy.emit(logger, request.method, request.url.path,
                                 response.status_code, duration_ms)
 
@@ -380,6 +386,7 @@ def create_app() -> FastAPI:
             return await call_next(request)
         client_ip = getattr(request.state, "trusted_client_ip", "unknown")
         trusted_internal = False
+        started = time.perf_counter()
         if not await firewall_gate.acquire():
             return busy_response()
         evaluation = asyncio.create_task(asyncio.to_thread(
@@ -414,6 +421,7 @@ def create_app() -> FastAPI:
                         pass
                     firewall_gate.release()
                 evaluation.add_done_callback(release_when_done)
+        request.state.firewall_ms = round((time.perf_counter() - started) * 1000)
         if not decision.get("allowed"):
             return Response(
                 content=json.dumps({"detail": decision.get("reason"), "firewall": True}),

@@ -19,3 +19,10 @@ class IncidentPrivacy(unittest.TestCase):
         self.assertTrue(IncidentFormat().format(record).endswith("gateway resumed"))
         record.msg = "private"
         self.assertNotIn("private", IncidentFormat().format(record))
+
+    def test_only_numeric_probe_timings_are_logged(self):
+        record = logging.LogRecord("cloudtix.gateway", logging.WARNING, "gateway.py",
+                                   1, "api_probe", (146, 70, 60), None)
+        self.assertTrue(IncidentFormat().format(record).endswith("total_ms=146 firewall_ms=70 limit_ms=60"))
+        record.args = (146, "private", 60)
+        self.assertNotIn("private", IncidentFormat().format(record))

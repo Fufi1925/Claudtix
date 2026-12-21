@@ -57,7 +57,12 @@ def _warm_images(names, scope):
         cached_paths = {path for key_scope, path, _ in _cache if key_scope == scope}
     if not cached_paths.issuperset(names):
         return None
-    with store.snapshot_connection() as db:
+    # Only the single autocommit metadata statement belongs on the security
+    # pool. Never hold a security lease for cold page downloads or SQLite work.
+    lease = (store.api_security_pool().connection()
+             if len(names) == 1 and "db/firewall.db" in names
+             else store.snapshot_connection())
+    with lease as db:
         rows = store.image_metadata(db, scope, list(names))
     if store.scope() != scope:
         raise sqlite3.OperationalError("PostgreSQL scope changed during snapshot")

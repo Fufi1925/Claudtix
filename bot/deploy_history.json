@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2e1284e7f117754d078f1452a9d52249dd5bf95b",
+   "at": "1797881999",
+   "subject": "Lokalen Diagnoseverlauf für den Hauptbot ergänzen",
+   "body": "Gateway-Ereignisse und Fehlerklassen in gateway-health.log mit zwei rotierenden Sicherungen erfassen. Nachrichten und Ausnahmeinhalte bleiben außen vor. Neun lokale Tests zu Datenschutz, Start und Antwortverhalten bestanden.\n\n```diff\n- Ohne Live-Konsole fehlte ein lokaler Verlauf der Discord-Verbindung.\n+ Der Hauptbot protokolliert Verbindungswechsel und Fehlerklassen ohne Nachrichteninhalte.\n```"
+  },
+  {
    "commit": "f5c1d1a4da786e66b69c2956852053664047bc5f",
    "at": "1797878261",
    "subject": "Discord-Ereignisschleife entlasten und Statusmonitor bei TLS-Fehlern kurz pausieren",

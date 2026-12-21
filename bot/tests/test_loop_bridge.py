@@ -24,6 +24,11 @@ async def check(bot_loop):
         executed.append(asyncio.get_running_loop())
         return {'allowed': True, 'value': body['value']}
 
+    @app.get('/api/v1/health')
+    async def health():
+        assert asyncio.get_running_loop() is server_loop
+        return {'status': 'ok'}
+
     @app.get('/download')
     async def download():
         async def chunks():
@@ -55,6 +60,7 @@ async def check(bot_loop):
         assert [r.json() for r in responses] == [{'allowed': True, 'value': i} for i in range(20)]
         # Website-only checks must stay responsive while Discord initializes.
         assert all(loop is server_loop for loop in executed)
+        assert (await client.get('/api/v1/health')).json() == {'status': 'ok'}
         routed = await asyncio.gather(*[
             client.post('/discord-action', json={'value': i}) for i in range(20)])
         assert [r.json() for r in routed] == [{'value': i} for i in range(20)]

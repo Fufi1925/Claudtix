@@ -13,8 +13,18 @@ class IncidentFormat(logging.Formatter):
             "starting", "ready", "disconnected", "resumed"
         ):
             return f"{stamp} gateway {record.msg}"
+        if record.name == "cloudtix.gateway" and record.msg in ("api_probe", "bot_probe"):
+            if isinstance(record.args, tuple) and len(record.args) == 3 and all(type(v) is int for v in record.args):
+                total, firewall, limit = record.args
+                return f"{stamp} {record.msg} total_ms={total} firewall_ms={firewall} limit_ms={limit}"
         error = record.exc_info[0].__name__ if record.exc_info and record.exc_info[0] else "-"
         return f"{stamp} {record.levelname} {record.module}:{record.lineno} {error}"
+
+
+def slow_probe(api, total, firewall, limit):
+    log = logging.getLogger("cloudtix.gateway")
+    if log.handlers:
+        log.warning("api_probe" if api else "bot_probe", total, firewall, limit)
 
 
 def install(bot):

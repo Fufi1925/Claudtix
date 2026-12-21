@@ -13,6 +13,25 @@ from database import runtime
 from utils.dashboard_reads import module_counts
 
 
+class FirewallLeaseTests(unittest.TestCase):
+    def test_security_lease_only_for_single_firewall_revision(self):
+        path = 'db/firewall.db'
+        payload = b'current'
+        digest = hashlib.sha256(payload).hexdigest()
+        pool = Mock()
+        pool.connection.return_value = nullcontext('security')
+        with patch.object(runtime.store, 'configured', return_value=True), \
+             patch.object(runtime.store, 'scope', return_value='test'), \
+             patch.object(runtime, '_cache', {('test', path, 1): payload}), \
+             patch.object(runtime, '_cached', return_value=payload), \
+             patch.object(runtime.store, 'api_security_pool', return_value=pool), \
+             patch.object(runtime.store, 'image_metadata', return_value=[(path,1,1,digest,len(payload))]) as read:
+            self.assertEqual(runtime._warm_images([path], 'test')[path][2], payload)
+            read.assert_called_once_with('security', 'test', [path])
+            self.assertIsNone(runtime._warm_images([path, 'db/other.db'], 'test'))
+            pool.connection.assert_called_once()
+
+
 class SnapshotTests(unittest.TestCase):
     def setUp(self):
         self.images = {}

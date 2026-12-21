@@ -18,7 +18,7 @@ class BotLoopMiddleware:
         # HTTP/gateway operations. Keep authentication and all middleware, but
         # do not make the website wait for cog startup or a busy Discord loop.
         path = scope.get('path', '').removeprefix('/api/v1').rstrip('/')
-        independent = path in {
+        independent = (path == '/health' and scope.get('method') == 'GET') or path in {
             '/firewall/check', '/cookies/consent',
             '/bot/numbers', '/bot/featured-servers', '/bot/status', '/bot/info',
         } or (path == '/dashboard-settings/oauth-policy' and scope.get('method') == 'GET') or bool(re.fullmatch(
