@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a35324ba4475e1f5d5501baf084deca57b3ee306",
+   "at": "1797882348",
+   "subject": "Backend-Proben von Discord entkoppeln und Firewall-Lesezugriffe isolieren",
+   "body": "GET /api/v1/health läuft mit allen Schutzprüfungen im API-Loop. /health prüft weiterhin die Discord-Reaktion. Nur die warme Revisionsabfrage nutzt den vorhandenen Sicherheitspool. Ab 100 ms werden die reinen Zeitwerte im lokalen Diagnoseprotokoll gespeichert. 35 Python-Tests, Loop-Bridge und 42 API-Prüfungen bestanden.\n\n```diff\n- Die API-Probe wartete auf Discord und allgemeine Datenbankleser.\n+ Der API-Loop prüft den Zugang mit separater Kapazität für die Firewall-Revision.\n+ Langsame Proben erfassen Gesamtzeit, Firewall und Ratenlimit.\n```"
+  },
+  {
    "commit": "2e1284e7f117754d078f1452a9d52249dd5bf95b",
    "at": "1797881999",
    "subject": "Lokalen Diagnoseverlauf für den Hauptbot ergänzen",

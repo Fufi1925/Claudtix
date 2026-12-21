@@ -155,3 +155,14 @@ def take(window, keys, bucket_cap):
         return db.execute("SELECT public.cloudtix_take_api_limit(%s,%s,%s,%s,%s,%s,%s)",
             (store.scope(), window, ip_key, ip_cap, action_key, action_cap, bucket_cap)
         ).fetchone()[0]
+
+
+def reserve_probes(window, keys, bucket_cap):
+    """Charge up to four health reads in one commit, including the shared IP cap."""
+    (ip_key, ip_cap), (action_key, action_cap) = keys
+    with _connection() as db:
+        return db.execute("""
+            SELECT count(*) FILTER (WHERE public.cloudtix_take_api_limit(
+                %s,%s,%s,%s,%s,%s,%s))
+            FROM generate_series(1,4)
+        """, (store.scope(), window, ip_key, ip_cap, action_key, action_cap, bucket_cap)).fetchone()[0]

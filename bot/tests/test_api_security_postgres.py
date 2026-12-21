@@ -139,3 +139,29 @@ class ApiSecurityPostgres(unittest.TestCase):
             (nonce, now + 30))
         api_security.prepare()
         self.assertFalse(api_security.consume(nonce, now + 30, now))
+
+    def test_health_reservations_debit_both_buckets_and_expire(self):
+        now = int(time.time())
+        def check(ip='ip', at=now, limit=5):
+            return rate_limits.take(ip, '', 'GET', '/api/v1/health', limit, now=at)
+        with patch.object(api_security, 'reserve_probes', wraps=api_security.reserve_probes) as reserve:
+            self.assertEqual(check(), 0)
+            with psycopg.connect(**self.settings) as db:
+                rows = db.execute("SELECT hits FROM public.cloudtix_api_limits WHERE scope=%s", (self.scope,)).fetchall()
+                self.assertEqual(rows, [(4,), (4,)])
+            self.assertEqual([check() for _ in range(3)], [0]*3)
+            self.assertEqual(reserve.call_count, 1)
+            self.assertEqual(check(), 0)
+            self.assertGreater(check(), 0)
+            self.assertEqual(check('other'), 0)
+            self.assertGreater(check('other', limit=1), 0)
+            self.assertEqual(check(at=now+60), 0)
+            self.assertEqual(reserve.call_count, 6)
+
+    def test_parallel_health_checks_cannot_exceed_budget(self):
+        now = int(time.time())
+        def check(_):
+            return rate_limits.take('ip', '', 'GET', '/api/v1/health', 7, now=now)
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            result = list(pool.map(check, range(40)))
+        self.assertEqual(result.count(0), 7)

@@ -1,5 +1,7 @@
 """Bounded, atomic rate limits for the active storage backend."""
 import hashlib
+import os
+import threading
 import re
 import sqlite3
 import time
@@ -8,6 +10,29 @@ from database import api_security
 
 DB_PATH = 'db/security_limits.db'
 MAX_BUCKETS = 8192
+
+
+# These are already charged requests, never cached permission decisions.
+# Losing the process can waste up to three slots, never issue new ones.
+_probe_lock = threading.Lock()
+_probe_slots = {}
+_probe_refills = tuple(threading.Lock() for _ in range(32))
+
+
+def _take_probe(window, keys):
+    identity = (os.getpid(), api_security.store.scope(), window, tuple(keys), MAX_BUCKETS)
+    # Serialize refills for the same key without blocking unrelated API routes.
+    with _probe_refills[hash(identity) % len(_probe_refills)]:
+        with _probe_lock:
+            remaining = _probe_slots.pop(identity, 0)
+        if not remaining:
+            remaining = api_security.reserve_probes(window, keys, MAX_BUCKETS)
+        if remaining > 1:
+            with _probe_lock:
+                if len(_probe_slots) >= 128:
+                    _probe_slots.clear()
+                _probe_slots[identity] = remaining - 1
+        return remaining > 0
 
 
 def take(ip, actor, method, path, limit=60, now=None):
@@ -20,6 +45,8 @@ def take(ip, actor, method, path, limit=60, now=None):
     keys = [(hashlib.sha256(value.encode()).hexdigest(), cap) for value, cap in identities]
     retry_after = max(1, 60 - int(now % 60))
     if DB_PATH == api_security.LIMITS and api_security.enabled():
+        if method == 'GET' and path == '/api/v1/health' and not actor:
+            return 0 if _take_probe(window, keys) else retry_after
         return 0 if api_security.take(window, keys, MAX_BUCKETS) else retry_after
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH, timeout=5) as db:
