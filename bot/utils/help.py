@@ -15,7 +15,7 @@
 import discord
 from utils.Tools import *
 from utils.cv2 import build_container
-from utils.emoji import REWIND, PREVIOUS, NEXT, FORWARD, DELETE, HOME, PC
+from utils.emoji import REWIND, PREVIOUS, NEXT, FORWARD, DELETE, PC
 from discord.ui import LayoutView, TextDisplay, Separator, ActionRow
 
 from utils import links
@@ -55,6 +55,37 @@ def safe_emoji(value):
     if "<" not in text and ":" not in text and len(text) <= 8 and any(ord(c) >= 0x2000 for c in text):
         return text
     return None
+
+
+# Semantic keys resolve against the active application, never another bot's IDs.
+CATEGORY_ICONS = {
+    "Home": "home", "Moderation": "gavel", "Tickets": "ticket",
+    "Schutz": "security", "Level": "star", "Musik": "headphone",
+    "Aktivität": "statistics", "Willkommen": "welcome", "Automatisch": "bot",
+    "Benachrichtigungen": "bell", "Logs": "audit", "Sprache": "globe",
+    "Allgemein": "info", "Rollen": "custom_role", "KI": "ai",
+    "Werkzeuge": "tools", "Slash": "developer", "Spaß": "party",
+    "Spiele": "game", "Weitere Befehle": "book", "Besitzer": "owner",
+    "Team": "staff", "Bewerbungen": "mail",
+}
+
+
+def category_icon_for(label):
+    key = CATEGORY_ICONS.get(label)
+    return icons.EMOJIS.get(f"neutral_{key}") or icons.help_category_emoji(label, icons.ZMODULE)
+
+
+def quick_commands(prefix, available):
+    sections = (
+        ("Allgemein", "Essentials", ("ping", "serverinfo", "userinfo", "avatar")),
+        ("Tickets", "Tickets", ("ticket create", "ticket claim", "ticket close")),
+        ("Moderation", "Moderation", ("warn", "mute", "kick", "ban", "clear")),
+        ("Schutz", "Server setup", ("automod config", "antinuke", "autorole config", "log setup")),
+    )
+    for category, title, names in sections:
+        commands = [f"`{prefix}{name}`" for name in names if name in available]
+        if commands:
+            yield f"{category_icon_for(category)} **{title}**\n" + " · ".join(commands)
 
 
 class Dropdown(discord.ui.Select):
@@ -208,7 +239,7 @@ class View(LayoutView):
         total_pages = 0
 
         options.append(discord.SelectOption(
-            label="Home", emoji=safe_emoji(HOME), description=""))
+            label="Home", emoji=safe_emoji(category_icon_for("Home")), description=""))
 
         # Convert homeembed (CV2Embed) to page data
         if hasattr(homeembed, '_title'):
@@ -242,6 +273,9 @@ class View(LayoutView):
             grouped.setdefault(category, []).append(command)
         from types import SimpleNamespace
         prefix_names = {command.qualified_name for commands in grouped.values() for command in commands}
+        shortcuts = list(quick_commands(self.ctx.prefix or ">", prefix_names))
+        if shortcuts:
+            home_page["description"] = "\n\n".join(filter(None, [home_page["description"], *shortcuts]))
         for name, command in public_slash_commands(self.ctx.bot).items():
             if name in prefix_names: continue
             signature = ' '.join(f'<{p.name}>' if p.required else f'[{p.name}]' for p in command.parameters)
@@ -251,7 +285,7 @@ class View(LayoutView):
         self.category_indexes = {"Home": 0}
         for category, commands_in_category in sorted(grouped.items(), key=lambda item: (ranks[item[0]], item[0])):
             self.category_indexes[category] = len(pages)
-            category_icon = icons.help_category_emoji(category, icons.ZMODULE)
+            category_icon = category_icon_for(category)
             options.append(discord.SelectOption(label=category[:100], value=category,
                 emoji=safe_emoji(category_icon), description=f"{len(commands_in_category)} commands"))
             for offset in range(0, len(commands_in_category), 6):

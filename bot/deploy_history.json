@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "bb3517b4e4263caa14b6b779977edace3c1c3a74",
+   "at": "1797887983",
+   "subject": "Hilfemenü reparieren und rote Components-V2-Standardfarben neutral darstellen",
+   "body": "Moderationsbefehle unabhängig von der Sortierpriorität zusammenfassen. Ungültige Zurück-Symbole ersetzen, Gruppenhilfe mit der richtigen Seitenquelle öffnen und bei Discord-Fehler 50035 das Befehlsverzeichnis anbieten. Standardrot in V2-Containern hellgrau und Gefahr-Schaltflächen grau ausgeben. Farblos, Schwarz, IDs und Aktionen bleiben erhalten. Englische Channel-Log-Vorlage ergänzt.\n\n24 lokale Tests und die Hilfe- sowie Dashboard-Link-Skripte bestanden. Den lokal geladenen Katalog mit 471 Prefix- und 111 Slash-Befehlen auf 93 Hilfeseiten serialisiert. Kein echter Discord-Nutzeraufruf.\n\n```diff\n- Moderation erschien doppelt, die Gruppenhilfe verwendete eine ungültige Seitenquelle.\n+ Das Hilfemenü bündelt Kategorien und korrigiert die Navigation.\n+ Rote V2-Standardakzente und Buttons erscheinen grau.\n```"
+  },
+  {
    "commit": "316fda8f226ab6bb09e8c7bf1e9b579147321c45",
    "at": "1797886876",
    "subject": "Neue Server mit englischer CloudTIX-Karte und zwei animierten Bannern begrüßen",

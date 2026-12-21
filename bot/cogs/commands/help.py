@@ -103,9 +103,8 @@ class HelpCommand(commands.HelpCommand):
     prefix = ctx.prefix or ">"
     dashboard = guild_dashboard_url(ctx.guild.id) if ctx.guild else dashboard_url() + "/dashboard"
     embed = CV2Embed(title=f"{BotName} · Commands",
-        description=(f"Use `{prefix}help <command>` for usage and aliases.\n"
+        description=(f"Try `{prefix}help ticket` for details, or choose a category below.\n"
             f"**Prefix commands:** `{counts['prefix']}` · **Slash commands:** `{counts['slash']}`\n"
-            f"Choose a category below. The list comes from the currently loaded bot.\n"
             f"[Dashboard]({dashboard}) · [Command directory]({dashboard_url()}/commands) · "
             f"[Docs]({dashboard_url()}/docs) · [System status]({dashboard_url()}/status)"),
         color=0xFFFFFF)

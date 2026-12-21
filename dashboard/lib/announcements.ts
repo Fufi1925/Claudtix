@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-help-shortcuts",
+    label: "Channel Log · Quick command guide",
+    summary: "Common commands on the help home page and distinct category icons.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "21.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Your most useful commands at a glance" },
+      { type: "text", text: "Open `>help` to find essential commands, ticket tools, moderation and server setup. Examples use your server’s prefix. Each category in the dropdown now has its own CloudTIX emoji." },
+    ],
+  },
+  {
     id: "2026-12-help-menu-repair",
     label: "Channel Log · Help menu and panel colours",
     summary: "One Moderation category, working group help and neutral panel accents.",

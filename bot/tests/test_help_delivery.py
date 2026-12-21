@@ -10,6 +10,23 @@ from utils.cv2 import CV2Embed
 
 
 class MenuDelivery(IsolatedAsyncioTestCase):
+    def test_quick_commands_use_active_prefix_and_loaded_names(self):
+        sections = list(help.quick_commands("!", {"ping", "ticket create", "ban"}))
+        self.assertEqual(len(sections), 3)
+        text = " ".join(sections)
+        for command in ("ping", "ticket create", "ban"):
+            self.assertIn(f"`!{command}`", text)
+        self.assertNotIn("!kick", text)
+
+    def test_distinct_pack_entries_for_every_category(self):
+        from utils.command_catalog import KATEGORIEN
+        labels = {label for label, _ in KATEGORIEN.values()} | {"Home", "Slash", "Weitere Befehle"}
+        self.assertTrue(labels <= help.CATEGORY_ICONS.keys())
+        keys = list(help.CATEGORY_ICONS.values())
+        self.assertEqual(len(keys), len(set(keys)))
+        for key in keys:
+            self.assertIn(f"neutral_{key}", help.icons.EMOJIS)
+
     async def test_same_category_different_ranks(self):
         commands = [NS(cog_name=cog, name=name, qualified_name=name, signature='',
                        parent=None, help='Example', description='')
