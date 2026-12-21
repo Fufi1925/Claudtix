@@ -90,6 +90,14 @@ class SupportOwnerConsole(commands.Cog):
         ops.ensure()
         ops.install_log_reporting(self.bot)
         await ops.register_error_views(self.bot)
+        self._sync_started = False
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        # discord.py injects the guild commands only after cog_load finishes.
+        if self._sync_started:
+            return
+        self._sync_started = True
         # These commands are deliberately guild-scoped. A later global
         # tree.sync() does not publish guild commands, so without this explicit
         # sync Discord never receives them even though the Cog is loaded.
@@ -99,6 +107,7 @@ class SupportOwnerConsole(commands.Cog):
             synced = await self.bot.tree.sync(guild=SUPPORT_GUILD)
             logger.info("Synced %s support-owner commands to guild %s", len(synced), MAIN_SUPPORT_GUILD_ID)
         except Exception:
+            self._sync_started = False
             logger.exception("Could not sync support-owner commands to guild %s", MAIN_SUPPORT_GUILD_ID)
 
     async def _guard(self, interaction: discord.Interaction) -> bool:

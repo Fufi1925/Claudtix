@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b87832a2ed90150d0e4512bd2fc74d34cc6246be",
+   "at": "1797889510",
+   "subject": "Klassische Hilfe mit grauen Symbolen, Befehlsabgleich und Fehlerkarten",
+   "body": "```diff\n- Die Hilfe zeigte eine Kurzauswahl und teils farbige Symbole.\n- Bei reinen Slash-Befehlen fehlten die Parameter in der Dashboard-Liste.\n+ Main Features und Extra Features zeigen geladene Befehle mit grauen Symbolen.\n+ Die Liste enthält Slash-Parameter. Der Startabgleich schützt vorhandene Befehle.\n+ Zentrale Fehlerkarten erklären die Ursache und verlinken Hilfe und Support.\n```\n\n46 neue Icons mit Generator und automatischem Upload, englische Channel-Log-Vorlage.\n33 Tests sowie Hilfe-, Link- und Fehlerprüfungen erfolgreich. Lokale Registrierung\nvon 520 Prefix- und 111 öffentlichen Slash-Befehlen geprüft."
+  },
+  {
    "commit": "cfaf5da241410110973787958cecdf2bb86b98e6",
    "at": "1797888577",
    "subject": "Wichtige Befehle auf der Hilfe-Startseite und eigene Kategorie-Emojis",
