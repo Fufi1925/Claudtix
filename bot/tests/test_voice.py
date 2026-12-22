@@ -716,6 +716,46 @@ async def test_j2c_cog(store):
           owner.moved_to == "not called", str(owner.moved_to))
 
 
+async def test_room_replies():
+    import discord
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock, patch
+    from cogs.commands.j2c import ControlPanelView, JoinToCreate, RoomNotice
+    from utils import emoji
+
+    cog = JoinToCreate(FakeBot())
+    guild = FakeGuild()
+    panel = ControlPanelView(cog, guild)
+    buttons = {b.custom_id: b for b in panel.walk_children() if isinstance(b, discord.ui.Button)}
+    for action, button in buttons.items():
+        response = Mock(defer=AsyncMock(), send_message=AsyncMock())
+        response.is_done.side_effect = lambda: response.defer.called
+        followup = Mock(send=AsyncMock())
+        interaction = SimpleNamespace(response=response, followup=followup,
+                                      user=FakeMember(ALICE), guild=guild)
+        await button.callback(interaction)
+        call = response.send_message.call_args or followup.send.call_args
+        check(action + " sends only a private V2 card without a room",
+              call and not call.args and call.kwargs.get("ephemeral")
+              and isinstance(call.kwargs.get("view"), RoomNotice)
+              and call.kwargs["view"].to_components()[0]["type"] == 17)
+
+    panel.get_owned_vc = AsyncMock(return_value=Mock(mention="<#1234>", delete=AsyncMock()))
+    response = Mock(defer=AsyncMock(), send_message=AsyncMock())
+    response.is_done.side_effect = lambda: response.defer.called
+    interaction.response = response
+    with patch.dict(emoji.EMOJIS, {"v2c_region": "<:ct_v2c_region:123456789012345678>"}):
+        await panel.set_region(interaction)
+        card = response.send_message.call_args.kwargs["view"]
+        picker = next(item for item in card.walk_children() if isinstance(item, discord.ui.Select))
+        check("region options have custom icons", all(o.emoji.id for o in picker.options))
+    await panel.delete_vc(interaction)
+    check("delete asks before disconnecting anyone",
+          not panel.get_owned_vc.return_value.delete.called and
+          any(isinstance(i, discord.ui.Button) for i in
+              followup.send.call_args.kwargs["view"].walk_children()))
+
+
 async def test_j2c_publish():
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
@@ -1165,6 +1205,7 @@ async def run():
     await test_customrole_cog(store)
     await test_j2c_cog(store)
     await test_j2c_publish()
+    await test_room_replies()
     await test_j2c_cache_reload(store)
     await test_j2c_old_database(store)
     await test_api(store)

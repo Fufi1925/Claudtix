@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "fac5481a731a9be17f6f3ab38c3fd9ec7708170d",
+   "at": "1797978546",
+   "subject": "Voice to Create reparieren und Discord-Bedienfeld neu aufbauen",
+   "body": "```diff\n- Offene Räume scheiterten an ungültigen Kanalrechten. Änderungen am Panel konnten beim Senden verloren gehen.\n- Das Einladungs-Emoji konnte ungültig sein, Zugriff entziehen war ein Platzhalter.\n+ Lobby beitreten, automatisch verschieben und das Limit 0 als unbegrenzt verwenden.\n+ Bedienfeld im Dashboard speichern und senden. Bestehende Nachrichten werden aktualisiert, gelöschte ersetzt.\n+ Zwölf Aktionen für Räume, Zugriff und Besitz neu gruppiert. Einladungen und individuelle Freigaben überarbeitet.\n```\n\nEnglische Channel-Log-Vorlage ergänzt. Sprachkanaltests mit simuliertem Discord und V2-Strukturtests bestanden. Der übergreifende Button-Test meldet separat DurationChoice im Case-Menü."
+  },
+  {
    "commit": "37fff8c16eb8fdee27f94a4581d3044257aa5481",
    "at": "1797969419",
    "subject": "Desktop-Animationen vereinheitlichen und Serverwechsel und Mitteilungen neu gestalten",

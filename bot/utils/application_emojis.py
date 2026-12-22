@@ -22,7 +22,7 @@ MANIFEST = json.loads((ASSETS / "emojis.json").read_text(encoding="utf-8"))
 # Later packs take precedence for native bot aliases. Retired collections are
 # kept for the precise deletion plan; the replacement pack has unique keys.
 NEUTRAL_PACK = ASSETS / "neutral/emojis.json"
-for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json", "cloudy/emojis.json", "partnership/emojis.json", "playback/emojis.json", "help-gray/emojis.json"):
+for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json", "cloudy/emojis.json", "partnership/emojis.json", "playback/emojis.json", "help-gray/emojis.json", "v2c/emojis.json"):
     pack_path = ASSETS / relative_manifest
     if pack_path.exists():
         MANIFEST["emojis"].extend(json.loads(pack_path.read_text(encoding="utf-8"))["emojis"])
@@ -244,7 +244,7 @@ async def sync_from_token(token, *, reset_verification=True):
         # The active player/support icons come first, then optional artwork and
         # the current neutral dashboard pack. Historical sets cannot consume a hosted bot's startup budget.
         upload_entries = sorted((entry for entry in MANIFEST["emojis"] if not _retired(entry)), key=lambda entry: (
-            -1 if entry["file"].startswith("help-gray/") else
+            -1 if entry["file"].startswith(("help-gray/", "v2c/")) else
             0 if entry["file"].startswith("playback/") else
             1 if entry["file"].startswith(("cloudy/", "partnership/")) else
             2 if entry["file"].startswith("neutral/") else

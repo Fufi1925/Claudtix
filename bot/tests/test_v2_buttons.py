@@ -392,7 +392,13 @@ def test_j2c_panel():
     class Cog:
         private_channels: dict = {}
 
-    view = ControlPanelView(Cog(), Guild())
+    from unittest.mock import patch
+    from utils import emoji
+    artwork = {key: f"<:ct_{key}:{100000000000000000 + i}>"
+               for i, key in enumerate(emoji.EMOJIS) if key.startswith("v2c_")}
+    with patch.dict(emoji.EMOJIS, artwork):
+        view = ControlPanelView(Cog(), Guild())
+
 
     kinds = [type(child).__name__ for child in view.children]
     check("the view holds only a container", kinds == ["Container"], str(kinds))
@@ -409,15 +415,14 @@ def test_j2c_panel():
         walk(child)
 
     check("all twelve buttons are in it", len(buttons) == 12, f"got {len(buttons)}")
-    # Every one of these exists in the app; a platform emoji here is
-    # drawn differently by every operating system.
-    platform = [b.label for b in buttons if b.emoji is None]
-    check("every button has a verified custom emoji or safe fallback", not platform, str(platform))
-    check("the labels are unchanged",
-          {b.label for b in buttons} == {
-              "LIMIT", "PRIVACY", "THREAD", "UNTRUST", "INVITE", "KICK",
-              "REGION", "UNBLOCK", "CLAIM", "TRANSFER", "DELETE", "BLOCK"},
-          str(sorted(b.label for b in buttons)))
+    check("twelve distinct application emojis",
+          len({b.emoji.id for b in buttons if b.emoji and b.emoji.id}) == 12)
+    check("the labels map to persistent actions",
+          {b.custom_id.split(":")[1]: b.label for b in buttons} == {
+              "limit": "Limit", "privacy": "Privacy", "thread": "Thread",
+              "untrust": "Revoke", "invite": "Invite", "kick": "Remove",
+              "region": "Region", "unblock": "Unblock", "claim": "Claim",
+              "transfer": "Transfer", "delete": "Delete", "block": "Block"})
     # custom_id is what keeps a persistent view working across restarts.
     check("the custom ids survived",
           all(b.custom_id and b.custom_id.startswith("j2c:") for b in buttons),

@@ -18,10 +18,58 @@ from discord import ui, SelectOption
 from discord.ui import LayoutView, TextDisplay, Separator, ActionRow
 import aiosqlite
 from typing import Dict, List, Optional
-from utils.cv2 import CV2, build_container
+from utils.cv2 import build_container
 from utils import voice_store as store
-from utils.panels import from_view
-from utils.emoji import CROSS, DELETE, DENIED, LOCK, MENTION, MESSAGE, SHUFFLE, STAR, TIMER, UNLOCK, ZBAN, ZCLOUD
+from utils import emoji as icons
+
+
+def room_icon(key):
+    # Only use application emojis verified for this bot.
+    return icons.EMOJIS.get(f"v2c_{key}") or None
+
+
+def room_title(key, title):
+    icon = room_icon(key)
+    return f"### {icon + ' ' if icon else ''}{title}"
+
+
+class RoomNotice(LayoutView):
+    def __init__(self, key, title, detail, picker=None):
+        super().__init__(timeout=180)
+        card = build_container(TextDisplay(room_title(key, title)), TextDisplay(detail))
+        if picker is not None:
+            if isinstance(picker, ui.Select):
+                for option in picker.options:
+                    option.emoji = room_icon(key)
+            card.add_item(Separator(visible=False))
+            card.add_item(ActionRow(picker))
+        self.add_item(card)
+
+    async def on_error(self, interaction, error, item):
+        await room_error(interaction, error)
+
+
+async def reply(interaction, key, title, detail, picker=None):
+    send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+    await send(view=RoomNotice(key, title, detail, picker), ephemeral=True,
+               allowed_mentions=discord.AllowedMentions.none())
+
+
+async def no_room(interaction):
+    await reply(interaction, "room", "You need a room first",
+                "Join the voice lobby to create a room. Only its owner can use this control.")
+
+
+async def room_error(interaction, error):
+    print(f"V2C action failed: {error}")
+    if isinstance(error, discord.Forbidden):
+        detail = "Ask a server admin to check my permissions for this channel."
+    elif isinstance(error, discord.NotFound):
+        detail = "The room or member is no longer available. Open the panel again."
+    else:
+        detail = "Check your room and try again. If this continues, contact a server admin."
+    await reply(interaction, "error", "Couldn’t complete this action", detail)
+
 
 class JoinToCreate(commands.Cog):
     def __init__(self, bot):
@@ -191,7 +239,7 @@ class JoinToCreate(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def setup_private_channels(self, ctx):
         if ctx.guild.id in self.setup_data:
-            await ctx.send(view=CV2("❌ Error", "J2C system is already setup in this server!"))
+            await ctx.send(view=RoomNotice("error", "Already configured", "Use the dashboard to edit your voice lobby."))
             return
             
         category = discord.utils.get(ctx.guild.categories, name=self.category_name)
@@ -219,13 +267,13 @@ class JoinToCreate(commands.Cog):
         }
         await self.save_guild_setup(ctx.guild.id, self.setup_data[ctx.guild.id])
         
-        await ctx.send(view=CV2("✅ Success", f"J2C system setup complete! Join {join_channel.mention} to create a private VC."))
+        await ctx.send(view=RoomNotice("ok", "Voice lobby ready", f"Join {join_channel.mention} and manage your room in {control_channel.mention}."))
 
     @commands.command(name='j2creset')
     @commands.has_permissions(administrator=True)
     async def reset_private_channels(self, ctx):
         if ctx.guild.id not in self.setup_data:
-            await ctx.send(view=CV2("❌ Error", "J2C system is not setup in this server!"))
+            await ctx.send(view=RoomNotice("error", "No voice lobby", "Set up a lobby before resetting it."))
             return
             
         category = discord.utils.get(ctx.guild.categories, name=self.category_name)
@@ -250,7 +298,7 @@ class JoinToCreate(commands.Cog):
         del self.setup_data[ctx.guild.id]
         await self.delete_guild_setup(ctx.guild.id)
         
-        await ctx.send(view=CV2("✅ Success", "J2C system has been completely reset in this server!"))
+        await ctx.send(view=RoomNotice("ok", "Voice lobby reset", "This server no longer creates rooms automatically."))
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
@@ -428,43 +476,40 @@ class ControlPanelView(LayoutView):
         destination = f"<#{lobby}>" if lobby else "the voice lobby"
         rooms = [cid for cid, data in cog.private_channels.items()
                  if data["guild_id"] == guild.id and guild.get_channel(cid)]
-        summary = " · ".join(f"<#{cid}>" for cid in rooms[:5])
-        if len(rooms) > 5:
-            summary += f" · +{len(rooms)-5}"
+        count = len(rooms)
         container = build_container(
-            TextDisplay("## Voice to Create"),
-            TextDisplay(f"Join {destination} to open your own voice room. It closes when everyone leaves."),
-            TextDisplay(f"**Active rooms · {len(rooms)}**" + (f"\n{summary}" if summary else "")),
+            TextDisplay(room_title("room", "Voice to Create")),
+            TextDisplay(f"Join {destination} to create a room. It closes when the last person leaves."),
+            TextDisplay(f"-# {count} active room{'s' if count != 1 else ''}"),
         )
         groups = (
-            ("Room settings", (
-                ("limit", TIMER, self.set_limit), ("privacy", LOCK, self.toggle_privacy),
-                ("region", ZCLOUD, self.set_region), ("thread", MESSAGE, self.create_thread))),
-            ("Member access", (
-                ("invite", MENTION if MENTION != "@" else MESSAGE, self.invite_user),
-                ("untrust", CROSS, self.untrust), ("kick", ZBAN, self.kick_user))),
-            (None, (("block", DENIED, self.block), ("unblock", UNLOCK, self.unblock))),
+            ("Room", (
+                ("limit", "Limit", self.set_limit), ("privacy", "Privacy", self.toggle_privacy),
+                ("region", "Region", self.set_region))),
+            ("Members", (
+                ("invite", "Invite", self.invite_user), ("thread", "Thread", self.create_thread),
+                ("kick", "Remove", self.kick_user))),
+            ("Access", (
+                ("untrust", "Revoke", self.untrust), ("block", "Block", self.block),
+                ("unblock", "Unblock", self.unblock))),
             ("Ownership", (
-                ("claim", STAR, self.claim), ("transfer", SHUFFLE, self.transfer),
-                ("delete", DELETE, self.delete_vc))),
+                ("claim", "Claim", self.claim), ("transfer", "Transfer", self.transfer),
+                ("delete", "Delete", self.delete_vc))),
         )
         for heading, actions in groups:
-            if heading:
-                container.add_item(Separator(visible=True))
-                container.add_item(TextDisplay(f"**{heading}**"))
+            container.add_item(Separator(visible=heading in ("Room", "Ownership")))
+            container.add_item(TextDisplay(f"**{heading}**"))
             row = ActionRow()
-            for key, emoji, callback in actions:
-                button = ui.Button(label=key.upper(), style=discord.ButtonStyle.secondary,
-                                   custom_id=f"j2c:{key}", emoji=emoji)
+            for key, label, callback in actions:
+                button = ui.Button(label=label, style=discord.ButtonStyle.secondary,
+                                   custom_id=f"j2c:{key}", emoji=room_icon(key))
                 button.callback = callback
                 row.add_item(button)
             container.add_item(row)
         self.add_item(container)
 
     async def on_error(self, interaction, error, item):
-        print(f"J2C {item.custom_id} failed: {error}")
-        send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
-        await send("I couldn’t update this room. Check my channel permissions and try again.", ephemeral=True)
+        await room_error(interaction, error)
 
     async def get_owned_vc(self, interaction: discord.Interaction) -> Optional[discord.VoiceChannel]:
         current = getattr(getattr(interaction.user, "voice", None), "channel", None)
@@ -480,16 +525,16 @@ class ControlPanelView(LayoutView):
     async def set_limit(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         modal = SetLimitModal(vc)
         await interaction.response.send_modal(modal)
     
     async def toggle_privacy(self, interaction: discord.Interaction):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.followup.send("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         is_locked = not self.cog.private_channels[vc.id]["is_locked"]
         if is_locked:
@@ -501,15 +546,15 @@ class ControlPanelView(LayoutView):
         await vc.set_permissions(interaction.guild.default_role, overwrite=None if perms.is_empty() else perms)
         self.cog.private_channels[vc.id]["is_locked"] = is_locked
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
-        await interaction.followup.send(f"VC is now {'🔒 locked' if is_locked else '🔓 unlocked'}!", ephemeral=True)
+        await reply(interaction, "privacy", "Room locked" if is_locked else "Room unlocked", "Only members with access can join." if is_locked else "Server permissions now decide who can join.")
         await self.cog.update_control_panel(interaction.guild)
 
     
     async def create_thread(self, interaction: discord.Interaction):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.followup.send("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         has_thread = not self.cog.private_channels[vc.id]["has_thread"]
         if has_thread:
@@ -518,32 +563,31 @@ class ControlPanelView(LayoutView):
         self.cog.private_channels[vc.id]["has_thread"] = has_thread
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
         if has_thread:
-            await interaction.followup.send(f"Created thread: {thread.mention}", ephemeral=True)
+            await reply(interaction, "thread", "Discussion ready", f"Open {thread.mention} to chat with your room.")
         else:
-            await interaction.followup.send("Thread feature disabled for your VC", ephemeral=True)
+            await reply(interaction, "thread", "Thread link cleared", "You can create a new discussion. The previous thread still exists.")
         await self.cog.update_control_panel(interaction.guild)
     
     async def untrust(self, interaction: discord.Interaction):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.followup.send("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         options = [SelectOption(label=m.display_name, value=str(m.id))
                    for m, perms in vc.overwrites.items()
                    if isinstance(m, discord.Member) and not m.bot and m != interaction.user and perms.connect is True]
         if not options:
-            await interaction.followup.send("No members have individual access to this room.", ephemeral=True)
+            await reply(interaction, "access", "No individual access", "Members currently join through server permissions.")
             return
-        view = ui.View()
-        view.add_item(UserSelectDropdown(options, "Remove access", self.untrust_selected))
-        await interaction.followup.send(view=from_view(view, "Remove individual access"), ephemeral=True)
+        dropdown = UserSelectDropdown(options, "Choose members", self.untrust_selected)
+        await reply(interaction, "untrust", "Revoke access", f"Choose whose personal access to {vc.mention} to remove. Server permissions still apply.", dropdown)
 
     async def untrust_selected(self, interaction, selected):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            return await interaction.followup.send("You no longer own a room.", ephemeral=True)
+            return await no_room(interaction)
         for user_id in selected:
             member = interaction.guild.get_member(int(user_id))
             if member and member != interaction.user:
@@ -551,29 +595,28 @@ class ControlPanelView(LayoutView):
                 if perms.connect is True:
                     perms.connect = None
                     await vc.set_permissions(member, overwrite=None if perms.is_empty() else perms)
-        await interaction.followup.send("Individual access removed.", ephemeral=True)
+        await reply(interaction, "ok", "Access updated", "Personal access was removed for the selected members.")
     
     async def invite_user(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         options = []
         for member in interaction.guild.members:
             if (member not in vc.members and not member.bot and member != interaction.user):
                 options.append(SelectOption(label=member.name, value=str(member.id)))
         if not options:
-            await interaction.response.send_message("No members available to invite!", ephemeral=True)
+            await reply(interaction, "invite", "Nobody to invite", "All available members are already in your room.")
             return
         dropdown = UserSelectDropdown(options, "Select members to invite", self.invite_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select members to invite:"), ephemeral=True)
+        await reply(interaction, "invite", "Invite members", f"Choose who can join {vc.mention}. They’ll receive a private invitation.", dropdown)
     
     async def invite_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
-        if not vc: return
+        if not vc:
+            return await no_room(interaction)
         sent = 0
         for user_id in selected:
             member = interaction.guild.get_member(int(user_id))
@@ -584,44 +627,46 @@ class ControlPanelView(LayoutView):
                 perms.connect = True
                 await vc.set_permissions(member, overwrite=perms)
                 try:
-                    await member.send(f"You've been invited to join {vc.mention} by {interaction.user.mention}!")
+                    await member.send(view=RoomNotice("invite", "You’re invited",
+                        f"{interaction.user.mention} invited you to {vc.mention}. Join while the room is open."),
+                        allowed_mentions=discord.AllowedMentions.none())
                     sent += 1
                 except discord.HTTPException:
                     pass
-        await interaction.followup.send(f"Invitations delivered: {sent}/{len(selected)}.", ephemeral=True)
+        await reply(interaction, "invite", "Invitations", f"Delivered **{sent} of {len(selected)}** invitations. Blocked members and closed DMs can prevent delivery.")
     
     async def kick_user(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         options = []
         for member in vc.members:
             if member.id != interaction.user.id:
                 options.append(SelectOption(label=member.name, value=str(member.id)))
         if not options:
-            await interaction.response.send_message("No users to kick in your VC!", ephemeral=True)
+            await reply(interaction, "kick", "No guests here", "You’re the only person in your room.")
             return
         dropdown = UserSelectDropdown(options, "Select members to kick", self.kick_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select members to kick:"), ephemeral=True)
+        await reply(interaction, "kick", "Remove members", f"Choose who to disconnect from {vc.mention}. They can join again.", dropdown)
     
     async def kick_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
-        if not vc: return
+        if not vc:
+            return await no_room(interaction)
+        removed = 0
         for user_id in selected:
             member = interaction.guild.get_member(int(user_id))
             if member and member in vc.members:
-                try: await member.move_to(None)
-                except: pass
-        await interaction.followup.send("Selected members kicked!", ephemeral=True)
+                await member.move_to(None)
+                removed += 1
+        await reply(interaction, "ok", "Room updated", f"Disconnected **{removed}** of the selected members.")
     
     async def set_region(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         regions = [
             SelectOption(label="Automatic", value="auto"), SelectOption(label="US West", value="us-west"),
@@ -630,17 +675,15 @@ class ControlPanelView(LayoutView):
             SelectOption(label="Brazil", value="brazil"), SelectOption(label="Australia", value="australia")
         ]
         dropdown = RegionSelectDropdown(regions, vc)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select a region:"), ephemeral=True)
+        await reply(interaction, "region", "Voice region", f"Choose a region for {vc.mention}, or let Discord decide automatically.", dropdown)
     
     async def unblock(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         if vc.id not in self.cog.blocked_users or not self.cog.blocked_users[vc.id]:
-            await interaction.response.send_message("No blocked users!", ephemeral=True)
+            await reply(interaction, "unblock", "Nobody is blocked", "Your block list is empty.")
             return
         options = []
         for user_id in self.cog.blocked_users[vc.id]:
@@ -648,20 +691,19 @@ class ControlPanelView(LayoutView):
             if member:
                 options.append(SelectOption(label=member.name, value=str(user_id)))
         if not options:
-            await interaction.response.send_message("No blocked members are on this server.", ephemeral=True)
+            await reply(interaction, "unblock", "No matching members", "The blocked members have left this server.")
             return
         dropdown = UserSelectDropdown(options, "Select users to unblock", self.unblock_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select users to unblock:"), ephemeral=True)
+        await reply(interaction, "unblock", "Unblock members", "Selected members can rejoin if their permissions allow it.", dropdown)
     
     async def unblock_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
-        if not vc: return
+        if not vc:
+            return await no_room(interaction)
         for user_id in selected:
             await self.cog.unblock_user(vc.id, int(user_id))
-        await interaction.followup.send("Selected users unblocked!", ephemeral=True)
+        await reply(interaction, "ok", "Block list updated", f"The selected members are no longer blocked from {vc.mention}.")
         await self.cog.update_control_panel(interaction.guild)
     
     async def claim(self, interaction: discord.Interaction):
@@ -674,101 +716,109 @@ class ControlPanelView(LayoutView):
                     if interaction.user in vc.members and (not owner or owner not in vc.members):
                         available_vcs.append((vc, data))
         if not available_vcs:
-            await interaction.response.send_message("No VCs available to claim!", ephemeral=True)
+            await reply(interaction, "claim", "No room to claim", "Join a room whose owner has left before claiming it.")
             return
         options = []
         for vc, data in available_vcs:
             owner_mention = f"<{data['owner']}>" if data['owner'] else "Unknown"
             options.append(SelectOption(label=f"{vc.name} (prev: {owner_mention})"[:100], value=str(vc.id)))
         dropdown = VCSelectDropdown(options, "Select VC to claim", self.claim_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select VC to claim:"), ephemeral=True)
+        await reply(interaction, "claim", "Claim a room", "Choose a room you’re in to take over its controls.", dropdown)
     
     async def claim_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc_id = int(selected[0])
         vc = interaction.guild.get_channel(vc_id)
         data = self.cog.private_channels.get(vc_id)
         if not vc or not data or interaction.user not in vc.members or any(m.id == data["owner"] for m in vc.members):
-            await interaction.followup.send("This room is no longer available to claim.", ephemeral=True)
+            await reply(interaction, "error", "Room unavailable", "The owner returned or you left the room.")
             return
         self.cog.private_channels[vc.id]["owner"] = interaction.user.id
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
-        await interaction.followup.send(f"You've claimed {vc.mention}!", ephemeral=True)
+        await reply(interaction, "claim", "You own this room", f"You can now manage {vc.mention} from the panel.")
         await self.cog.update_control_panel(interaction.guild)
     
     async def transfer(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         options = []
         for member in vc.members:
-            if member.id != interaction.user.id:
+            if member.id != interaction.user.id and not member.bot:
                 options.append(SelectOption(label=member.name, value=str(member.id)))
         if not options:
-            await interaction.response.send_message("No users to transfer to in your VC!", ephemeral=True)
+            await reply(interaction, "transfer", "No eligible members", "Someone else needs to join your room first.")
             return
-        dropdown = UserSelectDropdown(options, "Select new owner", self.transfer_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select new owner:"), ephemeral=True)
+        dropdown = UserSelectDropdown(options, "Choose a new owner", self.transfer_selected)
+        dropdown.max_values = 1
+        await reply(interaction, "transfer", "Transfer ownership", f"Choose one member to manage {vc.mention}. You’ll give up your controls.", dropdown)
     
     async def transfer_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
-        if not vc: return
+        if not vc:
+            return await no_room(interaction)
         new_owner_id = int(selected[0])
         new_owner = interaction.guild.get_member(new_owner_id)
         if not new_owner or new_owner not in vc.members or new_owner.bot:
-            await interaction.followup.send("User not found!", ephemeral=True)
+            await reply(interaction, "error", "Member unavailable", "Choose a member who is still in your room.")
             return
         self.cog.private_channels[vc.id]["owner"] = new_owner_id
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
-        await interaction.followup.send(f"Transferred ownership of {vc.mention} to {new_owner.mention}!", ephemeral=True)
+        await reply(interaction, "transfer", "Ownership transferred", f"{new_owner.mention} now manages {vc.mention}.")
         await self.cog.update_control_panel(interaction.guild)
     
     async def delete_vc(self, interaction: discord.Interaction):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.followup.send("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
-        for member in vc.members:
-            try: await member.move_to(None)
-            except: pass
-        await vc.delete()
+        confirm = ui.Button(label="Delete room", emoji=room_icon("delete"), style=discord.ButtonStyle.secondary)
+
+        async def delete_confirmed(click):
+            if not owns_room(click, vc):
+                return await no_room(click)
+            await click.response.defer()
+            await vc.delete(reason="V2C: deletion confirmed by room owner")
+            await click.edit_original_response(view=RoomNotice("ok", "Room deleted",
+                "Join the lobby when you need another room."))
+            await self.remove_room(click.guild, vc)
+
+        confirm.callback = delete_confirmed
+        await reply(interaction, "delete", "Delete this room?",
+                    f"Everyone in {vc.mention} will be disconnected. This can’t be undone.", confirm)
+
+    async def remove_room(self, guild, vc):
         if vc.id in self.cog.private_channels:
             del self.cog.private_channels[vc.id]
             await self.cog.delete_private_channel(vc.id)
-        await interaction.followup.send("Your private VC has been deleted!", ephemeral=True)
-        await self.cog.update_control_panel(interaction.guild)
+        await self.cog.update_control_panel(guild)
     
     async def block(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
         if not vc:
-            await interaction.response.send_message("You don't own any private VC!", ephemeral=True)
+            await no_room(interaction)
             return
         options = []
         for member in interaction.guild.members:
             if (member not in vc.members and not member.bot and member != interaction.user):
                 options.append(SelectOption(label=member.name, value=str(member.id)))
         if not options:
-            await interaction.response.send_message("No members available to block!", ephemeral=True)
+            await reply(interaction, "block", "Nobody available", "Only members outside your room can be blocked.")
             return
         dropdown = UserSelectDropdown(options, "Select members to block", self.block_selected)
-        view = ui.View()
-        view.add_item(dropdown)
-        await interaction.response.send_message(view=from_view(view, "Select members to block:"), ephemeral=True)
+        await reply(interaction, "block", "Block members", f"Selected members will be disconnected if they join {vc.mention}.", dropdown)
     
     async def block_selected(self, interaction: discord.Interaction, selected: List[str]):
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         vc = await self.get_owned_vc(interaction)
-        if not vc: return
+        if not vc:
+            return await no_room(interaction)
         for user_id in selected:
             await self.cog.block_user(vc.id, int(user_id))
-        await interaction.followup.send("Selected members blocked from joining!", ephemeral=True)
+        await reply(interaction, "block", "Block list updated", f"The selected members can no longer stay in {vc.mention}.")
         await self.cog.update_control_panel(interaction.guild)
 
 
@@ -788,7 +838,7 @@ class UserSelectDropdown(ui.Select):
         options = options[:store.MAX_SELECT_OPTIONS]
 
         if total > store.MAX_SELECT_OPTIONS:
-            placeholder = f"{placeholder} (erste {len(options)} von {total})"
+            placeholder = f"{placeholder} (first {len(options)} of {total})"
         # Discord also caps the placeholder itself at 100 characters.
         placeholder = placeholder[:100]
 
@@ -805,17 +855,25 @@ class UserSelectDropdown(ui.Select):
     async def callback(self, interaction: discord.Interaction):
         await self.callback_func(interaction, self.values)
 
+def owns_room(interaction, vc):
+    cog = interaction.client.get_cog("JoinToCreate")
+    return bool(cog and cog.private_channels.get(vc.id, {}).get("owner") == interaction.user.id)
+
+
 class RegionSelectDropdown(ui.Select):
     def __init__(self, options: List[SelectOption], vc: discord.VoiceChannel):
         super().__init__(placeholder="Select a region", options=options)
         self.vc = vc
     async def callback(self, interaction: discord.Interaction):
+        if not owns_room(interaction, self.vc):
+            return await no_room(interaction)
         region = self.values[0]
+        await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             await self.vc.edit(rtc_region=region if region != "auto" else None)
-            await interaction.response.send_message(f"Region set to {self.values[0]}!", ephemeral=True)
-        except Exception as e:
-            await interaction.response.send_message(f"Failed to set region: {e}", ephemeral=True)
+            await reply(interaction, "region", "Voice region updated", f"{self.vc.mention} now uses **{self.values[0]}**.")
+        except discord.HTTPException as exc:
+            await room_error(interaction, exc)
 
 class VCSelectDropdown(ui.Select):
     def __init__(self, options: List[SelectOption], placeholder: str, callback):
@@ -824,12 +882,12 @@ class VCSelectDropdown(ui.Select):
     async def callback(self, interaction: discord.Interaction):
         await self.callback_func(interaction, self.values)
 
-class SetLimitModal(ui.Modal, title="Set VC User Limit"):
+class SetLimitModal(ui.Modal, title="Room capacity"):
     def __init__(self, vc: discord.VoiceChannel):
         super().__init__()
         self.vc = vc
         self.limit = ui.TextInput(
-            label="User Limit (0 for no limit)",
+            label="People allowed · 0 removes the limit",
             placeholder="Enter a number between 0 and 99",
             default=str(vc.user_limit) if vc.user_limit else "0",
             max_length=2
@@ -837,19 +895,28 @@ class SetLimitModal(ui.Modal, title="Set VC User Limit"):
         self.add_item(self.limit)
     
     async def on_submit(self, interaction: discord.Interaction):
+        if not owns_room(interaction, self.vc):
+            return await no_room(interaction)
         try:
             limit = int(self.limit.value)
             if limit < 0 or limit > 99:
                 raise ValueError
+        except ValueError:
+            return await reply(interaction, "error", "Enter a valid limit", "Choose 1–99 people or enter 0 for no limit.")
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
             await self.vc.edit(user_limit=limit)
             cog = interaction.client.get_cog("JoinToCreate")
             if cog and self.vc.id in cog.private_channels:
                 cog.private_channels[self.vc.id]["limit"] = limit
                 await cog.save_private_channel(self.vc.id, interaction.guild.id, cog.private_channels[self.vc.id])
-            await interaction.response.send_message(f"User limit set to {limit if limit != 0 else 'no limit'}!", ephemeral=True)
+            await reply(interaction, "limit", "Room capacity updated", f"{self.vc.mention} · **{limit or 'Unlimited'}**")
             await cog.update_control_panel(interaction.guild)
-        except:
-            await interaction.response.send_message("Invalid limit! Please enter a number between 0 and 99.", ephemeral=True)
+        except discord.HTTPException as exc:
+            await room_error(interaction, exc)
+
+    async def on_error(self, interaction, error):
+        await room_error(interaction, error)
 
 async def setup(bot):
     await bot.add_cog(JoinToCreate(bot))

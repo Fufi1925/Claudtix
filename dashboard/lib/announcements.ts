@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-voice-room-controls",
+    label: "Channel Log · New room controls",
+    summary: "A new Voice to Create panel and private replies.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [{ type: "text", text: "## {{emoji:settings}} Voice to Create\nFind all 12 controls in four rows with new custom icons. Menus, confirmations, errors and private invitations now use Components V2. Deleting a room requires confirmation." }],
+  },
+  {
     id: "2026-12-voice-to-create",
     label: "Channel Log · Voice to Create",
     summary: "Room creation and new Discord controls.",
