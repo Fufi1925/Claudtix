@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-server-home",
+    label: "Channel Log · Your servers",
+    summary: "A new dashboard home, server filters and simpler personal navigation.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Find your server faster" },
+      { type: "text", text: "Open Your servers to search by name or ID. Choose Connected to manage existing servers or Available to add CloudTIX. Your servers, shifts and Premium are grouped together in the sidebar." },
+    ],
+  },
+  {
     id: "2026-12-welcome-guide",
     label: "Channel Log · New welcome guide",
     summary: "A new introduction for members and server managers.",

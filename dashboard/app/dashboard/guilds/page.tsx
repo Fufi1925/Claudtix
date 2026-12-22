@@ -1,10 +1,9 @@
 import { getDiscordAccessToken } from "@/lib/server-discord-token";
-import { DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
+import { EmptyServers, ServerHomeHeader } from "@/components/dashboard/server-home";
 import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
 import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
-import { Plus, ShieldCheck, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { GuildSummary } from "@/types/api";
 import { getServerSession } from "next-auth/next";
@@ -110,9 +109,8 @@ export default async function GuildsPage() {
   const error = botError || userDiscordError;
 
   return (
-    <DashboardTabFrame title="Deine Server" description="Wähle einen Server aus, um seine Einstellungen zu verwalten." eyebrow="DEINE COMMUNITIES"><div className="space-y-6 ct-server-page">
-      <DashboardPrimaryAction><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></DashboardPrimaryAction>
-
+    <div className="sh-home">
+      <ServerHomeHeader inviteUrl={BOT_INVITE_URL} />
       <DashboardCoinSummary />
       {!error && <GuildRecoveryReset userId={session.user?.id || "current"} />}
       {userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={userDiscordError} />}
@@ -126,31 +124,7 @@ export default async function GuildsPage() {
         />
       )}
 
-      {!error && entries.length === 0 && userGuilds.length > 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#151515] px-6 py-12 text-center">
-          <ShieldCheck className="mx-auto mb-3 h-7 w-7 text-slate-700" />
-          <h3 className="text-[15px] font-bold text-white">
-            Kein Server zum Verwalten
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-500">
-            Hier erscheinen nur Server, auf denen du „Server verwalten“ oder
-            Administrator bist. Auf deinen Servern hast du diese Rechte
-            gerade nicht.
-          </p>
-        </div>
-      )}
-
-      {!error && entries.length === 0 && userGuilds.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#151515] px-6 py-12 text-center">
-          <Users className="mx-auto mb-3 h-7 w-7 text-slate-700" />
-          <h3 className="text-[15px] font-bold text-white">
-            Keine Server gefunden
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-500">
-            Discord meldet keinen einzigen Server für dein Konto.
-          </p>
-        </div>
-      )}
-    </div></DashboardTabFrame>
+      {!error && entries.length === 0 && <EmptyServers hasGuilds={userGuilds.length > 0} />}
+    </div>
   );
 }

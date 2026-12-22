@@ -2,10 +2,10 @@
 
 import { useWebsiteLocale, websiteLocale } from "@/lib/i18n/locale";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Crown, ExternalLink, Search, X } from "lucide-react";
+import { ChevronRight, Crown, ExternalLink, Search, X } from "lucide-react";
 import { compareGuildMembers } from "@/lib/guild-sorting";
 
 export interface GuildEntry {
@@ -38,12 +38,12 @@ function ServerCard({
         {src ? (
           <Image src={src} alt="" width={52} height={52} unoptimized />
         ) : (
-          <b aria-hidden="true">{guild.name.slice(0, 1).toUpperCase()}</b>
+          <b aria-hidden="true">{Array.from(guild.name)[0]?.toUpperCase()}</b>
         )}
-        <i data-connected={guild.hasBot} />
+
       </div>
       <div className="ct-server-copy">
-        <h3 data-no-translate title={guild.name}>
+        <h3 data-no-translate dir="auto">
           {guild.name}
         </h3>
         <p>
@@ -63,10 +63,10 @@ function ServerCard({
         <Crown
           size={16}
           className="ct-server-crown"
-          aria-label={guild.premiumFrozen ? "Premium pausiert" : "Premium"}
+          aria-label={guild.premiumFrozen ? (language === "de" ? "Premium pausiert" : "Premium paused") : "Premium"}
         />
       )}
-      <ArrowRight size={16} className="ct-server-open" aria-hidden="true" />
+      <ChevronRight size={19} className="ct-server-open" aria-hidden="true" />
     </>
   );
   return guild.hasBot ? (
@@ -104,6 +104,9 @@ export function GuildGrid({
   useWebsiteLocale();
   const { language } = useLanguage();
   const [query, setQuery] = useState("");
+  const de = language === "de";
+  const search = useRef<HTMLInputElement>(null);
+  const [filterBy, setFilterBy] = useState<"all" | "active" | "available">("all");
   const normalize = (value: string) =>
     value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   const groups = useMemo(() => {
@@ -126,50 +129,55 @@ export function GuildGrid({
       },
     ];
   }, [connected, missing, query, language]);
+  const visible = groups.filter(group => group.entries.length && (filterBy === "all" || group.online === (filterBy === "active")));
+  const total = visible.reduce((n, group) => n + group.entries.length, 0);
+  const filters = [
+    ["all", de ? "Alle" : "All"],
+    ["active", de ? "Verbunden" : "Connected"],
+    ["available", de ? "Verfügbar" : "Available"],
+  ] as const;
+  const reset = () => {
+    setQuery("");
+    search.current?.focus();
+  };
   return (
-    <div className="ct-server-selection">
-      <label className="ct-server-search">
-        <Search size={18} />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Server suchen …"
-          aria-label="Server nach Name oder ID suchen"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            aria-label="Suche löschen"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </label>
-      {groups.map((group) => (
+    <div className="ct-server-selection sh-selection" data-no-translate>
+      <div className="sh-tools">
+        <div className="sh-filters" role="group" aria-label={de ? "Server filtern" : "Filter servers"}>
+          {filters.map(([id, label]) => (
+            <button type="button" key={id} aria-pressed={filterBy === id} onClick={() => setFilterBy(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="ct-server-search">
+          <Search size={18} aria-hidden="true" />
+          <input ref={search} value={query} onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape" && query) { e.stopPropagation(); reset(); } }}
+            placeholder={de ? "Name oder Server-ID" : "Name or server ID"}
+            aria-label={de ? "Server nach Name oder ID suchen" : "Search servers by name or ID"} />
+          {query && <button type="button" onClick={reset} aria-label={de ? "Suche löschen" : "Clear search"}>
+            <X size={17} />
+          </button>}
+        </div>
+      </div>
+      <span className="sr-only" role="status">{de ? `${total} Server gefunden` : `Servers found: ${total}`}</span>
+      {visible.map((group) => (
         <section key={group.title}>
-          <h2 className="ct-server-divider">
-            <i data-connected={group.online} />
-            <span>
-              {group.title} ({group.entries.length})
-            </span>
-          </h2>
+          <h2>{group.title} <span>{group.entries.length}</span></h2>
           <div className="ct-server-grid">
             {group.entries.map((guild) => (
               <ServerCard key={guild.id} guild={guild} inviteUrl={inviteUrl} />
             ))}
           </div>
-          {!group.entries.length && (
-            <p className="ct-muted">
-              {query
-                ? "Keine passenden Server in dieser Gruppe."
-                : group.online
-                  ? "Noch kein Server mit CloudTIX verbunden."
-                  : "CloudTIX ist auf allen verfügbaren Servern installiert."}
-            </p>
-          )}
         </section>
       ))}
+      {!total && <div className="sh-empty">
+        <h2>{de ? "Keine passenden Server" : "No matching servers"}</h2>
+        <button type="button" onClick={() => {setFilterBy("all"); reset();}}>
+          {de ? "Alle Server anzeigen" : "Show all servers"}
+        </button>
+      </div>}
     </div>
   );
 }

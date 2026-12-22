@@ -69,6 +69,8 @@ import "@/components/dashboard/user-workspace.css";
 import "@/components/dashboard/user-reference.css";
 import "@/components/dashboard/user-interactions.css";
 import "@/components/dashboard/user-sidebar.css";
+import "@/components/dashboard/server-home.css";
+import { ServerHomeLoading } from "@/components/dashboard/server-home";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -329,6 +331,7 @@ function DashboardLayoutContent({
   }, [currentGuildId, sessionUserId]);
 
   if (status === "loading" || status === "unauthenticated") {
+    if (pathname === "/dashboard" || pathname === "/dashboard/guilds") return <ServerHomeLoading session />;
     return (
       <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
@@ -635,7 +638,7 @@ function DashboardLayoutContent({
         </header>
 
         {/* Content Area */}
-        <main className={cn("flex-1 p-3 sm:p-6 lg:p-10 animate-in fade-in duration-700 relative z-10", isAdminRoute ? "cloudtix-admin-main" : "cloudtix-workspace-main")}>
+        <main className={cn("flex-1 p-3 sm:p-6 lg:p-10 relative z-10", pathname !== "/dashboard/guilds" && "animate-in fade-in duration-700", isAdminRoute ? "cloudtix-admin-main" : "cloudtix-workspace-main")}>
           <div className={cn("mx-auto min-w-0 w-full", pathname === "/dashboard/guilds" ? "max-w-none" : "max-w-[1600px]")}>
             {maintenance && (
               <div className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">

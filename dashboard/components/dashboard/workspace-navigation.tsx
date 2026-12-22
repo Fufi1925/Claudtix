@@ -492,6 +492,7 @@ export function WorkspaceNavigation({
       )}
       <aside
         data-cloudy-tour="navigation"
+        data-account-nav={!guildId || undefined}
         ref={panel}
         id="cloudtix-workspace-navigation"
         className={`cloudtix-workspace-navigation ${mobileOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
@@ -550,7 +551,7 @@ export function WorkspaceNavigation({
                 router.push(destination.href);
               }
             }}
-            placeholder={text("Modul suchen", "Search modules")}
+            placeholder={guildId ? text("Modul suchen", "Search modules") : text("Navigation durchsuchen", "Search navigation")}
             aria-label={text("Dashboard-Bereiche durchsuchen", "Search dashboard sections")}
             autoComplete="off"
             spellCheck={false}
@@ -581,14 +582,22 @@ export function WorkspaceNavigation({
                 </p>
                 {searchResults.map((item) => navLink(item))}
                 {!searchResults.length && (
-                  <p className="cloudtix-workspace-nav-empty" role="status">{text("Kein Treffer. Versuche zum Beispiel „Verify“, „Rollen“ oder „Tickets“.", "No results. Try ‘Verify’, ‘Roles’ or ‘Tickets’.")}</p>
+                  <p className="cloudtix-workspace-nav-empty" role="status">{text("Kein Bereich gefunden.", "No matching section.")}</p>
                 )}
               </section>
             ) : (
               <>
                 {primary.length > 0 && (
                   <section className="ct-nav-primary" aria-label={text("Schnellzugriff", "Quick access")}>
-                    <div className="ct-nav-shortcuts">{primary.map((item) => navLink(item, false, false, true))}</div>
+                    {guildId ? <div className="ct-nav-shortcuts">{primary.map((item) => navLink(item, false, false, true))}</div> :
+                      [false, true].map((management) => {
+                        const links = primary.filter(item => ["/dashboard/admin", "/dashboard/transfer"].includes(item.href) === management);
+                        if (!links.length) return null;
+                        return <div key={String(management)} className="sh-nav-block">
+                          <p>{management ? text("Verwaltung", "Administration") : text("Mein Bereich", "Personal")}</p>
+                          <div className="ct-nav-shortcuts">{links.map(item => navLink(item, false, false, true))}</div>
+                        </div>;
+                      })}
                   </section>
                 )}
                 {pinned.length > 0 && (

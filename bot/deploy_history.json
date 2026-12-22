@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6d5c62ec5cf1f7e368e6b5fa53414b2556029028",
+   "at": "1797945467",
+   "subject": "Neue Serverbegrüßung als Variante B aktivieren und Variante A behalten",
+   "body": "```diff\n- Variante A zeigte zwei Bilder und zwei Buttons.\n+ Variante B zeigt drei Bereiche, drei Animationen und fünf Buttons.\n+ Variante A bleibt unverändert abrufbar.\n```\n\nBeim Hinzufügen erscheint eine englische Kanalnachricht mit Einstieg, Einrichtung\nund Support. Umschalten über USE_EXTENDED_WELCOME. Dritten Banner mit 30 FPS\nergänzt und den Werbeschalter berücksichtigt. Englische Channel-Log-Vorlage\nhinzugefügt. 14 Tests bestanden, drei öffentliche Links, GIF-Laufzeit und\nPaketgröße geprüft. Kein echter Beitritt ausgelöst."
+  },
+  {
    "commit": "b268d701f22319de7ba34ae7b75d2f3b02208c30",
    "at": "1797944982",
    "subject": "Beide Willkommensbanner auf 30 FPS bringen",
