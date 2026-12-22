@@ -85,20 +85,28 @@ def test_stats_never_scans_the_working_tree(monkeypatch):
         bot = commands.Bot(command_prefix='>', intents=discord.Intents.none())
         cog = Stats(bot)
         loading = SimpleNamespace(edit=AsyncMock())
-        ctx = SimpleNamespace(reply=AsyncMock(return_value=loading), author=SimpleNamespace(id=123))
+        ctx = SimpleNamespace(guild=None, reply=AsyncMock(return_value=loading), author=SimpleNamespace(id=123))
         monkeypatch.setattr(os, 'walk', lambda *a, **kw: (_ for _ in ()).throw(AssertionError('File scan must not run')))
         await Stats.stats.callback(cog, ctx)
-        data = loading.edit.call_args.kwargs['view'].stats_data
+        data = ctx.reply.call_args.kwargs['view'].stats_data
         assert data['ram_mib'] > 0 and data['cpu_threads'] >= 1
         assert 'https://cloudtix.vercel.app/team' in create_stats_content(data, 'Team Info')
-        assert 'Code Info' not in [option.label for option in loading.edit.call_args.kwargs['view'].select.options]
-        view = loading.edit.call_args.kwargs['view']
+        assert 'Code Info' not in [option.label for option in ctx.reply.call_args.kwargs['view'].select.options]
+        view = ctx.reply.call_args.kwargs['view']
         interaction = SimpleNamespace(user=SimpleNamespace(id=123), data={'values': ['System Info']},
             response=SimpleNamespace(edit_message=AsyncMock()))
         await view.on_select(interaction)
         interaction.data = {'values': ['General Info']}
         await view.on_select(interaction)
         assert interaction.response.edit_message.await_count == 2
+        current = interaction.response.edit_message.await_args.kwargs["view"]
+        await current.refresh_page(interaction)
+        assert interaction.response.edit_message.await_args.kwargs["view"].page == "General Info"
+        interaction.user.id = 456
+        interaction.response.send_message = AsyncMock()
+        await current.refresh_page(interaction)
+        assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+        loading.edit.assert_not_awaited()
         await bot.close()
     asyncio.run(scenario())
 
@@ -185,4 +193,24 @@ def test_dashboard_verify_reload_runs_on_the_discord_loop():
             loop.call_soon_threadsafe(loop.stop)
             worker.join(timeout=2)
             loop.close()
+    asyncio.run(scenario())
+
+
+def test_ping_displays_unavailable_and_measured_values(monkeypatch):
+    async def scenario():
+        from cogs.commands import extra
+        from utils import guild_locale
+        monkeypatch.setattr(guild_locale, 'language', lambda _: 'de')
+        msg = SimpleNamespace(edit=AsyncMock())
+        ctx = SimpleNamespace(guild=None, send=AsyncMock(return_value=msg))
+        for latency, db, expected in [(float('nan'), 'Not Available', 'Nicht verfügbar'),
+                                      (.052, '123ms', '123 ms')]:
+            monkeypatch.setattr(extra, 'database_ping', AsyncMock(return_value=db))
+            await extra.Extra.ping.callback(SimpleNamespace(bot=SimpleNamespace(latency=latency)), ctx)
+            body = str(msg.edit.await_args.kwargs['view'].to_components())
+            assert expected in body and 'Discord API' in body and 'Datenbank' in body
+            if latency == .052:
+                assert '52 ms' in body
+            else:
+                assert body.count(expected) == 2
     asyncio.run(scenario())

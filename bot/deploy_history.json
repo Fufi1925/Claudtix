@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "9e24f1530e721403a8abe0e894855e5ff0449c33",
+   "at": "1797889635",
+   "subject": "Support-Befehle erst nach der Registrierung abgleichen",
+   "body": "```diff\n- Der Support-Abgleich lief vor der Registrierung der zehn Serverbefehle.\n+ Der Abgleich startet nach der Anmeldung und schützt vorhandene Einträge.\n```\n\nAlle zehn lokalen Serverbefehle serialisiert. 16 Tests für Hilfe, Support und Synchronisierung bestanden."
+  },
+  {
    "commit": "b87832a2ed90150d0e4512bd2fc74d34cc6246be",
    "at": "1797889510",
    "subject": "Klassische Hilfe mit grauen Symbolen, Befehlsabgleich und Fehlerkarten",

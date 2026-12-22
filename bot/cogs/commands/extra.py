@@ -905,16 +905,27 @@ class Extra(commands.Cog):
     await ctx.send(view=from_view(view, ch_text))
 
 
-  @commands.hybrid_command(name="ping", aliases=['latency'], help="Checks the bot's latencies.")
+  @commands.hybrid_command(name="ping", aliases=['latency'], help="Measure Discord delivery, gateway heartbeat and database response.")
   @ignore_check()
   @blacklist_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def ping(self, ctx: commands.Context):
     """Measure Discord message delivery and database readiness in parallel."""
+    from utils import guild_locale, emoji
+    de = guild_locale.language(getattr(ctx.guild, "id", None)) == "de"
+    def panel(body):
+        view = discord.ui.LayoutView(timeout=None)
+        icon = emoji.EMOJIS.get("help_statistics", "")
+        title = "Verbindung" if de else "Connection"
+        view.add_item(discord.ui.Container(
+            TextDisplay(f"## {icon} CloudTIX · {title}"),
+            Separator(), TextDisplay(body)))
+        return view
+
     database = asyncio.create_task(database_ping())
     try:
         started = time.perf_counter()
-        msg = await ctx.send("Checking Latency...")
+        msg = await ctx.send(view=panel("Latenzen werden gemessen …" if de else "Measuring latency…"))
         api_latency = round((time.perf_counter() - started) * 1000)
         if msg is None:
             return
@@ -925,18 +936,18 @@ class Extra(commands.Cog):
             await asyncio.gather(database, return_exceptions=True)
 
     websocket = latency_milliseconds(self.bot.latency, precision=0)
-    bot_latency = "Not Available" if websocket is None else f"{int(websocket)}ms"
-    latency_text = (
-        f"**Bot (WebSocket):** `{bot_latency}`\n"
-        f"**API (Roundtrip):** `{api_latency}ms`\n"
-        f"**Database:** `{db_latency}`"
-    )
-    await msg.edit(content=None, view=CV2("System Latency Report", latency_text))
+    unknown = "Nicht verfügbar" if de else "Unavailable"
+    gateway = unknown if websocket is None else f"{int(websocket)} ms"
+    db = unknown if db_latency == "Not Available" else db_latency.replace("ms", " ms")
+    delivery = "Nachrichtenversand" if de else "Message delivery"
+    label = "Datenbank" if de else "Database"
+    note = "Zuletzt gemessen" if de else "Measured"
+    body = (f"**Discord Gateway**  `{gateway}`\n"
+            f"**Discord API** · {delivery}  `{api_latency} ms`\n"
+            f"**{label}**  `{db}`\n\n-# {note} <t:{int(time.time())}:R>")
+    await msg.edit(view=panel(body))
 
 
-
-
-  
   @commands.command(name="permissions", aliases= ["perms"],
                            help="Check and list the key permissions of a specific user",
                            usage="perms <user>",

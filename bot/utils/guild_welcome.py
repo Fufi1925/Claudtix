@@ -47,16 +47,16 @@ def introduction(guild_id, images):
             gallery.add_item(media='attachment://' + MEDIA[index], description=description)
             card.add_item(gallery)
 
-    banner(0, "Welcome to CloudTIX")
+    banner(0, "CloudTIX modules orbit the cloud logo. Tickets, moderation and voice tools in one bot.")
     card.add_item(discord.ui.TextDisplay(
         "## Thanks for adding CloudTIX!\n"
-        "I help your team manage support tickets, welcome new members, and keep chat safe.\n\n"
-        "Type `>help` to explore my commands. If you manage this server, open the dashboard "
+        "Manage tickets, welcome members and moderate chat from one dashboard.\n\n"
+        "Type `>help` to explore commands. Server managers can open the dashboard "
         "to choose your modules and set up your first ticket panel."))
     card.add_item(discord.ui.ActionRow(discord.ui.Button(
         label="Open dashboard", emoji=PC, url=links.guild_dashboard_url(guild_id))))
     card.add_item(discord.ui.Separator())
-    banner(1, "Need a hand?")
+    banner(1, "Example ticket dashboard with an animated activity chart.")
     card.add_item(discord.ui.TextDisplay(
         "**CloudTIX Support**\nJoin our support server for setup help or to report a problem."))
     card.add_item(discord.ui.ActionRow(discord.ui.Button(

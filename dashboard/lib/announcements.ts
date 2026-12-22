@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-stats-welcome",
+    label: "Channel Log · Ping, stats and welcome",
+    summary: "Clearer latency readings, refreshable stats and a channel-only introduction.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Check your connection at a glance" },
+      { type: "text", text: "Use `>ping` to compare gateway, Discord message delivery and database response times. Open `>stats` to explore server counts, system usage and commands. Refresh any page without running the command again." },
+      { type: "text", text: "When you add CloudTIX, you’ll see a new animated welcome in a public channel. We’ve removed the extra direct message." },
+    ],
+  },
+  {
     id: "2026-12-help-gray",
     label: "Channel Log · Help and command errors",
     summary: "Classic help sections, grayscale icons and clearer error messages.",

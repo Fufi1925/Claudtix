@@ -12,131 +12,94 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
-import asyncio
-import discord
-from utils.emoji import CODEBASE, LOADING, SYSTEM, THUNDER, universitybot_CODE, universitybot_COMMAND, universitybot_GLOBAL, universitybot_OWNER, universitybot_SEARCH
-import psutil
-import sys
 import os
+import sys
 import time
-import datetime
-from discord.ui import LayoutView, TextDisplay, Separator, Container, ActionRow, Select
+import psutil
+import discord
 from discord.ext import commands
-from utils.Tools import *
-from utils.config import *
+from discord.ui import LayoutView, TextDisplay, Separator, Container, ActionRow, Select
+from utils.Tools import blacklist_check, ignore_check
+from utils.config import BRAND_NAME
+from utils import emoji, guild_locale, links
+from utils.command_catalog import command_counts
+from api.metrics import latency_milliseconds
+
+PAGES = {
+    "Quick Overview": ("Overview", "Übersicht", "statistics"),
+    "System Info": ("System", "System", "developer"),
+    "General Info": ("Commands", "Befehle", "book"),
+    "Team Info": ("Team & support", "Team & Hilfe", "staff"),
+}
 
 
-def create_stats_content(stats_data, selected):
-    content_map = {
-        "Quick Overview": (
-            f"**{THUNDER} Quick Overview**\n\n"
-            f"**Servers**: {stats_data['guilds']}\n"
-            f"**Users**: {stats_data['users']}\n"
-            f"**Uptime**: {stats_data['uptime']}\n\n"
-            f"_Use the dropdown to view more stats._"
-        ),
-        "System Info": (
-            f"**{SYSTEM} Hardware**\n"
-            f"Cpu Usage: **{stats_data['cpu']}%**\n"
-            f"Bot RAM: **{stats_data['ram_mib']:.1f} MiB**\n"
-            f"CPU threads available: **{stats_data['cpu_threads']}**\n\n"
-            f"**{universitybot_CODE} Software**\n"
-            f"Python: **{sys.version_info.major}.{sys.version_info.minor}**\n"
-            f"Discord.py: **{discord.__version__}**"
-        ),
-        "General Info": (
-            f"**Uptime**: `{stats_data['uptime']}`\n\n"
-            f"**{universitybot_GLOBAL} Server Stats**\n"
-            f"Guilds: **{stats_data['guilds']}**\n"
-            f"Users: **{stats_data['users']}**\n\n"
-            f"**{universitybot_COMMAND} Commands Stats**\n"
-            f"Public prefix commands (including subcommands): **{stats_data['all_cmds']}**\n"
-            f"Callable slash commands: **{stats_data['slash_cmds']}**"
-        ),
-        "Team Info": (
-            f"**{BRAND_NAME} Team**\n"
-            f"[Meet the team]({stats_data['website']}/team)\n"
-            f"[Documentation]({stats_data['website']}/docs)\n"
-            f"[System status]({stats_data['website']}/status)"
-        ),
-    }
-    return content_map.get(selected, "")
+def create_stats_content(d, selected):
+    de = d["de"]
+    def line(en, german, value):
+        return f"**{german if de else en}**  `{value}`"
+    def count(value):
+        return f"{value:,}".replace(",", "." if de else ",")
+    uptime = ("Gestartet" if de else "Started") + f" <t:{d['started']}:R>"
+    if selected == "Quick Overview":
+        return "\n".join((
+            line("Servers", "Server", count(d["guilds"])),
+            line("Memberships", "Mitgliedschaften", count(d["users"])),
+            line("Discord Gateway", "Discord Gateway", d["gateway"]),
+            "", uptime))
+    if selected == "System Info":
+        return "\n".join((
+            line("Bot CPU", "Bot-CPU", f"{d['cpu']:.1f} %"),
+            line("Memory", "Arbeitsspeicher", f"{d['ram_mib']:.1f} MiB"),
+            line("CPU threads", "CPU-Threads", d["cpu_threads"]),
+            "", f"Python {sys.version.split()[0]} · discord.py {discord.__version__}", uptime))
+    if selected == "General Info":
+        return "\n".join((
+            line("Prefix", "Präfix", d["all_cmds"]),
+            line("Slash", "Slash", d["slash_cmds"]), "",
+            "Öffentliche Befehle inklusive Unterbefehlen." if de else "Public commands including subcommands.",
+            f"[{'Alle Befehle' if de else 'All commands'}]({d['website']}/commands)"))
+    docs = "Dokumentation" if de else "Documentation"
+    return (f"[Team]({d['website']}/team)  ·  [{docs}]({d['website']}/docs)\n"
+            f"[Status]({d['website']}/status)  ·  [Support]({links.support_url() or 'https://discord.gg/F3TedBAVZT'})")
 
 
 class StatsView(LayoutView):
-    def __init__(self, ctx, stats_data):
+    def __init__(self, ctx, snapshot, page="Quick Overview"):
         super().__init__(timeout=300)
         self.ctx = ctx
-        self.stats_data = stats_data
-
+        self.snapshot = snapshot
+        self.stats_data = snapshot()
+        self.de = self.stats_data["de"]
         self.select = Select(
-            placeholder=f"{BRAND_NAME} Statistics",
-            options=[
-                discord.SelectOption(
-                    label="Quick Overview",
-                    emoji=THUNDER,
-                    description="Quick stats overview",
-                ),
-                discord.SelectOption(
-                    label="System Info",
-                    emoji=SYSTEM,
-                    description="System usage",
-                ),
-                discord.SelectOption(
-                    label="General Info",
-                    emoji=universitybot_GLOBAL,
-                    description="General info",
-                ),
-                discord.SelectOption(
-                    label="Team Info",
-                    emoji=CODEBASE,
-                    description="Bot team",
-                ),
-            ],
-        )
+            placeholder="Ansicht wählen" if self.de else "Choose a view",
+            options=[discord.SelectOption(label=labels[int(self.de)], value=key,
+                     emoji=emoji.EMOJIS.get("help_" + labels[2]) or None, default=page == key)
+                     for key, labels in PAGES.items()])
         self.select.callback = self.on_select
+        name = PAGES[page][int(self.de)]
+        icon = emoji.EMOJIS.get("help_" + PAGES[page][2], "")
+        refresh = discord.ui.Button(label="Aktualisieren" if self.de else "Refresh",
+                                    emoji=emoji.EMOJIS.get("help_repeat") or None)
+        refresh.callback = self.refresh_page
+        self.page = page
+        self.add_item(Container(
+            TextDisplay(f"## {icon} {BRAND_NAME} · {name}"),
+            Separator(), TextDisplay(create_stats_content(self.stats_data, page)),
+            TextDisplay(f"-# {'Stand' if self.de else 'Updated'} <t:{int(time.time())}:R>"),
+            ActionRow(self.select), ActionRow(refresh)))
 
-        self.add_item(
-            Container(
-                TextDisplay(f"**{BRAND_NAME} Stats Panel**"),
-                Separator(visible=True),
-                TextDisplay(create_stats_content(stats_data, "Quick Overview")),
-                ActionRow(self.select),
-            )
-        )
-
-    async def on_select(self, interaction: discord.Interaction):
+    async def show(self, interaction, page):
         if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message(
-                "Only the command invoker can use this menu.", ephemeral=True
-            )
-            return
+            return await interaction.response.send_message(
+                "Öffne dein eigenes Menü mit `/stats`." if self.de else "Open your own menu with `/stats`.",
+                ephemeral=True)
+        await interaction.response.edit_message(view=StatsView(self.ctx, self.snapshot, page))
 
-        selected_value = interaction.data.get("values", ["Quick Overview"])[0]
+    async def on_select(self, interaction):
+        await self.show(interaction, interaction.data["values"][0])
 
-        new_container = Container(
-            TextDisplay(f"**{BRAND_NAME} Stats Panel**"),
-            Separator(visible=True),
-            TextDisplay(create_stats_content(self.stats_data, selected_value)),
-            ActionRow(self.select),
-        )
-
-        self.clear_items()
-        self.add_item(new_container)
-
-        await interaction.response.edit_message(view=self)
-
-
-class StatsLoadingView(LayoutView):
-    def __init__(self):
-        super().__init__(timeout=None)
-        self.add_item(
-            Container(
-                TextDisplay(
-                    f"{LOADING} **Generating {BRAND_NAME} Statistics...**"
-                )
-            )
-        )
+    async def refresh_page(self, interaction):
+        await self.show(interaction, self.page)
 
 
 class Stats(commands.Cog):
@@ -144,35 +107,35 @@ class Stats(commands.Cog):
         self.bot = bot
         self._process = psutil.Process()
         self._process.cpu_percent(interval=None)
-    @commands.hybrid_command(
-        name="stats",
-        aliases=["botstats", "statistics", "botinfo"],
-        help="Shows the bot's information.",
-    )
+
+    def snapshot(self, de):
+        process = self._process
+        counts = command_counts(self.bot)
+        latency = latency_milliseconds(self.bot.latency, precision=0)
+        try:
+            threads = len(process.cpu_affinity())
+        except (AttributeError, NotImplementedError, psutil.Error, OSError):
+            threads = os.cpu_count() or 1
+        return {
+            "de": de, "started": int(process.create_time()),
+            "gateway": f"{int(latency)} ms" if latency is not None else "—",
+            "guilds": len(self.bot.guilds),
+            "users": sum(g.member_count or 0 for g in self.bot.guilds),
+            "cpu": process.cpu_percent(interval=None),
+            "ram_mib": process.memory_info().rss / (1024 * 1024),
+            "cpu_threads": threads,
+            "all_cmds": counts["prefix"], "slash_cmds": counts["slash"],
+            "website": links.dashboard_url(),
+        }
+
+    @commands.hybrid_command(name="stats", aliases=["botstats", "statistics", "botinfo"],
+                             help="Explore bot usage, uptime, system resources and commands.")
     @blacklist_check()
     @ignore_check()
     @commands.cooldown(1, 7, commands.BucketType.user)
     async def stats(self, ctx):
-        loading_view = StatsLoadingView()
-        loading_msg = await ctx.reply(view=loading_view)
-
-        from utils.command_catalog import command_counts
-        from utils.links import dashboard_url
-        counts = command_counts(self.bot)
-        process = self._process
-        stats_data = {
-            "guilds": len(self.bot.guilds),
-            "users": sum(g.member_count or 0 for g in self.bot.guilds),
-            "uptime": str(datetime.timedelta(seconds=max(0, int(time.time() - process.create_time())))),
-            "cpu": process.cpu_percent(interval=None),
-            "ram_mib": process.memory_info().rss / (1024 * 1024),
-            "cpu_threads": len(process.cpu_affinity()) if hasattr(process, "cpu_affinity") else (os.cpu_count() or 1),
-            "all_cmds": counts["prefix"], "slash_cmds": counts["slash"],
-            "website": dashboard_url(),
-        }
-
-        main_view = StatsView(ctx, stats_data)
-        await loading_msg.edit(view=main_view)
+        de = guild_locale.language(getattr(ctx.guild, "id", None)) == "de"
+        await ctx.reply(view=StatsView(ctx, lambda: self.snapshot(de)), mention_author=False)
 
 
 async def setup(bot):

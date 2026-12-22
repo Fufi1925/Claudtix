@@ -145,58 +145,9 @@ def test_url_resolution():
 # ══════════════════════════════════════════════════════════════════════
 
 
-def test_welcome_dm():
-    print("\nThe DM after being added")
-
-    import importlib
-
-    clear_env()
-    os.environ["NEXTAUTH_URL"] = LIVE
-
-    from cogs.events import auto
-    importlib.reload(auto)
-
-    class Guild:
-        id = GUILD
-        name = "Test"
-
-    text = auto._welcome_text(Guild())
-    check("it mentions the dashboard", "Dashboard" in text, text[:120])
-    check("and still explains the prefix", "`>`" in text, text[:120])
-    check("and still points at help", ">help" in text, text[:120])
-
-    # With no dashboard configured the line has to go, or the DM tells
-    # people to open something it cannot link to.
-    clear_env()
-    importlib.reload(auto)
-    text = auto._welcome_text(Guild())
-    check("default origin keeps the dashboard available",
-          "Dashboard" in text, text[:160])
-    check("but the rest of the message survives",
-          "`>`" in text and ">help" in text, text[:160])
-
-    source = open(os.path.join(BOT, "cogs/events/auto.py"),
-                  encoding="utf-8").read()
-    code = "\n".join(
-        line for line in source.splitlines()
-        if not line.lstrip().startswith("#")
-    )
-    check("the broken vercel url is gone",
-          "https://.vercel.app" not in code,
-          "it was a url with no host, rendering a dead button")
-    check("the button is built from utils.links",
-          "links.guild_dashboard_url(guild.id)" in code,
-          "hard-coding it is what produced the dead link")
-    check("and only added when there is an address",
-          "if dashboard:" in code,
-          "no address must mean no button")
-    check("the support button is still there",
-          "label='Support'" in code or 'label="Support"' in code, "")
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  The help menu
-# ══════════════════════════════════════════════════════════════════════
+def test_channel_only():
+    from cogs.events.auto import Autorole
+    check("no invitation DM listener", not Autorole.__cog_listeners__)
 
 
 def build_help_view():
@@ -341,7 +292,7 @@ def test_nuke_alert_button():
 def main():
     try:
         test_url_resolution()
-        test_welcome_dm()
+        test_channel_only()
         test_help_menu()
         test_nuke_alert_button()
     finally:
