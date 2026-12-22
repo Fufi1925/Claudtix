@@ -716,6 +716,38 @@ async def test_j2c_cog(store):
           owner.moved_to == "not called", str(owner.moved_to))
 
 
+async def test_j2c_publish():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+    from cogs.commands.j2c import JoinToCreate
+    import discord
+
+    cog = JoinToCreate(FakeBot())
+    channel = Mock()
+    channel.send = AsyncMock(return_value=SimpleNamespace(id=89))
+    guild = SimpleNamespace(id=GUILD, get_channel=lambda _: channel)
+    settings = {"control_channel_id": CHANNEL_TEXT, "join_channel_id": CHANNEL_VOICE}
+    await cog.publish_panel(guild, settings)
+    view = channel.send.call_args.kwargs["view"]
+    check("persistent lobby panel", view.is_persistent() and str(CHANNEL_VOICE) in str(view.to_components()))
+    check("no invalid mention emoji", all(str(getattr(i, "emoji", "")) != "@" for i in view.walk_children()))
+    settings["control_message_id"] = 89
+    edit = AsyncMock(return_value=SimpleNamespace(id=89))
+    channel.get_partial_message.return_value.edit = edit
+    await cog.publish_panel(guild, settings)
+    check("refresh edits without a history lookup", edit.await_count == 1 and channel.send.await_count == 1)
+    edit.side_effect = discord.NotFound(SimpleNamespace(status=404, reason="Missing"), {"code":10008})
+    await cog.publish_panel(guild, settings)
+    check("deleted message is replaced once", channel.send.await_count == 2)
+    settings.pop("control_message_id")
+    channel.send.side_effect = [
+        discord.HTTPException(SimpleNamespace(status=400, reason="Invalid"), {"code":50035, "message":"invalid emoji"}),
+        SimpleNamespace(id=90),
+    ]
+    retry = await cog.publish_panel(guild, settings)
+    check("invalid emoji cannot break publishing", retry.id == 90 and channel.send.await_count == 4)
+
+
 async def test_j2c_cache_reload(store):
     """
     The cache the cog answers voice events from must match the database.
@@ -869,6 +901,7 @@ async def test_j2c_old_database(store):
         categories = []
 
         async def create_voice_channel(self, name, **kwargs):
+            assert isinstance(kwargs["overwrites"], dict), "discord.py rejects None overwrites"
             created.append(name)
             made = Lobby()
             made.id = 998877
@@ -889,6 +922,13 @@ async def test_j2c_old_database(store):
     if created:
         check("named from the default template",
               created[0].endswith("'s VC"), created[0])
+
+    cog.setup_data[GUILD]["default_limit"] = 0
+    lobby = guild._channels[CHANNEL_VOICE]
+    await cog.on_voice_state_update(member, FakeVoiceState(lobby), FakeVoiceState(lobby))
+    check("mute changes do not create a room", len(created) == 1)
+    await cog.on_voice_state_update(member, FakeVoiceState(None), FakeVoiceState(lobby))
+    check("unlimited remains zero", cog.private_channels[998877]["limit"] == 0)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -1124,6 +1164,7 @@ async def run():
     await test_voicerole_cog(store)
     await test_customrole_cog(store)
     await test_j2c_cog(store)
+    await test_j2c_publish()
     await test_j2c_cache_reload(store)
     await test_j2c_old_database(store)
     await test_api(store)

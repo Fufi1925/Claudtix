@@ -468,8 +468,17 @@ async def patch_j2c(
     if "name_template" in data and not str(data["name_template"] or "").strip():
         raise HTTPException(status_code=400, detail="Der Name darf nicht leer sein.")
 
+    data.pop("control_message_id", None)
+    if "control_channel_id" in data:
+        previous = await store.j2c_get(db, guild_id)
+        if str(previous["control_channel_id"]) != str(data["control_channel_id"]):
+            data["control_message_id"] = None
     settings = await store.j2c_save(db, guild_id, data)
-    await _reload(bot, "JoinToCreate", guild_id)
+    cog = bot.get_cog("JoinToCreate")
+    if hasattr(cog, "apply_settings"):
+        cog.apply_settings(guild_id, settings)
+    else:
+        await _reload(bot, "JoinToCreate", guild_id)
 
     await feature_audit.log_action(
         "j2c_saved", actor=str(data.get("actor", "dashboard")),
@@ -516,37 +525,18 @@ async def post_j2c_panel(
     if cog is None:
         raise HTTPException(status_code=503, detail="Das J2C-Modul ist nicht geladen.")
 
-    from cogs.commands.j2c import ControlPanelView
+    if not isinstance(channel, discord.TextChannel):
+        raise HTTPException(status_code=400, detail="Wähle einen Textkanal für das Bedienfeld.")
+    try:
+        message = await cog.publish_panel(guild, settings)
+    except discord.Forbidden:
+        raise HTTPException(status_code=403, detail=f"Prüfe in #{channel.name} die Rechte „Kanal ansehen“ und „Nachrichten senden“.")
+    except discord.HTTPException as exc:
+        raise HTTPException(status_code=502, detail=f"Discord konnte das Bedienfeld nicht senden (Code {exc.code}).")
 
-    view = ControlPanelView(cog, guild)
-    message = None
-
-    if settings["control_message_id"]:
-        try:
-            message = await channel.fetch_message(int(settings["control_message_id"]))
-            await message.edit(view=view)
-        except discord.NotFound:
-            message = None
-        except discord.Forbidden:
-            raise HTTPException(
-                status_code=403,
-                detail=f"Der Bot darf in #{channel.name} nichts bearbeiten.",
-            )
-
-    if message is None:
-        try:
-            message = await channel.send(view=view)
-        except discord.Forbidden:
-            raise HTTPException(
-                status_code=403,
-                detail=f"Der Bot darf in #{channel.name} nicht schreiben.",
-            )
-        except discord.HTTPException as exc:
-            raise HTTPException(status_code=502, detail=f"Discord lehnte ab: {exc}")
-
-        await store.j2c_save(db, guild_id, {"control_message_id": message.id})
-
-    await _reload(bot, "JoinToCreate", guild_id)
+    if message.id != settings["control_message_id"]:
+        settings = await store.j2c_save(db, guild_id, {"control_message_id": message.id})
+    cog.apply_settings(guild_id, settings)
     return {"status": "success", "result": f"Bedienfeld in #{channel.name} gepostet."}
 
 

@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-voice-to-create",
+    label: "Channel Log · Voice to Create",
+    summary: "Room creation and new Discord controls.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [{ type: "text", text: "## {{emoji:settings}} Voice to Create\nJoin the lobby to open a room. Open rooms now support unlimited members, and the new panel groups settings, access and ownership. Save your changes and publish the panel in one step." }],
+  },
+  {
     id: "2026-12-server-motion",
     label: "Channel Log · Server transitions and alerts",
     summary: "Desktop motion, server navigation and new notifications.",

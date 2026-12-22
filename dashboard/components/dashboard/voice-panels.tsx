@@ -495,16 +495,37 @@ export function J2CPanel({ guildId }: { guildId: string }) {
 
       <Card
         icon={Send}
-        title="Bedienfeld"
-        subtitle="Die Knopfleiste, mit der Mitglieder ihren Kanal verwalten."
+        title="Voice to Create"
+        subtitle="Sende das Bedienfeld in den gewählten Textkanal. Eine vorhandene Nachricht wird dort aktualisiert."
       >
+        <div className="rounded-2xl border border-[var(--user-line)] bg-[var(--user-raised)] p-4">
+          <h3 className="text-sm font-semibold">Im Discord-Panel</h3>
+          <dl className="mt-2 divide-y divide-[var(--user-line)] text-sm">
+            {[
+              ["Raum", "Limit, Privatsphäre, Region und Thread"],
+              ["Zugriff", "Einladen, Zugriff entziehen, entfernen und sperren"],
+              ["Besitz", "Übernehmen, übertragen oder löschen"],
+            ].map(([label, detail]) => (
+              <div key={label} className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr]">
+                <dt className="font-medium">{label}</dt>
+                <dd className="text-[var(--user-secondary)]">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {(!p.value("control_channel_id") || !p.value("join_channel_id")) && (
+          <p role="status" className="text-sm">Wähle zuerst eine Sprachlobby und einen Textkanal aus.</p>
+        )}
         <button
-          onClick={() => p.act(() => api.postJ2CPanel(guildId))}
-          disabled={p.busy || !p.data?.control_channel_id}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-black uppercase tracking-widest text-slate-400 hover:text-white disabled:opacity-40 transition-all"
+          onClick={() => p.act(async () => {
+            if (p.dirty) await api.updateJ2C(guildId, p.draft);
+            return api.postJ2CPanel(guildId);
+          })}
+          disabled={p.busy || !p.value("control_channel_id") || !p.value("join_channel_id")}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--user-action)] px-4 py-3 text-sm font-semibold text-[var(--user-action-text)] transition-transform motion-safe:active:scale-[.98] disabled:opacity-50"
         >
-          <Send className="h-3.5 w-3.5" />
-          Bedienfeld posten oder auffrischen
+          {p.busy ? <Loader2 className="size-4 motion-safe:animate-spin" /> : <Send className="size-4" />}
+          {p.busy ? "Bitte warten …" : p.dirty ? "Speichern und Bedienfeld senden" : "Bedienfeld senden oder aktualisieren"}
         </button>
 
         <button

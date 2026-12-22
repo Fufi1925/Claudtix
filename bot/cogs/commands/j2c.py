@@ -35,47 +35,22 @@ class JoinToCreate(commands.Cog):
 
     async def refresh(self, guild_id=None):
         """Re-read the setup after the dashboard changed it."""
-        await self.load_data()
+        if guild_id is None:
+            await self.load_data()
+        else:
+            async with aiosqlite.connect(self.db_path) as db:
+                self.apply_settings(guild_id, await store.j2c_get(db, guild_id))
         return True
+
+    def apply_settings(self, guild_id, settings):
+        if settings.get("join_channel_id"):
+            self.setup_data[guild_id] = settings.copy()
+        else:
+            self.setup_data.pop(guild_id, None)
 
     async def init_db(self):
         async with aiosqlite.connect(self.db_path) as db:
-            # The shared store owns the schema, including the columns
-            # added after the first version.
             await store.j2c_ensure(db)
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.execute("""
-                CREATE TABLE IF NOT EXISTS guild_setup (
-                    guild_id INTEGER PRIMARY KEY,
-                    join_channel_id INTEGER,
-                    control_channel_id INTEGER,
-                    control_message_id INTEGER,
-                    category_id INTEGER
-                )
-            """)
-            try:
-                await db.execute("ALTER TABLE guild_setup ADD COLUMN category_id INTEGER")
-            except aiosqlite.OperationalError:
-                pass
-            await db.execute("""
-                CREATE TABLE IF NOT EXISTS private_channels (
-                    vc_id INTEGER PRIMARY KEY,
-                    guild_id INTEGER,
-                    owner_id INTEGER,
-                    member_limit INTEGER DEFAULT 2,
-                    region TEXT DEFAULT '',
-                    is_locked BOOLEAN DEFAULT FALSE,
-                    has_waiting_room BOOLEAN DEFAULT FALSE,
-                    has_thread BOOLEAN DEFAULT FALSE
-                )
-            """)
-            await db.execute("""
-                CREATE TABLE IF NOT EXISTS blocked_users (
-                    vc_id INTEGER,
-                    user_id INTEGER,
-                    PRIMARY KEY (vc_id, user_id)
-                )
-            """)
             await db.commit()
 
     async def load_data(self):
@@ -199,27 +174,15 @@ class JoinToCreate(commands.Cog):
     async def on_ready(self):
         await self.init_db()
         await self.load_data()
-        for guild_id, data in self.setup_data.items():
+        for guild_id, data in list(self.setup_data.items()):
             guild = self.bot.get_guild(guild_id)
-            if guild:
+            if guild and data.get("control_channel_id"):
                 try:
-                    control_channel = guild.get_channel(data["control_channel_id"])
-                    if control_channel:
-                        msg = None
-                        if data["control_message_id"]:
-                            try:
-                                msg = await control_channel.fetch_message(data["control_message_id"])
-                            except:
-                                pass
-                        
-                        if msg:
-                            view = ControlPanelView(self, guild)
-                            await msg.edit(view=view, embed=None, content=None)
-                        else:
-                            view = ControlPanelView(self, guild)
-                            msg = await control_channel.send(view=view)
-                            self.setup_data[guild_id]["control_message_id"] = msg.id
-                            await self.save_guild_setup(guild_id, self.setup_data[guild_id])
+                    if data.get("control_message_id"):
+                        message = await self.publish_panel(guild, data)
+                        if message.id != data["control_message_id"]:
+                            data["control_message_id"] = message.id
+                            await self.save_guild_setup(guild_id, data)
                 except Exception as e:
                     print(f"Error in J2C on_ready: {e}")
                     continue
@@ -247,8 +210,7 @@ class JoinToCreate(commands.Cog):
             reason="J2C System Setup"
         )
         
-        view = ControlPanelView(self, ctx.guild)
-        control_message = await control_channel.send(view=view)
+        control_message = await self.publish_panel(ctx.guild, {"control_channel_id": control_channel.id, "join_channel_id": join_channel.id})
         
         self.setup_data[ctx.guild.id] = {
             "join_channel_id": join_channel.id,
@@ -292,13 +254,13 @@ class JoinToCreate(commands.Cog):
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
-        if member.guild.id not in self.setup_data:
+        if member.guild.id not in self.setup_data or before.channel == after.channel:
             return
             
         guild_data = self.setup_data[member.guild.id]
         
         # User joined the join channel
-        if after.channel and after.channel.id == guild_data["join_channel_id"]:
+        if after.channel and after.channel.id == guild_data["join_channel_id"] and not member.bot:
             if member.id in self.creating_vc:
                 return
             self.creating_vc.add(member.id)
@@ -321,7 +283,7 @@ class JoinToCreate(commands.Cog):
                     
                 template = guild_data.get("name_template") or "{user}'s VC"
                 try:
-                    default_limit = int(guild_data.get("default_limit") or 2)
+                    default_limit = int(guild_data.get("default_limit", 2))
                 except (TypeError, ValueError):
                     default_limit = 2
                 locked = bool(guild_data.get("default_locked"))
@@ -333,14 +295,14 @@ class JoinToCreate(commands.Cog):
                     count=len(self.private_channels) + 1,
                 )
 
-                overwrites = None
+                overwrites = {}
                 if locked:
                     overwrites = {
                         member.guild.default_role: discord.PermissionOverwrite(
                             connect=False
                         ),
                         member: discord.PermissionOverwrite(
-                            connect=True, manage_channels=True
+                            connect=True
                         ),
                     }
 
@@ -365,6 +327,9 @@ class JoinToCreate(commands.Cog):
                     return
 
                 try:
+                    if getattr(getattr(member, "voice", after), "channel", None) != after.channel:
+                        await vc.delete(reason="J2C: creator left the lobby")
+                        return
                     await member.move_to(vc)
                 except (discord.Forbidden, discord.HTTPException):
                     # They hung up between joining and the channel being
@@ -419,100 +384,94 @@ class JoinToCreate(commands.Cog):
                 
                 await self.update_control_panel(member.guild)
 
-    async def update_control_panel(self, guild: discord.Guild):
-        if guild.id not in self.setup_data:
+    async def publish_panel(self, guild, settings, *, replace_missing=True):
+        channel = guild.get_channel(settings["control_channel_id"])
+        if not channel:
+            raise ValueError("Panel channel unavailable")
+        message_id = settings.get("control_message_id")
+        view = ControlPanelView(self, guild, settings)
+        for attempt in range(2):
+            try:
+                if message_id:
+                    try:
+                        return await channel.get_partial_message(message_id).edit(
+                            view=view, embed=None, content=None, allowed_mentions=discord.AllowedMentions.none()
+                        )
+                    except discord.NotFound as exc:
+                        if exc.code != 10008 or not replace_missing:
+                            raise
+                        message_id = None
+                message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+                return message
+            except discord.HTTPException as exc:
+                if attempt or exc.code != 50035 or "emoji" not in str(exc).lower():
+                    raise
+                # Custom emoji can disappear between deployment and sending.
+                for item in view.walk_children():
+                    if isinstance(item, ui.Button):
+                        item.emoji = None
+
+    async def update_control_panel(self, guild):
+        settings = self.setup_data.get(guild.id, {})
+        if not settings.get("control_channel_id") or not settings.get("control_message_id"):
             return
-            
-        guild_data = self.setup_data[guild.id]
-        control_channel = guild.get_channel(guild_data["control_channel_id"])
-        if not control_channel or not guild_data["control_message_id"]:
-            return
-            
         try:
-            control_message = await control_channel.fetch_message(guild_data["control_message_id"])
-            view = ControlPanelView(self, guild)
-            await control_message.edit(view=view, embed=None, content=None)
-        except:
-            pass
+            await self.publish_panel(guild, settings, replace_missing=False)
+        except (discord.HTTPException, ValueError) as exc:
+            print(f"J2C panel refresh failed in {guild.id}: {exc}")
 
 class ControlPanelView(LayoutView):
-    def __init__(self, cog, guild):
+    def __init__(self, cog, guild, settings=None):
         super().__init__(timeout=None)
         self.cog = cog
-        
-        desc = ("Join the 'Join to Create VC' voice channel to create your own private voice channel.\n\n"
-               "Use the buttons below to manage your private VC.")
-        active_vcs = []
-        for vc_id, data in self.cog.private_channels.items():
-            if guild.get_channel(vc_id):
-                owner = guild.get_member(data["owner"])
-                if owner:
-                    status = []
-                    if data["is_locked"]:
-                        status.append("🔒 Locked")
-                    if data["has_thread"]:
-                        status.append("💬 Thread")
-                    
-                    vc_info = f"<#{vc_id}> (👑 {owner.mention})"
-                    if status:
-                        vc_info += f" [{' '.join(status)}]"
-                    active_vcs.append(vc_info)
-        
-        if active_vcs:
-            desc += "\n\n**Active Private VCs**\n" + "\n".join(active_vcs)
-            
+        lobby = (settings or {}).get("join_channel_id")
+        destination = f"<#{lobby}>" if lobby else "the voice lobby"
+        rooms = [cid for cid, data in cog.private_channels.items()
+                 if data["guild_id"] == guild.id and guild.get_channel(cid)]
+        summary = " · ".join(f"<#{cid}>" for cid in rooms[:5])
+        if len(rooms) > 5:
+            summary += f" · +{len(rooms)-5}"
         container = build_container(
-            TextDisplay("**J2C System**"),
-            Separator(visible=True),
-            TextDisplay(desc)
+            TextDisplay("## Voice to Create"),
+            TextDisplay(f"Join {destination} to open your own voice room. It closes when everyone leaves."),
+            TextDisplay(f"**Active rooms · {len(rooms)}**" + (f"\n{summary}" if summary else "")),
         )
-
-        # Custom emoji rather than the platform's. Every one of these
-        # exists in the app -- checked against tests/data/app_emojis.json
-        # -- so they render the same on every OS instead of each system
-        # drawing its own hourglass and padlock.
-        b_limit = ui.Button(label="LIMIT", style=discord.ButtonStyle.blurple, custom_id="j2c:limit", emoji=TIMER)
-        b_limit.callback = self.set_limit
-        b_privacy = ui.Button(label="PRIVACY", style=discord.ButtonStyle.blurple, custom_id="j2c:privacy", emoji=LOCK)
-        b_privacy.callback = self.toggle_privacy
-        b_thread = ui.Button(label="THREAD", style=discord.ButtonStyle.blurple, custom_id="j2c:thread", emoji=MESSAGE)
-        b_thread.callback = self.create_thread
-        b_untrust = ui.Button(label="UNTRUST", style=discord.ButtonStyle.green, custom_id="j2c:untrust", emoji=CROSS)
-        b_untrust.callback = self.untrust
-        b_invite = ui.Button(label="INVITE", style=discord.ButtonStyle.green, custom_id="j2c:invite", emoji=MENTION)
-        b_invite.callback = self.invite_user
-        b_kick = ui.Button(label="KICK", style=discord.ButtonStyle.green, custom_id="j2c:kick", emoji=ZBAN)
-        b_kick.callback = self.kick_user
-        b_region = ui.Button(label="REGION", style=discord.ButtonStyle.green, custom_id="j2c:region", emoji=ZCLOUD)
-        b_region.callback = self.set_region
-        b_unblock = ui.Button(label="UNBLOCK", style=discord.ButtonStyle.red, custom_id="j2c:unblock", emoji=UNLOCK)
-        b_unblock.callback = self.unblock
-        b_claim = ui.Button(label="CLAIM", style=discord.ButtonStyle.red, custom_id="j2c:claim", emoji=STAR)
-        b_claim.callback = self.claim
-        b_transfer = ui.Button(label="TRANSFER", style=discord.ButtonStyle.red, custom_id="j2c:transfer", emoji=SHUFFLE)
-        b_transfer.callback = self.transfer
-        b_delete = ui.Button(label="DELETE", style=discord.ButtonStyle.red, custom_id="j2c:delete", emoji=DELETE)
-        b_delete.callback = self.delete_vc
-        b_block = ui.Button(label="BLOCK", style=discord.ButtonStyle.danger, custom_id="j2c:block", emoji=DENIED)
-        b_block.callback = self.block
-
-        # Into the container, not next to it.
-        #
-        # A LayoutView accepts an ActionRow at the top level and it is
-        # perfectly valid -- it just renders *below* the card, which is
-        # the old pre-V2 look this panel was supposed to leave behind.
-        # The buttons were sitting outside the box the whole time.
-        container.add_item(Separator(visible=True))
-        container.add_item(ActionRow(b_limit, b_privacy, b_thread))
-        container.add_item(ActionRow(b_untrust, b_invite, b_kick, b_region))
-        container.add_item(ActionRow(b_unblock, b_claim, b_transfer, b_delete))
-        container.add_item(ActionRow(b_block))
-
+        groups = (
+            ("Room settings", (
+                ("limit", TIMER, self.set_limit), ("privacy", LOCK, self.toggle_privacy),
+                ("region", ZCLOUD, self.set_region), ("thread", MESSAGE, self.create_thread))),
+            ("Member access", (
+                ("invite", MENTION if MENTION != "@" else MESSAGE, self.invite_user),
+                ("untrust", CROSS, self.untrust), ("kick", ZBAN, self.kick_user))),
+            (None, (("block", DENIED, self.block), ("unblock", UNLOCK, self.unblock))),
+            ("Ownership", (
+                ("claim", STAR, self.claim), ("transfer", SHUFFLE, self.transfer),
+                ("delete", DELETE, self.delete_vc))),
+        )
+        for heading, actions in groups:
+            if heading:
+                container.add_item(Separator(visible=True))
+                container.add_item(TextDisplay(f"**{heading}**"))
+            row = ActionRow()
+            for key, emoji, callback in actions:
+                button = ui.Button(label=key.upper(), style=discord.ButtonStyle.secondary,
+                                   custom_id=f"j2c:{key}", emoji=emoji)
+                button.callback = callback
+                row.add_item(button)
+            container.add_item(row)
         self.add_item(container)
-    
+
+    async def on_error(self, interaction, error, item):
+        print(f"J2C {item.custom_id} failed: {error}")
+        send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        await send("I couldn’t update this room. Check my channel permissions and try again.", ephemeral=True)
+
     async def get_owned_vc(self, interaction: discord.Interaction) -> Optional[discord.VoiceChannel]:
+        current = getattr(getattr(interaction.user, "voice", None), "channel", None)
+        if current and self.cog.private_channels.get(current.id, {}).get("owner") == interaction.user.id:
+            return current
         for vc_id, data in self.cog.private_channels.items():
-            if data["owner"] == interaction.user.id:
+            if data["owner"] == interaction.user.id and data["guild_id"] == interaction.guild.id:
                 vc = interaction.guild.get_channel(vc_id)
                 if vc:
                     return vc
@@ -533,7 +492,13 @@ class ControlPanelView(LayoutView):
             await interaction.followup.send("You don't own any private VC!", ephemeral=True)
             return
         is_locked = not self.cog.private_channels[vc.id]["is_locked"]
-        await vc.set_permissions(interaction.guild.default_role, connect=not is_locked)
+        if is_locked:
+            owner_access = vc.overwrites_for(interaction.user)
+            owner_access.connect = True
+            await vc.set_permissions(interaction.user, overwrite=owner_access)
+        perms = vc.overwrites_for(interaction.guild.default_role)
+        perms.connect = False if is_locked else None
+        await vc.set_permissions(interaction.guild.default_role, overwrite=None if perms.is_empty() else perms)
         self.cog.private_channels[vc.id]["is_locked"] = is_locked
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
         await interaction.followup.send(f"VC is now {'🔒 locked' if is_locked else '🔓 unlocked'}!", ephemeral=True)
@@ -547,10 +512,12 @@ class ControlPanelView(LayoutView):
             await interaction.followup.send("You don't own any private VC!", ephemeral=True)
             return
         has_thread = not self.cog.private_channels[vc.id]["has_thread"]
+        if has_thread:
+            thread = await interaction.channel.create_thread(name=f"{vc.name} Discussion"[:100], auto_archive_duration=60)
+            await thread.add_user(interaction.user)
         self.cog.private_channels[vc.id]["has_thread"] = has_thread
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
         if has_thread:
-            thread = await interaction.channel.create_thread(name=f"{vc.name} Discussion", auto_archive_duration=60)
             await interaction.followup.send(f"Created thread: {thread.mention}", ephemeral=True)
         else:
             await interaction.followup.send("Thread feature disabled for your VC", ephemeral=True)
@@ -562,7 +529,29 @@ class ControlPanelView(LayoutView):
         if not vc:
             await interaction.followup.send("You don't own any private VC!", ephemeral=True)
             return
-        await interaction.followup.send("Untrust feature would be implemented here", ephemeral=True)
+        options = [SelectOption(label=m.display_name, value=str(m.id))
+                   for m, perms in vc.overwrites.items()
+                   if isinstance(m, discord.Member) and not m.bot and m != interaction.user and perms.connect is True]
+        if not options:
+            await interaction.followup.send("No members have individual access to this room.", ephemeral=True)
+            return
+        view = ui.View()
+        view.add_item(UserSelectDropdown(options, "Remove access", self.untrust_selected))
+        await interaction.followup.send(view=from_view(view, "Remove individual access"), ephemeral=True)
+
+    async def untrust_selected(self, interaction, selected):
+        await interaction.response.defer(ephemeral=True)
+        vc = await self.get_owned_vc(interaction)
+        if not vc:
+            return await interaction.followup.send("You no longer own a room.", ephemeral=True)
+        for user_id in selected:
+            member = interaction.guild.get_member(int(user_id))
+            if member and member != interaction.user:
+                perms = vc.overwrites_for(member)
+                if perms.connect is True:
+                    perms.connect = None
+                    await vc.set_permissions(member, overwrite=None if perms.is_empty() else perms)
+        await interaction.followup.send("Individual access removed.", ephemeral=True)
     
     async def invite_user(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
@@ -585,12 +574,21 @@ class ControlPanelView(LayoutView):
         await interaction.response.defer(ephemeral=True)
         vc = await self.get_owned_vc(interaction)
         if not vc: return
+        sent = 0
         for user_id in selected:
             member = interaction.guild.get_member(int(user_id))
             if member:
-                try: await member.send(f"You've been invited to join {vc.mention} by {interaction.user.mention}!")
-                except: pass
-        await interaction.followup.send("Invites sent!", ephemeral=True)
+                if member.id in self.cog.blocked_users.get(vc.id, []):
+                    continue
+                perms = vc.overwrites_for(member)
+                perms.connect = True
+                await vc.set_permissions(member, overwrite=perms)
+                try:
+                    await member.send(f"You've been invited to join {vc.mention} by {interaction.user.mention}!")
+                    sent += 1
+                except discord.HTTPException:
+                    pass
+        await interaction.followup.send(f"Invitations delivered: {sent}/{len(selected)}.", ephemeral=True)
     
     async def kick_user(self, interaction: discord.Interaction):
         vc = await self.get_owned_vc(interaction)
@@ -649,6 +647,9 @@ class ControlPanelView(LayoutView):
             member = interaction.guild.get_member(user_id)
             if member:
                 options.append(SelectOption(label=member.name, value=str(user_id)))
+        if not options:
+            await interaction.response.send_message("No blocked members are on this server.", ephemeral=True)
+            return
         dropdown = UserSelectDropdown(options, "Select users to unblock", self.unblock_selected)
         view = ui.View()
         view.add_item(dropdown)
@@ -670,7 +671,7 @@ class ControlPanelView(LayoutView):
                 vc = interaction.guild.get_channel(vc_id)
                 if vc:
                     owner = interaction.guild.get_member(data["owner"])
-                    if not owner or owner not in vc.members:
+                    if interaction.user in vc.members and (not owner or owner not in vc.members):
                         available_vcs.append((vc, data))
         if not available_vcs:
             await interaction.response.send_message("No VCs available to claim!", ephemeral=True)
@@ -678,7 +679,7 @@ class ControlPanelView(LayoutView):
         options = []
         for vc, data in available_vcs:
             owner_mention = f"<{data['owner']}>" if data['owner'] else "Unknown"
-            options.append(SelectOption(label=f"{vc.name} (prev: {owner_mention})", value=str(vc.id)))
+            options.append(SelectOption(label=f"{vc.name} (prev: {owner_mention})"[:100], value=str(vc.id)))
         dropdown = VCSelectDropdown(options, "Select VC to claim", self.claim_selected)
         view = ui.View()
         view.add_item(dropdown)
@@ -688,8 +689,9 @@ class ControlPanelView(LayoutView):
         await interaction.response.defer(ephemeral=True)
         vc_id = int(selected[0])
         vc = interaction.guild.get_channel(vc_id)
-        if not vc:
-            await interaction.followup.send("VC no longer exists!", ephemeral=True)
+        data = self.cog.private_channels.get(vc_id)
+        if not vc or not data or interaction.user not in vc.members or any(m.id == data["owner"] for m in vc.members):
+            await interaction.followup.send("This room is no longer available to claim.", ephemeral=True)
             return
         self.cog.private_channels[vc.id]["owner"] = interaction.user.id
         await self.cog.save_private_channel(vc.id, interaction.guild.id, self.cog.private_channels[vc.id])
@@ -719,7 +721,7 @@ class ControlPanelView(LayoutView):
         if not vc: return
         new_owner_id = int(selected[0])
         new_owner = interaction.guild.get_member(new_owner_id)
-        if not new_owner:
+        if not new_owner or new_owner not in vc.members or new_owner.bot:
             await interaction.followup.send("User not found!", ephemeral=True)
             return
         self.cog.private_channels[vc.id]["owner"] = new_owner_id
@@ -839,7 +841,7 @@ class SetLimitModal(ui.Modal, title="Set VC User Limit"):
             limit = int(self.limit.value)
             if limit < 0 or limit > 99:
                 raise ValueError
-            await self.vc.edit(user_limit=limit if limit != 0 else None)
+            await self.vc.edit(user_limit=limit)
             cog = interaction.client.get_cog("JoinToCreate")
             if cog and self.vc.id in cog.private_channels:
                 cog.private_channels[self.vc.id]["limit"] = limit

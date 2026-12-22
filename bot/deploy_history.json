@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "37fff8c16eb8fdee27f94a4581d3044257aa5481",
+   "at": "1797969419",
+   "subject": "Desktop-Animationen vereinheitlichen und Serverwechsel und Mitteilungen neu gestalten",
+   "body": "```diff\n- Ältere CSS-Kurzformen und die Meldungsbibliothek schalteten Animationen am PC ab.\n- Beim Öffnen eines Servers fehlte direktes Feedback auf der Karte.\n+ Desktop-Bewegung bleibt aktiv. Kleine Touchgeräte beachten die Bewegungsreduktion.\n+ Serverkarten zeigen den Ladevorgang. Der Inhalt erscheint am PC mit sanftem Zoom und am Handy seitlich.\n+ Meldungen erscheinen oben mittig. Konto und Glocke erhalten größere Bedienflächen und die Glocke zeigt die tatsächliche Zahl offener Anfragen.\n```\n\nEnglische Channel-Log-Vorlage ergänzt. Drei Tests für CSS-Medienabfragen bestanden. In Chromium mit Testdaten den Serverwechsel, lange Meldungen und Schließen bei 1440, 390 und 320 Pixeln geprüft."
+  },
+  {
    "commit": "01daf8b2e69e548ae2075437fd23d882845113a5",
    "at": "1797947685",
    "subject": "Premium-Verwaltung neu gestalten und Discord-Banner in der Serverauswahl zeigen",
