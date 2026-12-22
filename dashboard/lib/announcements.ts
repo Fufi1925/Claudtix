@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-welcome-motion",
+    label: "Channel Log · Smoother welcome banners",
+    summary: "Both server welcome animations now run at 30 frames per second.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Smoother welcome banners" },
+      { type: "text", text: "When CloudTIX joins a server, the orbit animation and the ticket chart now play at 30 FPS. Both loops keep their original pace." },
+    ],
+  },
+  {
     id: "2026-12-stats-welcome",
     label: "Channel Log · Ping, stats and welcome",
     summary: "Clearer latency readings, refreshable stats and a channel-only introduction.",

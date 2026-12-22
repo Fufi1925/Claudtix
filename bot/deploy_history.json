@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3370dc50b2806ecbc0be83cd0aee36cff5e308a8",
+   "at": "1797920641",
+   "subject": "Ping und Stats überarbeiten und beim Beitritt nur im Server begrüßen",
+   "body": "```diff\n- Die Einladung löste zusätzlich eine Direktnachricht aus.\n- Ping beschriftete den Nachrichtenversand allgemein als API-Laufzeit.\n- Stats zeigte nach dem Laden einen festen Datenstand.\n+ Die Begrüßung erscheint im Server mit zwei neuen CloudTIX-Animationen.\n+ Ping trennt Gateway, Discord-Versand und Datenbank.\n+ Stats öffnet direkt und aktualisiert jede Ansicht auf Wunsch.\n```\n\n>ping und >stats sowie die Slash-Varianten verwenden deutsche und englische\nComponents-V2-Ansichten. Im Statistikmenü kann der Aufrufer die Seite wechseln\nund neu laden. Die öffentliche Nachricht funktioniert auch ohne Anhänge.\nEnglische Channel-Log-Vorlage und reproduzierbarer GIF-Generator ergänzt.\n32 Tests, Dashboard-Linkprüfung, lokale Befehlsregistrierung, Paketgrößenprüfung\nund je 24 unterschiedliche GIF-Frames geprüft. Kein echter Serverbeitritt."
+  },
+  {
    "commit": "9e24f1530e721403a8abe0e894855e5ff0449c33",
    "at": "1797889635",
    "subject": "Support-Befehle erst nach der Registrierung abgleichen",

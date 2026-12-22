@@ -22,10 +22,10 @@ function orbit(t){
   keys.forEach((key,i)=>{
    const a=2*Math.PI*i/keys.length+(r===135?-.34:0);
    const x=858+r*Math.cos(a),y=300+r*Math.sin(a);
-   art+=box(x-30,y-30,60,60,16,'url(#tile)','#494949')+icon(key,x,y,29,Math.cos(a-t)>.86?white:gray);
+   art+=box(x-30,y-30,60,60,16,'url(#tile)','#494949')+icon(key,x,y,29,'#'+Math.round(178+72*Math.pow((1+Math.cos(a-t))/2,8)).toString(16).repeat(3));
   });
  }
- return art+circle(858,300,85+5*Math.sin(t),'url(#halo)')+box(804,246,108,108,30,'#101010')+mark(858,300,78);
+ return art+circle(858,300,85+2*Math.sin(t),'url(#halo)')+box(804,246,108,108,30,'#101010')+mark(858,300,78);
 }
 function desk(t){
  let art=box(574,95,602,410,24,'#101010')+icon('PanelsTopLeft',620,138,26)+text(646,146,'Support overview',23,700);
@@ -45,10 +45,12 @@ function desk(t){
  }
  return art;
 }
+// Keep the original 5.4-second loop. GIF uses centiseconds.
+const framesPerLoop = 162;
 async function render(kind){
  const intro=kind==='welcome';
- for(let i=0;i<24;i++){
-  const t=i*Math.PI/12;
+ for(let i=0;i<framesPerLoop;i++){
+  const t=i*2*Math.PI/framesPerLoop;
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="588"><defs>
   <radialGradient id="bg" cx=".78" cy=".2" r=".75"><stop stop-color="#292929"/><stop offset="1" stop-color="#080808"/></radialGradient>
   <radialGradient id="halo"><stop stop-color="#606060"/><stop offset="1" stop-color="#303030"/></radialGradient>
@@ -65,14 +67,21 @@ import sys
 pal=Image.new("P",(1,1))
 pal.putpalette([round(i*255/63) for i in range(64) for c in range(3)])
 cloud=Image.open(sys.argv[3])
+from PIL import ImageChops, ImageSequence
+layers=[frame.convert('L').crop((0,0,1000,316)).resize((704,222))
+        for frame in ImageSequence.Iterator(cloud)]
 frames=[]
-for i in range(24):
- cloud.seek(int(i*90/24))
+count=int(sys.argv[4])
+for i in range(count):
+ index, fraction=divmod(i*len(layers),count)
+ layer=Image.blend(layers[index],layers[(index+1)%len(layers)],fraction/count).point(lambda v:round(v*.03)*8)
  scene=Image.open(sys.argv[1]+'/'+str(i)+'.png').convert('L')
- layer=cloud.convert('L').crop((0,0,1000,316)).resize((704,222)).point(lambda v:round(v*.03)*8)
- from PIL import ImageChops
  scene.paste(ImageChops.lighter(scene.crop((0,148,704,370)),layer),(0,148))
+ # Limit antialias shades on moving chart lines while keeping text sharp.
+ if "support" in sys.argv[2]:
+  area=(375,216,704,301)
+  scene.paste(scene.crop(area).point(lambda v:16+round((v-16)/24)*24),area)
  frames.append(scene.convert('RGB').quantize(palette=pal,dither=0))
-frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],loop=0,duration=[220,230]*12,optimize=False)`,tmp,path.join(__dirname,'../bot/assets/join-'+kind+'.gif'),path.join(__dirname,'../dashboard/public/banner_cloudtix_nur_wolken_weiss.gif')]);
+frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],loop=0,duration=[30,40,30]*(count//3),optimize=True,disposal=1)`,tmp,path.join(__dirname,'../bot/assets/join-'+kind+'.gif'),path.join(__dirname,'../dashboard/public/banner_cloudtix_nur_wolken_weiss.gif'),String(framesPerLoop)]);
 }
 (async()=>{try{await render('welcome');await render('support')}finally{fs.rmSync(tmp,{recursive:true})}})();
