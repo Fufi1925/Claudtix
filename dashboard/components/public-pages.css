@@ -90,6 +90,24 @@
 .team-member:nth-child(2n) { margin-top:50px; }
 .team-member::before { content:"CLOUDTIX / PEOPLE"; display:block; font:9px ui-monospace,monospace; letter-spacing:.15em; color:#777; margin-bottom:30px; }
 .team-stories { display:grid; grid-template-columns:1fr 1fr; gap:25px; margin-top:70px; }
+.team-hosting-partner {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  gap: 14px;
+  max-width: 24rem;
+  padding: 18px;
+  border: 1px solid var(--public-line);
+  border-radius: 18px;
+  color: inherit;
+  background: var(--cloudtix-card);
+  transition: border-color .18s ease;
+}
+.team-hosting-partner svg { flex: none; }
+.team-hosting-partner > span { flex: 1; display: grid; gap: 3px; }
+.team-hosting-partner span span { color: var(--public-muted); font-size: .875rem; line-height: 1.5; }
+.team-hosting-partner:hover { border-color: var(--public-muted); }
+.team-hosting-partner:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .team-stories>section:first-child { grid-column:1/-1; }
 .profile-story { display:grid; grid-template-columns:.85fr 1.15fr; align-items:start; gap:60px; padding-top:75px; }
 .profile-story>header { position:sticky; top:120px; }

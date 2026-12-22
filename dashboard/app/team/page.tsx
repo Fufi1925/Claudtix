@@ -1,10 +1,11 @@
+import { HOSTING_PARTNER_URL } from "@/lib/hosting-partner";
 import { PublicCopy, PublicTeamText, TeamRoleDetails } from "@/components/public-copy";
 import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Globe, MessageCircle, Sparkles, Users, Video, Wrench, Shield,
+  ArrowUpRight, Server, ArrowRight, Globe, MessageCircle, Sparkles, Users, Video, Wrench, Shield,
 } from "lucide-react";
 import { LegalPage } from "@/components/legal-page";
 import { publicTeam, teamActivity } from "@/lib/public-team";
@@ -353,6 +354,15 @@ export default async function TeamPage() {
           </a>
         </p>
       </Block>
+      <a href={HOSTING_PARTNER_URL} target="_blank" rel="noopener noreferrer"
+        className="team-hosting-partner">
+        <Server size={21} aria-hidden="true" />
+        <span>
+          <strong>Infynix</strong>
+          <PublicCopy de="Offizieller Hosting-Partner für unser Backend" en="Official hosting partner for our backend" />
+        </span>
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
       </div>
     </LegalPage>
   );

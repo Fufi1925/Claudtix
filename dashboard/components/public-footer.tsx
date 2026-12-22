@@ -10,6 +10,7 @@
  * Arbeitsnavigation bis an den unteren Rand.
  */
 
+import { HOSTING_PARTNER_URL } from "@/lib/hosting-partner";
 import { brandAsset, normalisiereMarke } from "@/lib/brand";
 import React from "react";
 import Link from "next/link";
@@ -19,7 +20,7 @@ import { INVITE_URL } from "@/components/site-nav";
 import styles from "./public-footer.module.css";
 import {
   Mail,
-  MessageCircle,
+  ArrowUpRight, MessageCircle,
 } from "lucide-react";
 
 const BRAND = normalisiereMarke(process.env.NEXT_PUBLIC_BRAND_NAME);
@@ -172,6 +173,9 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
         </nav>
         <div className={styles.bottom}>
           <p><img src={brandAsset("favicon-32.png")} width={20} height={20} alt="" />© 2026 {BRAND}. {copy("Alle Rechte vorbehalten.", "All rights reserved.")}</p>
+          <a className={styles.host} href={HOSTING_PARTNER_URL} target="_blank" rel="noopener noreferrer" lang="en">
+            Backend hosted by <strong>Infynix</strong><ArrowUpRight size={14} aria-hidden="true" />
+          </a>
           <div className={styles.socials}>
             <SocialLink href={TIKTOK_URL} label="TikTok"><TikTokIcon className="h-[17px] w-[17px]" /></SocialLink>
             <SocialLink href={supportInvite} label={copy("Discord Support-Server", "Discord support server")}><MessageCircle size={17} /></SocialLink>

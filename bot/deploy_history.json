@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "aad25309b743b1fb9ed2ed118cff00cfe32047db",
+   "at": "1797980111",
+   "subject": "V2C mit eigenen Symbolen und privaten Components-V2-Antworten neu gestalten",
+   "body": "```diff\n- Uneinheitliche Textantworten und alte Symbole im Sprachraum-Panel.\n+ Zwölf Aktionen in vier Reihen und 16 eigene graue Discord-Emojis.\n+ Auswahl, Ergebnisse, Fehler und Einladungen als Components-V2-Karten.\n+ Löschen erfordert eine Bestätigung. Limit und Region prüfen den Besitz erneut.\n```\n\nDie bestehenden Button-IDs bleiben erhalten. Englische Channel-Log-Vorlage hinzugefügt. Sprachtests, V2-Struktur, private Antworten ohne Raum für alle zwölf Aktionen sowie Auswahl und Löschbestätigung lokal geprüft. Der allgemeine Button-Test meldet weiterhin das separate Case-Menü."
+  },
+  {
    "commit": "fac5481a731a9be17f6f3ab38c3fd9ec7708170d",
    "at": "1797978546",
    "subject": "Voice to Create reparieren und Discord-Bedienfeld neu aufbauen",

@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-infynix",
+    label: "Channel Log · Infynix",
+    summary: "Our official backend hosting partner.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [{ type: "text", text: "## {{emoji:settings}} Our hosting partner\n[Infynix](https://infynix.de/) hosts the CloudTIX backend. You can now find our official partner in the website footer and on the Team page." }],
+  },
+  {
     id: "2026-12-voice-room-controls",
     label: "Channel Log · New room controls",
     summary: "A new Voice to Create panel and private replies.",

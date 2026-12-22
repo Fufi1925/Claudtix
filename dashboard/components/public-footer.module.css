@@ -149,8 +149,22 @@
 .legal a:hover {
   color: #fff;
 }
+.host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #aaa;
+  font-size: .8125rem;
+  transition: color .18s ease;
+}
+.host strong { color: #ddd; font-weight: 600; }
+.host:hover strong, .host:focus-visible strong { text-decoration: underline; text-underline-offset: 3px; }
+:global(:root[data-theme="light"]) .host { color: #52525b; }
+:global(:root[data-theme="light"]) .host strong { color: #27272a; }
 .bottom {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
