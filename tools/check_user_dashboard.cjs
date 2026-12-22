@@ -84,7 +84,18 @@ const queueApi={
   supportQueueSave:(_id,settings)=>structuredClone(Object.assign(queue,settings)),
   operationsState:()=>({actor_id:guild.owner_id,can_manage:true,manager:true,packages:[],members:{},specialties:[],appointment:[],bookings:[]})
 };
-const known={...editorApi,...queueApi,...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getMyPremium:()=>({premium:{premium:false}}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:typeof window!=='undefined'&&window.location.pathname.endsWith('/ai'),key_configured:true}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{music:true,absences:true,automod:false}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getBotStatus:()=>({latency:42}),getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getServerPremium:()=>({active:false}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
+let premiumSlots=[];
+const known={
+ getMyPremium:()=>({premium:{premium:true,lifetime:true,slots:premiumSlots,server_time:Date.now()/1000,slot_cooldowns:[]}}),
+ premiumCodeServers:()=>({servers:[guild]}),
+ getBoostPremium:()=>({plans:[],orders:[],enabled:false}),
+ getServerPremium:()=>({guild_name:guild.name,active:true,assigned:true,slot_no:1,runtime:true,branding:{effective:true,customizable:true}}),
+ assignPremiumSlot:async id=>{
+   if(window.rejectAssignment)throw Error('Rejected');
+   premiumSlots=[{slot_no:1,guild_id:id,guild_name:guild.name,premium_active:true,assigned_at:Date.now()/1000}];
+   return {guild_name:guild.name,slot_no:1};
+ },
+ ...editorApi,...queueApi,...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:typeof window!=='undefined'&&window.location.pathname.endsWith('/ai'),key_configured:true}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{music:true,absences:true,automod:false}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getBotStatus:()=>({latency:42}),getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
 export const api=new Proxy(known,{get(target,key){if(key==='then')return undefined;return async(...args)=>{if(typeof window!=='undefined'){(window as any).testCalls??=[];(window as any).testCalls.push({method:key,args})}return key in target?target[key](...args):{};};}});
 `);
 fs.writeFileSync(path.join(fixture, 'app/[[...route]]/page.tsx'), `'use client';
@@ -109,6 +120,8 @@ import {SupportQueuePanel} from '@/components/dashboard/support-queue-panel';
 import {OwnershipTransferPanel} from '@/components/dashboard/ownership-transfer-panel';
 import Layout from '@/app/dashboard/layout';import Overview from '@/app/dashboard/guild/[guildId]/page';
 import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';import {GuildTabFrame} from '@/components/dashboard/guild-tab-frame';import {GuildHeader} from '@/components/dashboard/guild-header';
+import {PremiumPanel} from '@/components/dashboard/premium-panel';
+import {ServerPremiumPanel} from '@/components/dashboard/server-premium-panel';
 import {ServerHomeHeader} from '@/components/dashboard/server-home';import {GuildGrid} from '@/components/dashboard/guild-grid';import {GuildSettingsForm} from '@/components/dashboard/guild-settings-form';
 import {AntiNukePanel} from '@/components/dashboard/antinuke-panel';import {BackupPanel} from '@/components/dashboard/backup-panel';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {DashboardTabFrame} from '@/components/dashboard/dashboard-page-header';
 const guild={id:'${gid}',name:'CloudTIX Testgemeinschaft',icon:null,owner_id:'${uid}',member_count:428,channel_count:24,role_count:16};
@@ -116,7 +129,9 @@ export default function Page(){const route=usePathname();const id=route.split('/
 if(route==='/dashboard/transfer')return <Layout><OwnershipTransferPanel/></Layout>;
 if(route==='/public-check')return <div id="public-sample"><h1>Öffentliche Seite</h1><button>Öffentliche Aktion</button></div>;
 if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administration" description="Unveränderte Testseite"><button>Admin-Aktion</button><SharedDialog/></DashboardTabFrame></Layout>;
-if(route==='/dashboard/guilds')return <Layout><div className="sh-home"><ServerHomeHeader inviteUrl="https://discord.com"/><GuildGrid connected={[{...guild,hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></div></Layout>;
+if(route==='/dashboard/premium')return <Layout><DashboardTabFrame title="Premium" description="Test"><PremiumPanel/></DashboardTabFrame></Layout>;
+if(route.endsWith('/premium'))return <Layout><ServerPremiumPanel guildId={id}/></Layout>;
+if(route==='/dashboard/guilds')return <Layout><div className="sh-home"><ServerHomeHeader inviteUrl="https://discord.com"/><GuildGrid connected={[{...guild,banner:"abcdef0123456789abcdef0123456789",hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></div></Layout>;
 return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/tickets')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
@@ -305,7 +320,34 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert(await restoreDialog.getByRole('button',{name:'Auffüllen starten',exact:true}).isDisabled());
   await page.keyboard.press('Escape');
   assert.equal(await restoreDialog.count(),0);
+  ownershipSession=true;
+  await page.goto(base + '/dashboard/premium');
+  await page.locator('.px-slots').waitFor();
+  await page.setViewportSize({width:360,height:800});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('.px-primary').click();
+  const picker=page.locator('dialog.px-dialog');
+  await picker.locator('button[aria-pressed]').first().click();
+  await page.evaluate(()=>window.rejectAssignment=true);
+  await picker.getByRole('button',{name:/Premium zuweisen/}).click();
+  await picker.getByRole('alert').waitFor();
+  assert.equal(await page.locator('.px-confirm').count(),0);
+  await page.evaluate(()=>window.rejectAssignment=false);
+  await picker.getByRole('button',{name:/Premium zuweisen/}).click();
+  await page.locator('.px-confirm').waitFor();
+  await page.locator('[data-recent=true]').waitFor();
+  assert.equal(await page.locator('.px-slots li').count(),3);
+  await page.locator('.px-slots button').first().click();
+  await picker.waitFor();await page.keyboard.press('Escape');
+  await page.goto(base + '/dashboard/guild/'+gid+'/premium');
+  await page.locator('.px-pass').waitFor();
+  assert.equal(await page.locator('.px-feature').count(),6);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.setViewportSize({width:1440,height:1000});
+  await page.route('https://cdn.discordapp.com/banners/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>'}));
+  ownershipSession=false;
   await page.goto(base + '/dashboard/guilds'); await page.locator('.ct-server-tile').first().waitFor();
+  await page.locator('.sh-cover').waitFor();
   const search = page.getByRole('textbox', { name: 'Server nach Name oder ID suchen' });
   await search.fill('Zweite'); assert.equal(await page.locator('.ct-server-tile').count(), 1);
   await page.getByRole('button', { name: 'Suche löschen', exact: true }).click(); assert.equal(await page.locator('.ct-server-tile').count(), 2);

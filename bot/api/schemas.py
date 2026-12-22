@@ -39,6 +39,7 @@ class GuildSummary(BaseModel):
     id: str
     name: str
     icon_url: Optional[str]
+    banner: Optional[str] = None
     owner_id: str
     member_count: int
     premium: bool = False

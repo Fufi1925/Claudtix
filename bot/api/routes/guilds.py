@@ -107,6 +107,7 @@ async def list_guilds(bot: "universitybot" = Depends(get_bot)):
             id=str(guild.id),
             name=guild.name,
             icon_url=str(guild.icon.url) if guild.icon else None,
+            banner=getattr(getattr(guild, "banner", None), "key", None),
             owner_id=str(guild.owner_id),
             member_count=_member_count(guild),
             premium=bool(state.get("runtime")),

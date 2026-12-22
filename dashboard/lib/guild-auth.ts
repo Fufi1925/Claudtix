@@ -72,6 +72,7 @@ export function isOwnerId(userId?: string | null): boolean {
 }
 
 interface DiscordPartialGuild {
+  banner?: string | null;
   id: string;
   name: string;
   icon: string | null;

@@ -12,6 +12,7 @@ export interface GuildEntry {
   id: string;
   name: string;
   icon: string | null;
+  banner?: string | null;
   owner: boolean;
   hasBot: boolean;
   memberCount: number | null;
@@ -27,6 +28,11 @@ function ServerCard({
   inviteUrl: string;
 }) {
   const { language } = useLanguage();
+  const [brokenIcon, setBrokenIcon] = useState("");
+  const [brokenBanner, setBrokenBanner] = useState("");
+  const banner = guild.banner && /^(?:a_)?[a-f0-9]{32}$/i.test(guild.banner)
+    ? `https://cdn.discordapp.com/banners/${guild.id}/${guild.banner}.webp?size=1024`
+    : "";
   const src = guild.icon
     ? /^https?:\/\//i.test(guild.icon)
       ? guild.icon
@@ -34,9 +40,13 @@ function ServerCard({
     : null;
   const contents = (
     <>
+      {banner && banner !== brokenBanner && (
+        <Image className="sh-cover" src={banner} alt="" width={1024} height={576}
+          unoptimized onError={() => setBrokenBanner(banner)} />
+      )}
       <div className="ct-server-avatar">
-        {src ? (
-          <Image src={src} alt="" width={52} height={52} unoptimized />
+        {src && src !== brokenIcon ? (
+          <Image src={src} alt="" width={64} height={64} unoptimized onError={() => setBrokenIcon(src)} />
         ) : (
           <b aria-hidden="true">{Array.from(guild.name)[0]?.toUpperCase()}</b>
         )}

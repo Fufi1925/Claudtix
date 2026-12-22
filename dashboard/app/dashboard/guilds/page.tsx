@@ -72,7 +72,8 @@ export default async function GuildsPage() {
     return {
       id: String(g.id),
       name: g.name,
-      icon: g.icon ?? null,
+      icon: g.icon ?? info?.icon_url ?? null,
+      banner: g.banner ?? info?.banner ?? null,
       owner: g.owner === true,
       hasBot: Boolean(info),
       premium: Boolean(info?.premium),
@@ -94,7 +95,8 @@ export default async function GuildsPage() {
     entries.push({
       id: guild.id,
       name: guild.name,
-      icon: guild.icon,
+      icon: guild.icon ?? botGuildMap.get(guild.id)?.icon_url ?? null,
+      banner: botGuildMap.get(guild.id)?.banner ?? null,
       owner: guild.owner,
       hasBot: true,
       memberCount: guild.member_count,

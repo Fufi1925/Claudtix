@@ -44,3 +44,11 @@ class Responsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(lookup.call_count, 1)
             await guilds.list_guilds(bot)
             self.assertEqual(lookup.call_count, 2)
+
+    async def test_server_picker_includes_cached_banner_when_present(self):
+        guild = SimpleNamespace(id=123, name='Demo', icon=None, owner_id=4, member_count=1)
+        bot = SimpleNamespace(guilds=[guild])
+        with patch.object(premium_membership, 'guild_statuses', return_value={123: {}}):
+            self.assertIsNone((await guilds.list_guilds(bot))[0].banner)
+            guild.banner = SimpleNamespace(key='a_' + 'f' * 32)
+            self.assertEqual((await guilds.list_guilds(bot))[0].banner, guild.banner.key)

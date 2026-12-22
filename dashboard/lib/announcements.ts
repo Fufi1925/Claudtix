@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-premium-cards",
+    label: "Channel Log · Premium and server banners",
+    summary: "Redesigned Premium settings and Discord artwork on server cards.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Manage your Premium servers" },
+      { type: "text", text: "See which slots are available, assigned or on cooldown. Search by server name or ID and get confirmation when your assignment succeeds. Open Server Premium to check access, manage banners and choose what happens when Premium expires." },
+      { type: "text", text: "Your server cards now show Discord icons and banners when available." },
+    ],
+  },
+  {
     id: "2026-12-server-home",
     label: "Channel Log · Your servers",
     summary: "A new dashboard home, server filters and simpler personal navigation.",

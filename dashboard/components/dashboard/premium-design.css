@@ -1,0 +1,116 @@
+.ct-user-dashboard[data-user-dashboard="true"] {
+  & .px-premium {
+    container-type:inline-size;
+    display:grid;
+    gap:20px;
+    grid-template-columns:minmax(0,1fr);
+    color:var(--user-text);
+    font-size:1rem;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+    & :is(h2,h3){font-weight:620;letter-spacing:-.02em;line-height:1.3}
+    & h2 {font-size:clamp(1.16rem,2cqi,1.4rem)}
+    & h3 {font-size:1rem}
+    & :is(.px-sheet,.px-pass,[data-premium-boosts]) {
+      border-radius:24px;
+      padding:clamp(18px,3.5cqi,34px);
+      background:var(--user-card);
+      border:1px solid var(--user-line);
+      display:grid;
+      gap:20px;
+      grid-template-columns:minmax(0,1fr);
+    }
+    & .px-sheet p {font-size:.9375rem;color:var(--user-secondary);line-height:1.5}
+    & .px-line {
+      display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+      & > div {flex:1;min-width:110px}
+      & svg {flex-shrink:0}
+    }
+    & .px-pass {
+      background:radial-gradient(ellipse at 90% 10%,#ffffff21,transparent 58%),linear-gradient(112deg,#161618,#29292e);
+      color:#fafafa;
+      border:1px solid #ffffff20;
+      position:relative;overflow:hidden;isolation:isolate;
+      &::before {
+        position:absolute;content:"";z-index:-1;pointer-events:none;
+        inset:0;background:repeating-radial-gradient(ellipse at 105% -50%,transparent 0 19px,#ffffff0d 20px,transparent 21px 30px);
+        mask-image:linear-gradient(90deg,transparent 25%,#000);
+      }
+      & h2 {font-size:clamp(1.4rem,3.2cqi,2rem);color:#fff;}
+      & :is(dt,p) {font-size:.9rem;color:#d4d4da;}
+      & dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:18px;border-top:1px solid #ffffff30;}
+      & dd {font-size:1.05rem;font-weight:580;margin-top:3px}
+      & progress {width:100%;height:8px;accent-color:#e4e4eb;}
+    }
+    & .px-slots {list-style:none;padding:0;margin:0;}
+    & .px-slots li {border-top:1px solid var(--user-line);padding:18px 0;}
+    & .px-slots li:last-child {border-bottom:1px solid var(--user-line);}
+    & .px-number {font-size:.95rem;color:var(--user-secondary);font-variant-numeric:tabular-nums;}
+    & .px-vacant {width:44px;height:44px;border-radius:13px;border:1px dashed var(--user-muted);display:grid;place-items:center;color:var(--user-secondary);}
+    & .px-confirm {
+      display:flex;align-items:center;gap:12px;padding:8px 14px;
+      border-radius:16px;background:var(--user-raised);color:var(--user-text);
+      & button {margin-left:auto;display:grid;place-items:center;min-width:44px;}
+      & svg {flex-shrink:0;}
+    }
+    & [role=status]:empty {display:none;}
+    & .px-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+    & :is(.px-choice,.px-feature) {
+      text-align:left;padding:18px;border:1px solid var(--user-line);background:var(--user-page);color:var(--user-text);
+      border-radius:17px;display:grid;gap:9px;min-width:0;
+    }
+    & .px-feature {grid-template-columns:auto 1fr auto;align-items:center;gap:14px;}
+    & .px-choice > div {display:flex;justify-content:space-between;}
+    & .px-choice[aria-pressed=true] {border-color:var(--user-chart-accent);background:var(--user-raised);}
+    & [data-server-branding] label {min-height:48px;cursor:pointer;}
+    & .px-dialog {background:var(--user-card);color:var(--user-text);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;margin:auto;}
+    & .px-dialog :is(p,button.text-slate-400) {color:var(--user-secondary);font-size:.9375rem;}
+    & .px-dialog input {min-height:48px;font-size:1rem;background:var(--user-page);color:var(--user-text);}
+    & .px-dialog button[aria-pressed=true] {border-color:var(--user-chart-accent);background:var(--user-raised);}
+    & .px-dialog button[aria-label] {min-width:44px;}
+    & .px-dialog .text-red-200 {color:var(--user-text);}
+    & .px-dialog .bg-red-500 {background:#bc292d;color:white;}
+    & .px-dialog .bg-white {background:var(--user-action);color:var(--user-action-text);}
+    & :is(button,input,a):focus-visible {outline:3px solid var(--user-chart-accent);outline-offset:2px;}
+    & button:not([role=switch]) {min-height:44px;}
+    & button:disabled {cursor:not-allowed;}
+  }
+  & .px-button {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:11px 16px;min-height:46px;color:var(--user-text);background:var(--user-raised);
+    border-radius:14px;font-size:.9375rem;font-weight:580;line-height:1.35;
+    &:disabled {opacity:.55;}
+  }
+  & .px-button.px-primary {color:var(--user-action-text);background:var(--user-action);}
+  & .px-pass .px-button {color:#161618;background:#fafafa;}
+}
+@container(max-width:620px){
+  .ct-user-dashboard[data-user-dashboard="true"] .px-premium {
+    & .px-pass dl, & .px-options {grid-template-columns:1fr;}
+    & .px-pass dl > div {display:flex;gap:10px;justify-content:space-between;align-items:baseline;}
+    & .px-pass dd {text-align:right;}
+    & .px-line {gap:10px;}
+    & .px-line > .px-button {width:100%;}
+    & .px-sheet {gap:16px;}
+    & .px-dialog {padding:18px;}
+  }
+}
+@media (prefers-reduced-motion:no-preference){
+  .ct-user-dashboard .px-premium {
+    & .px-sheet, & .px-pass, & .px-dialog[open] {animation:px-arrive .3s var(--user-ease);}
+    & .px-confirm {animation:px-arrive .34s var(--user-ease);}
+    & .px-confirm > svg {animation:px-check .48s cubic-bezier(.22,1.3,.42,1);}
+    & .px-slots [data-recent=true] {animation:px-assigned 1.4s ease-out;}
+    & :is(.px-feature,.px-choice,.px-button) {transition:background .18s ease, transform .2s var(--user-ease);}
+    & :is(.px-feature,.px-choice,.px-button):hover:not(:disabled) {transform:translateY(-2px);}
+    & :is(.px-feature,.px-choice,.px-button):active:not(:disabled) {transform:scale(.985);}
+  }
+}
+@media (prefers-reduced-motion) {
+  .ct-user-dashboard .px-premium :is(.px-confirm,.px-confirm>svg,.px-slots li,.px-sheet,.px-pass,.px-dialog[open],.px-feature,.px-choice,.px-button) {
+    animation:none!important;transition:none!important;transform:none!important;
+  }
+}
+@keyframes px-arrive {from{opacity:0;transform:translateY(7px)}}
+@keyframes px-check {from{opacity:0;transform:scale(.62)}}
+@keyframes px-assigned {from{background:var(--user-raised)}to{background:transparent}}

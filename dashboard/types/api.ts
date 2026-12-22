@@ -36,6 +36,7 @@ export interface BotStatus {
 }
 
 export interface GuildSummary {
+  banner?: string | null;
   id: number;
   name: string;
   icon_url: string | null;

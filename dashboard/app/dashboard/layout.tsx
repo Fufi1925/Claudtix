@@ -70,6 +70,7 @@ import "@/components/dashboard/user-reference.css";
 import "@/components/dashboard/user-interactions.css";
 import "@/components/dashboard/user-sidebar.css";
 import "@/components/dashboard/server-home.css";
+import "@/components/dashboard/premium-design.css";
 import { ServerHomeLoading } from "@/components/dashboard/server-home";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

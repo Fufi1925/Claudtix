@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3287bcdfbf6ac68fbfef410c4aa25fc1394a6d5e",
+   "at": "1797946268",
+   "subject": "Persönliche Dashboard-Startseite mit Serverfiltern und neuem Einstieg",
+   "body": "```diff\n- Die Serverauswahl zeigte beide Gruppen ohne Statusfilter.\n- Persönliche und administrative Ziele standen in einer Liste.\n+ Alle, Verbunden und Verfügbar ergänzen die Suche nach Name oder ID.\n+ Die persönliche Sidebar gruppiert Server, Schichten und Premium.\n+ Wolkenanimation, responsive Serverkarten und kurze Übergänge ersetzen den bisherigen Einstieg.\n```\n\nAuf /dashboard/guilds können Nutzer nach Verbindungsstatus filtern und die\nSuche mit Escape zurücksetzen. Berechtigungen und Einladungsziele bleiben\nerhalten. Leere Ansichten, Fokus, helles und dunkles Design sowie reduzierte\nBewegung berücksichtigt. Englische Channel-Log-Vorlage ergänzt.\n\nGeprüft mit TypeScript, Produktionsbuild, Chromium mit synthetischen Konten\nbei 320, 390, 1024 und 1440 Pixeln, deutschen und englischen Bedienelementen,\nausgewählten axe-Regeln und separatem Startseiten-Test im Dashboard-Layout."
+  },
+  {
    "commit": "6d5c62ec5cf1f7e368e6b5fa53414b2556029028",
    "at": "1797945467",
    "subject": "Neue Serverbegrüßung als Variante B aktivieren und Variante A behalten",
