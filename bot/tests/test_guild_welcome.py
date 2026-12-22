@@ -42,10 +42,21 @@ class GuildWelcome(unittest.IsolatedAsyncioTestCase):
             body = json.dumps(data)
             self.assertIn('/dashboard/guild/123', body)
             self.assertIn('https://discord.gg/example', body)
-            self.assertEqual(body.count('attachment://'), 2)
+            self.assertEqual(body.count('attachment://'), 3)
+            self.assertEqual(len(data['components']), 3)
+            self.assertEqual(body.count('"type": 2,'), 5)
+            for route in ('/commands', '/docs', '/status'):
+                self.assertIn(route, body)
             stripped = advertising_banner.without_banner(dict(files=packet.files, form=packet.multipart))
             self.assertNotIn('attachment://', json.dumps(stripped['json']))
             self.assertIn('Open dashboard', json.dumps(stripped['json']))
+
+    async def test_classic_is_preserved(self):
+        with patch.object(welcome, 'USE_EXTENDED_WELCOME', False):
+            rows = welcome.introduction(123, True).to_components()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(json.dumps(rows).count('attachment://'), 2)
+        self.assertNotIn('join-contact', json.dumps(rows))
 
     async def test_no_upload_permission_or_full_member_cache(self):
         self.guild.chunked = False

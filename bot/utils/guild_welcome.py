@@ -7,7 +7,9 @@ import discord
 from utils import links
 from utils.emoji import HANDSHAKE, PC
 
-MEDIA = ("join-welcome.gif", "join-support.gif")
+USE_EXTENDED_WELCOME = True
+CLASSIC_MEDIA = ("join-welcome.gif", "join-support.gif")
+MEDIA = CLASSIC_MEDIA + ("join-contact.gif",) if USE_EXTENDED_WELCOME else CLASSIC_MEDIA
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 log = logging.getLogger(__name__)
 
@@ -37,7 +39,7 @@ def destinations(guild):
     return [c for c, _, _ in sorted(choices, key=rank, reverse=True)]
 
 
-def introduction(guild_id, images):
+def classic_introduction(guild_id, images):
     view = discord.ui.LayoutView(timeout=None)
     view._cloudtix_guild_id = guild_id
     card = discord.ui.Container(accent_colour=None)
@@ -62,6 +64,62 @@ def introduction(guild_id, images):
     card.add_item(discord.ui.ActionRow(discord.ui.Button(
         label="Join support server", emoji=HANDSHAKE,
         url=links.support_url() or "https://discord.gg/F3TedBAVZT")))
+    view.add_item(card)
+    return view
+
+
+def introduction(guild_id, images):
+    if not USE_EXTENDED_WELCOME:
+        return classic_introduction(guild_id, images)
+
+    from utils import emoji
+    site = links.dashboard_url()
+    view = discord.ui.LayoutView(timeout=None)
+    view._cloudtix_guild_id = guild_id
+
+    def banner(index, description):
+        if images:
+            gallery = discord.ui.MediaGallery()
+            gallery.add_item(media="attachment://" + MEDIA[index], description=description)
+            card.add_item(gallery)
+
+    def link(label, key, url):
+        return discord.ui.Button(label=label, url=url, emoji=emoji.EMOJIS.get("help_" + key) or None)
+
+    card = discord.ui.Container(accent_colour=None)
+    card.add_item(discord.ui.TextDisplay(
+        "## Thanks for adding CloudTIX!\n"
+        "I can welcome new members, help moderators keep chat safe and give your team "
+        "a place to handle support requests."))
+    banner(0, "CloudTIX tools for tickets, moderation and voice channels.")
+    card.add_item(discord.ui.TextDisplay(
+        "**New here?**\n"
+        "Type `>help` to browse commands by category. Try `/ping` to check my connection "
+        "or `/stats` to see how long I’ve been online."))
+    card.add_item(discord.ui.ActionRow(
+        link("Browse commands", "book", site + "/commands")))
+    view.add_item(card)
+
+    card = discord.ui.Container(accent_colour=None)
+    card.add_item(discord.ui.TextDisplay(
+        "## Set up your server\n"
+        "If you manage this server, open the dashboard and choose the tools you need. "
+        "For tickets, start by choosing a support role and a channel for your ticket panel."))
+    banner(1, "Example ticket dashboard showing open, active and resolved requests.")
+    card.add_item(discord.ui.ActionRow(
+        link("Open dashboard", "dashboard", links.guild_dashboard_url(guild_id)),
+        link("Read the docs", "info", site + "/docs")))
+    view.add_item(card)
+
+    card = discord.ui.Container(accent_colour=None)
+    banner(2, "CloudTIX Support")
+    card.add_item(discord.ui.TextDisplay(
+        "**Questions about CloudTIX?**\n"
+        "Join our support server for setup help or to report a bug. "
+        "If a feature stops responding, check the service status first."))
+    card.add_item(discord.ui.ActionRow(
+        link("Join support server", "headphone", links.support_url() or "https://discord.gg/F3TedBAVZT"),
+        link("Service status", "statistics", site + "/status")))
     view.add_item(card)
     return view
 

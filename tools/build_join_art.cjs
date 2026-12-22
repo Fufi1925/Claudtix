@@ -63,7 +63,7 @@ async function render(kind){
   await sharp(Buffer.from(svg)).resize(704).png().toFile(path.join(tmp,i+'.png'));
  }
  execFileSync('python',['-c',`from PIL import Image
-import sys
+import sys,math
 pal=Image.new("P",(1,1))
 pal.putpalette([round(i*255/63) for i in range(64) for c in range(3)])
 cloud=Image.open(sys.argv[3])
@@ -84,4 +84,37 @@ for i in range(count):
  frames.append(scene.convert('RGB').quantize(palette=pal,dither=0))
 frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],loop=0,duration=[30,40,30]*(count//3),optimize=True,disposal=1)`,tmp,path.join(__dirname,'../bot/assets/join-'+kind+'.gif'),path.join(__dirname,'../dashboard/public/banner_cloudtix_nur_wolken_weiss.gif'),String(framesPerLoop)]);
 }
-(async()=>{try{await render('welcome');await render('support')}finally{fs.rmSync(tmp,{recursive:true})}})();
+(async()=>{try{if(!process.argv.includes('--contact-only')){await render('welcome');await render('support')}await renderContact()}finally{fs.rmSync(tmp,{recursive:true})}})();
+
+// A narrow third panel keeps the support links close to the setup instructions.
+async function renderContact(){
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="560" height="100">
+ ${box(0,0,560,100,0,'#090909','none')}${mark(49,50,54)}
+ ${text(90,47,'Need a hand?',27,700)}${text(91,70,'CloudTIX Support',16,400,gray)}
+ ${icon('Headphones',502,50,40)}</svg>`;
+ const base=await sharp(Buffer.from(svg)).png().toBuffer();
+ execFileSync('python',['-c',`from PIL import Image,ImageChops,ImageDraw,ImageSequence
+import sys,math
+base=Image.open(sys.stdin.buffer).convert('L')
+pal=Image.new("P",(1,1))
+pal.putpalette([round(i*255/31) for i in range(32) for c in range(3)])
+cloud=Image.open(sys.argv[1])
+layers=[f.convert('L').crop((0,0,1000,316)).resize((76,24)).point(lambda v:round(v*.03)*8)
+        for f in ImageSequence.Iterator(cloud)]
+frames=[]
+count=int(sys.argv[3])
+for i in range(count):
+ a,b=divmod(i*len(layers),count)
+ layer=Image.blend(layers[a],layers[(a+1)%len(layers)],b/count)
+ scene=base.copy()
+ scene.paste(ImageChops.lighter(base.crop((349,38,425,62)),layer),(349,38))
+ draw=ImageDraw.Draw(scene)
+ for j in range(3):
+  radius=3+2*math.cos(4*math.pi*i/count-j)
+  x=379+j*16
+  draw.ellipse((x-radius,50-radius,x+radius,50+radius),fill=round(40+radius*40))
+ frames.append(scene.convert("RGB").quantize(palette=pal,dither=0))
+frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],loop=0,duration=[30,40,30]*(count//3),optimize=True,disposal=1)`,
+ path.join(__dirname,'../dashboard/public/banner_cloudtix_nur_wolken_weiss.gif'),
+ path.join(__dirname,'../bot/assets/join-contact.gif'),String(framesPerLoop)],{input:base});
+}

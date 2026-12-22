@@ -19,7 +19,7 @@ _limit_lock = threading.Lock()
 _log = logging.getLogger(__name__)
 
 
-_BRANDED_FILES = {name: FOOTER.parent / name for name in (FILENAME, "join-welcome.gif", "join-support.gif")}
+_BRANDED_FILES = {name: FOOTER.parent / name for name in (FILENAME, "join-welcome.gif", "join-support.gif", "join-contact.gif")}
 
 
 def _own_file(file):

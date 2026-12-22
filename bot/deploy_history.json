@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b268d701f22319de7ba34ae7b75d2f3b02208c30",
+   "at": "1797944982",
+   "subject": "Beide Willkommensbanner auf 30 FPS bringen",
+   "body": "```diff\n- Beide GIFs zeigten 24 Bilder in 5,4 Sekunden (4,4 FPS).\n+ Beide GIFs zeigen 162 Bilder in 5,4 Sekunden (30 FPS).\n```\n\nDie Begrüßung bei neuen Serverbeitritten nutzt automatisch die neuen Dateien.\nOrbit und Diagramm neu gerendert, Wolken interpoliert, Symbolhelligkeit\ngeglättet und GIF-Differenzbilder komprimiert. Englische Channel-Log-Vorlage\nergänzt. Je 162 unterschiedliche Frames, 30/40/30-ms-Takt, Endlosschleife,\nPaketgröße und sechs Tests zur Serverbegrüßung geprüft."
+  },
+  {
    "commit": "3370dc50b2806ecbc0be83cd0aee36cff5e308a8",
    "at": "1797920641",
    "subject": "Ping und Stats überarbeiten und beim Beitritt nur im Server begrüßen",
