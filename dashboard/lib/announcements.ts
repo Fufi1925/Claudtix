@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-server-motion",
+    label: "Channel Log · Server transitions and alerts",
+    summary: "Desktop motion, server navigation and new notifications.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "22.12.2026",
+    accent: "#C7C7CC",
+    blocks: [{ type: "text", text: "## {{emoji:settings}} Dashboard updates\nServer cards now show when a server is opening. Desktop animations stay on, and phones use a shorter transition that respects Reduce Motion. Alerts now appear at the top center with clearer actions and larger close buttons." }],
+  },
+  {
     id: "2026-12-premium-cards",
     label: "Channel Log · Premium and server banners",
     summary: "Redesigned Premium settings and Discord artwork on server cards.",

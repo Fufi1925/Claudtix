@@ -614,7 +614,7 @@ function Workspace(props: Props) {
             align="end"
             minHeight={0}
             maxHeight={360}
-            className="mono-notifications"
+            className="mono-notifications ct-top-menu"
           >
             <section data-no-translate>
               <header>
@@ -633,7 +633,10 @@ function Workspace(props: Props) {
                 >
                   <LifeBuoy size={17} />
                   <span>
-                    {s(
+                    {props.supportRequests > 1 ? s(
+                      `${props.supportRequests} offene Support-Anfragen`,
+                      `${props.supportRequests} open support requests`,
+                    ) : s(
                       "Eine Support-Anfrage wartet auf dich.",
                       "A support request is waiting for you.",
                     )}

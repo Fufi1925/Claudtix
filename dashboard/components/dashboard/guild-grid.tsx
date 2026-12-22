@@ -4,7 +4,7 @@ import { useWebsiteLocale, websiteLocale } from "@/lib/i18n/locale";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { ChevronRight, Crown, ExternalLink, Search, X } from "lucide-react";
 import { compareGuildMembers } from "@/lib/guild-sorting";
 
@@ -88,6 +88,7 @@ function ServerCard({
       prefetch={false}
     >
       {contents}
+      <OpeningServer />
       {guild.memberCount !== null && <span className="sr-only">{language === "de" ? "Server verwalten" : "Manage server"}</span>}
     </Link>
   ) : (
@@ -190,4 +191,14 @@ export function GuildGrid({
       </div>}
     </div>
   );
+}
+
+function OpeningServer() {
+  const { pending } = useLinkStatus();
+  const { language } = useLanguage();
+  return pending ? (
+    <span className="sh-opening" role="status">
+      <span className="sr-only">{language === "de" ? "Server wird geöffnet …" : "Opening server…"}</span>
+    </span>
+  ) : null;
 }

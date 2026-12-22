@@ -1,0 +1,81 @@
+.ct-alert-stack[data-sonner-toaster] {
+  --surface: #1c1c20f7;
+  --ink: #fafafa;
+  --quiet: #c5c5cb;
+  --wash: #ffffff10;
+  --edge: #ffffff26;
+  --width: min(25rem, 100vw - 24px) !important;
+  width: var(--width);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ct-alert-stack[data-sonner-theme="light"] {
+  --surface: #fffffff7;
+  --ink: #17171a;
+  --quiet: #505058;
+  --wash: #1111160d;
+  --edge: #11111620;
+}
+.ct-alert-stack .ct-alert[data-sonner-toast] {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  width: 100%;
+  padding: 9px 9px 9px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  box-shadow: 0 12px 36px #0002, 0 2px 6px #0001;
+  backdrop-filter: blur(20px);
+  font: 500 .9375rem/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.ct-alert-stack .ct-alert [data-icon] {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 12px;
+  border-radius: 13px;
+  background: var(--wash);
+}
+.ct-alert [data-icon] svg { width:21px; height:21px }
+.ct-alert [data-content] { grid-area:1 / 2; padding-block:5px }
+.ct-alert [data-title] { font-weight:650; letter-spacing:-.012em }
+.ct-alert [data-description] { color:var(--quiet); margin-top:3px; font-size:.875rem }
+.ct-alert-stack .ct-alert button {
+  min-height:44px;
+  min-width:44px;
+  border-radius:14px;
+  cursor:pointer;
+  background:var(--wash);
+  color:inherit;
+}
+.ct-alert-stack .ct-alert [data-close-button] {
+  grid-area:1 / 3;
+  display:grid;
+  place-items:center;
+  color:var(--quiet);
+  background:transparent;
+}
+.ct-alert [data-close-button] svg { width:17px; height:17px }
+.ct-alert-stack .ct-alert [data-button] { grid-column:1 / -1; margin:6px 6px 4px 0; padding:8px }
+.ct-alert-stack .ct-alert [data-action] { color:var(--surface); background:var(--ink) }
+.ct-alert-stack .ct-alert button:focus-visible { outline:2px solid var(--ink); outline-offset:1px }
+.ct-alert-stack .ct-alert [data-close-button]:hover { background:var(--wash) }
+.ct-alert-stack .ct-alert[data-mounted="false"] { --y:translateY(-18px) scale(.96) }
+
+/* Sonner injects its own !important motion reset outside PostCSS. */
+@media (prefers-reduced-motion:no-preference) {
+  .ct-alert-stack .ct-alert[data-swiping="false"] {
+    transition:transform 320ms cubic-bezier(.2,.82,.22,1), opacity 180ms ease, height 240ms ease !important;
+  }
+  .ct-alert-stack .ct-alert button { transition:background 160ms,scale 140ms !important }
+  .ct-alert button:active { scale:.95 }
+  .ct-alert [data-icon] svg { animation:ct-mark-in 310ms ease-out }
+  .ct-alert[data-type="loading"] [data-icon] svg { animation:ct-turn 900ms linear infinite }
+}
+@keyframes ct-mark-in { from { opacity:0; transform:scale(.7) } 70% { transform:scale(1.06) } }
+@keyframes ct-turn { to { transform:rotate(360deg) } }

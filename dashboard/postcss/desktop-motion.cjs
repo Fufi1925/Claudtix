@@ -3,18 +3,28 @@ const policy = require("../lib/website-motion-policy.json");
 const reduced = /\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i;
 const full = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/i;
 
-/** Keep existing animations; only scope their reduced-motion alternatives. */
+// Normalize both boolean spellings before scoping. "not" at the beginning
+// of a media query must not negate the desktop additions.
+function scopeMotion(query) {
+  const normalized = query
+    .replace(/\bnot\s*\(\s*prefers-reduced-motion\s*\)/gi, "(prefers-reduced-motion: no-preference)")
+    .replace(/\(\s*prefers-reduced-motion\s*\)/gi, "(prefers-reduced-motion: reduce)");
+  if (reduced.test(normalized)) {
+    if (policy.mobileScopes.some(scope => normalized.includes(scope))) return [normalized];
+    return policy.mobileScopes.map(scope => normalized + " and " + scope);
+  }
+  if (full.test(normalized)) {
+    return [normalized, ...policy.desktopScopes.map(scope => normalized.replace(full, scope))];
+  }
+  return [query];
+}
+
 module.exports = () => ({
   postcssPlugin: "cloudtix-desktop-motion",
   OnceExit(root) {
     root.walkAtRules("media", rule => {
-      if (!reduced.test(rule.params) && !full.test(rule.params)) return;
-      rule.params = list.comma(rule.params).flatMap(query => {
-        if (reduced.test(query)) return policy.mobileScopes.some(scope => query.includes(scope))
-          ? [query] : policy.mobileScopes.map(scope => `${query} and ${scope}`);
-        if (full.test(query)) return [query, ...policy.desktopScopes.map(scope => query.replace(full, scope))];
-        return [query];
-      }).join(", ");
+      if (!/prefers-reduced-motion/i.test(rule.params)) return;
+      rule.params = [...new Set(list.comma(rule.params).flatMap(scopeMotion))].join(", ");
     });
   },
 });

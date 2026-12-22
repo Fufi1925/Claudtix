@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "01daf8b2e69e548ae2075437fd23d882845113a5",
+   "at": "1797947685",
+   "subject": "Premium-Verwaltung neu gestalten und Discord-Banner in der Serverauswahl zeigen",
+   "body": "```diff\n- Die Serverkarten zeigten nur das Icon unter einer blauen Kopfkarte.\n- Premium-Plätze und Serveroptionen waren auf viele Einzelkarten verteilt.\n+ Serverkarten nutzen vorhandene Discord-Banner und Icons. Die Kopfkarte ist animiert und graphitfarben.\n+ Premium zeigt belegte, freie und gesperrte Plätze in einer Liste.\n+ Nach bestätigter Zuweisung erscheinen ein Haken und die Hervorhebung des Platzes.\n```\n\nDer Bot liefert Banner aus dem Discord-Cache. Bei fehlenden Medien bleiben\ndie Karten lesbar. Suche im Premium-Dialog nach Name oder ID. Die\nServeransicht ordnet Laufzeit, Banner, Funktionen und Ablaufverhalten neu.\nReduzierte Bewegung erhält die textliche Bestätigung. Englischer Channel Log.\n\nProduktionsbuild, drei API-Tests und fünf Premium-Tests bestanden. Chromium\nmit Testkonto und Testdaten für abgelehnte und erfolgreiche Zuweisung,\nAbbruch der Entfernung, Serveroptionen, Banner und Suche. Keine echten\nPremiumplätze im Test verändert."
+  },
+  {
    "commit": "3287bcdfbf6ac68fbfef410c4aa25fc1394a6d5e",
    "at": "1797946268",
    "subject": "Persönliche Dashboard-Startseite mit Serverfiltern und neuem Einstieg",

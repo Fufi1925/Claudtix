@@ -34,6 +34,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { GlobalSearch } from "@/components/global-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import "@/components/dashboard/server-entry.css";
 import {
   Server, Menu, Bell, User, ChevronRight, Sparkles,
   LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock, ArrowRightLeft,
@@ -438,11 +439,11 @@ function DashboardLayoutContent({
                     ? "border-blue-400/25 bg-blue-500/12 text-blue-300"
                     : "border-white/[.08] bg-white/[.045] text-slate-400 hover:bg-white/[.09] hover:text-white"
                 )}
-                aria-label="Benachrichtigungen"
+                aria-expanded={isNotificationsOpen} aria-label={language === "de" ? "Benachrichtigungen" : "Notifications"}
               >
                 <Bell className="h-5 w-5" />
                 {pendingSupportRequests > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0b0b0b] bg-rose-500 px-1 text-[10px] font-black text-white">1</span>
+                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0b0b0b] bg-rose-500 px-1 text-[10px] font-black text-white">{pendingSupportRequests}</span>
                 ) : globalNotification ? (
                   <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-500 border-2 border-[#0b0b0b] shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
                 ) : null}
@@ -456,13 +457,13 @@ function DashboardLayoutContent({
                 width={320}
                 minHeight={0}
                 maxHeight={420}
-                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover")}
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-4">
                     <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-2">
                       <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{isAdminRoute ? "Broadcast Metrics" : language === "de" ? "Benachrichtigungen" : "Notifications"}</p>
                       <button 
-                        onClick={() => setGlobalNotification(null)}
+                        hidden={!globalNotification} onClick={() => setGlobalNotification(null)}
                         className="text-[10px] font-bold text-blue-500/60 hover:text-blue-500 transition-colors uppercase"
                       >
                         {isAdminRoute ? "Clear" : language === "de" ? "Ausblenden" : "Dismiss"}
@@ -522,7 +523,7 @@ function DashboardLayoutContent({
                     ? "border-blue-400/25 bg-blue-500/10"
                     : "border-white/[.08] bg-white/[.045] hover:bg-white/[.09]"
                 )}
-                aria-label="Kontomenü"
+                aria-expanded={isProfilOpen} aria-label={language === "de" ? "Kontomenü" : "Account menu"}
               >
                 <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-blue-400/20 bg-blue-500/10 ring-1 ring-transparent transition-all group-hover:ring-blue-400/20">
                   {session?.user?.image ? (
@@ -561,11 +562,11 @@ function DashboardLayoutContent({
                 width={224}
                 minHeight={0}
                 maxHeight={420}
-                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover")}
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-2">
                     <div className="px-4 py-3 border-b border-white/5 mb-2">
-                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">Angemeldet als</p>
+                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">{language === "de" ? "Angemeldet als" : "Signed in as"}</p>
                       <p className="text-sm font-bold text-white truncate">{session?.user?.name || "Administrator"}</p>
                       {(premium?.aktiv ||
                         teamAccess?.is_owner ||

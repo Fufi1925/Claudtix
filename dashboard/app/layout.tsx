@@ -174,7 +174,7 @@ export default async function RootLayout({
                       <PublicFooter supportInvite={SUPPORT_INVITE} email={footerEmail} />
                     </OutsideDesignPreview>
                   </PublicWebsiteSurface>
-                  <Toaster position="top-right" richColors closeButton />
+                  <Toaster position="top-center" closeButton />
                   {/* Globale Hinweise bleiben während der wichtigen
                   Login-Erfolgsanzeige geschlossen. Erst nach der Weiterleitung
                   ins Dashboard dürfen Cookie-, Premium- und Supportdialoge

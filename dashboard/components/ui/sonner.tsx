@@ -16,7 +16,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import "./notifications.css";
+import { Check, CircleAlert, Info, TriangleAlert, LoaderCircle, X } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 import { currentTheme, THEME_CHANGE, type DashboardTheme } from "@/lib/theme";
 
@@ -30,49 +32,25 @@ const Toaster = ({ ...props }: ToasterProps) => {
     window.addEventListener(THEME_CHANGE, update);
     return () => window.removeEventListener(THEME_CHANGE, update);
   }, []);
+  const de = useLanguage().language === "de";
   return (
     <Sonner
       theme={theme}
-      className="toaster group"
+      className="ct-alert-stack"
+      duration={5400}
+      visibleToasts={3}
+      gap={10}
+      offset={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)" }}
+      mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)", left: 12, right: 12 }}
+      containerAriaLabel={de ? "Mitteilungen" : "Notifications"}
       icons={{
-        success: (
-          <span
-            style={{
-              display: "grid",
-              placeItems: "center",
-              width: 24,
-              height: 24,
-              borderRadius: "50%",
-              background: "#18b868",
-              color: "white",
-            }}
-          >
-            <Check size={15} strokeWidth={3} />
-          </span>
-        ),
+        success: <Check />, error: <CircleAlert />, info: <Info />,
+        warning: <TriangleAlert />, loading: <LoaderCircle />, close: <X />,
       }}
       toastOptions={{
-        style: {
-          background: "var(--theme-panel, #151518)",
-          color: "var(--theme-ink, #fafafa)",
-          border: "1px solid var(--theme-line, #343438)",
-        },
-        classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-[#151515] group-[.toaster]:text-slate-200 group-[.toaster]:border-slate-800 group-[.toaster]:shadow-2xl group-[.toaster]:rounded-2xl group-[.toaster]:p-4",
-          description:
-            "group-[.toast]:text-slate-500 group-[.toast]:text-[11px] group-[.toast]:font-medium",
-          actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton:
-            "group-[.toast]:bg-slate-800 group-[.toast]:text-slate-400",
-          success:
-            "group-[.toaster]:border-emerald-500/50 group-[.toaster]:bg-emerald-500/5",
-          error:
-            "group-[.toaster]:border-blue-500/50 group-[.toaster]:bg-blue-500/5",
-          loading:
-            "group-[.toaster]:border-primary/50 group-[.toaster]:bg-primary/5",
-        },
+        unstyled: true,
+        closeButtonAriaLabel: de ? "Schließen" : "Close",
+        classNames: { toast: "ct-alert" },
       }}
       {...props}
     />

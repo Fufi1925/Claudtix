@@ -1,0 +1,81 @@
+.ct-user-dashboard[data-user-dashboard="true"] .sh-opening {
+  position:absolute;
+  inset:auto 12px 4px;
+  height:3px;
+  border-radius:3px;
+  overflow:hidden;
+  background:var(--user-line);
+  z-index:3;
+}
+.ct-user-dashboard[data-user-dashboard="true"] .sh-opening::after {
+  content:"";
+  display:block;
+  height:100%;
+  background:var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"].ct-top-menu {
+  border-radius:22px;
+  border:1px solid var(--user-line);
+  background:var(--user-card);
+  color:var(--user-text);
+  box-shadow:0 16px 48px #0003,0 2px 8px #0001;
+  transform-origin:top right;
+}
+.ct-top-menu.ct-user-dashboard[data-user-dashboard="true"] :is(button,a) {
+  min-height:44px;
+  min-width:44px;
+  border-radius:13px;
+}
+.ct-top-menu.ct-user-dashboard[data-user-dashboard="true"] :is(button,a):hover { background:var(--user-raised) }
+.ct-top-menu.ct-user-dashboard[data-user-dashboard="true"] :is(header b,div>div:first-child>p:first-child) {
+  color:var(--user-text);
+  text-transform:none;
+  font-size:1rem;
+  font-weight:650;
+  letter-spacing:-.015em;
+  overflow-wrap:anywhere;
+}
+.ct-top-menu.ct-user-dashboard[data-user-dashboard="true"] :is(header,div>div:first-child) { flex-wrap:wrap }
+.ct-top-menu.ct-user-dashboard[data-user-dashboard="true"] button {
+  font-size:.875rem;
+  text-transform:none;
+  color:var(--user-text);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ct-user-dashboard[data-user-dashboard="true"] .sh-opening::after { animation:ct-opening 1.05s ease-in-out infinite }
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-guild-arrival {
+    animation:ct-enter-server 330ms cubic-bezier(.18,.78,.26,1);
+    transform-origin:top center;
+  }
+  .ct-user-dashboard[data-user-dashboard="true"].ct-top-menu {
+    animation:ct-menu-in 230ms cubic-bezier(.2,.8,.24,1);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"].ct-top-menu :is(button,a) { transition:scale 130ms,background-color 160ms }
+  .ct-user-dashboard[data-user-dashboard="true"].ct-top-menu :is(button,a):active { scale:.975 }
+}
+@media (max-width:767px) and (prefers-reduced-motion:no-preference) {
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-guild-arrival { animation:ct-slide-server 255ms cubic-bezier(.2,.8,.2,1) }
+}
+@keyframes ct-opening { from { transform:translateX(-100%) } to { transform:translateX(100%) } }
+@keyframes ct-enter-server { from { opacity:.25; transform:translateY(12px) scale(.985) } }
+@keyframes ct-slide-server { from { opacity:.3; transform:translateX(14px) } }
+@keyframes ct-menu-in { from { opacity:0; transform:translateY(-7px) scale(.96) } }
+.ct-user-dashboard[data-user-dashboard="true"].ct-top-menu.mono-notifications header {
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+.ct-user-dashboard[data-user-dashboard="true"].ct-top-menu.mono-notifications :is(p,a) {
+  padding:15px;
+  background:var(--user-raised);
+  color:var(--user-text);
+  border:none;
+  border-radius:15px;
+  font-size:.9375rem;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  margin-bottom:6px;
+}
+.ct-user-dashboard[data-user-dashboard="true"].ct-top-menu :is(button,a):focus-visible {
+  outline:2px solid var(--user-text);
+  outline-offset:-3px;
+}
