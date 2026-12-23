@@ -47,7 +47,8 @@ from utils import verify_store as store
 from utils import verification_tokens as oauth_tokens, verification_guard
 from utils import verification_security as web_security
 from utils.verification_tokens import encrypt_refresh_token as _encrypt_refresh_token, decrypt_refresh_token as _decrypt_refresh_token
-from utils.panels import Panel, StatusCard
+from utils.panels import Panel
+from utils.verification_cards import Receipt, audit_card, clean, icon
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -488,36 +489,33 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
     if denial_reason:
         if matched:
             await run_on_bot_loop(verification_guard.revoke(bot, guild.id, member.id, "server_blacklist", matched_ids, notify=False))
-        blocked_names = ", ".join(item["name"] for item in matched) or "—"
-        if settings.get("blacklist_custom_message"):
+        blocked_names = ", ".join(clean(item["name"]) for item in matched)
+        custom = matched and settings.get("blacklist_custom_message")
+        if custom:
             title = settings.get("blacklist_title") or "Verification declined"
-            description = settings.get("blacklist_text") or "Your verification was declined."
-        else:
-            title = "Verification blocked — restricted server" if matched \
-                else "Verification declined"
-            description = (
-                "Your verification on **{server}** was declined because you are a member of "
-                "a server restricted by this server's staff.\n\n"
-                "Restricted server: `{blocked_server}`\n\n"
-                "Leave the restricted server, then verify again. "
-                "These rules are set by the team of **{server}**. Contact them if you need help."
-                if matched else
-                "Your Discord account does not meet this server's minimum account age. Please contact the server staff for help."
+            description = store.render(
+                settings.get("blacklist_text") or "Your verification was declined.",
+                server=guild.name, user_mention=member.mention,
+                user_name=member.display_name, member_count=guild.member_count or 0,
+                blocked_server=blocked_names,
             )
-        description = store.render(
-            description, server=guild.name, user_mention=member.mention,
-            user_name=member.display_name, member_count=guild.member_count or 0,
-            blocked_server=blocked_names,
-        )
-        denial_card = Panel(
-            f"{bot_emoji.CROSS_ALT} {title}"[:256],
-            description[:3800],
-            "Powered by CloudTIX",
-            tone="error",
-        )
-        if settings.get('blacklist_custom_message'):
+        elif matched:
+            title = "Verification blocked"
+            description = (
+                f"**{clean(guild.name)}** restricts membership in these servers:\n"
+                f"{icon('servers')} {blocked_names[:2500]}\n\n"
+                "If you leave those servers, you can verify again. Contact the server team if this looks wrong."
+            )
+        else:
+            title = "Account age requirement"
+            description = (
+                f"**{clean(guild.name)}** requires a Discord account at least "
+                f"**{settings['min_account_age_days']} days** old. Try again when your account reaches that age."
+            )
+        denial_card = Receipt("cross", title, description)
+        if custom:
             from utils.dm_i18n import preserve_values
-            preserve_values(denial_card, [f"{bot_emoji.CROSS_ALT} {title}"[:256], description[:3800]])
+            preserve_values(denial_card, [denial_card.heading, description.strip()])
         try:
             await run_on_bot_loop(member.send(view=denial_card))
         except (discord.Forbidden, discord.HTTPException):
@@ -526,13 +524,9 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
         log_id = settings.get("blacklist_log_channel_id") or settings.get("log_channel_id")
         log_channel = guild.get_channel(int(log_id)) if log_id else None
         if log_channel and hasattr(log_channel, "send"):
-            log_card = StatusCard(
-                "OAuth2-Verifizierung abgelehnt",
-                f"{member.mention} (`{member.id}`) wurde abgelehnt.\n"
-                f"Grund: **{denial_reason}**\n"
-                f"Treffer: **{blocked_names}**",
-                tone="error",
-            )
+            reason = (f"{icon('servers')} **Gesperrte Server**\n{blocked_names}" if matched else
+                      f"{icon('clock')} **Mindestalter** · {settings['min_account_age_days']} Tage")
+            log_card = audit_card(member.id, "Verifizierung abgelehnt", reason, symbol="cross")
             try:
                 await run_on_bot_loop(log_channel.send(
                     view=log_card,
@@ -631,11 +625,9 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
     if log_channel and hasattr(log_channel, "send"):
         try:
             await run_on_bot_loop(log_channel.send(
-                view=StatusCard(
-                    "OAuth2-Verifizierung erfolgreich",
-                    f"{member.mention} (`{member.id}`) hat **{role_names}** erhalten.",
-                    tone="success",
-                ),
+                view=audit_card(member.id, "Verifizierung erfolgreich",
+                                f"{icon('custom_role')} **Zugewiesene Rollen**\n{clean(role_names)}",
+                                symbol="check"),
                 allowed_mentions=discord.AllowedMentions.none(),
             ))
         except (discord.Forbidden, discord.HTTPException):
@@ -649,9 +641,11 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
         )
         try:
             from utils.dm_i18n import verification_success
-            await run_on_bot_loop(member.send(view=verification_success(StatusCard(
-                "Verification complete", text[:3800], tone="success"
-            ), settings)))
+            if settings.get("dm_success_text") == store.DEFAULTS["dm_success_text"]:
+                text = f"Welcome to **{clean(guild.name)}**. Your access is ready."
+            receipt = Receipt("check", "Verification complete", text, guild_id=guild.id,
+                              extra=f"{icon('custom_role')} **Your roles**\n{clean(role_names)}")
+            await run_on_bot_loop(member.send(view=verification_success(receipt, settings)))
         except (discord.Forbidden, discord.HTTPException):
             pass
     return {

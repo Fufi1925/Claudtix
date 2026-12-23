@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "08485063e786a3d413ae25f4efedc78a0df15c5b",
+   "at": "1798039774",
+   "subject": "Vier fehlende englische Channel Logs für den Supportserver nachtragen",
+   "body": "```diff\n- Für vier Änderungen am 21.12.2026 fehlten Vorlagen.\n+ Support commands, Status requests, Service status und Connection history stehen chronologisch unter Eigene Nachrichten bereit.\n```\n\nDer Editor lädt die drei Components-V2-Blöcke jeder Vorlage zur manuellen Bearbeitung. Keine Discord-Nachrichten versendet. Serverfilter, Emoji-Schlüssel und Blockaufbau geprüft. Ältere Vorlagen verfehlen zum Teil die Vorgaben für Textlänge und Blockzahl."
+  },
+  {
    "commit": "fa934b9520ef3e5c30c9eb12597d838e53d4ddae",
    "at": "1797981542",
    "subject": "Infynix im öffentlichen Footer und auf der Teamseite verlinken",

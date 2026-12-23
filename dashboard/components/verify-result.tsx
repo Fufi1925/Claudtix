@@ -1,9 +1,9 @@
 "use client";
 
-import { BRAND_LOGO } from "@/lib/brand";
+import { VerifyFrame } from "./verify-frame";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ShieldCheck, ShieldX, RefreshCw, LockKeyhole, ArrowUpRight, AlertTriangle } from "lucide-react";
+import { ArrowRight, Check, Ban, RefreshCw, LockKeyhole, ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import type { Language } from "@/lib/i18n/translations";
 import type { VerifyResult as Outcome } from "@/lib/verification-oauth";
@@ -22,6 +22,8 @@ export const verificationCopy = {
     discord: "Zurück zu Discord", retry: "Erneut mit Discord prüfen", home: "Zur Website", privacy: "Datenschutz", secure: "Sicher mit Discord OAuth2",
     privacyText: "Die Prüfung nutzt die von dir freigegebenen Discord-Daten. Access-Tokens werden nicht dauerhaft gespeichert. Für eine aktive Server-Blacklist oder ausdrücklich aktivierten User Pull bleibt eine verschlüsselte, widerrufbare Refresh-Freigabe erhalten. Eine spätere Blacklist-Mitgliedschaft entfernt die Verifizierungsrollen. Weitere gespeicherte OAuth-Daten sind in der Datenschutzerklärung beschrieben.",
     reasons: {
+      server_blacklist: "Du bist Mitglied auf einem Server, den das Team für die Verifizierung gesperrt hat.",
+      not_a_member: "Du bist auf diesem Discord-Server kein Mitglied. Tritt ihm bei, bevor du dich verifizierst.",
       account_too_young: "Dein Discord-Konto erfüllt das vom Serverteam eingestellte Mindestalter noch nicht.",
       vpn_detected: "Die VPN-/Proxy-Prüfung hat deine Verbindung abgelehnt. Deaktiviere VPN oder Proxy und starte die Verifizierung erneut.",
       security_unavailable: "Ein aktivierter Sicherheitsdienst ist momentan nicht verfügbar. Es wurden keine Rollen vergeben.",
@@ -58,6 +60,8 @@ export const verificationCopy = {
     discord: "Return to Discord", retry: "Verify with Discord again", home: "Visit website", privacy: "Privacy", secure: "Secured with Discord OAuth2",
     privacyText: "Verification uses the Discord data you authorize. Access tokens are not persisted. An active server blacklist or explicitly enabled User Pull retains an encrypted, revocable refresh grant. Joining a restricted server later removes verification roles. Other retained OAuth data are described in the privacy policy.",
     reasons: {
+      server_blacklist: "You belong to a server that this team has restricted for verification.",
+      not_a_member: "You aren’t a member of this Discord server. Join it before verifying.",
       account_too_young: "Your Discord account does not yet meet this server's minimum account age.",
       vpn_detected: "Your connection was rejected by the VPN / proxy check. Disable your VPN or proxy and restart verification.",
       security_unavailable: "An enabled security service is unavailable. No roles were granted.",
@@ -95,48 +99,41 @@ export function VerifyResult({ guildId, language: initialLanguage, outcome }: { 
   const status = outcome?.status || "error";
   const success = status === "success";
   const denied = status === "denied";
-  const Icon = success ? ShieldCheck : denied ? ShieldX : AlertTriangle;
-  const color = success ? "text-emerald-300" : denied ? "text-rose-300" : "text-amber-300";
-  const tint = success ? "bg-emerald-400/10 border-emerald-400/20" : denied ? "bg-rose-400/10 border-rose-400/20" : "bg-amber-400/10 border-amber-400/20";
-  const title = success ? c.successTitle : denied ? c.deniedTitle : c.errorTitle;
-  const text = !outcome ? c.invalid : success ? c.successText : c.reasons[outcome.reason || ""] || (denied ? c.deniedText : c.errorText);
-  const retryAvailable = status === "error" && /^\d{17,20}$/.test(guildId);
-  return <main data-no-translate className="min-h-screen bg-transparent px-4 py-8 text-white sm:py-14">
-    <div className="mx-auto max-w-3xl">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3"><img src={BRAND_LOGO} alt="CloudTIX" className="h-10 w-10 rounded-xl object-cover" /><span className="font-semibold">CloudTIX</span></Link>
-        <div role="group" aria-label={selected === "en" ? "Language" : "Sprache"} className="flex rounded-xl border border-white/10 bg-[var(--cloudtix-card)] p-1">
-          {(["de", "en"] as const).map(lang => <button type="button" key={lang} aria-pressed={selected === lang} onClick={() => { setSelected(lang); setLanguage(lang); }} className={`rounded-lg px-3 py-2 text-sm transition ${selected === lang ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>{lang === "de" ? "Deutsch" : "English"}</button>)}
-        </div>
-      </header>
-      <section className="overflow-hidden rounded-3xl border border-white/[.08] bg-[var(--cloudtix-card)] shadow-xl shadow-black/10">
-        <div className="p-6 sm:p-10">
-          <div className={`mb-6 grid h-16 w-16 place-items-center rounded-2xl border ${tint}`}><Icon className={`h-8 w-8 ${color}`} /></div>
-          <p className={`mb-3 text-sm font-medium ${color}`}>{c.label}</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-          <p className="mt-4 max-w-xl text-base leading-7 text-slate-400">{text}</p>
-          {outcome && <div className="mt-8 rounded-2xl border border-white/[.07] bg-[var(--cloudtix-field)] p-4 sm:p-5">
-            <div className="flex items-center gap-4">
-              {outcome.guild_icon ? <img src={outcome.guild_icon} alt="" className="h-12 w-12 rounded-xl" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-400/10 text-xl font-medium text-blue-300">{(outcome.guild_name || "D").slice(0, 1)}</span>}
-              <div className="min-w-0"><p className="text-xs text-slate-500">{c.server}</p><p className="mt-1 break-words font-medium">{outcome.guild_name || "Discord"}</p></div>
-              {success && <Check className="ml-auto h-5 w-5 shrink-0 text-emerald-300" />}
-            </div>
-            {success && outcome.role_name && <div className="mt-4 border-t border-white/[.07] pt-4 text-sm"><p className="text-slate-500">{c.roles}</p><p className="mt-1 break-words text-slate-200">{outcome.role_name}</p></div>}
-            {!!outcome.blocked?.length && <div className="mt-4 border-t border-white/[.07] pt-4 text-sm"><p className="text-slate-500">{c.blocked}</p><p className="mt-1 break-words text-rose-300">{outcome.blocked.map(item => item.name).join(", ")}</p></div>}
-          </div>}
-          <div className="mt-7"><h2 className="text-sm font-medium text-white">{c.next}</h2><p className="mt-2 text-sm leading-6 text-slate-400">{success ? c.successNext : denied ? c.deniedNext : outcome ? c.errorNext : c.invalid}</p></div>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            {success && <a href={`https://discord.com/channels/${encodeURIComponent(guildId)}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium transition hover:bg-primary-hover">{c.discord}<ArrowUpRight className="h-4 w-4" /></a>}
-            {retryAvailable && <a href={`/api/verify/start?guild=${encodeURIComponent(guildId)}&lang=${selected}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium transition hover:bg-primary-hover"><RefreshCw className="h-4 w-4" />{c.retry}</a>}
-            <Link href="/" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5">{c.home}<ArrowRight className="h-4 w-4" /></Link>
-          </div>
-        </div>
-        <footer className="border-t border-white/[.07] bg-[var(--cloudtix-field)] p-6 sm:px-10">
-          <p className="flex items-center gap-2 text-sm text-slate-300"><LockKeyhole className="h-4 w-4 text-blue-300" />{c.secure}</p>
-          <p className="mt-3 text-xs leading-6 text-slate-500">{c.privacyText}</p>
-          <Link href="/privacy" className="mt-3 inline-block text-xs text-blue-300 hover:underline">{c.privacy}</Link>
-        </footer>
-      </section>
+  const de = selected === "de";
+  const restricted = denied && outcome?.reason === "server_blacklist";
+  const title = restricted ? (de ? "Serverzugang gesperrt" : "Server access blocked")
+    : success ? c.successTitle : denied ? c.deniedTitle : c.errorTitle;
+  const text = !outcome ? c.invalid : success ? c.successText
+    : c.reasons[outcome.reason || ""] || (denied ? c.deniedText : c.errorText);
+  const retryAvailable = (status === "error" || restricted) && /^\d{17,20}$/.test(guildId);
+  const next = restricted ? (de
+    ? "Wenn du die aufgeführten Server verlässt, kannst du die Prüfung erneut starten. Bei Fragen hilft dir das Serverteam."
+    : "If you leave the listed servers, you can try again. Contact the server team if you think this is a mistake.")
+    : success ? c.successNext : denied ? c.deniedNext : c.errorNext;
+  const roles = outcome?.role_names?.length ? outcome.role_names : outcome?.role_name ? [outcome.role_name] : [];
+  return <VerifyFrame language={selected} change={lang => { setSelected(lang); setLanguage(lang); }}
+    state={status} title={title} description={text}>
+    {outcome && <div className="vx-group">
+      <div className="vx-server">
+        {outcome.guild_icon ? <img src={outcome.guild_icon} alt="" width="44" height="44"/> :
+          <span aria-hidden="true">{(outcome.guild_name || "D").slice(0, 1)}</span>}
+        <div><small>{c.server}</small><strong>{outcome.guild_name || "Discord"}</strong></div>
+        {success && <Check size={20} aria-hidden="true"/>}
+      </div>
+      {success && roles.length > 0 && <div><small>{c.roles}</small>
+        <ul className="vx-list">{roles.map((role,i) => <li key={i}><Check size={16}/>{role}</li>)}</ul>
+      </div>}
+      {restricted && !!outcome.blocked?.length && <div><small>{c.blocked}</small>
+        <ul className="vx-list">{outcome.blocked.map(item => <li key={item.id}><Ban size={16}/>{item.name}</li>)}</ul>
+      </div>}
+    </div>}
+    {outcome && <div className="vx-next"><h2>{c.next}</h2><p>{next}</p></div>}
+    <div className="vx-actions">
+      {success && <a className="vx-primary" href={`https://discord.com/channels/${encodeURIComponent(guildId)}`}>{c.discord}<ArrowUpRight size={18}/></a>}
+      {retryAvailable && <a className="vx-primary" href={`/api/verify/start?guild=${encodeURIComponent(guildId)}&lang=${selected}`}><RefreshCw size={17}/>{c.retry}</a>}
+      <Link href="/">{c.home}<ArrowRight size={17}/></Link>
     </div>
-  </main>;
+    <footer><details><summary><LockKeyhole size={16}/>{c.secure}</summary><p>{c.privacyText}</p></details>
+      <Link href="/privacy">{c.privacy}</Link></footer>
+  </VerifyFrame>;
 }

@@ -106,7 +106,7 @@ async def cleanup():
 
 
 def captcha_image(answer):
-    image = Image.new("RGB", (300, 100), "#101113")
+    image = Image.new("RGB", (300, 100), "#14161e")
     draw = ImageDraw.Draw(image)
     try:
         font = ImageFont.truetype(str(Path(__file__).resolve().parents[1] / "assets/fonts/minecraft.ttf"), 38)
@@ -114,9 +114,9 @@ def captcha_image(answer):
         font = ImageFont.load_default()
     for _ in range(12):
         draw.line([(secrets.randbelow(300), secrets.randbelow(100)),
-                   (secrets.randbelow(300), secrets.randbelow(100))], fill="#364139", width=2)
+                   (secrets.randbelow(300), secrets.randbelow(100))], fill="#394462", width=2)
     for i, char in enumerate(answer):
-        draw.text((24 + i * 48, 20 + secrets.randbelow(12)), char, font=font, fill="#b8e4ce")
+        draw.text((34 + i * 52, 20 + secrets.randbelow(12)), char, font=font, fill="#eff2ff")
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()

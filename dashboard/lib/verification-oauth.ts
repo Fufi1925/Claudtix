@@ -11,6 +11,7 @@ export type VerifyResult = {
   status: "success" | "denied" | "error";
   reason?: string;
   role_name?: string;
+  role_names?: string[];
   blocked?: Array<{ id: string; name: string }>;
   exp: number;
 };

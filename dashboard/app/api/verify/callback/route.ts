@@ -181,6 +181,7 @@ export async function GET(request: NextRequest) {
       status: outcome.status,
       reason: outcome.reason,
       role_name: outcome.role_name,
+      role_names: outcome.role_names,
       blocked: outcome.blocked,
     });
   } catch (error) {

@@ -94,6 +94,16 @@ test('all verification outcomes have complete English and German views with safe
       assert.equal(html.includes('/api/verify/start?'), status === 'error');
       if (status === 'error') assert.match(html, new RegExp(`lang=${language}`));
     }
+    const guildId = '1530378233579704370';
+    const result = outcome => renderToStaticMarkup(React.createElement(VerifyResult, {
+      guildId, language, outcome: { guild_id: guildId, ...outcome }
+    }));
+    const denied = result({ status: 'denied', reason: 'server_blacklist', blocked: [{ id: '1', name: 'A & B' }] });
+    assert.match(denied, /A &amp; B/);
+    assert.match(denied, /api\/verify\/start/);
+    const granted = result({ status: 'success', role_names: ['Alpha', 'Bravo'] });
+    assert.match(granted, /Alpha/);
+    assert.match(granted, /Bravo/);
     const invalid = renderToStaticMarkup(React.createElement(VerifyResult, { guildId: 'invalid', language, outcome: null }));
     assert.doesNotMatch(invalid, /\/api\/verify\/start\?/);
   }

@@ -850,6 +850,7 @@ async def test_api(store):
     target.name = "Zielserver"
     target.owner_id = 778
     target.owner = Member(target.owner_id)
+    target._members[target.owner_id] = target.owner
     target._members[guild.owner_id] = Member(guild.owner_id, perms=Perms(manage_guild=True))
     target.me.top_role = Role(9998, "bot", 100)
     target_role = Role(8801, "Pull-Mitglied", 5)

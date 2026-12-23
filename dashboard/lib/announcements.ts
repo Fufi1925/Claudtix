@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-verify-cards",
+    label: "Channel Log · Verification",
+    summary: "New security checks, result pages and Discord receipts.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "23.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:security}} A clearer verification flow" },
+      { type: "text", text: "Open the verification link in Discord to see the checks your server requires. Math questions and image codes now highlight the field to correct and show your remaining attempts." },
+      { type: "text", text: "{{emoji:check}} Your result lists the roles you received or explains what stopped verification. Private Discord messages and staff logs now use dedicated Components V2 cards." },
+    ],
+  },
+  {
     id: "2026-12-infynix",
     label: "Channel Log · Infynix",
     summary: "Our official backend hosting partner.",

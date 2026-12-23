@@ -1,0 +1,94 @@
+.vx {
+  --ink:#f6f6f8; --sub:#b4b4bf; --line:#ffffff1a; --surface:#151518;
+  --field:#1e1e22; --base:#0a0a0c; --accent:#b8caff;
+  color-scheme:dark; color:var(--ink); min-height:100svh;
+  background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 52%),var(--base);
+  font:400 1rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  padding:clamp(16px,5vw,56px) 14px 72px; overflow-wrap:anywhere;
+}
+.vx[data-state=success] { --accent:#99e2be }
+.vx[data-state=denied] { --accent:#ffb5a9 }
+.vx[data-state=error] { --accent:#ffd299 }
+[data-theme=light] .vx {
+  color-scheme:light; --ink:#17171b; --sub:#54545e; --line:#16161a22;
+  --surface:#fff; --field:#f4f4f7; --base:#ededf2; --accent:#334f98;
+}
+[data-theme=light] .vx[data-state=success] { --accent:#196740 }
+[data-theme=light] .vx[data-state=denied] { --accent:#9d342a }
+[data-theme=light] .vx[data-state=error] { --accent:#845308 }
+.vx-body { max-width:36rem; margin:auto }
+.vx :is(button,a,summary) { display:inline-flex; align-items:center; justify-content:center; min-height:44px; gap:9px; cursor:pointer }
+.vx :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.vx svg { flex:none }
+.vx-top,.vx-top div,.vx-server,.vx-list li,.vx h2,.vx label,.vx footer>p,.vx-loading,.vx ol,.vx li { display:flex; align-items:center; gap:10px }
+.vx-top { justify-content:space-between; margin-bottom:20px; flex-wrap:wrap }
+.vx-top a { font-weight:650; letter-spacing:-.025em }
+.vx-top img,.vx-server img { border-radius:12px }
+.vx-top div { background:var(--base); border:1px solid var(--line); padding:3px; gap:2px; border-radius:17px }
+.vx-top button { min-width:46px; border-radius:13px; font-size:.8125rem; font-weight:600; color:var(--sub) }
+.vx-top button[aria-pressed=true] { color:var(--ink); background:var(--field); box-shadow:0 1px 5px #0001 }
+.vx-card {
+  padding:clamp(17px,5vw,36px); border-radius:30px; border:1px solid var(--line);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 250px),var(--surface);
+  box-shadow:0 18px 55px #0002,inset 0 1px #ffffff08;
+}
+.vx-hero { text-align:center; margin-bottom:24px }
+.vx-emblem {
+  width:76px; height:76px; margin:12px auto 28px; display:grid; place-items:center;
+  position:relative; border-radius:50%; color:var(--accent); background:var(--surface);
+  box-shadow:0 0 0 1px var(--line),0 0 0 9px color-mix(in srgb,var(--accent) 5%,transparent),0 0 52px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+.vx-emblem::before { content:""; position:absolute; inset:-10px; border-radius:50%; border:1px solid var(--line); border-top-color:var(--accent) }
+.vx ol { justify-content:center; flex-wrap:wrap; gap:7px; color:var(--sub); font-size:.8125rem }
+.vx ol li { gap:5px }
+.vx ol [aria-current],.vx-list svg,.vx-server svg { color:var(--accent) }
+.vx ol span { font-variant-numeric:tabular-nums }
+.vx h1 { margin:12px 0; font-size:clamp(1.6rem,5vw,2.1rem); line-height:1.13; font-weight:650; letter-spacing:-.035em; text-wrap:balance }
+.vx p { color:var(--sub); font-size:.9375rem; line-height:1.55; text-wrap:pretty }
+.vx small,.vx footer,.vx footer p { font-size:.8125rem; color:var(--sub) }
+.vx h2,.vx label,.vx strong { font-weight:600 }
+.vx-group,.vx-alert { border-radius:20px; border:1px solid var(--line); background:var(--field) }
+.vx-group>div,.vx-alert { padding:clamp(13px,4vw,20px) }
+.vx-group>div+div { border-top:1px solid var(--line) }
+.vx-group:empty { display:none }
+.vx-group p,.vx-next p { margin-top:6px }
+.vx-server>span { display:grid; place-items:center; width:44px; height:44px; background:var(--surface); border-radius:14px; flex:none }
+.vx-server strong { display:block }
+.vx-server svg { margin-left:auto }
+.vx-list li { margin-top:8px; align-items:baseline }
+.vx-list svg { align-self:center }
+.vx-next,.vx-actions,.vx footer { margin-top:21px }
+.vx-actions { display:grid; gap:5px }
+.vx .vx-primary { display:flex; min-height:50px; width:100%; padding:11px 15px; background:var(--ink); color:var(--base); border-radius:15px; font-weight:600; text-align:center }
+.vx form>.vx-primary,.vx-card>.vx-primary { margin-top:18px }
+.vx button:disabled { opacity:.5; cursor:default }
+.vx form small { display:block; margin-top:10px; text-align:center }
+.vx footer { border-top:1px solid var(--line); padding-top:16px }
+.vx footer a,.vx-alert button { text-decoration:underline; text-underline-offset:3px }
+.vx summary { font-weight:600; color:var(--ink) }
+.vx summary::after { content:"+" }
+.vx details[open] summary::after { content:"−" }
+.vx-math,.vx-captcha { display:flex; align-items:center; gap:15px; margin-top:14px; flex-wrap:wrap }
+.vx-math strong { font-size:1.5rem; letter-spacing:.03em; font-variant-numeric:tabular-nums }
+.vx input { min-width:0; width:100%; flex:1 1 7rem; color:var(--ink); font-size:1.125rem; padding:12px; min-height:50px; background:var(--base); border:1px solid var(--line); border-radius:13px }
+.vx-math input { max-width:9rem; text-align:center }
+.vx-captcha img { width:min(100%,264px); border-radius:12px }
+.vx-captcha input { letter-spacing:.06em }
+.vx-widget { margin-top:12px; overflow:auto; min-height:66px }
+.vx-alert { margin-bottom:16px; border-left:3px solid #d39254 }
+.vx-alert p { color:var(--ink) }
+.vx input[aria-invalid=true] { border-color:#d39254 }
+@media (prefers-reduced-motion:no-preference) {
+  .vx-card { animation:vx-in .4s cubic-bezier(.2,.8,.2,1) }
+  .vx-emblem::before { animation:vx-arc 1.15s cubic-bezier(.25,.7,.25,1) }
+  .vx-emblem svg { animation:vx-mark .52s cubic-bezier(.18,.8,.3,1.22) }
+  .vx :is(.vx-group,.vx-actions,.vx-next,.vx-alert,details[open] p) { animation:vx-in .32s ease-out backwards }
+  .vx .vx-actions { animation-delay:.1s }
+  .vx :is(button,a,input,summary) { transition:background-color .2s,opacity .18s,transform .16s,border-color .16s }
+  .vx :is(button:enabled,a,summary):active { transform:scale(.977) }
+  .vx .vx-primary:not(:disabled):hover { opacity:.9 }
+  .vx-loading svg,.vx [aria-busy=true] button svg { animation:vx-arc .85s linear infinite }
+}
+@keyframes vx-in { from { opacity:0; transform:translateY(10px) } }
+@keyframes vx-mark { from { opacity:0; transform:scale(.68) } }
+@keyframes vx-arc { from { transform:rotate(-360deg) } }

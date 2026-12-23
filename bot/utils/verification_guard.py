@@ -9,7 +9,7 @@ import aiosqlite
 import discord
 
 from utils import verification_tokens as tokens, verify_store as store
-from utils.panels import StatusCard
+from utils.verification_cards import Receipt, audit_card, clean, icon
 
 CHECK_INTERVAL = 60
 _watch_locks = weakref.WeakKeyDictionary()
@@ -68,11 +68,16 @@ async def log(guild, settings, user_id, reason, blocked, status):
     channel = guild.get_channel(int(channel_id)) if channel_id else None
     if channel and hasattr(channel, "send"):
         try:
-            await channel.send(view=StatusCard(
-                "Verifizierung nachgeprüft",
-                f"Nutzer: `{user_id}`\nGrund: **{reason}**\n"
-                f"Blacklist-Treffer: {', '.join(str(item) for item in blocked) or '—'}\n"
-                f"Ergebnis: **{status}** · Erneute Verifizierung erforderlich.", tone="warning"),
+            label = {"server_blacklist": "Mitgliedschaft auf einem gesperrten Server",
+                     "authorization_revoked": "Discord-Freigabe widerrufen"}.get(reason, "Erneute Prüfung nötig")
+            detail = f"{icon('security')} **Nachprüfung**\n{label}"
+            if blocked:
+                detail += f"\nServer-IDs · {', '.join(map(str, blocked))}"
+            if status == "role_error":
+                detail += "\n\nPrüfe die Rollenreihenfolge und die Berechtigung „Rollen verwalten“."
+            await channel.send(view=audit_card(
+                user_id, "Rollenänderung fehlgeschlagen" if status == "role_error" else "Erneute Verifizierung nötig",
+                detail, symbol="cross" if status == "role_error" else "security"),
                 allowed_mentions=discord.AllowedMentions.none())
         except (discord.Forbidden, discord.HTTPException):
             pass
@@ -132,12 +137,13 @@ async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None
             await log(guild, settings, user_id, reason, blocked, status)
         if notify and changed and status != "role_error":
             try:
-                await member.send(view=StatusCard(
-                    "Erneute Verifizierung erforderlich",
-                    f"Deine Verifizierungsrollen auf **{guild.name}** wurden entfernt. "
-                    "Verlasse die vom Serverteam gesperrten Server und verifiziere dich anschließend erneut. "
-                    "Bei widerrufener Discord-Freigabe musst du die Serverlisten-Freigabe erneut bestätigen.",
-                    tone="warning"))
+                action = {
+                    "server_blacklist": "Du bist auf einem gesperrten Server. Wenn du ihn verlässt, kannst du dich erneut verifizieren.",
+                    "authorization_revoked": "Deine Discord-Freigabe ist abgelaufen oder wurde widerrufen. Bestätige den Zugriff auf deine Serverliste erneut.",
+                }.get(reason, "Starte die Verifizierung im Server erneut.")
+                await member.send(view=Receipt(
+                    "security", "Erneute Verifizierung erforderlich",
+                    f"Deine Verifizierungsrollen auf **{clean(guild.name)}** wurden entfernt.\n\n{action}"))
             except (discord.Forbidden, discord.HTTPException):
                 pass
 

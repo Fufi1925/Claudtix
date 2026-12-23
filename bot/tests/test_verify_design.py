@@ -141,3 +141,19 @@ def test_banner_and_template_follow_setup_instead_of_separate_language_buttons(m
     assert "Englische Vorlage verwenden" not in dashboard
     assert '/dashboard/guild/${guildId}/setup' in dashboard
     assert 'de ? "/verify-cloudtix-de-v2.gif" : "/verify-cloudtix-v2.gif"' in dashboard
+
+
+def test_web_receipt_separates_member_actions_from_staff_audit():
+    from utils.verification_cards import Receipt, audit_card
+
+    async def scenario():
+        receipt = Receipt("check", "Verification complete", "Welcome", guild_id=123, extra="Member")
+        buttons = [item for item in receipt.walk_children() if isinstance(item, discord.ui.Button)]
+        assert [item.url for item in buttons] == ["https://discord.com/channels/123"]
+        log = audit_card(456, "Verifizierung abgelehnt", "Mindestalter", symbol="cross")
+        assert log.to_components()[0]["type"] == 17
+        assert "<@456>" in text_of(log) and "Mindestalter" in text_of(log)
+        assert not any(isinstance(item, discord.ui.Button) for item in log.walk_children())
+        assert len(text_of(Receipt("cross", "Blocked", "x" * 5000))) < 4000
+
+    asyncio.run(scenario())
