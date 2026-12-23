@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "befe907a419917b08663a21eb865827dbe7e43b9",
+   "at": "1798052988",
+   "subject": "Web-Verifizierung, Discord-Bestätigungen und Prüfprotokolle neu gestalten",
+   "body": "```diff\n- Sicherheitsaufgaben und Ergebnisse hatten unterschiedliche Layouts. Die Ablehnung erklärte Sperrlistentreffer nur allgemein.\n- Team-Logs zeigten technische Fehlercodes. Nachprüfungen gaben denselben Hinweis für unterschiedliche Ursachen.\n+ Verify-Link öffnen, die aktiven Prüfungen lösen und alle vergebenen Rollen oder den konkreten Ablehnungsgrund sehen.\n+ Neue mobile Karten, animierte Statussymbole, Deutsch und Englisch sowie Fokus auf fehlerhafte Eingaben.\n+ Discord-Karten für Mitglieder und Team mit eigenen Symbolen, Zeitangaben im Log und klaren nächsten Schritten.\n```\n\nEnglische Channel-Log-Vorlage ergänzt. 13 Webtests, 21 Python-Tests und das Verify-Integrationsskript mit Testdaten bestanden. Chromium prüfte vier Ansichten bei 320, 390 und 1440 Pixeln, darunter reduzierte Bewegung und fehlerhafte Recheneingaben. Keine echte Nutzerverifizierung ausgelöst."
+  },
+  {
    "commit": "08485063e786a3d413ae25f4efedc78a0df15c5b",
    "at": "1798039774",
    "subject": "Vier fehlende englische Channel Logs für den Supportserver nachtragen",

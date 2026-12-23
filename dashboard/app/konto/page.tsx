@@ -1,3 +1,4 @@
+import { AccountWorkspace } from "@/components/account-workspace";
 import { getDiscordAccessToken } from "@/lib/server-discord-token";
 import { websiteLocale } from "@/lib/i18n/server-language";
 import Image from "next/image";
@@ -120,17 +121,17 @@ function remainingDays(value?: number | null) {
   const cards = [
     { label: "Verwaltbare Server", value: number(manageableGuilds.length), hint: `${number(connectedGuilds)} davon mit dem Bot`, icon: Server, color: "text-slate-300" },
     { label: "Gesammelte XP", value: number(realStats?.total_xp), hint: `auf ${number(realStats?.guilds)} aktiven Servern`, icon: Sparkles, color: "text-indigo-400" },
-    { label: "Leveling-Nachrichten", value: number(realStats?.messages), hint: "vom Level-System erfasst", icon: MessageSquare, color: "text-slate-300" },
+    { label: "Nachrichten", value: number(realStats?.messages), hint: "vom Level-System erfasst", icon: MessageSquare, color: "text-slate-300" },
     { label: "Höchstes Level", value: number(realStats?.highest_level), hint: "dein bester Serverwert", icon: Trophy, color: "text-slate-300" },
   ];
 
   return (
     <div className="min-h-screen bg-transparent">
       <SiteNav />
-      <main className="public-account public-container space-y-6" data-page-layout="account">
+      <main className="ct-account public-container" data-page-layout="account">
         <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[var(--cloudtix-card)] px-4 py-2 text-sm text-slate-400 transition-colors hover:border-slate-700 hover:text-white">← Zur Startseite</Link>
 
-        <section data-public-reveal className="account-profile relative overflow-hidden rounded-[28px] border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-9">
+        <section className="ct-profile relative overflow-hidden rounded-[28px] border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-9">
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-indigo-500/10">
               {session.user.image ? <Image src={session.user.image} alt={`Profilbild von ${displayName}`} fill sizes="96px" unoptimized className="object-cover" /> : <div className="grid h-full place-items-center text-3xl font-black text-indigo-300">{displayName.slice(0, 2).toUpperCase()}</div>}
@@ -138,7 +139,7 @@ function remainingDays(value?: number | null) {
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-indigo-300">CloudTIX Konto</p>
               <h1 className="mt-2 truncate text-3xl font-black tracking-tight text-white sm:text-4xl">{displayName}</h1>
-              <p className="mt-2 text-sm text-slate-400">@{username} · Deine echten Discord- und Bot-Daten auf einen Blick.</p>
+              <p className="mt-2 text-sm text-slate-400">@{username}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-black/20 px-3 py-1.5 text-xs text-slate-400"><Hash className="h-3.5 w-3.5" /> Discord-ID: {userId}</span>
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${premium?.premium ? "border-amber-400/25 bg-amber-400/10 text-amber-300" : "border-slate-700 bg-black/20 text-slate-400"}`}><Gem className="h-3.5 w-3.5" /> {premiumLabel}</span>
@@ -147,11 +148,32 @@ function remainingDays(value?: number | null) {
           </div>
         </section>
 
+        <AccountWorkspace panels={{
+          profil: <>
+        <section className="grid gap-4 sm:grid-cols-2">
+          {cards.map(card => <article key={card.label} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5 sm:p-6"><div className="flex items-start gap-4"><span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04]"><card.icon className={`h-5 w-5 ${card.color}`} /></span><div><p className="text-sm font-semibold text-slate-400">{card.label}</p><p className="mt-1 text-2xl font-bold tabular-nums text-white">{card.value}</p><p className="mt-1 text-xs text-slate-600">{card.hint}</p></div></div></article>)}
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)]">
+          <div className="border-b border-slate-800 px-5 py-4 sm:px-6"><h2 className="text-lg font-bold text-white">Konto & Aktivität</h2><p className="mt-1 text-sm text-slate-500">Deine Discord-Daten und dein letzter Fortschritt.</p></div>
+          <div className="grid sm:grid-cols-2">
+            {[
+              { label: "Discord-Konto seit", value: formatDate(createdAt), icon: CalendarDays },
+              { label: "Letzte Leveling-Aktivität", value: lastActive ? formatDate(lastActive) : "Noch keine Aktivität", icon: Activity },
+              { label: "Discord-Sprache", value: discordUser?.locale || "Nicht verfügbar", icon: Users },
+              { label: "Kontostatus", value: premiumLabel, icon: ShieldCheck },
+            ].map(item => <div key={item.label} className="flex items-center gap-4 border-b border-slate-800 px-5 py-5 last:border-b-0 sm:px-6 sm:[&:nth-child(odd)]:border-r"><item.icon className="h-5 w-5 text-indigo-400" /><div><p className="text-xs text-slate-600">{item.label}</p><p className="mt-1 text-sm font-semibold text-slate-200">{item.value}</p></div></div>)}
+          </div>
+        </section>
+
+        <AccountActions />
+          </>,
+          premium: (
         <section className="overflow-hidden rounded-[28px] border border-slate-800 bg-[var(--cloudtix-card)]">
           <div className="flex flex-col gap-4 border-b border-slate-800 bg-white/[0.025] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/5"><Crown className="h-5 w-5 text-slate-200" /></span>
-              <div><h2 className="text-lg font-black text-white">Dein Premium</h2><p className="text-sm text-slate-500">Kauf, Laufzeit und deine drei Premiumserver.</p></div>
+              <div><h2 className="text-lg font-black text-white">Dein Premium</h2><p className="text-sm text-slate-500">Laufzeit und Serverplätze</p></div>
             </div>
             <Link href="/dashboard/premium" className="rounded-xl bg-white px-4 py-2.5 text-center text-sm font-black text-black hover:brightness-110">Premium verwalten</Link>
           </div>
@@ -159,7 +181,7 @@ function remainingDays(value?: number | null) {
             {premium?.premium ? <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <PremiumFact label="Status" value="Premium aktiv" detail={premium.lifetime ? "Lebenslanger Zugang" : `${premiumDaysLeft} Tage verbleibend`} icon={CheckCircle2} />
-                <PremiumFact label="Gekauft / vergeben" value={formatTimestamp(premium.granted_at)} detail={premium.source === "boost" ? "Boost-Prämie" : premium.source === "purchase_request" ? "Historische Freigabe" : "Durch einen Admin vergeben"} icon={CalendarDays} />
+                <PremiumFact label="Aktiviert am" value={formatTimestamp(premium.granted_at)} detail={premium.source === "boost" ? "Boost-Prämie" : premium.source === "purchase_request" ? "Historische Freigabe" : "Durch einen Admin vergeben"} icon={CalendarDays} />
                 <PremiumFact label="Läuft ab" value={premium.lifetime ? "Lebenslang" : formatTimestamp(premium.expires_at)} detail={premium.lifetime ? "Lifetime" : `${premium.duration_days || "–"}-Tage-Paket`} icon={Clock3} />
                 <PremiumFact label="Serverplätze" value={`${premiumSlots.length} von 3 belegt`} detail={`${premium.available_slots ?? 3 - premiumSlots.length} Plätze verfügbar`} icon={Server} />
               </div>
@@ -186,30 +208,15 @@ function remainingDays(value?: number | null) {
           </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2">
-          {cards.map(card => <article key={card.label} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5 sm:p-6"><div className="flex items-start gap-4"><span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04]"><card.icon className={`h-5 w-5 ${card.color}`} /></span><div><p className="text-sm font-semibold text-slate-400">{card.label}</p><p className="mt-1 text-2xl font-bold tabular-nums text-white">{card.value}</p><p className="mt-1 text-xs text-slate-600">{card.hint}</p></div></div></article>)}
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)]">
-          <div className="border-b border-slate-800 px-5 py-4 sm:px-6"><h2 className="text-lg font-bold text-white">Konto & Aktivität</h2><p className="mt-1 text-sm text-slate-500">Direkt aus Discord, Premium und dem Level-System.</p></div>
-          <div className="grid sm:grid-cols-2">
-            {[
-              { label: "Discord-Konto seit", value: formatDate(createdAt), icon: CalendarDays },
-              { label: "Letzte Leveling-Aktivität", value: lastActive ? formatDate(lastActive) : "Noch keine Aktivität", icon: Activity },
-              { label: "Discord-Sprache", value: discordUser?.locale || "Nicht verfügbar", icon: Users },
-              { label: "Kontostatus", value: premiumLabel, icon: ShieldCheck },
-            ].map(item => <div key={item.label} className="flex items-center gap-4 border-b border-slate-800 px-5 py-5 last:border-b-0 sm:px-6 sm:[&:nth-child(odd)]:border-r"><item.icon className="h-5 w-5 text-indigo-400" /><div><p className="text-xs text-slate-600">{item.label}</p><p className="mt-1 text-sm font-semibold text-slate-200">{item.value}</p></div></div>)}
-          </div>
-        </section>
-
-        <AccountActivityPanel activity={realStats?.activity || null} />
-        <AccountSupportPanel userId={userId} />
-        <AccountApplicationsPanel userId={userId} />
-        <AccountPreferencesPanel userId={userId} />
-        <AccountSecurityPanel userId={userId} />
-        <AccountPrivacyPanel userId={userId} />
-        <AccountActions />
-        <AccountDangerZone userId={userId} username={username} />
+          ),
+          aktivitaet: <AccountActivityPanel activity={realStats?.activity || null} />,
+          support: <AccountSupportPanel userId={userId} />,
+          bewerbungen: <AccountApplicationsPanel userId={userId} />,
+          einstellungen: <AccountPreferencesPanel userId={userId} />,
+          sicherheit: <AccountSecurityPanel userId={userId} />,
+          datenschutz: <AccountPrivacyPanel userId={userId} />,
+          gefahrenbereich: <AccountDangerZone userId={userId} username={username} />,
+        }} />
       </main>
     </div>
   );

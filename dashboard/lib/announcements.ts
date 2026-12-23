@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-account-navigation",
+    label: "Channel Log · Account",
+    summary: "A new account overview and direct links to your settings.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "23.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Your CloudTIX account" },
+      { type: "text", text: "Open your account to see your Discord profile, server stats and shortcuts. Choose a section from the sidebar on desktop or tap the section name on mobile to switch views." },
+      { type: "text", text: "{{emoji:security}} Bookmark Security or Privacy to go straight there next time. Switch between sections without losing unfinished edits during your visit." },
+    ],
+  },
+  {
     id: "2026-12-verify-cards",
     label: "Channel Log · Verification",
     summary: "New security checks, result pages and Discord receipts.",
