@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "fa934b9520ef3e5c30c9eb12597d838e53d4ddae",
+   "at": "1797981542",
+   "subject": "Infynix im öffentlichen Footer und auf der Teamseite verlinken",
+   "body": "```diff\n- Der Hosting-Partner war im Footer und auf der Teamseite nicht verlinkt.\n+ „Backend hosted by Infynix“ führt zur Website des Partners.\n+ Eine kleine Karte auf der Teamseite nennt die offizielle Partnerschaft auf Deutsch und Englisch.\n```\n\nEnglische Channel-Log-Vorlage ergänzt. Dashboard-Layout unverändert. TypeScript, Linkziel und Diff geprüft."
+  },
+  {
    "commit": "aad25309b743b1fb9ed2ed118cff00cfe32047db",
    "at": "1797980111",
    "subject": "V2C mit eigenen Symbolen und privaten Components-V2-Antworten neu gestalten",
