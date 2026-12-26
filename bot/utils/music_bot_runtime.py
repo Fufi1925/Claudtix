@@ -255,7 +255,7 @@ def create_client(manager, application_id):
 
     async def sync_controls(client):
         import hashlib
-        wanted = {item[0] for item in cards.ACTIONS.values()} | {"player_user"}
+        wanted = {item[0] for item in cards.ACTIONS.values()}
         try:
             existing = {e.name:e for e in await client.fetch_application_emojis()}
             for entry in MANIFEST["emojis"]:

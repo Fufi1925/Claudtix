@@ -15,7 +15,7 @@
 import os
 import random
 import discord
-from utils import emoji as player_icons, guild_locale, music_cards as cards
+from utils import guild_locale, music_cards as cards
 from utils import lavalink_config, spotify_public, spotify_catalogue, music_search
 from utils.lavalink_runtime import LavalinkRuntime, ManagedVoicePlayer
 from functools import partial
@@ -59,8 +59,8 @@ class PlatformSelectView(cards.MusicView):
         self.query = query
 
         platforms = [
-            ("YouTube", "ytsearch", discord.ButtonStyle.red),
-            ("JioSaavn", "jssearch", discord.ButtonStyle.green),
+            ("YouTube", "ytsearch", discord.ButtonStyle.secondary),
+            ("JioSaavn", "jssearch", discord.ButtonStyle.secondary),
             ("SoundCloud", "scsearch", discord.ButtonStyle.grey),
         ]
         buttons = []
@@ -111,11 +111,11 @@ class SearchResultView(cards.MusicView):
         lines = [f"{cards.icon('search')} **Top 5 Results for '{query}'**", ""]
         for i, track in enumerate(results, start=1):
             dur = f"{track.length // 1000 // 60}:{track.length // 1000 % 60:02d}"
-            lines.append(f"`{i}.` **{track.title}** • `{dur}`")
+            lines.append(f"`{i}.` **{cards.song_link(track)}** • `{dur}`")
 
         buttons = []
         for i in range(min(5, len(results))):
-            btn = Button(label=str(i + 1), style=discord.ButtonStyle.primary, emoji=cards.icon("play"))
+            btn = Button(label=str(i + 1), style=discord.ButtonStyle.secondary, emoji=cards.icon("play"))
             btn.callback = self.create_callback(i)
             buttons.append(btn)
 
@@ -196,13 +196,13 @@ class MusicControlView(cards.MusicView):
             requester = self.ctx.author.display_name
             if autoplay: requester += " (Autoplay)"
 
-            title_text = f"{player_icons.PLAYER_TRACK} **Now Playing [{track.title}]({track.uri})**"
+            title_text = f"{cards.icon('title')} **Now Playing · {cards.song_link(track)}**"
             items.append(TextDisplay(title_text))
 
             bullet_text = (
-                f"• {player_icons.PLAYER_ARTIST} **Author:** `{track.author}`\n"
-                f"• {player_icons.PLAYER_DURATION} **Duration:** `{duration}`\n"
-                f"• {player_icons.PANEL_USER} **Requester:** {requester}"
+                f"• {cards.icon('artist')} **Author:** `{track.author}`\n"
+                f"• {cards.icon('position')} **Duration:** `{duration}`\n"
+                f"• {cards.icon('user')} **Requester:** {requester}"
             )
 
             if getattr(track, 'artwork', None):
@@ -213,19 +213,19 @@ class MusicControlView(cards.MusicView):
 
         # Dedicated application emojis: do not reuse unrelated global aliases.
         paused = bool(getattr(self.player, "paused", False))
-        btn_pause = Button(emoji=player_icons.PLAYER_PLAY if paused else player_icons.PLAYER_PAUSE,
-                           label=label("Fortsetzen", "Resume") if paused else "Pause", style=discord.ButtonStyle.primary)
-        btn_skip = Button(emoji=player_icons.PLAYER_SKIP, label=label("Überspringen", "Skip"), style=discord.ButtonStyle.secondary)
-        btn_stop = Button(emoji=player_icons.PLAYER_STOP, label=label("Stopp", "Stop"), style=discord.ButtonStyle.danger)
-        btn_loop = Button(emoji=player_icons.PLAYER_REPEAT, label=label("Schleife", "Loop"), style=discord.ButtonStyle.secondary)
-        btn_autoplay = Button(emoji=player_icons.PLAYER_AUTOPLAY, label="Autoplay", style=discord.ButtonStyle.secondary)
+        btn_pause = Button(emoji=cards.icon('resume') if paused else cards.icon('pause'),
+                           label=label("Fortsetzen", "Resume") if paused else "Pause", style=discord.ButtonStyle.secondary)
+        btn_skip = Button(emoji=cards.icon('skip'), label=label("Überspringen", "Skip"), style=discord.ButtonStyle.secondary)
+        btn_stop = Button(emoji=cards.icon('stop'), label=label("Stopp", "Stop"), style=discord.ButtonStyle.secondary)
+        btn_loop = Button(emoji=cards.icon('loop'), label=label("Schleife", "Loop"), style=discord.ButtonStyle.secondary)
+        btn_autoplay = Button(emoji=cards.icon('autoplay'), label="Autoplay", style=discord.ButtonStyle.secondary)
 
         # Row 2 buttons (Remaining controls)
-        btn_prev = Button(emoji=player_icons.PLAYER_PREVIOUS, label=label("Zurück", "Previous"), style=discord.ButtonStyle.secondary)
-        btn_shuffle = Button(emoji=player_icons.PLAYER_SHUFFLE, label=label("Zufällig", "Shuffle"), style=discord.ButtonStyle.secondary)
-        btn_rewind = Button(emoji=player_icons.PLAYER_REWIND, label="−10 s", style=discord.ButtonStyle.secondary)
-        btn_forward = Button(emoji=player_icons.PLAYER_FORWARD, label="+10 s", style=discord.ButtonStyle.secondary)
-        btn_replay = Button(emoji=player_icons.PLAYER_REPLAY, label=label("Neustart", "Restart"), style=discord.ButtonStyle.secondary)
+        btn_prev = Button(emoji=cards.icon('previous'), label=label("Zurück", "Previous"), style=discord.ButtonStyle.secondary)
+        btn_shuffle = Button(emoji=cards.icon('shuffle'), label=label("Zufällig", "Shuffle"), style=discord.ButtonStyle.secondary)
+        btn_rewind = Button(emoji=cards.icon('rewind'), label="−10 s", style=discord.ButtonStyle.secondary)
+        btn_forward = Button(emoji=cards.icon('forward'), label="+10 s", style=discord.ButtonStyle.secondary)
+        btn_replay = Button(emoji=cards.icon('replay'), label=label("Neustart", "Restart"), style=discord.ButtonStyle.secondary)
 
         btn_pause.callback = self._cb_pause
         btn_skip.callback = self._cb_skip
@@ -291,15 +291,13 @@ class MusicControlView(cards.MusicView):
                 data = await studio.profile(db,gid,uid)
                 if action in ('like','dislike','save'):
                     if song in data[action]:
-                        await db.execute("DELETE FROM music_preferences WHERE guild_id=? AND user_id=? AND kind=? AND song=?",
-                                         (gid,uid,action,song))
-                        await db.commit()
+                        await studio.forget(db,gid,uid,action,song)
                         return await reply("Eintrag entfernt.")
-                    await studio.remember(db,gid,uid,action,song)
+                    await studio.remember(db,gid,uid,action,song,video=cards.youtube_id(track))
                     return await reply("In deiner Merkliste gespeichert." if action == "save" else "Deine Bewertung wurde gespeichert.")
                 if action in ('saved','likes'):
                     entries = data['save' if action == 'saved' else 'like']
-                    return await reply("\n".join(f"`{i}.` {discord.utils.escape_markdown(entry)}" for i,entry in enumerate(entries[:10],1)) or "Deine Liste ist noch leer.")
+                    return await reply(cards.song_list(entries,data.get("videos")) or "Deine Liste ist noch leer.")
                 if action == 'radio' and getattr(player,'_studio_radio',None) == uid:
                     player._studio_radio = None
                     return await reply("KI-Autoplay ist aus.")
@@ -312,7 +310,7 @@ class MusicControlView(cards.MusicView):
                     view.timeout = 120
                     row = ActionRow()
                     if not enabled and player._studio_settings.get('ai_music'):
-                        consent = Button(label="KI aktivieren",emoji=player_icons.PLAYER_AUTOPLAY)
+                        consent = Button(label="KI aktivieren",emoji=cards.icon('autoplay'))
                         async def opt_in(i):
                             if i.user.id != uid: return
                             await i.response.defer()
@@ -320,7 +318,7 @@ class MusicControlView(cards.MusicView):
                             await i.edit_original_response(view=cards.card("enabled",gid, "Like Titel und wähle Vorschläge oder KI-Autoplay."))
                         consent.callback = opt_in
                         row.add_item(consent)
-                    clear = Button(label="Profil und Listen löschen",emoji=cards.icon("delete"),style=discord.ButtonStyle.danger)
+                    clear = Button(label="Profil und Listen löschen",emoji=cards.icon("delete"),style=discord.ButtonStyle.secondary)
                     async def erase(i):
                         if i.user.id != uid: return
                         await i.response.defer()
@@ -344,7 +342,7 @@ class MusicControlView(cards.MusicView):
                     return await reply("Warte kurz, bevor du weitere Vorschläge anforderst.")
                 player._studio_next_request = time.monotonic()+20
                 taste, songs = await studio.recommend(data)
-                return await reply("\n".join([taste, *songs]).strip() or "Keine neuen Vorschläge.")
+                return await reply("\n".join([taste, cards.song_list(songs)]).strip() or "Keine neuen Vorschläge.")
             if action in ('louder','quieter'):
                 await player.set_volume(max(0,min(100,player.volume+(5 if action=='louder' else -5))))
                 return await reply(f"Lautstärke · {player.volume} %")
@@ -361,7 +359,7 @@ class MusicControlView(cards.MusicView):
                 tracks = list(entries)
                 if action == 'next' and tracks:
                     return await reply("",cards.card("next",gid,track=tracks[0]))
-                return await reply("\n".join(f"`{n}.` {discord.utils.escape_markdown(studio.title(t))}" for n,t in enumerate(tracks[:10],1)) or "Noch keine Titel.")
+                return await reply(cards.song_list(tracks) or "Noch keine Titel.")
             if action in ('artist','title'):
                 return await reply("")
             seconds = max(0,(track.length-player.position if action=='remaining' else player.position)//1000)
@@ -409,10 +407,10 @@ class MusicControlView(cards.MusicView):
         skipped = getattr(self.player,"current",None)
         if self.player.autoplay == wavelink.AutoPlayMode.enabled:
             await self.player.stop()
-            return await cards.send(interaction,"skip",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=skipped,ephemeral=False)
+            return await cards.send(interaction,"skip",f"{cards.icon('user')} {interaction.user.display_name}",track=skipped,ephemeral=False)
         if self.player and self.player.playing:
             await self.player.stop()
-            await cards.send(interaction,"skip",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=skipped,ephemeral=False)
+            await cards.send(interaction,"skip",f"{cards.icon('user')} {interaction.user.display_name}",track=skipped,ephemeral=False)
         else:
             await cards.send(interaction,"error","No song is playing.",track=None,ephemeral=True)
 
@@ -425,7 +423,7 @@ class MusicControlView(cards.MusicView):
         await interaction.response.defer()
         if self.player.queue and not self.player.queue.is_empty:
             self.player.queue.shuffle()
-            await cards.send(interaction,"shuffle",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=getattr(self.player,"current",None),ephemeral=False)
+            await cards.send(interaction,"shuffle",f"{cards.icon('user')} {interaction.user.display_name}",track=getattr(self.player,"current",None),ephemeral=False)
         else:
             await cards.send(interaction,"error","Queue is empty.",track=None,ephemeral=True)
 
@@ -446,7 +444,7 @@ class MusicControlView(cards.MusicView):
             self.ctx.cog._recovery_snapshots.pop(self.player.guild.id, None)
             self.player.queue.clear()
             await self.player.disconnect()
-            await cards.send(interaction,"stop",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=None,ephemeral=False)
+            await cards.send(interaction,"stop",f"{cards.icon('user')} {interaction.user.display_name}",track=None,ephemeral=False)
         else:
             await cards.send(interaction,"error","Not connected.",track=None,ephemeral=True)
 
@@ -823,8 +821,8 @@ class Music(commands.Cog):
 
         minutes = max(1, limit // 60)
         try:
-            support = Button(label='Support', emoji=HANDSHAKE, style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
-            vote = Button(label='Vote', emoji=STAR, style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
+            support = Button(label='Support', emoji=cards.icon("voice"), style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
+            vote = Button(label='Vote', emoji=cards.icon("enabled"), style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
             view = LayoutView(timeout=None)
             container = build_container(
                 TextDisplay("**Inactive Timeout**"),
@@ -1113,7 +1111,7 @@ class Music(commands.Cog):
         if self.music_ready():
             return True
         await ctx.send(view=CV2(
-            f"{WARNING} {lavalink_config.user_message(getattr(getattr(ctx, 'guild', None), 'id', None))}"
+            f"{cards.icon('error')} {lavalink_config.user_message(getattr(getattr(ctx, 'guild', None), 'id', None))}"
         ))
         return False
 
@@ -1744,8 +1742,8 @@ class Music(commands.Cog):
 
             if ctx is None:
                 return
-            support = Button(label='Support', emoji=HANDSHAKE, style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
-            vote = Button(label='Vote', emoji=STAR, style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
+            support = Button(label='Support', emoji=cards.icon("voice"), style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
+            vote = Button(label='Vote', emoji=cards.icon("enabled"), style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
             view = LayoutView(timeout=None)
             container = build_container(
                 TextDisplay("**Queue Ended**"),
@@ -1760,7 +1758,7 @@ class Music(commands.Cog):
 
     async def play_source(self, ctx, query):
         if not ctx.author.voice:
-            await ctx.send(view=CV2(f"{WARNING} you need to be in a voice channel to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} you need to be in a voice channel to use this command."))
             return
 
         # Checked before connecting: wavelink resolves the node inside
@@ -1813,7 +1811,7 @@ class Music(commands.Cog):
             # different search term when the node said 429 sends them
             # looking for a problem that is not theirs.
             await ctx.send(view=CV2(
-                f"{WARNING} The music server is busy right now (too many "
+                f"{cards.icon('error')} The music server is busy right now (too many "
                 "searches at once). Wait a few seconds and try again."
             ))
             return
@@ -1837,7 +1835,7 @@ class Music(commands.Cog):
                 await ctx.send(view=CV2("The music queue is full. / Die Warteschlange ist voll."))
                 return
             name = discord.utils.escape_mentions(discord.utils.escape_markdown(tracks.name if playlist else tracks[0].title))
-            await ctx.send(view=CV2(f"{ZPLUS} Added **{name}** to the queue ({added} tracks)."))
+            await ctx.send(view=CV2(f"{cards.icon('again')} Added **{name if playlist else cards.song_link(tracks[0])}** to the queue ({added} tracks)."))
             if not vc.playing:
                 await self._play_track(vc, await vc.queue.get_wait(), ctx)
 
@@ -1849,8 +1847,8 @@ class Music(commands.Cog):
             await ctx.send(view=CV2('Es werden bereits Spotify-Listen nachgeladen. Bitte diese zuerst fertig laden lassen.' if german else
                                    'Spotify playlists are already loading. Please let the current imports finish first.'))
             return
-        info = (f"{ZPLUS} [{name}]({collection.url}): {count} öffentlich sichtbare Titel werden geladen. Die Wiedergabe beginnt mit dem ersten passenden Treffer."
-                if german else f"{ZPLUS} [{name}]({collection.url}): loading {count} publicly listed tracks. Playback starts with the first matching audio result.")
+        info = (f"{cards.icon('again')} [{name}]({collection.url}): {count} öffentlich sichtbare Titel werden geladen. Die Wiedergabe beginnt mit dem ersten passenden Treffer."
+                if german else f"{cards.icon('again')} [{name}]({collection.url}): loading {count} publicly listed tracks. Playback starts with the first matching audio result.")
         await ctx.send(view=CV2(info))
         player.autoplay = wavelink.AutoPlayMode.disabled
         player._cloudtix_playback_blocked = False
@@ -1942,7 +1940,7 @@ class Music(commands.Cog):
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def search2(self, ctx: commands.Context, *, query: str):
         if not ctx.author.voice:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in a voice channel to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in a voice channel to use this command."))
             return
 
         # Said up front rather than after the user has picked a platform
@@ -1992,15 +1990,15 @@ class Music(commands.Cog):
 
 
         view = CV2Embed(
-            title="🎶 Now Playing",
-            color=0x1DB954 if source_name == "Spotify" else 0xFF0000
+            title=f"{cards.icon('title')} Now Playing",
+            color=0xBDBDBD
         )
-        view.add_field(name="Track", value=f"[{track.title}]({track.uri})", inline=False)
+        view.add_field(name="Track", value=cards.song_link(track), inline=False)
         view.add_field(name="Song By", value=track.author, inline=False)
         view.add_field(name="Progress", value=f"{position_str} [{progress_bar}] {length_str}", inline=False)
         view.add_field(name="Duration", value=length_str, inline=False)
         view.add_field(name="Queue Length", value=str(queue_length), inline=False)
-        view.add_field(name="Source", value=f"{source_name} - [Link]({track.uri})", inline=False)
+        view.add_field(name="Source", value=source_name, inline=False)
         view.set_thumbnail(url=track.artwork if track.artwork else "")
         view.set_footer(text=f"Requested by {ctx.author.display_name}", icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url)
 
@@ -2013,18 +2011,18 @@ class Music(commands.Cog):
     async def autoplay(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc:
             vc.autoplay = (
                 wavelink.AutoPlayMode.enabled if vc.autoplay != wavelink.AutoPlayMode.enabled else wavelink.AutoPlayMode.disabled
             )
-            await ctx.send(view=CV2(f"{TICK} Autoplay {'enabled' if vc.autoplay == wavelink.AutoPlayMode.enabled else 'disabled'} by {ctx.author.mention}."))
+            await ctx.send(view=CV2(f"{cards.icon('enabled')} Autoplay {'enabled' if vc.autoplay == wavelink.AutoPlayMode.enabled else 'disabled'} by {ctx.author.mention}."))
 
     @commands.command(name="loop", usage="loop", help="Toggles loop mode.")
     @blacklist_check()
@@ -2033,16 +2031,16 @@ class Music(commands.Cog):
     async def loop(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc:
             vc.queue.mode = wavelink.QueueMode.loop if vc.queue.mode != wavelink.QueueMode.loop else wavelink.QueueMode.normal
-            await ctx.send(view=CV2(f"{TICK} Loop {'enabled' if vc.queue.mode == wavelink.QueueMode.loop else 'disabled'} by {ctx.author.mention}."))
+            await ctx.send(view=CV2(f"{cards.icon('enabled')} Loop {'enabled' if vc.queue.mode == wavelink.QueueMode.loop else 'disabled'} by {ctx.author.mention}."))
         else:
             await ctx.send(view=CV2("I'm not connected to a voice channel."))
 
@@ -2054,11 +2052,11 @@ class Music(commands.Cog):
     async def pause(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and vc.playing and not vc.paused:
@@ -2066,7 +2064,7 @@ class Music(commands.Cog):
             await self.refresh_player(vc)
             await ctx.send(view=CV2(f"Paused by {ctx.author.mention}."))
         else:
-            await ctx.send(view=CV2(f"{WARNING}   Nothing is playing or already paused."))
+            await ctx.send(view=CV2(f"{cards.icon('error')}   Nothing is playing or already paused."))
 
     @commands.command(name="resume", usage="resume", help="Resumes the paused song.")
     @blacklist_check()
@@ -2075,11 +2073,11 @@ class Music(commands.Cog):
     async def resume(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{ICONS_WARNING_ALT1} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('voice')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and vc.paused:
@@ -2099,7 +2097,7 @@ class Music(commands.Cog):
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if not await self._song_request(ctx=ctx):
@@ -2115,7 +2113,7 @@ class Music(commands.Cog):
             await vc.stop()
             await ctx.send(view=CV2(f"Skipped by {ctx.author.mention}."))
         else:
-            await ctx.send(view=CV2(f"{WARNING} No song is playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is playing."))
 
     @commands.command(name="shuffle", usage="shuffle", help="Shuffles the queue.")
     @blacklist_check()
@@ -2124,11 +2122,11 @@ class Music(commands.Cog):
     async def shuffle(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING}  No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')}  No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and vc.queue and not vc.queue.is_empty:
@@ -2145,11 +2143,11 @@ class Music(commands.Cog):
         player: wavelink.Player = cast(wavelink.Player, ctx.voice_client)
         vc = ctx.voice_client
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} No song is currently playing."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and player:
@@ -2170,19 +2168,19 @@ class Music(commands.Cog):
         vc = ctx.voice_client
 
         if not vc:
-            await ctx.send(view=CV2(f"{WARNING} I'm not connected to a voice channel."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} I'm not connected to a voice channel."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc:
             if 1 <= level <= 150:
                 await vc.set_volume(level)
-                await ctx.send(view=CV2(f"{MUTE} Volume set to {level}% by {ctx.author.mention}."))
+                await ctx.send(view=CV2(f"{cards.icon('louder')} Volume set to {level}% by {ctx.author.mention}."))
             else:
-                await ctx.send(view=CV2(f"{WARNING} Volume must be between 1 and 150."))
+                await ctx.send(view=CV2(f"{cards.icon('error')} Volume must be between 1 and 150."))
         else:
             await ctx.send(view=CV2("Bot is not connected to a voice channel."))
 
@@ -2194,21 +2192,21 @@ class Music(commands.Cog):
         vc = ctx.voice_client
 
         if not vc or not vc.queue or vc.queue.is_empty:
-            await ctx.send(view=CV2(f"{WARNING} The queue is currently empty."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} The queue is currently empty."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} you need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} you need to be in the same voice channel as me to use this command."))
             return
 
 
-        entries = [f"{index + 1}. [{track.title} - {track.author}]({track.uri})" for index, track in enumerate(vc.queue)]
+        entries = [f"{index + 1}. {cards.song_link(track,compact=True)}" for index, track in enumerate(vc.queue)]
         paginator = Paginator(source=DescriptionEmbedPaginator(
             entries=entries,
             title="Current Queue",
             description="List of upcoming songs.",
             per_page=10,
-            color=0xFF0000),
+            color=0xBDBDBD),
             ctx=ctx)
         await paginator.paginate()
 
@@ -2220,11 +2218,11 @@ class Music(commands.Cog):
         vc = ctx.voice_client
 
         if not vc or not vc.queue or vc.queue.is_empty:
-            await ctx.send(view=CV2(f"{WARNING} No Queue to clear."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} No Queue to clear."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and vc.queue:
@@ -2242,11 +2240,11 @@ class Music(commands.Cog):
         vc = ctx.voice_client
 
         if not vc or not vc.playing:
-            await ctx.send(view=CV2(f"{WARNING} I'm not connected to any voice channel."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} I'm not connected to any voice channel."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc and vc.playing:
@@ -2283,11 +2281,11 @@ class Music(commands.Cog):
     async def disconnect(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc:
-            await ctx.send(view=CV2(f"{ICONS_WARNING_ALT1}  I'm not connected to any voice channel."))
+            await ctx.send(view=CV2(f"{cards.icon('voice')}  I'm not connected to any voice channel."))
             return
 
         if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
+            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
             return
 
         if vc:

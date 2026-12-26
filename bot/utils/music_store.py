@@ -105,6 +105,9 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
     )
     await db.execute("""CREATE TABLE IF NOT EXISTS music_panels (
         guild_id INTEGER PRIMARY KEY, config TEXT NOT NULL)""")
+    await db.execute("""CREATE TABLE IF NOT EXISTS music_video_links (
+        guild_id INTEGER, user_id INTEGER, song TEXT, video TEXT NOT NULL,
+        PRIMARY KEY(guild_id,user_id,song))""")
     await db.execute("""CREATE TABLE IF NOT EXISTS music_preferences (
         guild_id INTEGER, user_id INTEGER, bucket TEXT, kind TEXT, song TEXT, updated REAL,
         PRIMARY KEY(guild_id,user_id,bucket,song))""")

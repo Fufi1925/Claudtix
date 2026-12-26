@@ -34,15 +34,30 @@ async def profile(db, guild, user):
         result = {key: [] for key in ('like','dislike','save','listen','enabled')}
         for kind, song in await cursor.fetchall():
             result[kind].append(song)
-        return result
+    async with db.execute("SELECT song,video FROM music_video_links WHERE guild_id=? AND user_id=?",
+                          (guild,user)) as cursor:
+        result['videos'] = dict(await cursor.fetchall())
+    return result
 
 
-async def remember(db, guild, user, kind, song):
+async def forget(db,guild,user,kind,song):
+    await db.execute("DELETE FROM music_preferences WHERE guild_id=? AND user_id=? AND kind=? AND song=?",
+                     (guild,user,kind,song))
+    await db.execute("""DELETE FROM music_video_links WHERE guild_id=? AND user_id=? AND song=?
+        AND NOT EXISTS (SELECT 1 FROM music_preferences WHERE guild_id=? AND user_id=? AND song=?
+        AND bucket IN ('vote','save'))""",(guild,user,song,guild,user,song))
+    await db.commit()
+
+
+async def remember(db, guild, user, kind, song, *, video=None):
     group = 'vote' if kind in ('like','dislike') else kind
     await db.execute("""INSERT INTO music_preferences(guild_id,user_id,bucket,kind,song,updated)
         VALUES(?,?,?,?,?,?) ON CONFLICT(guild_id,user_id,bucket,song)
         DO UPDATE SET kind=excluded.kind,updated=excluded.updated""",
         (guild,user,group,kind,song,time.time()))
+    if video and group in ('vote','save'):
+        await db.execute('''INSERT INTO music_video_links(guild_id,user_id,song,video) VALUES(?,?,?,?)
+            ON CONFLICT(guild_id,user_id,song) DO UPDATE SET video=excluded.video''',(guild,user,song,video))
     if kind == 'listen':
         await db.execute("""DELETE FROM music_preferences WHERE guild_id=? AND user_id=? AND bucket='listen'
             AND song NOT IN (SELECT song FROM music_preferences WHERE guild_id=? AND user_id=?
@@ -51,6 +66,7 @@ async def remember(db, guild, user, kind, song):
 
 
 async def erase(db, guild, user):
+    await db.execute("DELETE FROM music_video_links WHERE guild_id=? AND user_id=?", (guild,user))
     await db.execute("DELETE FROM music_preferences WHERE guild_id=? AND user_id=?", (guild,user))
     await db.commit()
 

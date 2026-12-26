@@ -2,6 +2,7 @@
 from urllib.parse import quote_plus, urlsplit
 
 import logging
+import re
 import discord
 from discord.ui import MediaGallery, ActionRow, Button, LayoutView, Section, Separator, TextDisplay, Thumbnail
 from utils import emoji, guild_locale
@@ -48,17 +49,23 @@ ACTIONS = {
     'enabled': ('neutral_check','Musikprofil aktiviert','Music profile enabled'),
     'link': ('neutral_external_link','Song öffnen','Open song'),
 }
-ACTIONS.update(back30=ACTIONS['rewind'], ahead30=ACTIONS['forward'])
+ACTIONS.update(back30=ACTIONS['rewind'], ahead30=ACTIONS['forward'],user=('player_user','Mitglied','Member'))
+LEGACY = {key: value[0] for key,value in ACTIONS.items() if value[0].startswith('player_')}
+ACTIONS = {key:('sound_'+key,de,en) for key,(_,de,en) in ACTIONS.items()}
 
 
 def icon(action):
-    return emoji.EMOJIS[ACTIONS[action][0]]
+    for key in (ACTIONS[action][0], LEGACY.get(action)):
+        value = emoji.EMOJIS.get(key,'')
+        if value.startswith(('<:', '<a:')):
+            return value
+    return '▫️'
 
 
 def switch_status(interaction, enabled):
     de = guild_locale.language(interaction.guild_id) == 'de'
     status = ('An' if de else 'On') if enabled else ('Aus' if de else 'Off')
-    return f"**{status}** · {emoji.PANEL_USER} {discord.utils.escape_markdown(interaction.user.display_name)}"
+    return f"**{status}** · {icon('user')} {discord.utils.escape_markdown(interaction.user.display_name)}"
 
 
 def safe_url(value, *, media=False):
@@ -76,6 +83,47 @@ def safe_url(value, *, media=False):
     if any(url.hostname==host or url.hostname.endswith('.'+host) for host in hosts):
         return value
     return None
+
+
+def youtube_id(track):
+    from utils.music_search import youtube_video_id
+    if isinstance(track,str):
+        return None
+    identifier = getattr(track,'identifier',None)
+    if str(getattr(track,'source','')).lower() in ('youtube','youtubemusic') and isinstance(identifier,str) and re.fullmatch(r'[\w-]{11}',identifier,re.ASCII):
+        return identifier
+    return youtube_video_id(str(getattr(track,'uri','')))
+
+
+def song_link(track, *, compact=False, video=None):
+    """Only make direct links for verified-format YouTube IDs. Never guess one."""
+    plain = isinstance(track,str)
+    title = track if plain else str(getattr(track,'title','') or '–')
+    artist = '' if plain else str(getattr(track,'author','') or '')
+    display = ' '.join(title.split())
+    if compact and artist:
+        display = f"{artist} – {display}"
+    display = re.sub(r'<a?:\w+:\d+>', '', display)
+    display = discord.utils.escape_mentions(discord.utils.escape_markdown(display[:80 if compact else 170]))
+    display = display.replace('[','［').replace(']','］').replace('<','‹').replace('>','›')
+    identifier = video or youtube_id(track)
+    if identifier and re.fullmatch(r'[a-zA-Z0-9_-]{11}',identifier):
+        url = 'https://music.youtube.com/watch?v='+identifier
+    else:
+        query=' '.join((artist+' '+title).split())[:90]
+        url='https://music.youtube.com/search?q='+quote_plus(query)
+    return f"[{display or 'YouTube Music'}]({url})"
+
+
+def song_list(tracks, links=None):
+    rows=[]
+    for n,track in enumerate(tracks[:10],1):
+        video = links.get(track) if links else None
+        row=f"`{n}.` {song_link(track,compact=True,video=video)}"
+        if len('\n'.join(rows+[row]))>1650:
+            break
+        rows.append(row)
+    return '\n'.join(rows)
 
 
 class MusicView(LayoutView):
@@ -98,7 +146,7 @@ def card(action, guild_id, detail='', track=None):
         length=int(getattr(track,'length',0) or 0)//1000
         duration=f"{length//60}:{length%60:02d}" if length else 'LIVE'
         source=str(getattr(track,'source','') or '')[:35]
-        info=[f"{icon('title')} {title}",f"{icon('artist')} {author}"]
+        info=[f"{icon('title')} {song_link(track)}",f"{icon('artist')} {author}"]
         if action=='artist':
             info.reverse()
         info[0]='**'+info[0]+'**'

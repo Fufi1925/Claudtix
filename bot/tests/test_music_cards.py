@@ -51,3 +51,23 @@ class MusicCards(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("'type': 12",body)
         self.assertIn("Künstler suchen",body)
         self.assertIn("Song suchen",body)
+
+    async def test_linked_history_and_suggestions(self):
+        track=NS(title="Song",author="Artist",uri="https://youtu.be/abcdefghijk")
+        self.assertIn("[Artist – Song](https://music.youtube.com/watch?v=abcdefghijk)",cards.song_list([track]))
+        self.assertIn("search?q=A+%26+B",cards.song_list(["A & B"]))
+        self.assertNotIn("](https://bad",cards.song_link("fake](https://bad)"))
+        self.assertIn("watch?v=abcdefghijk",cards.song_list(["Saved"],{"Saved":"abcdefghijk"}))
+        self.assertNotIn("watch?v=",cards.song_link(self.track))
+
+    async def test_music_palette(self):
+        from PIL import Image
+        from hashlib import sha256
+        assets=[e for e in application_emojis.MANIFEST["emojis"] if e["key"].startswith("sound_")]
+        self.assertEqual(len(assets),len(cards.ACTIONS))
+        for entry in assets:
+            path=application_emojis.ASSETS/entry["file"]
+            self.assertEqual(sha256(path.read_bytes()).hexdigest(),entry["sha256"])
+            with Image.open(path) as image:
+                expected=(242,63,78) if entry["key"]=="sound_like" else (189,189,189)
+                self.assertEqual({rgb[:3] for rgb in image.convert("RGBA").getdata() if rgb[3]}, {expected})

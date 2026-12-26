@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "233202fc39184a6f0596f1e9f11c57f9ed9e18f4",
+   "at": "1798283840",
+   "subject": "Musikpanel mit Components-V2-Karten, Cover und aktionsbezogenen Emojis",
+   "body": "Künstler und Titel zeigen Cover, Album, Dauer und Anbieter, sofern vorhanden. Direkte Links öffnen den Titel und das Künstlerprofil. Fehlende Links werden als Suche gekennzeichnet. Die Zusatzbots synchronisieren benötigte eigene Emojis und behalten bei Ausfällen ihre Ersatzsymbole. Private Antworten bleiben privat. Auch die Auswahl, Zugriffsfehler und Wartezeiten erhalten Karten. Englische Channel-Log-Vorlage ergänzt.\n\n138 Python-Tests bestanden. Karten aller 30 Bedienelemente, Klicks auf Titel und Künstler sowie fehlende Metadaten mit Testdaten geprüft.\n\n```diff\n- Einige Tasten antworteten mit reinem Text oder demselben Musiksymbol.\n+ Alle 30 Tasten antworten mit Components V2 und passenden Symbolen.\n+ Titel und Künstler zeigen verfügbare Cover, Albumdaten und Links.\n```"
+  },
+  {
    "commit": "1531a67b873aeeaf8a72a080ee81946fe1998db8",
    "at": "1798282808",
    "subject": "Musik-Editor mit langem Drücken und korrigierten Schaltern",

@@ -1,0 +1,702 @@
+{
+  "provider": "CloudTIX Music · Lucide",
+  "emojis": [
+    {
+      "key": "sound_pause",
+      "name": "ct_sound_pause_e73941",
+      "file": "sound/pause.png",
+      "label": "Pause",
+      "label_en": "Pause",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "pause"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 281,
+      "sha256": "e73941f4d2822ced4ee60205b4ac78f9d11205e55936c2fcff4e5bc86eb9ccaa"
+    },
+    {
+      "key": "sound_resume",
+      "name": "ct_sound_resume_ebb58b",
+      "file": "sound/resume.png",
+      "label": "CirclePlay",
+      "label_en": "CirclePlay",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "resume"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 640,
+      "sha256": "ebb58b60e9cb08fd1775a4b22bdb62b8fceea790f87e167790070e16938406eb"
+    },
+    {
+      "key": "sound_play",
+      "name": "ct_sound_play_27a8aa",
+      "file": "sound/play.png",
+      "label": "Play",
+      "label_en": "Play",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "play"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 439,
+      "sha256": "27a8aadcadf4b1d626ddf36fe20397cb2daaa11a388aa126c7453e86a91d8bb3"
+    },
+    {
+      "key": "sound_skip",
+      "name": "ct_sound_skip_4bd1b8",
+      "file": "sound/skip.png",
+      "label": "SkipForward",
+      "label_en": "SkipForward",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "skip"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 423,
+      "sha256": "4bd1b8372590b1ef01d1ce8ae2aeacb70917ae169b0067c98fc5e7437028a695"
+    },
+    {
+      "key": "sound_stop",
+      "name": "ct_sound_stop_020083",
+      "file": "sound/stop.png",
+      "label": "Square",
+      "label_en": "Square",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "stop"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 284,
+      "sha256": "02008322514e0fd7af73b84721441f89ffaf40f846f219bb0f00cc4a5d7f6ee9"
+    },
+    {
+      "key": "sound_loop",
+      "name": "ct_sound_loop_9b7c53",
+      "file": "sound/loop.png",
+      "label": "Repeat",
+      "label_en": "Repeat",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "loop"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 482,
+      "sha256": "9b7c530d589eebcd6e88fa7fe5599aba79fd5aedd1107aeb7361a392df2878ea"
+    },
+    {
+      "key": "sound_autoplay",
+      "name": "ct_sound_autoplay_beec33",
+      "file": "sound/autoplay.png",
+      "label": "Infinity",
+      "label_en": "Infinity",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "autoplay"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 451,
+      "sha256": "beec338d928ebd4944999e0f422f3d5cbae309df43923a6a27db3b78d5cc55c9"
+    },
+    {
+      "key": "sound_previous",
+      "name": "ct_sound_previous_beddc3",
+      "file": "sound/previous.png",
+      "label": "SkipBack",
+      "label_en": "SkipBack",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "previous"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 426,
+      "sha256": "beddc3eb79afbbbde5a69f375ca4aace98ac41ff1bff1d013e0ec0252cc89a1f"
+    },
+    {
+      "key": "sound_shuffle",
+      "name": "ct_sound_shuffle_16add3",
+      "file": "sound/shuffle.png",
+      "label": "Shuffle",
+      "label_en": "Shuffle",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "shuffle"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 553,
+      "sha256": "16add32385888272d78b8ed69248d09ee3c119ec4180add746a8f9397f7d1e39"
+    },
+    {
+      "key": "sound_rewind",
+      "name": "ct_sound_rewind_0ece0d",
+      "file": "sound/rewind.png",
+      "label": "Rewind",
+      "label_en": "Rewind",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "rewind"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 492,
+      "sha256": "0ece0d6b54642a182f32f385b9b9b6a4466b931c367bb13489c9f30e63a9fe82"
+    },
+    {
+      "key": "sound_forward",
+      "name": "ct_sound_forward_3021c4",
+      "file": "sound/forward.png",
+      "label": "FastForward",
+      "label_en": "FastForward",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "forward"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 507,
+      "sha256": "3021c485d9428142c84ffb80feddc7bc2b216b5b629f6a02bcb6f87c2b003648"
+    },
+    {
+      "key": "sound_replay",
+      "name": "ct_sound_replay_66a4b8",
+      "file": "sound/replay.png",
+      "label": "RotateCcw",
+      "label_en": "RotateCcw",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "replay"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 641,
+      "sha256": "66a4b8389050270224354dcd24e73d9722b3aa8a9da9f803f73fd0151a9ac5af"
+    },
+    {
+      "key": "sound_like",
+      "name": "ct_sound_like_d1f9b9",
+      "file": "sound/like.png",
+      "label": "Heart",
+      "label_en": "Heart",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "like"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 509,
+      "sha256": "d1f9b99cb6783f51791432d423ea46ac300c8d5d92ddb136cb2b1d4202d671ac"
+    },
+    {
+      "key": "sound_dislike",
+      "name": "ct_sound_dislike_4d8476",
+      "file": "sound/dislike.png",
+      "label": "ThumbsDown",
+      "label_en": "ThumbsDown",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "dislike"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 574,
+      "sha256": "4d847682c35895ce75f88ef4807990eba805513194a768a097f58c1a4247fb0f"
+    },
+    {
+      "key": "sound_save",
+      "name": "ct_sound_save_3a7c62",
+      "file": "sound/save.png",
+      "label": "Bookmark",
+      "label_en": "Bookmark",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "save"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 390,
+      "sha256": "3a7c62d5146bd85ad4c1994d28d6f8a9758eb723597cf3649873a64401dffb21"
+    },
+    {
+      "key": "sound_saved",
+      "name": "ct_sound_saved_151bf5",
+      "file": "sound/saved.png",
+      "label": "BookMarked",
+      "label_en": "BookMarked",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "saved"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 400,
+      "sha256": "151bf57f49de94ee0082ef05cf18b22c0ae7e2351f44fd77287ffd6efa1dc55d"
+    },
+    {
+      "key": "sound_likes",
+      "name": "ct_sound_likes_420e07",
+      "file": "sound/likes.png",
+      "label": "ListChecks",
+      "label_en": "ListChecks",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "likes"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 465,
+      "sha256": "420e078d820447f7f40c2ae7918db9d5f890a51cbf9b28378126687d16ef7ce7"
+    },
+    {
+      "key": "sound_profile",
+      "name": "ct_sound_profile_eb551f",
+      "file": "sound/profile.png",
+      "label": "CircleUserRound",
+      "label_en": "CircleUserRound",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "profile"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 806,
+      "sha256": "eb551fb6d31275b6b109acc84be5944df49ca91c7a1835326fa52f6e2d1f6748"
+    },
+    {
+      "key": "sound_suggest",
+      "name": "ct_sound_suggest_2694cd",
+      "file": "sound/suggest.png",
+      "label": "Sparkles",
+      "label_en": "Sparkles",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "suggest"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 700,
+      "sha256": "2694cd4fd5197edef5eefdc82a9fb63b9152629c1bbdc675f76cd95ea83082bd"
+    },
+    {
+      "key": "sound_radio",
+      "name": "ct_sound_radio_f0a046",
+      "file": "sound/radio.png",
+      "label": "Radio",
+      "label_en": "Radio",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "radio"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 584,
+      "sha256": "f0a046616f7b57a35233803cefbac2815f3a55b00847ffd73d8323c856ce3736"
+    },
+    {
+      "key": "sound_louder",
+      "name": "ct_sound_louder_aaed37",
+      "file": "sound/louder.png",
+      "label": "Volume2",
+      "label_en": "Volume2",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "louder"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 507,
+      "sha256": "aaed37c183ce8dee09f10fd6f1631fd8b20735b7dc11d043f7322ae373e36b05"
+    },
+    {
+      "key": "sound_quieter",
+      "name": "ct_sound_quieter_a12457",
+      "file": "sound/quieter.png",
+      "label": "Volume1",
+      "label_en": "Volume1",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "quieter"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 419,
+      "sha256": "a12457ec8092f7d2c6e9dc9be8eebcccd3ec1b7ac2fc4b20cf7b3ddead77c28c"
+    },
+    {
+      "key": "sound_queue",
+      "name": "ct_sound_queue_226693",
+      "file": "sound/queue.png",
+      "label": "ListMusic",
+      "label_en": "ListMusic",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "queue"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 460,
+      "sha256": "226693b12ec5ba7e52b3bc1b24294315e3215e1ad344b7b2ceff99a6636c474f"
+    },
+    {
+      "key": "sound_next",
+      "name": "ct_sound_next_d1f498",
+      "file": "sound/next.png",
+      "label": "ListEnd",
+      "label_en": "ListEnd",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "next"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 436,
+      "sha256": "d1f498acad3f20299d70235f1acaec28f6cbc0eac9b24bc8f16a397e1e8b9fd6"
+    },
+    {
+      "key": "sound_remaining",
+      "name": "ct_sound_remaining_e5e159",
+      "file": "sound/remaining.png",
+      "label": "Timer",
+      "label_en": "Timer",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "remaining"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 701,
+      "sha256": "e5e159a833d22dce482e2be05c0687cfe6269615ba0ec195f5a1a1ddf5dabdf6"
+    },
+    {
+      "key": "sound_artist",
+      "name": "ct_sound_artist_b74cbb",
+      "file": "sound/artist.png",
+      "label": "MicVocal",
+      "label_en": "MicVocal",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "artist"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 714,
+      "sha256": "b74cbb47dcbaaa1f40b51363ed841537eceb764a0f7388e5884431b45625de06"
+    },
+    {
+      "key": "sound_title",
+      "name": "ct_sound_title_1aad3f",
+      "file": "sound/title.png",
+      "label": "Music2",
+      "label_en": "Music2",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "title"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 442,
+      "sha256": "1aad3fda742b1a66ab87eec6df83337b78c8b6dc179633d0e9d76bda5de1ec14"
+    },
+    {
+      "key": "sound_again",
+      "name": "ct_sound_again_1a3657",
+      "file": "sound/again.png",
+      "label": "ListPlus",
+      "label_en": "ListPlus",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "again"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 328,
+      "sha256": "1a36575b633f557e6d89f0c889293c63ba7e9c5b8cb6e4a6406a6657530d93f8"
+    },
+    {
+      "key": "sound_history",
+      "name": "ct_sound_history_b9e8ca",
+      "file": "sound/history.png",
+      "label": "History",
+      "label_en": "History",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "history"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 704,
+      "sha256": "b9e8caf6d09c01106569f4812c7046f4f2d8d5e603591c335e960c52897655ac"
+    },
+    {
+      "key": "sound_position",
+      "name": "ct_sound_position_065188",
+      "file": "sound/position.png",
+      "label": "Clock3",
+      "label_en": "Clock3",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "position"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 656,
+      "sha256": "065188aaa422129ead16f0370178ed1e64cd46de9acbc1190a58b8407900f791"
+    },
+    {
+      "key": "sound_error",
+      "name": "ct_sound_error_c3a923",
+      "file": "sound/error.png",
+      "label": "TriangleAlert",
+      "label_en": "TriangleAlert",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "error"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 565,
+      "sha256": "c3a923f04971b6d9931cd920a3e8cc8b551a83a85e0d8c7f7fc0be34c65e1034"
+    },
+    {
+      "key": "sound_wait",
+      "name": "ct_sound_wait_f2ca68",
+      "file": "sound/wait.png",
+      "label": "Hourglass",
+      "label_en": "Hourglass",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "wait"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 409,
+      "sha256": "f2ca68320ec6393e3c9b60b6cf9b8137563dee3fa81ab367c53706c2e9215de9"
+    },
+    {
+      "key": "sound_search",
+      "name": "ct_sound_search_dbc9ba",
+      "file": "sound/search.png",
+      "label": "Search",
+      "label_en": "Search",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "search"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 636,
+      "sha256": "dbc9ba6074b984922d478b07d3b192acefee4f7ed8bcd032a33515b05f89ac6d"
+    },
+    {
+      "key": "sound_voice",
+      "name": "ct_sound_voice_e4f39e",
+      "file": "sound/voice.png",
+      "label": "Headphones",
+      "label_en": "Headphones",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "voice"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 621,
+      "sha256": "e4f39e61ab2c696be89d3f137a38777d532e2be31a4e490b7bd2217716feba6c"
+    },
+    {
+      "key": "sound_access",
+      "name": "ct_sound_access_8a5951",
+      "file": "sound/access.png",
+      "label": "LockKeyhole",
+      "label_en": "LockKeyhole",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "access"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 552,
+      "sha256": "8a59513836ea61d559beb082b35904c3b7f7c640a37d38c937f792af016734ff"
+    },
+    {
+      "key": "sound_delete",
+      "name": "ct_sound_delete_219ca3",
+      "file": "sound/delete.png",
+      "label": "Trash2",
+      "label_en": "Trash2",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "delete"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 429,
+      "sha256": "219ca3972ece2cb6c54e59d07518d70a72991574207e42ca781e56c876ddb24e"
+    },
+    {
+      "key": "sound_enabled",
+      "name": "ct_sound_enabled_1a4083",
+      "file": "sound/enabled.png",
+      "label": "CircleCheck",
+      "label_en": "CircleCheck",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "enabled"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 658,
+      "sha256": "1a4083c64a2e61db19592f3115c34c0563b87e4d7a5843ed7a080dcf5d95ec22"
+    },
+    {
+      "key": "sound_link",
+      "name": "ct_sound_link_b1d53d",
+      "file": "sound/link.png",
+      "label": "ExternalLink",
+      "label_en": "ExternalLink",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "link"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 476,
+      "sha256": "b1d53d072bd4a2cff17ee50723f4f8bb2db9300fdef5f18a8de31cb45ef73dc1"
+    },
+    {
+      "key": "sound_user",
+      "name": "ct_sound_user_afc4cd",
+      "file": "sound/user.png",
+      "label": "UserRound",
+      "label_en": "UserRound",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "user"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 634,
+      "sha256": "afc4cda9f8dcf6c9ed847ef9dfaf22f76763c6902c44a92a4e304f925df78fe7"
+    },
+    {
+      "key": "sound_back30",
+      "name": "ct_sound_back30_e00bec",
+      "file": "sound/back30.png",
+      "label": "RotateCcwSquare",
+      "label_en": "RotateCcwSquare",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "back30"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 472,
+      "sha256": "e00beca82996ac0073ab4be65f443ed2f15c6b356ea3cc6d254a6f38da5b9041"
+    },
+    {
+      "key": "sound_ahead30",
+      "name": "ct_sound_ahead30_15af3e",
+      "file": "sound/ahead30.png",
+      "label": "RotateCwSquare",
+      "label_en": "RotateCwSquare",
+      "category": "Musik",
+      "constants": [],
+      "keywords": [
+        "ahead30"
+      ],
+      "fallback": "▫️",
+      "dashboard_visible": false,
+      "animated": false,
+      "bytes": 464,
+      "sha256": "15af3e0bf2c24b8123315dc713f7d9081727c023698dec198d3d0937b23a09a0"
+    }
+  ]
+}

@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-music-links",
+    label: "Channel Log · YouTube Music",
+    summary: "Monochrome controls and linked track names.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:headphone}} Find a song again" },
+      { type: "text", text: "Open History, Suggestions, Likes or Saved tracks and tap a song name. Tracks with a known YouTube ID open directly in YouTube Music. Other titles open a search for the artist and song." },
+      { type: "text", text: "{{emoji:check}} The player now uses gray controls and a red Like heart. Your existing layout and saved tracks stay in place." },
+    ],
+  },
+  {
     id: "2026-12-music-cards",
     label: "Channel Log · Music cards",
     summary: "Track artwork, artist links and custom icons in Discord.",

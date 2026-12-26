@@ -58,3 +58,12 @@ class Studio(unittest.IsolatedAsyncioTestCase):
             search.assert_awaited_once_with('Artist - New',source='ytsearch',node=None)
             p.channel.members=[]
             self.assertIsNone(await studio.radio_track(p,old))
+
+    async def test_saved_video_links(self):
+        for kind in ('save','like'):
+            await studio.remember(self.db,1,2,kind,'Song',video='abcdefghijk')
+        await studio.forget(self.db,1,2,'like','Song')
+        self.assertEqual((await studio.profile(self.db,1,2))['videos'],{'Song':'abcdefghijk'})
+        self.assertFalse((await studio.profile(self.db,1,3))['videos'])
+        await studio.forget(self.db,1,2,'save','Song')
+        self.assertFalse((await studio.profile(self.db,1,2))['videos'])

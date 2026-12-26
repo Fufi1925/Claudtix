@@ -217,7 +217,7 @@ export function MusicStudio({settings,save,busy,en,track,position}:{
     <footer><button disabled={busy} onClick={()=>{added.current=[];setPanel(standard);setProgress(false);setAi(false);select("")}}>{t("Standard","Reset")}</button>
       <button disabled={!dirty||busy} onClick={()=>save({panel,progress,ai_music:ai})}>{busy?t("Speichert …","Saving…"):t("Panel speichern","Save panel")}</button></footer>
     {ghost&&GhostIcon&&createPortal(<div aria-hidden className={s.ghost} style={{left:ghost.x,top:ghost.y}}>
-      <GripVertical size={16}/><GhostIcon size={17}/>{label(ghost.id)}
+      <GripVertical size={16}/><GhostIcon size={17} color={ghost.id==="like"?"#f23f4e":"#626262"} fill={ghost.id==="like"?"#f23f4e":"none"}/>{label(ghost.id)}
     </div>,document.body)}
   </section>
 }
