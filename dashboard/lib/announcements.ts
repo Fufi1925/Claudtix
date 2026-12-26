@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-music-studio",
+    label: "Channel Log · Music",
+    summary: "Customize your Discord player and try personal recommendations.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Design your music panel for free" },
+      { type: "text", text: "Open Music → Customize panel. Drag or tap to arrange up to 25 controls, add a progress bar and save the layout for your server. Your existing panel stays in place until you change it." },
+      { type: "text", text: "{{emoji:check}} Like or save tracks privately in Discord. If your server enables AI music profiles, opt in to share song and artist names with Groq for suggestions. AI autoplay waits until your queue ends." },
+    ],
+  },
+  {
     id: "2026-12-account-navigation",
     label: "Channel Log · Account",
     summary: "A new account overview and direct links to your settings.",

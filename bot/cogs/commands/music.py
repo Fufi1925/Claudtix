@@ -240,8 +240,29 @@ class MusicControlView(LayoutView):
         btn_forward.callback = self._cb_forward
         btn_replay.callback = self._cb_replay
 
-        items.append(ActionRow(btn_pause, btn_skip, btn_stop, btn_loop, btn_autoplay))
-        items.append(ActionRow(btn_prev, btn_shuffle, btn_rewind, btn_forward, btn_replay))
+        from utils.music_studio import STANDARD, EXTRA
+        config = getattr(self.player, '_studio_settings', {})
+        if config.get('progress') and track and track.length and not getattr(track,'is_stream',False):
+            pos = min(track.length,max(0,int(self.player.position)))
+            filled = round(pos/track.length*18)
+            items.append(TextDisplay(f"`{pos//60000}:{pos//1000%60:02d} {'━'*filled}●{'─'*(18-filled)} {duration}`"))
+        buttons = dict(zip(STANDARD,[btn_pause,btn_skip,btn_stop,btn_loop,btn_autoplay,
+                                     btn_prev,btn_shuffle,btn_rewind,btn_forward,btn_replay]))
+        names = ['Like','Dislike','Merken','Merkliste','Likes','Musikprofil','Vorschläge','KI-Autoplay',
+                 '+5 %','−5 %','−30 s','+30 s','Warteschlange','Danach','Restzeit','Künstler','Titel',
+                 'Einreihen','Verlauf','Position']
+        icons = ['HEART3','PLAYER_STOP','PLAYER_TRACK','MUSIC','HEART_EM','PANEL_USER','PLAYER_SHUFFLE',
+                 'PLAYER_AUTOPLAY','MUSIC','MUSIC','PLAYER_REWIND','PLAYER_FORWARD','PLAYER_TRACK',
+                 'PLAYER_SKIP','PLAYER_DURATION','PLAYER_ARTIST','PLAYER_TRACK','PLAYER_REPEAT',
+                 'PLAYER_PREVIOUS','PLAYER_DURATION']
+        layout = config.get('panel') or STANDARD
+        for key,name,icon in zip(EXTRA,names,icons):
+            if key in layout:
+                button = Button(label=name,emoji=getattr(player_icons,icon),style=discord.ButtonStyle.secondary)
+                button.callback = partial(self._studio,key)
+                buttons[key] = button
+        for index in range(0,len(layout),5):
+            items.append(ActionRow(*(buttons[key] for key in layout[index:index+5])))
 
         container = build_container(*items)
         self.add_item(container)
@@ -255,8 +276,105 @@ class MusicControlView(LayoutView):
         await interaction.response.send_message("Only members in the same voice channel can control the player.", ephemeral=True)
         return False
 
+    async def _studio(self, action, interaction):
+        from utils import music_studio as studio
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        player = self.player
+        track = player.current
+        uid, gid = interaction.user.id, interaction.guild_id
+
+        async def reply(text, view=None):
+            await interaction.followup.send(view=view or CV2(f"{player_icons.MUSIC} Musik", text[:1800]),
+                ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+        if not track:
+            return await reply("Gerade läuft kein Titel.")
+        try:
+            song = studio.title(track)
+            if action in ('like','dislike','save','saved','likes','profile','radio','suggest'):
+                db = await studio.database()
+                data = await studio.profile(db,gid,uid)
+                if action in ('like','dislike','save'):
+                    if song in data[action]:
+                        await db.execute("DELETE FROM music_preferences WHERE guild_id=? AND user_id=? AND kind=? AND song=?",
+                                         (gid,uid,action,song))
+                        await db.commit()
+                        return await reply("Entfernt · " + song)
+                    await studio.remember(db,gid,uid,action,song)
+                    return await reply({'like':'Gefällt dir','dislike':'Gefällt dir nicht','save':'Gemerkt'}[action] + " · " + song)
+                if action in ('saved','likes'):
+                    entries = data['save' if action == 'saved' else 'like']
+                    return await reply("\n".join(entries[:10]) or "Deine Liste ist noch leer.")
+                if action == 'radio' and getattr(player,'_studio_radio',None) == uid:
+                    player._studio_radio = None
+                    return await reply("KI-Autoplay ist aus.")
+                enabled = data['enabled']
+                if action == 'profile' or not enabled:
+                    view = CV2("KI-Musikprofil",
+                        f"{len(data['like'])} Likes · {len(data['dislike'])} Dislikes · {len(data['listen'])} zuletzt gehört",
+                        "Für Vorschläge sendet CloudTIX Titel und Künstler deiner Bewertungen und deiner Radio-Sitzung an Groq. "
+                        "Während KI-Autoplay läuft, speichern wir bis zu 20 gehörte Titel. Löschen entfernt auch Bewertungen und Merkliste.")
+                    view.timeout = 120
+                    row = ActionRow()
+                    if not enabled and player._studio_settings.get('ai_music'):
+                        consent = Button(label="KI aktivieren",emoji=player_icons.PLAYER_AUTOPLAY)
+                        async def opt_in(i):
+                            if i.user.id != uid: return
+                            await i.response.defer()
+                            await studio.remember(db,gid,uid,'enabled','yes')
+                            await i.edit_original_response(view=CV2("KI-Musikprofil aktiv", "Like Titel und wähle Vorschläge oder KI-Autoplay."))
+                        consent.callback = opt_in
+                        row.add_item(consent)
+                    clear = Button(label="Profil und Listen löschen",style=discord.ButtonStyle.danger)
+                    async def erase(i):
+                        if i.user.id != uid: return
+                        await i.response.defer()
+                        if getattr(player,'_studio_radio',None) == uid:
+                            player._studio_radio = None
+                        await studio.erase(db,gid,uid)
+                        await i.edit_original_response(view=CV2("Musikprofil gelöscht"))
+                    clear.callback = erase
+                    row.add_item(clear)
+                    view.children[0].add_item(row)
+                    return await reply("", view)
+                if not player._studio_settings.get('ai_music'):
+                    return await reply("KI-Musikprofile sind auf diesem Server deaktiviert.")
+                if action == 'radio':
+                    player.autoplay = wavelink.AutoPlayMode.disabled
+                    player._studio_radio = uid
+                    return await reply("KI-Autoplay ist an. Nach der Warteschlange folgen persönliche Empfehlungen. Erneut drücken zum Beenden.")
+                if not data['like'] and not data['listen']:
+                    return await reply("Like zuerst einen Titel.")
+                if time.monotonic() < getattr(player,'_studio_next_request',0):
+                    return await reply("Warte kurz, bevor du weitere Vorschläge anforderst.")
+                player._studio_next_request = time.monotonic()+20
+                taste, songs = await studio.recommend(data)
+                return await reply("\n".join([taste, *songs]).strip() or "Keine neuen Vorschläge.")
+            if action in ('louder','quieter'):
+                await player.set_volume(max(0,min(100,player.volume+(5 if action=='louder' else -5))))
+                return await reply(f"Lautstärke · {player.volume} %")
+            if action in ('back30','ahead30'):
+                if track.is_stream: return await reply("Live-Streams lassen sich nicht spulen.")
+                await player.seek(max(0,min(track.length-1,player.position+(30000 if action=='ahead30' else -30000))))
+                return await reply("Position geändert.")
+            if action == 'again':
+                if not await self.ctx.cog._queue_add(player,track):
+                    return await reply("Die Warteschlange ist voll.")
+                return await reply("Zur Warteschlange hinzugefügt.")
+            if action in ('queue','next','history'):
+                entries = track_histories.get(music_history_key(gid,interaction.client),[]) if action=='history' else player.queue
+                return await reply("\n".join(studio.title(t) for t in list(entries)[:1 if action=='next' else 10]) or "Noch keine Titel.")
+            if action in ('artist','title'):
+                return await reply(track.author if action=='artist' else track.title)
+            seconds = max(0,(track.length-player.position if action=='remaining' else player.position)//1000)
+            await reply(f"{seconds//60}:{seconds%60:02d}")
+        except Exception as exc:
+            logging.getLogger('cloudtix.music').warning('studio action=%s error=%s',action,type(exc).__name__)
+            await reply("Diese Aktion ist gerade nicht verfügbar. Versuche es später erneut.")
+
     async def _cb_autoplay(self, interaction):
         await interaction.response.defer()
+        self.player._studio_radio = None
         self.player.autoplay = (
             wavelink.AutoPlayMode.enabled if self.player.autoplay != wavelink.AutoPlayMode.enabled else wavelink.AutoPlayMode.disabled
         )
@@ -1087,7 +1205,7 @@ class Music(commands.Cog):
         except (TypeError, ValueError, AttributeError):
             return True
 
-    async def display_player_embed(self, player, track, ctx, autoplay=False, *, move=False):
+    async def display_player_embed(self, player, track, ctx, autoplay=False, *, move=False, refresh=False):
         lock = getattr(player, '_cloudtix_panel_lock', None)
         if lock is None:
             lock = player._cloudtix_panel_lock = asyncio.Lock()
@@ -1097,11 +1215,13 @@ class Music(commands.Cog):
             track = getattr(player, 'current', None) or track
             if track is None:
                 return
+            if getattr(getattr(player,'guild',None),'id',None) and hasattr(self,'_settings_cache'):
+                player._studio_settings = await self._settings_for(player.guild.id)
             view = getattr(self, "control_view_class", MusicControlView)(player, ctx, track, autoplay)
             message = getattr(player, '_cloudtix_music_panel', None)
             same_channel = message is not None and getattr(message, 'channel', None) == getattr(ctx, 'channel', None)
             previous_view = getattr(player, '_cloudtix_music_view', None)
-            if same_channel and not move and self._panel_is_below(message, ctx.channel):
+            if same_channel and not move and (refresh or self._panel_is_below(message, ctx.channel)):
                 try:
                     await message.edit(view=view)
                     player._cloudtix_music_view = view
@@ -1500,6 +1620,14 @@ class Music(commands.Cog):
         return f'Music search failed. Please check the Lavalink connection/settings. Error: `{type(error).__name__}`'
 
 
+    async def _radio_finished(self, ctx):
+        if ctx is None:
+            return
+        try:
+            await ctx.send(view=CV2("KI-Autoplay beendet", "Keine passende Empfehlung verfügbar."))
+        except discord.HTTPException:
+            pass
+
     async def on_track_end(self, payload: wavelink.TrackEndEventPayload):
         """Ein Titel ist zu Ende -- was nun?
 
@@ -1558,6 +1686,16 @@ class Music(commands.Cog):
             # ist kein Fehler: dann wird eben nichts geschrieben.
             ctx = getattr(player, "ctx", None)
 
+            if reason == 'finished' and guild_id and getattr(player,'_studio_radio',None):
+                from utils import music_studio
+                try:
+                    if (await self._settings_for(guild_id)).get('ai_music'):
+                        await music_studio.listen(player,payload.track)
+                    else:
+                        player._studio_radio = None
+                except Exception:
+                    player._studio_radio = None
+
             if not player.queue.is_empty:
                 next_track = await player.queue.get_wait()
                 await self._play_track(player, next_track, ctx)
@@ -1578,6 +1716,23 @@ class Music(commands.Cog):
                     settings = await self._settings_for(guild_id)
                 except Exception:
                     settings = {}
+                if reason == 'finished' and settings.get('ai_music') and getattr(player,'_studio_radio',None):
+                    from utils.music_studio import radio_track
+                    try:
+                        candidate = await asyncio.wait_for(radio_track(player,payload.track),timeout=14)
+                    except Exception as exc:
+                        logging.getLogger('cloudtix.music').warning('radio error=%s',type(exc).__name__)
+                        candidate = None
+                    if not player.connected or player.current:
+                        return
+                    if not player.queue.is_empty:
+                        await self._play_track(player,await player.queue.get_wait(),ctx)
+                        return
+                    if candidate and getattr(player,'_studio_radio',None):
+                        await self._play_track(player,candidate,ctx)
+                        return
+                    player._studio_radio = None
+                    await self._radio_finished(ctx)
                 if settings.get("stay_forever"):
                     # Nichts tun -- er wartet im Kanal auf den naechsten
                     # Start. Ohne diese Abfrage ging er raus, obwohl 24/7
@@ -2218,12 +2373,10 @@ class Music(commands.Cog):
 
     @commands.Cog.listener()
     async def on_wavelink_player_update(self, payload: wavelink.PlayerUpdateEventPayload):
-        if lavalink_config.legacy_mode():
-            return
         player = payload.player
         if player is None or not payload.connected or payload.position <= 0:
             return
-        state = getattr(player, '_cloudtix_play_attempt', None)
+        state = None if lavalink_config.legacy_mode() else getattr(player, '_cloudtix_play_attempt', None)
         if state and state['started'].is_set() and not state['failed'].is_set() and not state['progress'].is_set() and self._same_attempt(state, player.current):
             state['progress'].set()
             player._cloudtix_music_inactive = False
@@ -2231,6 +2384,19 @@ class Music(commands.Cog):
             if state.get('native') and state['ctx'] is not None:
                 try:
                     await self.display_player_embed(player, state['track'], state['ctx'], autoplay=player.autoplay == wavelink.AutoPlayMode.enabled)
+                except discord.HTTPException:
+                    pass
+
+        if (getattr(player,'_cloudtix_music_panel',None) and getattr(player,'ctx',None)
+                and player.current and time.monotonic() >= getattr(player,'_studio_refresh',0)):
+            player._studio_refresh = time.monotonic()+15
+            settings = await self._settings_for(player.guild.id)
+            previous = getattr(player,'_studio_settings',{})
+            if not settings.get('ai_music'):
+                player._studio_radio = None
+            if settings != previous or (settings.get('progress') and not player.paused):
+                try:
+                    await self.display_player_embed(player,player.current,player.ctx,refresh=True)
                 except discord.HTTPException:
                     pass
 

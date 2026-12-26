@@ -1,4 +1,6 @@
 "use client";
+import { MusicStudio } from "./music-studio";
+import styles from "./music-studio.module.css";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
@@ -85,6 +87,7 @@ function Field({
 
 export function MusicPanel({ guildId }: { guildId: string }) {
   const en = useWebsiteLocale() === "en-GB";
+  const [tab,setTab] = useState(0);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -234,7 +237,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
   void tick; // nur, damit das Neuzeichnen ausgelöst wird
 
   return (
-    <div className="space-y-5">
+    <div className={styles.workspace}>
       <DashboardReloadAction onReload={() => void load()} busy={false} label="Musikstatus aktualisieren" />
 
       {/* ── Ohne Lavalink geht nichts ───────────────────────── */}
@@ -310,6 +313,14 @@ export function MusicPanel({ guildId }: { guildId: string }) {
         </div>
       </div>
 
+      <nav className={styles.tabs} aria-label={en?"Music":"Musik"}>
+        {(en?["Player","Customize panel","Playlists","Settings"]:["Player","Panel anpassen","Playlists","Einstellungen"]).map((label,i)=>
+          <button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>{label}</button>)}
+      </nav>
+      <div hidden={tab!==1}>
+        <MusicStudio key={guildId} settings={settings} save={save} busy={busy==="settings"} en={en} track={track} position={position}/>
+      </div>
+      <div hidden={tab!==3}>
       {/* ── 1. Einstellungen ────────────────────────────────── */}
       <div className={cn(CARD, "space-y-5")}>
         <div className="flex items-center gap-3">
@@ -317,7 +328,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
             <Music className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h2 className="font-bold text-white">Sprachkanal</h2>
+            <h3 className="font-bold text-white">Sprachkanal</h3>
             <p className="text-[12px] text-slate-500 mt-0.5">
               Wo der Bot Musik spielt.
             </p>
@@ -470,6 +481,8 @@ export function MusicPanel({ guildId }: { guildId: string }) {
         </div>
       </div>
 
+      </div>
+      <div hidden={tab!==2}>
       {/* ── 2. Playlists ────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-5")}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -478,7 +491,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               <ListMusic className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h2 className="font-bold text-white">Playlists</h2>
+              <h3 className="font-bold text-white">Playlists</h3>
               <p className="text-[12px] text-slate-500 mt-0.5">
                 {playlists.length} von {limits.max_playlists ?? 25}
               </p>
@@ -701,6 +714,8 @@ export function MusicPanel({ guildId }: { guildId: string }) {
         )}
       </div>
 
+      </div>
+      <div hidden={tab!==0}>
       {/* ── 3. Live ─────────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-5")}>
         <div className="flex items-center justify-between gap-3">
@@ -709,7 +724,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               <Volume2 className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h2 className="font-bold text-white">Läuft gerade</h2>
+              <h3 className="font-bold text-white">Läuft gerade</h3>
               <p className="text-[12px] text-slate-500 mt-0.5">
                 {live?.connected
                   ? `Im Kanal ${live.channel_name}`
@@ -920,6 +935,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
             )}
           </>
         )}
+      </div>
       </div>
     </div>
   );

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "f5e211779b5a975afd12d713ab2c20216f433d9a",
+   "at": "1798057664",
+   "subject": "Konto mit neun Bereichen und animierter Navigation überarbeiten",
+   "body": "Auf dem Handy den Bereichsnamen antippen, am Desktop links wählen. Direktlinks, Zurück und bestehende Eingaben bleiben beim Wechsel verfügbar. Ladeansicht und englische Channel-Log-Vorlage ergänzt. TypeScript ohne Meldungen, zehn Tests bestanden. Chromium mit Testdaten bei 320, 390 und 1440 Pixeln, Touch, Tastatur und reduzierter Bewegung auf Mobilgeräten geprüft.\n\n```diff\n- Alle Kontobereiche standen untereinander.\n- Die Anmeldung erschien als Overlay.\n+ Neun Bereiche mit Seitenleiste am PC und Auswahlmenü am Handy.\n+ Eigene Anmeldeseite, Ladeansicht und animierte Übergänge.\n```"
+  },
+  {
    "commit": "befe907a419917b08663a21eb865827dbe7e43b9",
    "at": "1798052988",
    "subject": "Web-Verifizierung, Discord-Bestätigungen und Prüfprotokolle neu gestalten",

@@ -284,6 +284,15 @@ async def patch_music(
 
     patch = {k: v for k, v in (data or {}).items() if k in store.DEFAULTS}
 
+    from utils.music_studio import validate
+    if "panel" in patch:
+        try:
+            validate(patch["panel"])
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    if any(type(patch[k]) is not bool for k in ("progress","ai_music") if k in patch):
+        raise HTTPException(400, "Ungültige Player-Einstellung.")
+
     # Einen Kanal, den der Bot nicht betreten darf, gar nicht erst
     # annehmen. Sonst steht er im Dashboard, und der Bot erscheint nie
     # -- ohne dass irgendwo stuende, warum.

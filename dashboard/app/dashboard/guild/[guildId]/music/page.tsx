@@ -9,15 +9,14 @@ export const revalidate = 0;
 export default async function Page(props: { params: Promise<{ guildId: string }> }) {
   const params = await props.params;
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <Music className="h-6 w-6 text-primary" />
           Musik
         </h2>
         <p className="text-slate-400 mt-1">
-          Ein fester Sprachkanal, Playlists zum Anlegen und Starten &mdash; und
-          eine Live-Ansicht dessen, was gerade l&auml;uft.
+          Steuere die Wiedergabe und gestalte dein Discord-Panel.
         </p>
       </div></DashboardHeadingContent>
 

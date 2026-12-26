@@ -103,10 +103,18 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
         "CREATE INDEX IF NOT EXISTS idx_music_playlists_guild "
         "ON music_playlists (guild_id)"
     )
+    await db.execute("""CREATE TABLE IF NOT EXISTS music_panels (
+        guild_id INTEGER PRIMARY KEY, config TEXT NOT NULL)""")
+    await db.execute("""CREATE TABLE IF NOT EXISTS music_preferences (
+        guild_id INTEGER, user_id INTEGER, bucket TEXT, kind TEXT, song TEXT, updated REAL,
+        PRIMARY KEY(guild_id,user_id,bucket,song))""")
     await db.commit()
 
 
 DEFAULTS: dict[str, object] = {
+    "panel": None,
+    "progress": False,
+    "ai_music": False,
     "channel_id": None,
     "stay_forever": 0,
     "autostart": 0,
@@ -131,10 +139,16 @@ async def get_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
     ) as cursor:
         row = await cursor.fetchone()
 
+    studio = {k: DEFAULTS[k] for k in ("panel","progress","ai_music")}
+    async with db.execute("SELECT config FROM music_panels WHERE guild_id=?", (guild_id,)) as cursor:
+        config = await cursor.fetchone()
+        if config:
+            studio.update(json.loads(config[0]))
     if row is None:
-        return dict(DEFAULTS)
+        return {**DEFAULTS, **studio}
 
     return {
+        **studio,
         "channel_id": row[0],
         "stay_forever": int(row[1] or 0),
         "autostart": int(row[2] or 0),
@@ -228,6 +242,11 @@ async def save_settings(
             time.time(),
         ),
     )
+    keys = ("panel","progress","ai_music")
+    if any(key in patch for key in keys):
+        await db.execute("""INSERT INTO music_panels(guild_id,config) VALUES(?,?)
+            ON CONFLICT(guild_id) DO UPDATE SET config=excluded.config""",
+            (guild_id,json.dumps({key:merged[key] for key in keys})))
     await db.commit()
     return merged
 
