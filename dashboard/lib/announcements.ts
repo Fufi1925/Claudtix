@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-leave-no-color",
+    label: "Channel Log · Farewell messages",
+    summary: "Fixed sending departure cards without an accent color.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:check}} Farewell cards without an accent" },
+      { type: "text", text: "Choose No Color in the departure editor and send a preview to your channel. Leaving the accent off now works for both previews and automatic messages when a member leaves." },
+      { type: "text", text: "{{emoji:settings}} Your existing images, text and placeholders stay in place. Black and custom accent colors still work as before. No need to rebuild your card." },
+    ],
+  },
+  {
     id: "2026-12-player-tiles",
     label: "Channel Log · Player reset",
     summary: "Classic music tiles and a confirmed reset in the editor.",

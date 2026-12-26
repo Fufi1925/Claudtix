@@ -33,6 +33,21 @@ class LeaveEditorTests(unittest.IsolatedAsyncioTestCase):
         self.override.stop()
         self.temp.cleanup()
 
+    async def test_leave_preview_without_accent_preserves_custom_card(self):
+        for color, expected in (("none", None), ("#000000", 0), ("#4277aa", 0x4277aa)):
+            with self.subTest(color=color):
+                embed = dict(color=color, author_name="", author_icon="{user_avatar}",
+                             description="**{user_nick}** hat **{server_name}** verlassen.",
+                             footer_text="Noch {server_membercount} Mitglieder",
+                             footer_icon="{server_icon}", thumbnail="{user_avatar}",
+                             image="https://example.org/bye.png")
+                payload = ge.message_payload({"leave_type":"embed", "leave_embed_data":embed}, member())
+                box = payload["view"].to_components()[0]
+                self.assertEqual(box.get("accent_color"), expected)
+                self.assertIn("Alex nick", str(box))
+                self.assertIn("Noch 12 Mitglieder", str(box))
+                self.assertIn("https://example.org/bye.png", str(box))
+
     async def test_migrate_old_table_without_losing_message_or_channel(self):
         with sqlite3.connect(self.path) as db:
             db.execute("CREATE TABLE greet_extras (guild_id INTEGER PRIMARY KEY, welcome_image_enabled INTEGER, welcome_image_url TEXT, leave_enabled INTEGER, leave_channel_id INTEGER, leave_message TEXT, leave_image_enabled INTEGER, leave_image_url TEXT)")

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "1d5abf11b8289aabdca362509f070cb756a67312",
+   "at": "1798286954",
+   "subject": "Klassische Musik-Kacheln und bestätigtes Zurücksetzen im Dashboard",
+   "body": "41 Musik-Symbole verwenden die abgerundete Kachel des früheren Künstler-Emojis. Das Like-Herz bleibt rot. Die Vorschau und die Drag-Ansicht verwenden das gleiche Set. Unten im Editor speichert Auf Standard zurücksetzen nach Bestätigung die zehn ursprünglichen Tasten und deaktiviert Fortschritt und KI-Musikprofil. Listen bleiben erhalten. Englische Channel-Log-Vorlage ergänzt.\n\n141 Python-Tests bestanden. TypeScript ohne Meldungen. Chromium mit Testdaten bei 320, 390 und 1440 Pixeln geprüft, inklusive Abbruch, Bestätigung und simuliertem Speicherfehler.\n\n```diff\n- Freistehende Symbole und ein Standard-Knopf nur für den Entwurf.\n+ 41 graue Kacheln im bisherigen Künstler-Stil mit rotem Like-Herz.\n+ Auf Standard zurücksetzen speichert die zehn Tasten nach Bestätigung.\n```"
+  },
+  {
    "commit": "c3bed6229675a02d329a5fabdd6c28f0f1fca923",
    "at": "1798284700",
    "subject": "Graue Musiksymbole und YouTube-Music-Links für den Player",

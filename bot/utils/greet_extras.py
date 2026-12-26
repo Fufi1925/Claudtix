@@ -270,7 +270,7 @@ def message_payload(settings: dict, member, banner=None) -> dict:
         embed = greet_render.build_embed(info, values)
         content = greet_render.fill(info.get("message", ""), values)
         title, sections, image, thumbnail = embed_sections(embed)
-        view = Panel(title, content, *sections, accent=embed.colour.value,
+        view = Panel(title, content, *sections, accent=embed.colour.value if embed.colour is not None else -1,
                      image_url=None if is_standard_banner(image, "leave") else image, thumbnail_url=thumbnail)
         if banner is not None:
             view.add_image(f"attachment://{banner.filename}")
