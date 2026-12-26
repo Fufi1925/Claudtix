@@ -94,7 +94,7 @@ function remainingDays(value?: number | null) {
           } catch { return guild.owner === true; }
         });
         const installed = new Set((botGuilds as any[]).map(guild => String(guild.id)));
-        aiGuilds = manageableGuilds.filter(g => installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
+        aiGuilds = manageableGuilds.filter(g => String(g.id)!=="1530378233579704370" && installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
         connectedGuilds = manageableGuilds.filter(guild => installed.has(String(guild.id))).length;
       } catch { /* real values remain unavailable rather than being invented */ }
     })(),

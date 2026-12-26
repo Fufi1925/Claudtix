@@ -210,3 +210,69 @@ async def test_last_author_and_ticket():
         result=await ai._ticket(NS(get_cog=lambda name:cog),NS(expires=monotonic()+60),guild,member,
                                 dict(action="open_ticket",category="support"))
     assert result["channel_id"]=="4" and cog.create_ticket_flow.await_args.args[1]==13
+
+
+@pytest.mark.asyncio
+async def test_resume_default_and_expiry(monkeypatch):
+    monkeypatch.setattr(ai, "_devices", {})
+    monkeypatch.setattr(ai, "_ended", {})
+    req=NS(state=NS(trusted_actor={"service":"public"}),headers={"x-firewall-actor":"1","x-dashboard-guild-access":"42"})
+    async def ask(action,**args):
+        return await ai.device_call(req,ai.DeviceCall(digest="b"*64,action=action,args=args))
+    async def account(action,**args):
+        return await ai.connection(req,42,dict(action=action,**args),NS(get_guild=lambda i:True))
+    with pytest.raises(HTTPException):
+        await ask("initialize",resume_only=True)
+    await ask("initialize")
+    code=(await ask("status"))["code"]
+    await ask("initialize")
+    assert (await ask("status"))["code"]==code
+    state=await account("pair",code=code,automatic=True)
+    assert state["mode"]=="ask"
+    assert (await ask("initialize"))["paired"]
+    assert "code" not in await ask("status")
+    assert (await ask("propose",modules={"music":True}))["status"]=="pending"
+    state=await account("status")
+    record=await account("reject",revision=state["revision"])
+    assert record["history"][0]["result"]=="rejected"
+    ai._devices["b"*64].expires=0
+    assert (await account("status"))["ended"]=="timeout"
+
+
+@pytest.mark.asyncio
+async def test_public_feed_skips_private_and_no_history():
+    from datetime import datetime
+    def channel(view,read):
+        async def history(limit):
+            assert view and read
+            yield NS(created_at=datetime.now(),author=NS(id=55),content="Prize",embeds=[],components=[],jump_url="url")
+        return NS(name="🎁・Giveaways",is_nsfw=lambda:False,history=history,
+                  permissions_for=lambda p:NS(view_channel=view or p.id==55,read_message_history=read or p.id==55))
+    guild=NS(me=NS(id=55),default_role=NS(id=1),text_channels=[channel(False,True),channel(True,False),channel(True,True)],
+             get_member=lambda i:NS(id=55))
+    bot=NS(get_guild=lambda i:guild if i==ai.SUPPORT_GUILD else None,is_ready=lambda:True,is_closed=lambda:False)
+    result=await ai._public_feed(bot,"giveaway")
+    assert result["online"] and [p["text"] for p in result["posts"]]==["Prize"]
+    assert not (await ai._public_feed(bot,"private"))["posts"]
+    with pytest.raises(HTTPException):
+        await ai.connection(NS(headers={"x-firewall-actor":"1","x-dashboard-guild-access":str(ai.SUPPORT_GUILD)}),
+                            ai.SUPPORT_GUILD,dict(action="pair",code=""),bot)
+
+
+@pytest.mark.asyncio
+async def test_voice_directory_roles_and_denied_ban():
+    from time import monotonic
+    from datetime import datetime
+    member=NS(id=1,display_name="Example",name="example",bot=False,joined_at=datetime(2026,1,1),
+              roles=[NS(name="Team",is_default=lambda:False)],guild_permissions=NS(manage_guild=True,ban_members=True))
+    voice=NS(id=20,name="Music",members=[member],category=None,permissions_for=lambda m:NS(view_channel=True))
+    guild=NS(me=NS(id=3,guild_permissions=NS(ban_members=False)),voice_channels=[voice],text_channels=[],
+             fetch_member=AsyncMock(side_effect=lambda i:member if i==1 else NS(id=5)))
+    result=await ai._directory(NS(),guild,member,{"action":"channels"})
+    assert result["items"][0]["occupants"][0]["name"]=="Example"
+    profile=ai._profile(member,False)
+    assert profile["joined_at"].startswith("2026") and profile["roles"]==["Team"]
+    with pytest.raises(HTTPException) as e:
+        await ai._discord_action(NS(get_guild=lambda i:guild),ai.Device("",monotonic()+60,("1",42)),
+                                 dict(action="ban",member_id="5"))
+    assert e.value.detail=="Bot lacks ban_members"

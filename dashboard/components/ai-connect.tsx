@@ -7,6 +7,8 @@ import s from "./ai-connect.module.css";
 type Guild = { name: string; id: string };
 type Connection = {
   connected: boolean;
+  ended?: string;
+  history?: { at: number; action: string; target: string; result: string }[];
   mode?: string;
   binding?: string;
   tested?: boolean;
@@ -19,6 +21,7 @@ type Connection = {
     name?: string;
     username?: string;
     member_id?: string;
+    title?: string;
     rule?: string;
     min_xp?: number;
     max_xp?: number;
@@ -94,15 +97,49 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             action,
             mode,
             binding: state?.binding,
-            automatic: action === "pair",
+
             code: action === "pair" ? code : undefined,
             revision: state?.revision,
           }),
         },
       );
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const reason = (await response.json().catch(() => ({}))).detail;
+        if (
+          typeof reason === "string" &&
+          /^(Bot lacks [a-z_]+|Actor lacks [a-z_]+|Bot role too low|Actor role too low|Protected target|Session expired|Track not in library|Voice connection failed|Channel access denied|Already connected|Proposal expired)$/i.test(
+            reason,
+          )
+        ) {
+          notify(reason);
+          return;
+        }
+        throw Error();
+      }
       const next: Connection = await response.json();
       if (typeof next.connected !== "boolean") throw Error();
+      if (!next.connected && action === "status") {
+        const reasons: Record<string, string> = {
+          client: t(
+            "Der KI-Client hat die Sitzung beendet.",
+            "Your assistant closed the session.",
+          ),
+          timeout: t(
+            "Die Stunde ist abgelaufen.",
+            "The one-hour session expired.",
+          ),
+          account: t("Im Konto getrennt.", "Disconnected in your account."),
+        };
+        notify(
+          reasons[next.ended || ""] ||
+            (state?.connected
+              ? t(
+                  "Sitzung nicht mehr vorhanden. Nach einem Bot-Neustart bitte neu koppeln.",
+                  "Session unavailable. Pair again after a restart.",
+                )
+              : ""),
+        );
+      }
       setState(next);
       if (action === "mode" || !next.connected) showSettings(false);
       setCode("");
@@ -170,6 +207,30 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               {t("Anleitung kopieren", "Copy guide URL")}
             </button>
           </div>
+          <details>
+            <summary>
+              {t("Häufige Verbindungsabbrüche?", "Frequent disconnects?")}
+            </summary>
+            <p>
+              {t(
+                "Optional vor dem Koppeln als Bearer-Token im privaten MCP-Client hinterlegen. Nicht in den Chat senden. Jeder Klick erstellt einen neuen Schlüssel.",
+                "Optional before pairing. Store as a private MCP Bearer token. Never share in chat. Each click creates a new key.",
+              )}
+            </p>
+            <button
+              onClick={() =>
+                copy(
+                  "ct_mcp_" +
+                    Array.from(
+                      crypto.getRandomValues(new Uint8Array(32)),
+                      (v) => v.toString(16).padStart(2, "0"),
+                    ).join(""),
+                )
+              }
+            >
+              {t("Schlüssel erstellen und kopieren", "Generate and copy key")}
+            </button>
+          </details>
         </>
       )}
       <hr />
@@ -280,6 +341,23 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                   ))}
                 </article>
               )}
+              <details>
+                <summary>
+                  {t(
+                    "Aktionsprotokoll · aktuelle Sitzung",
+                    "Action log · current session",
+                  )}
+                </summary>
+                {state.history?.length
+                  ? state.history.map((item, i) => (
+                      <p key={i}>
+                        {new Date(item.at * 1000).toLocaleTimeString()} ·{" "}
+                        {item.action} {item.target} ·{" "}
+                        {results[item.result] || item.result}
+                      </p>
+                    ))
+                  : t("Noch keine Änderungen.", "No changes yet.")}
+              </details>
               <h3>{results[state.result || ""]}</h3>
               {state.pending?.length ? (
                 <article key={state.revision}>
@@ -289,6 +367,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                         <strong>{op.action}</strong> ·{" "}
                         {[
                           op.username,
+                          op.title,
                           op.rule &&
                             op.rule +
                               " " +
@@ -355,8 +434,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             <>
               <p>
                 {t(
-                  "Eigener Code · 5 Min. gültig. Start im Automatikmodus für 1 Stunde. Musik, Aufgaben, Leveling und Zählen laufen direkt.",
-                  "Use your own code within 5 min. Auto mode lasts 1 hour. Music, tasks, leveling and counting run directly.",
+                  "Eigener Code · 5 Min. gültig. Start mit „Immer fragen“. Die Sitzung endet nach einer Stunde oder beim Bot-Neustart.",
+                  "Use your own code within 5 min. Starts in Always ask. Ends after one hour or when the bot restarts.",
                 )}
               </p>
               <label>

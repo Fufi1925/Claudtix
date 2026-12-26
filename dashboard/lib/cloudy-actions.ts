@@ -202,6 +202,7 @@ export async function prepareCloudyActions(
   language: string,
 ): Promise<CloudyActionProposal> {
   const en = language === "en";
+  if (guild.id === "1530378233579704370") throw new Error(en ? "The support server is read-only." : "Der Support-Server ist schreibgeschützt.");
   const normalized = normalizeCloudyIntent(intent);
   if (!normalized || !guild.can_open || !/^\d{15,22}$/.test(guild.id))
     throw new Error(
@@ -467,6 +468,7 @@ export async function executeCloudyActions(
 ): Promise<CloudyActionResult> {
   const en = language === "en";
   const plan = prepared.get(proposal);
+  if (plan?.guild.id === "1530378233579704370") throw new Error(en ? "The support server is read-only." : "Der Support-Server ist schreibgeschützt.");
   if (!plan || submitted.has(proposal) || Date.now() > plan.expiresAt)
     throw new Error(
       en

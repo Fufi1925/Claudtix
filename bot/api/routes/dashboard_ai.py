@@ -8,7 +8,7 @@ import json
 import re
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import aiosqlite
@@ -216,17 +216,36 @@ class Device:
     binding: str = ""
     output: dict | None = None
     last_write: float = 0
+    history: list = field(default_factory=list)
+
+
+def _record(d, ops, result):
+    for op in ops:
+        d.history.insert(0, {"at":int(time.time()),"action":op.get("action",op["type"]),
+            "target":str(op.get("member_id") or op.get("channel_id") or op.get("module") or op.get("rule") or ""),
+            "result":result})
+    del d.history[50:]
 
 
 AUTOMATIC = {"counting", "leveling", "music", "todo"}
 _devices: dict[str, Device] = {}
+_ended = {}
+
+
+def _end(key, d, reason):
+    if d.owner:
+        if len(_ended) >= 3000:
+            _ended.pop(next(iter(_ended)))
+        _ended[d.owner] = reason
+    d.expires = 0
+    _devices.pop(key, None)
 CONNECT_MODULES = guild_modules.MODULE_KEYS - {"voice-stats", "rp-assistant", "honeypot"}
 
 
 def _expire():
     for key, device in list(_devices.items()):
         if device.expires <= time.monotonic() and not device.busy:
-            del _devices[key]
+            _end(key,device,"timeout")
 
 
 def _draft(args):
@@ -303,6 +322,8 @@ def _page(items, args, render):
 
 def _profile(m, presence):
     return {"id": str(m.id), "username": m.name, "display": m.display_name,
+            "joined_at": m.joined_at.isoformat() if getattr(m,"joined_at",None) else None,
+            "roles":[r.name for r in getattr(m,"roles",[]) if not r.is_default()],
             "bot": m.bot, "status": str(m.status) if presence else None}
 
 
@@ -319,7 +340,11 @@ async def _directory(bot, guild, member, args):
                 await asyncio.wait_for(guild.chunk(cache=True), timeout=5)
             except (TimeoutError, RuntimeError):
                 pass
+    voices = [c for c in getattr(guild,"voice_channels",[]) if all(c.permissions_for(m).view_channel
+                                                    for m in (guild.me, member))]
     if kind == "resolve":
+        if args.get("voice"):
+            visible = voices
         result = {}
         if "channel" in args:
             result["channel_id"] = _unique(visible, args["channel"])
@@ -329,8 +354,13 @@ async def _directory(bot, guild, member, args):
             result["member_id"] = _unique(guild.members, args["member"])
         return result
     if kind == "channels":
-        return _page([c for c in visible if _normal(query) in _normal(c.name)], args,
-                     lambda c: {"id":str(c.id),"name":c.name,"category":getattr(c.category,"name",None)})
+        def render(c):
+            row = {"id":str(c.id),"name":c.name,"category":getattr(c.category,"name",None),"type":"text"}
+            if c in voices:
+                row.update(type="voice", count=len(c.members), occupants=[
+                    {"id":str(m.id),"name":m.display_name} for m in c.members])
+            return row
+        return _page([c for c in visible+voices if _normal(query) in _normal(c.name)], args,render)
     if kind == "latest":
         readable = [c for c in visible if all(c.permissions_for(m).read_message_history
                                                for m in (guild.me, member))]
@@ -410,7 +440,7 @@ async def _resolve(bot, d, args):
         return args
     if any(k+"_id" in args for k in values):
         raise HTTPException(400)
-    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve")))
+    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve",voice=args.get("action") in ("join_voice","play_title"))))
     return {**{k:v for k,v in args.items() if k not in values}, **ids}
 
 
@@ -464,6 +494,7 @@ def _discord_op(args):
         "voice_mute":{"member_id"}, "voice_unmute":{"member_id"},
         "ping":{"channel_id","member_id","message"}, "prefix":{"prefix"},
         "automod_rule":{"rule","enabled"}, "leveling":{"min_xp","max_xp","cooldown_seconds"},
+        "join_voice":{"channel_id"}, "play_title":{"channel_id","title"},
         "open_ticket":{"category"}, "claim_ticket":{"channel_id"},
         "ban": {"member_id"}, "kick": {"member_id"},
         "create_channel": {"name"}, "create_voice": {"name"},
@@ -492,6 +523,8 @@ def _discord_op(args):
             continue
         elif not isinstance(v, str) or not v.strip() or len(v) > 2000:
             raise HTTPException(400, "Invalid text")
+        elif field == "title" and (len(v)>160 or ":" in v or "/" in v or not _normal(v)):
+            raise HTTPException(400)
         elif field == "prefix" and (len(v)>10 or any(c.isspace() for c in v)):
             raise HTTPException(400)
         elif field.endswith("_id") and not (v.isascii() and v.isdigit() and 17 <= len(v) <= 20):
@@ -514,13 +547,20 @@ async def _discord_action(bot, d, args):
     guild = bot.get_guild(gid)
     if not guild or not guild.me:
         raise HTTPException(403)
-    member = await guild.fetch_member(int(actor))
+    try:
+        member = await guild.fetch_member(int(actor))
+    except discord.NotFound:
+        raise HTTPException(403,"Actor left the server")
     me = guild.me
     kind = args["action"]
 
     def require(ok):
         if not ok or d.expires <= time.monotonic() or not member.guild_permissions.manage_guild:
-            raise HTTPException(403, "Missing permission or expired")
+            if d.expires <= time.monotonic():
+                raise HTTPException(403,"Session expired")
+            if not member.guild_permissions.manage_guild:
+                raise HTTPException(403,"Actor lacks Manage Server")
+            raise HTTPException(403,"Channel access denied")
 
     require(True)
     reason = f"CloudTIX AI · {actor}"
@@ -544,12 +584,22 @@ async def _discord_action(bot, d, args):
         rows = await music.store.list_playlists(await music._db(), gid)
         return {"playlists": [{"id": row["id"], "name": row["name"]} for row in rows[:100]]}
     if kind in MODERATION or kind == "identify":
-        target = await guild.fetch_member(int(args["member_id"]))
+        try:
+            target = await guild.fetch_member(int(args["member_id"]))
+        except discord.NotFound:
+            raise HTTPException(404,"Member not found")
         perm = MODERATION[args.get("intent", kind)]
-        require(getattr(member.guild_permissions, perm) and getattr(me.guild_permissions, perm)
-                and target.id not in (guild.owner_id, member.id, me.id)
-                and (member.id == guild.owner_id or member.top_role > target.top_role)
-                and me.top_role > target.top_role)
+        if not getattr(member.guild_permissions, perm):
+            raise HTTPException(403,"Actor lacks "+perm)
+        if not getattr(me.guild_permissions, perm):
+            raise HTTPException(403,"Bot lacks "+perm)
+        if target.id in (guild.owner_id,member.id,me.id):
+            raise HTTPException(403,"Protected target")
+        if member.id != guild.owner_id and member.top_role <= target.top_role:
+            raise HTTPException(403,"Actor role too low")
+        if me.top_role <= target.top_role:
+            raise HTTPException(403,"Bot role too low")
+        require(True)
         if kind == "identify":
             return {"username": target.name}
         if kind in ("timeout","untimeout"):
@@ -594,6 +644,37 @@ async def _discord_action(bot, d, args):
             return {"message_id": str(sent.id)}
     else:
         require(await guild_modules.get_enabled(gid, "music"))
+        if kind in ("join_voice","play_title"):
+            channel = guild.get_channel(int(args["channel_id"]))
+            require(isinstance(channel, discord.VoiceChannel))
+            for principal in (member,me):
+                perm = channel.permissions_for(principal)
+                require(perm.view_channel and perm.connect and perm.speak)
+            cog = bot.get_cog("Music")
+            if not cog:
+                raise HTTPException(503,"Music unavailable")
+            if kind == "join_voice":
+                player, error = await cog._connect_to(channel,move=False)
+                if not player:
+                    raise HTTPException(409,"Voice connection failed")
+            else:
+                current = music._player_for(bot,gid)
+                if current and current.channel != channel:
+                    raise HTTPException(409,"Different voice channel")
+                rows = await music.store.list_playlists(await music._db(),gid)
+                title = _normal(args["title"])
+                tracks = [t for row in rows for t in row["tracks"] if title in _normal(t.get("title",""))]
+                exact = [t for t in tracks if title == _normal(t["title"])]
+                if not tracks:
+                    raise HTTPException(404,"Track not in library")
+                hits = exact or tracks
+                if len({(t.get("title"),t.get("author")) for t in hits})>1:
+                    raise HTTPException(422,"Ambiguous title")
+                require(True)
+                ok,_ = await cog.start_playlist(guild,channel,[hits[0]])
+                if not ok:
+                    raise HTTPException(409,"Playback failed")
+            return {"channel_id":str(channel.id)}
         if kind == "playlist":
             settings = await music.store.get_settings(await music._db(), gid)
             channel = guild.get_channel(int(settings.get("channel_id") or 0))
@@ -627,13 +708,72 @@ async def _auto_apply(bot, digest, d, ops):
     try:
         allowed = await run_on_bot_loop(_can_manage(bot, d.owner))
         if not allowed or _devices.get(digest) is not d or time.monotonic() >= d.expires:
-            raise HTTPException(403, "Permission expired")
+            raise HTTPException(403, "Actor lacks Manage Server" if not allowed else "Session expired")
         await _apply_connected(bot, d, ops)
         d.result = "applied"
     finally:
         d.busy = False
         if d.result == "applying":
             d.result = "failed"
+        _record(d,ops,d.result)
+
+
+SUPPORT_GUILD = 1530378233579704370
+PUBLIC_FEEDS = {
+    "news": {"news","announcements","ankündigungen","updates","cloudtixnews","announcement"},
+    "changes": {"changelog","changelogs","channellog","channellogs","änderungen","patchnotes","cloudtixchangelog"},
+    "giveaway": {"giveaways","giveaway","gewinnspiele","gewinnspiel"},
+    "incident": {"status","botstatus","outages","incidents","wartungen","serverstatus"},
+}
+
+
+def _public_channel(guild, channel, topic):
+    if _normal(channel.name) not in PUBLIC_FEEDS[topic] or channel.is_nsfw():
+        return False
+    for principal in (guild.default_role, guild.me):
+        p = channel.permissions_for(principal)
+        if not (p.view_channel and p.read_message_history):
+            return False
+    return True
+
+
+def _public_text(msg):
+    def blocks(items):
+        for item in items:
+            if isinstance(item,dict):
+                if item.get("type")==10:
+                    yield str(item.get("content",""))
+                yield from blocks(item.get("components",[]))
+    parts = [msg.content]
+    for embed in msg.embeds:
+        parts.extend((embed.title,embed.description))
+        parts.extend(f"{f.name} · {f.value}" for f in embed.fields)
+    parts.extend(blocks([c.to_dict() for c in msg.components]))
+    return re.sub(r"<(?:@|#|a?:)[^>]+>|https?://\S+", "", "\n".join(filter(None,parts))).strip()[:1300]
+
+
+async def _public_feed(bot, topic):
+    import discord
+    guild = bot.get_guild(SUPPORT_GUILD)
+    result = {"online":bool(bot.is_ready() and not bot.is_closed()),"posts":[]}
+    if not guild or topic not in PUBLIC_FEEDS or not guild.me:
+        return result
+    for channel in [c for c in guild.text_channels if _public_channel(guild,c,topic)][:3]:
+        try:
+            async for msg in channel.history(limit=15):
+                if not _public_channel(guild,channel,topic):
+                    break
+                author = guild.get_member(msg.author.id)
+                if not author or not (author.id == guild.me.id or author.guild_permissions.manage_guild
+                                      or (author.bot and channel.permissions_for(author).manage_messages)):
+                    continue
+                text = _public_text(msg)
+                if text:
+                    result["posts"].append({"at":msg.created_at.isoformat(),"text":text,"url":msg.jump_url})
+        except discord.HTTPException:
+            continue
+    result["posts"] = sorted(result["posts"],key=lambda p:p["at"],reverse=True)[:3]
+    return result
 
 
 @router.post("/device")
@@ -642,19 +782,26 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         raise HTTPException(403)
     _expire()
     d = _devices.get(data.digest)
+    if data.action == "public_info":
+        return await run_on_bot_loop(_public_feed(bot, data.args.get("topic")))
     if data.action == "initialize":
-        if d or len(_devices) >= 3000:
+        if d:
+            return {"ok":True,"paired":bool(d.owner)}
+        if data.args.get("resume_only"):
+            raise HTTPException(404,"Session expired")
+        if len(_devices) >= 3000:
             raise HTTPException(429)
         _devices[data.digest] = Device(secrets.token_hex(8).upper(), time.monotonic() + 300)
         return {"ok": True}
     if not d:
         raise HTTPException(404, "Session expired")
     if data.action == "close":
-        d.expires = 0
-        del _devices[data.digest]
+        _end(data.digest,d,"client")
         return {"ok": True}
+    if d.owner and d.owner[1] == SUPPORT_GUILD:
+        raise HTTPException(403,"Support server is read-only")
     if not d.owner:
-        return {"code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
+        return {"notice":"Unpaired session. If already paired, reconnect using the original MCP session or private connector key. Never send the key in chat.", "code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
     if data.action == "discord" and not isinstance(data.args.get("action"),str):
         raise HTTPException(400)
     if data.action == "discord" and data.args.get("action") in READS:
@@ -692,7 +839,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     elif data.action != "status":
         raise HTTPException(400)
     d.tested = True
-    return {"status": d.result, "tools": ["discord","propose","status"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
+    return {"status": d.result, "tools": ["discord","propose","status","support_info"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
             "mode": d.mode, "output": d.output, "automatic": sorted(AUTOMATIC) if d.mode != "ask" else []}
 
 
@@ -708,9 +855,10 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
     action = data.get("action")
     if action == "disconnect":
         if d:
-            d.expires = 0
-            del _devices[key]
+            _end(key,d,"account")
         return {"connected": False}
+    if guild_id == SUPPORT_GUILD:
+        raise HTTPException(403,"Support server is read-only")
     if action == "pair":
         if d:
             raise HTTPException(409, "Already connected")
@@ -719,12 +867,14 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         if not d or not bot.get_guild(guild_id):
             raise HTTPException(400, "Invalid code or server")
         d.binding = secrets.token_hex(16)
-        d.mode = "auto" if data.get("automatic") is True else "ask"
+        _ended.pop(owner,None)
+        d.mode = "ask"
         d.owner, d.code, d.expires = owner, "", time.monotonic() + 3600
     elif action == "mode":
         if not d or d.busy or data.get("binding") != d.binding or data.get("mode") not in ("full", "auto", "ask"):
             raise HTTPException(409)
         d.mode = data["mode"]
+        _record(d,[{"type":"mode"}],d.mode)
     elif action in ("approve", "reject"):
         if not d or not d.pending or d.busy or d.revision != data.get("revision"):
             raise HTTPException(409, "Proposal expired")
@@ -743,9 +893,12 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
                 d.busy = False
                 if d.result == "applying":
                     d.result = "failed"
+                _record(d,ops,d.result)
+        else:
+            _record(d,ops,"rejected")
     elif action != "status":
         raise HTTPException(400)
     if not d:
-        return {"connected": False}
-    return {"connected": True, "binding": d.binding, "mode": d.mode, "tested": d.tested, "pending": d.pending, "revision": d.revision,
+        return {"connected": False,"ended":_ended.get(owner)}
+    return {"connected": True, "history":d.history, "binding": d.binding, "mode": d.mode, "tested": d.tested, "pending": d.pending, "revision": d.revision,
             "result": d.result, "seconds": max(0, int(d.expires - time.monotonic()))}

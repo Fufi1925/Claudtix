@@ -42,6 +42,15 @@ type Message = {
 };
 type Reply = Omit<Message, "id" | "role"> & { expression?: CloudyAction };
 type Failed = { message: string; request_id: string };
+function publicTopic(text:string){
+ const q=text.toLowerCase();
+ if(/(cloudtix|support.?server|offiziell)/.test(q)&&/(developer|entwickler|team|staff|wer arbeitet)/.test(q)||/wer (ist|sind).*(entwickler|im team)|who (is|are).*(developer|on the team)/.test(q))return "team";
+ if(/(bot|cloudtix|discord).*(down|status|störung|online|offline|ausfall|erreichbar|wartung)|(?:status|störung|ausfall).*(bot|cloudtix)/.test(q))return "incident";
+ if(/chann?e?l?[- ]?logs?|change[- ]?logs?|patch.?notes|letzte.{0,12}änderung/.test(q))return "changes";
+ if(/give.?away|gewinnspiel|zu gewinnen/.test(q)&&!/(erstell|starte|einricht|create|start |setup|configur)/.test(q))return "giveaway";
+ if(/(cloudtix|support.?server|neue|letzte|latest).*(news|neuigkeiten|ankündigung|announcement|update)|was gibt.s neues|was gibt es neues/.test(q))return "news";
+ return "";
+}
 export function CloudyChat({
   onClose,
   onThinking,
@@ -266,7 +275,8 @@ export function CloudyChat({
         ].slice(-60),
       );
     try {
-      const response = await fetch(endpoint, {
+      const topic=publicTopic(text);
+      const response = topic?await fetch("/api/cloudy/support?topic="+topic+"&lang="+(en?"en":"de"),{signal:controller.signal,cache:"no-store"}):await fetch(endpoint, {
         method: "POST",
         signal: controller.signal,
         credentials: "same-origin",
@@ -297,7 +307,7 @@ export function CloudyChat({
         ].slice(-60),
       );
       onExpression(reply.expression || "idle");
-      const intent = normalizeCloudyIntent(reply.intent);
+      const intent = topic?null:normalizeCloudyIntent(reply.intent);
       if (intent && !intent.question) {
         field.current?.blur();
         stopVoice();

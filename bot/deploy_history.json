@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "4f43c54bd2d65c259a882c4a3141c7752c272d99",
+   "at": "1798309245",
+   "subject": "CloudTIX-KI um Namenssuche, Serverauskünfte und Aktionen erweitern",
+   "body": "Das Discord-Werkzeug kann Mitglieder seitenweise auflisten, Rollen und stilisierte Namen suchen, den Serverinhaber unterscheiden und die letzte sichtbare Nachricht ohne Inhalt zuordnen. Mehrdeutige Namen stoppen die Aktion. Pings, Voice-Mutes, Timeouts und Tickets laufen über den Bot mit Berechtigungsprüfung. Ticketformulare bleiben in Discord. Präfix, XP und AutoMod-Regeln ergänzt. Anleitung, Freigabeansicht und englische Logvorlage aktualisiert.\n\n23 Backend-Tests mit simulierten Discord-Aktionen sowie TypeScript bestanden. Keine echte Moderation, keine öffentlichen Nachrichten und keine echten Tickets als Test.\n\n```diff\n- Die KI konnte keine Mitgliederlisten oder Rollenbesetzungen abrufen.\n+ Namen, Rollen, Präsenz und letzte Beiträge lassen sich abfragen.\n+ Pings, Timeouts, Voice-Mutes und Ticketaktionen sind verfügbar.\n+ Präfix, Leveling und AutoMod-Regeln lassen sich einstellen.\n```"
+  },
+  {
    "commit": "84354f6c26203620d0c5a3635da05b0fdfc94602",
    "at": "1798308281",
    "subject": "KI-Zugriff pro Sitzung wählen und Discord über MCP bedienen",

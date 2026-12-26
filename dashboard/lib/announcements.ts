@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-sessions",
+    label: "Channel Log · Assistant sessions",
+    summary: "Review actions, see voice participants and check public support updates.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} More control over your assistant" },
+      { type: "text", text: "New sessions start in **Always ask**. Review recent actions in your account, see voice participants, or choose a saved track by title. Member results include roles and join dates." },
+      { type: "text", text: "{{emoji:check}} Ask Cloudy about public announcements, giveaways and the current bot connection. Private support channels are excluded." },
+    ],
+  },
+  {
     id: "2026-12-ai-names",
     label: "Channel Log · Discord by name",
     summary: "Use names to ask your connected assistant about your server.",
