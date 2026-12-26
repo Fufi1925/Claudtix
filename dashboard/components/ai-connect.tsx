@@ -35,6 +35,9 @@ type Connection = {
     enabled: boolean;
     message?: string;
     channel_id?: string;
+    panel?: string;
+    previous_channel?: string;
+    changes?: Record<string, unknown>;
   }[];
 };
 const endpoint = "https://cloudtix.vercel.app/api/mcp";
@@ -173,6 +176,20 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       setBusy(false);
     }
   }
+  const labels: Record<string, string> = {
+    send_rules: t("Regelkarte senden", "Post rules"),
+    send_panel: t("Ticketpanel erneut senden", "Resend ticket panel"),
+    create_panel: t("Panel erstellen", "Create panel"),
+    update: t("Einstellungen ändern", "Change settings"),
+    channel: t("Kanal", "Channel"),
+    require_alternate: t("Abwechselnd zählen", "Alternate members"),
+    allow_chat: t("Chat erlauben", "Allow chat"),
+    current: t("Zählerstand setzen", "Set counter"),
+    enabled: t("Aktiv", "Enabled"),
+    wrong_number_mode: t("Falsche Zahl", "Wrong number"),
+    double_post_mode: t("Doppelter Beitrag", "Double post"),
+    message: t("Nachricht", "Message"),
+  };
   const results: Record<string, string> = {
     pending: t("Entwurf", "Proposal"),
     applied: t("Gespeichert", "Saved"),
@@ -364,8 +381,11 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                   {state.pending.map((op) =>
                     op.action ? (
                       <p key={op.action}>
-                        <strong>{op.action}</strong> ·{" "}
+                        <strong>{labels[op.action] || op.action}</strong> ·{" "}
                         {[
+                          op.module,
+                          op.panel,
+                          op.previous_channel,
                           op.username,
                           op.title,
                           op.rule &&
@@ -392,6 +412,21 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                           .filter(Boolean)
                           .join(" · ")}
                         <br />
+                        {op.changes &&
+                          Object.entries(op.changes).map(([field, value]) => (
+                            <span style={{ display: "block" }} key={field}>
+                              {labels[field] || field.replaceAll("_", " ")} ·{" "}
+                              <bdi>
+                                {typeof value === "boolean"
+                                  ? value
+                                    ? t("Ein", "On")
+                                    : t("Aus", "Off")
+                                  : value === null
+                                    ? t("Standard", "Default")
+                                    : String(value)}
+                              </bdi>
+                            </span>
+                          ))}
                         <bdi>{op.message}</bdi>
                       </p>
                     ) : (

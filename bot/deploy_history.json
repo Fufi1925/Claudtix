@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "96083109281c6c1847137e1fb9c8de8384ef32d5",
+   "at": "1798318964",
+   "subject": "KI-Sitzungen wiederverwenden, öffentliche Support-Infos und Voice-Steuerung ergänzen",
+   "body": "Kopplungen starten mit Immer fragen und bleiben bei erneutem Initialize mit derselben Kennung erhalten. Bei wechselnden Sitzungen kann der Nutzer vor der Kopplung einen privaten Bearer-Schlüssel für seinen Client erstellen. Sitzungsende, letzte 50 Aktivitäten und differenzierte Berechtigungsfehler anzeigen. Mitgliederdaten um Rollen und Beitrittszeit ergänzen. Sichtbare Voice-Kanäle samt Teilnehmern anzeigen, verbinden und gespeicherte Titel nach Namen starten.\n\nCloudy und support_info lesen ausschließlich ausgewählte öffentliche Ankündigungen, Giveaways und Statusmeldungen des offiziellen Support-Servers sowie die öffentliche Teamliste. Keine Steuerung des Support-Servers durch die Kopplung. Anleitung und englische Logvorlage ergänzt.\n\n26 Backend-Tests mit simulierten Discord-Daten und TypeScript bestanden. Kein echter Ban und keine Live-Wiedergabe als Test.\n\n```diff\n- Ein erneuter Verbindungsaufbau konnte eine neue Kopplung auslösen.\n+ Immer fragen ist Standard. Sitzungen lassen sich wiederverwenden und Aktionen nachlesen.\n+ Rollen, Beitrittsdatum, Sprachkanäle und Teilnehmer sind abrufbar.\n+ Cloudy kann öffentliche Support-Infos lesen und gespeicherte Musiktitel sind einzeln auswählbar.\n```"
+  },
+  {
    "commit": "4f43c54bd2d65c259a882c4a3141c7752c272d99",
    "at": "1798309245",
    "subject": "CloudTIX-KI um Namenssuche, Serverauskünfte und Aktionen erweitern",

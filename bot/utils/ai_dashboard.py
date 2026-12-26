@@ -1,0 +1,361 @@
+"""Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
+import time
+from fastapi import HTTPException
+from utils import guild_modules, guild_settings, feature_audit
+
+
+def booleans(keys):
+    return dict.fromkeys(keys.split(), "bool")
+
+
+MODE = ["reset", "continue"]
+FIELDS = {
+    "counting": {
+        **booleans("enabled require_alternate delete_wrong allow_chat react_success save_record"),
+        "channel": "channel", "current": [0, 2147483647], "mode": MODE,
+        "wrong_number_mode": MODE + [None], "double_post_mode": MODE + [None],
+        "milestone_every": [0, 10000], "success_emoji": 64,
+    },
+    "welcome": {"channel": "channel", "message": 2000, "title": 256, "footer_text": 2048,
+                "author_name": 256, "welcome_type": ["simple", "embed"], "auto_delete_duration": [0, 86400]},
+    "tickets": {"channel": "channel", "name": 100, "panel_type": ["button", "dropdown"],
+                "embed_title": 256, "embed_description": 4000, "select_placeholder": 150,
+                "ticket_welcome_title": 256, "ticket_welcome_message": 1900, "ticket_created_message": 1900},
+    "leveling": {"channel": "channel", "min_xp": [1, 1000], "max_xp": [1, 1000],
+                 "cooldown_seconds": [1, 86400], "announce_mode": ["channel", "dm", "off"],
+                 "level_message": 1000, "delete_after": [0, 86400], "command_delete_after": [0, 86400],
+                 "embed_color": [0, 0xffffff], "card_style": ["image", "text"],
+                 **booleans("thumbnail_enabled delete_command_message stack_roles")},
+    "music": {"channel": "channel", "volume": [1, 100], "idle_seconds": [30, 3600],
+              "autostart_playlist": [1, 2147483647], **booleans("progress ai_music stay_forever autostart")},
+    "tracking":{"channel":"channel"},
+    "sticky":{"channel":"channel","message":1900, "delay_seconds":[1,300],"trigger_count":[1,100],
+              "auto_delete_after":[0,86400],**booleans("enabled ignore_bots ignore_commands")},
+    "discord-control":{"enabled":"bool","channel":"channel","team_role_ids":"roles","sticky_title":80,
+                       "sticky_text":500,"review_title":80,"review_text":500},
+    "verification":{"channel":"channel","panel_title":256,"panel_text":1900,"panel_footer":500,
+                    "button_label":80,"success_text":1000,"dm_success_text":1000,"blacklist_title":256,
+                    "blacklist_text":1900,"min_account_age_days":[0,3650],"verify_timeout_minutes":[0,1440],
+                    "captcha_choices":[2,10],**booleans("enabled dm_on_success dm_on_delete delete_messages "
+                    "security_math security_browser security_captcha security_anti_vpn blacklist_custom_message")},
+    "joindm":{"enabled":"bool","title":256,"message":1900,"colour":[0,0xffffff],"footer":1000,
+              "delay_seconds":[0,3600],"min_account_days":[0,3650]},
+    "leave":{"enabled":"bool","channel":"channel","message":2000,"leave_type":["simple","embed"],
+             "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool"},
+    "nightmode":{"enabled":"bool","start_hour":[0,23],"end_hour":[0,23],"channels":"channels"},
+    "autorole":{"bots":"roles","humans":"roles"},
+    "behaviour": {s.key: {"bool":"bool", "choice":list(s.choices), "number":[s.minimum, s.maximum or 2147483647],
+                          "text":1000}[s.kind] for s in guild_settings.SETTINGS if s.key not in ("dj_role","mod_log_channel")},
+}
+ACTIONS = {"send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
+
+
+def catalog():
+    """Only field metadata, never a server's settings."""
+    from api.routes.dashboard_ai import CONNECT_MODULES
+    return {"fields":FIELDS, "extra_actions":ACTIONS, "switches":sorted(CONNECT_MODULES)}
+
+
+def check(condition, message, status=400):
+    if not condition:
+        raise HTTPException(status, "Dashboard: "+message)
+
+
+def validate(module, changes):
+    check(isinstance(changes, dict) and changes and not changes.keys()-FIELDS[module].keys(), "Check fields against catalog")
+    for key, v in changes.items():
+        spec = FIELDS[module][key]
+        if spec == "bool":
+            valid = type(v) is bool
+        elif spec in ("channels","roles"):
+            valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
+        elif spec == "channel":
+            valid = isinstance(v,str) and 0 < len(v.strip()) <= 100
+        elif isinstance(spec, int):
+            valid = isinstance(v,str) and len(v)<=spec and (bool(v.strip()) or key=="success_emoji")
+            if valid and key!="success_emoji":
+                valid = "@" not in v and "\x00" not in v
+        elif spec and type(spec[0]) is int:
+            valid = type(v) is int and spec[0] <= v <= spec[1]
+        else:
+            valid = v in spec
+        check(valid, "Invalid "+key)
+
+
+def channel_for(guild, member, identifier, voice=False, send=False):
+    channels = guild.voice_channels if voice else guild.text_channels
+    target = next((c for c in channels if str(c.id)==str(identifier)), None)
+    check(target is not None, "Channel unavailable", 404)
+    for who in (member,guild.me):
+        perms = target.permissions_for(who)
+        check(perms.view_channel and (not send or perms.send_messages), "Channel permission denied",403)
+    return target
+
+
+def panel_for(panels, selector):
+    from api.routes.dashboard_ai import _normal
+    hits = [p for p in panels if not selector or str(p["panel_id"])==selector or
+            _normal(p["name"])==_normal(selector)]
+    check(len(hits)==1, "Select a unique ticket panel by name",422)
+    return hits[0]
+
+
+def channel_key(module):
+    return "channel" if module=="counting" else "channel_id"
+
+
+async def snapshot(module, guild, member, bot):
+    from api.routes import extras, guilds, leveling, music, tickets
+    gid = guild.id
+    if module=="behaviour":
+        values = await guild_settings.load(gid,force=True)
+        return {k:values.get(k) for k in FIELDS[module]}
+    if module=="tickets":
+        data = await tickets.get_panels(gid,str(member.id))
+        panels = []
+        for p in data["panels"]:
+            if p.get("channel_id"):
+                channel = guild.get_channel(int(p["channel_id"]))
+                if not channel or not channel.permissions_for(member).view_channel:
+                    continue
+            panels.append({**{k:p.get(k) for k in FIELDS[module] if k!="channel"},
+                           "panel_id":str(p["panel_id"]), "channel_id":str(p["channel_id"]) if p.get("channel_id") else None,
+                           "categories":[c["name"] for c in p["categories"]]})
+        return {"open_tickets":data["open_tickets"], "panels":panels}
+    if module=="sticky":
+        rows = (await extras.get_sticky(gid,bot))["entries"]
+        return {"entries":[{k:v for k,v in row.items() if k in FIELDS[module] or k in ("channel_id","channel_name")}
+                for row in rows if (ch:=guild.get_channel(int(row["channel_id"]))) and ch.permissions_for(member).view_channel]}
+    if module=="verification":
+        from api.routes import verify
+        db = await verify.db_manager.get_connection(verify.store.DB_PATH)
+        info = await verify.store.get_settings(db,gid)
+        info["channel_id"] = info.get("verification_channel_id")
+    elif module=="discord-control":
+        from api.routes import discord_control
+        info = (await discord_control.perform(bot,gid,str(member.id)))["settings"]
+    elif module=="joindm":
+        from api.routes import memberperks
+        info = await memberperks.get_joindm(gid,bot)
+    elif module=="autorole":
+        cfg = await guilds.get_guild_autorole(gid)
+        info = {"bots":cfg.bots,"humans":cfg.humans}
+    elif module=="tracking":
+        info = {"channel_id":(await guilds.get_guild_tracking(gid)).channel_id}
+    elif module=="nightmode":
+        info = await extras.get_nightmode(gid,bot)
+        info["channels"] = [str(c.id) for c in guild.text_channels if str(c.id) in info["channels"]
+                            and c.permissions_for(member).view_channel]
+    elif module=="leave":
+        from utils import greet_extras
+        info = await greet_extras.get(gid)
+        info.update(channel_id=info["leave_channel_id"],enabled=info["leave_enabled"],message=info["leave_message"])
+    elif module=="welcome":
+        cfg = await guilds.get_guild_welcome(gid)
+        card = cfg.embed_data
+        info = {"welcome_type":cfg.welcome_type, "message":cfg.welcome_message, "channel_id":cfg.channel_id,
+                "auto_delete_duration":cfg.auto_delete_duration}
+        if cfg.welcome_type=="embed" and card:
+            info.update(message=card.description or cfg.welcome_message, title=card.title,
+                        footer_text=card.footer_text, author_name=card.author_name)
+    elif module=="counting":
+        data = await extras.get_counting(gid,bot)
+        info = {k:data.get(k) for k in (*FIELDS[module],"next_number","high_score","last_user_name","warnings")}
+    elif module=="music":
+        info = await music.store.get_settings(await music._db(),gid)
+    else:
+        info = await leveling.store.get_settings(await leveling._db(),gid)
+    key = channel_key(module)
+    result = {k:v for k,v in info.items() if k in FIELDS[module] or k==key or module=="counting"}
+    if info.get(key):
+        target = channel_for(guild,member,info[key],module=="music")
+        result[key] = str(target.id)
+        result["channel_name"] = target.name
+    result["module_enabled"] = await guild_modules.get_enabled(gid,module)
+    return result
+
+
+async def prepare(bot, device, args):
+    from api.routes.dashboard_ai import _unique
+    actor,gid = device.owner
+    guild = bot.get_guild(gid)
+    check(guild and guild.me,"Server unavailable",404)
+    member = await guild.fetch_member(int(actor))
+    check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Manage Server required",403)
+    action = args.get("action")
+    module = args.get("module")
+    check(isinstance(action,str) and not args.keys()-{"module","action","changes","panel"},"Invalid action")
+    check(isinstance(module,str) and module in FIELDS,"Unknown module")
+    check(action in ("read","update") or ACTIONS.get(action)==module,"Unsupported action")
+    if action=="read":
+        check(not args.get("changes"),"Use update for changes")
+        return await snapshot(module,guild,member,bot)
+    changes = args.get("changes",{})
+    if action in ("update","create_panel"):
+        validate(module, changes)
+    else:
+        check(changes=={},"Save changes separately before publishing")
+    op = dict(type="dashboard",action=action,module=module,changes=changes.copy())
+    check("panel" not in args or (module=="tickets" and action!="create_panel"), "Unexpected panel")
+    if module=="tickets" and action!="create_panel":
+        selector = args.get("panel","")
+        check(isinstance(selector,str),"Invalid panel")
+        panel = panel_for((await snapshot(module,guild,member,bot))["panels"],selector)
+        op.update(panel=panel["name"], panel_id=panel["panel_id"], previous_channel=panel["channel_id"])
+    if module=="sticky":
+        check("channel" in changes and "message" in changes,"Provide channel and sticky message")
+    if action=="create_panel":
+        check("name" in changes and not changes.keys()-{"channel","name"},"Create with name and optional channel")
+    for key, names in changes.items():
+        spec = FIELDS[module][key]
+        if spec in ("channels","roles"):
+            options = guild.roles if spec=="roles" else [c for c in guild.text_channels if c.permissions_for(member).view_channel]
+            op["changes"][key] = [n if n.isdecimal() and len(n)>=17 else _unique(options,n) for n in names]
+    if "channel" in changes:
+        visible = guild.voice_channels if module=="music" else guild.text_channels
+        visible = [c for c in visible if c.permissions_for(member).view_channel and c.permissions_for(guild.me).view_channel]
+        name = changes["channel"]
+        op["channel_id"] = name if name.isdecimal() and len(name)>=17 else _unique(visible,name)
+        channel_for(guild,member,op["channel_id"],module=="music")
+    elif action=="send_rules":
+        op["channel_id"] = (await snapshot(module,guild,member,bot))["channel"]
+        check(op["channel_id"],"Choose a counting channel first")
+    return op
+
+
+async def apply(bot, device, op):
+    from api.routes import extras, guilds, leveling, music, tickets
+    actor,gid = device.owner
+    guild = bot.get_guild(gid)
+    check(guild and guild.me,"Server unavailable",404)
+    member = await guild.fetch_member(int(actor))
+    check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Session or permission expired",403)
+    module, action = op["module"],op["action"]
+    data = op["changes"].copy()
+    if "channel" in data:
+        data.pop("channel")
+        data[channel_key(module)] = op["channel_id"]
+    result = {}
+    if module=="tickets":
+        check(member.guild_permissions.manage_channels,"Manage Channels required",403)
+        if "channel_id" in data:
+            channel_for(guild,member,data["channel_id"],send=True)
+        if action=="create_panel":
+            result = await tickets.create_panel(gid,dict(data,actor=actor))
+        else:
+            pid = int(op["panel_id"])
+            panels = (await snapshot(module,guild,member,bot))["panels"]
+            panel = next((p for p in panels if p["panel_id"]==str(pid)),None)
+            check(panel and panel["channel_id"]==op["previous_channel"] and panel["name"]==op["panel"],
+                  "Panel changed. Refresh first",409)
+            if action=="send_panel":
+                channel_for(guild,member,panel["channel_id"],send=True)
+                result = await tickets.send_panel(gid,pid,{"actor":actor},bot)
+            else:
+                result = await tickets.update_panel(gid,pid,dict(data,actor=actor))
+    elif module=="counting":
+        current = extras.store.counting_get(gid)
+        cid = data.get("channel",current.get("channel"))
+        if action=="send_rules":
+            check(str(cid)==op["channel_id"],"Counting channel changed",409)
+            target = channel_for(guild,member,cid,send=True)
+            cog = bot.get_cog("Counting")
+            check(cog,"Counting unavailable",503)
+            sent = await target.send(view=cog.rules_view(current))
+            result = {"url":sent.jump_url}
+        else:
+            if data.get("enabled",current["enabled"]) or "channel" in data:
+                channel_for(guild,member,cid,send=True)
+            await extras.patch_counting(gid,dict(data,actor=actor),bot)
+            if "enabled" in data:
+                await guild_modules.set_enabled(gid,module,data["enabled"])
+    elif module=="welcome":
+        config = await guilds.get_guild_welcome(gid)
+        cid = data.get("channel_id",config.channel_id)
+        if cid:
+            channel_for(guild,member,cid,send=True)
+        kind = data.get("welcome_type",config.welcome_type)
+        card = config.embed_data.model_dump() if config.embed_data else {}
+        for key in ("title","author_name","footer_text"):
+            if key in data:
+                check(kind=="embed","Choose embed for card fields")
+                card[key] = data.pop(key)
+        if "message" in data:
+            data["welcome_message"] = data.pop("message")
+            if kind=="embed":
+                card["description"] = data["welcome_message"]
+        if kind=="embed" and card:
+            data["embed_data"] = card
+        await guilds.patch_guild_welcome(gid,guilds.WelcomeUpdate(**data))
+    elif module=="autorole":
+        check(member.guild_permissions.manage_roles and guild.me.guild_permissions.manage_roles,"Manage Roles required",403)
+        for group in data.values():
+            for rid in group:
+                role = guild.get_role(int(rid))
+                check(role and not role.is_default() and not role.managed and role < guild.me.top_role
+                      and (member.id==guild.owner_id or role < member.top_role)
+                      and not role.permissions.administrator and role.permissions <= member.guild_permissions,
+                      "Unsafe role assignment",403)
+        await guilds.patch_guild_autorole(gid,guilds.AutoRoleUpdate(**data))
+    elif module=="sticky":
+        ch = channel_for(guild,member,data["channel_id"],send=True)
+        check(ch.permissions_for(member).manage_messages,"Manage Messages required",403)
+        await extras.set_sticky(gid,dict(data,actor=actor),bot)
+    elif module=="verification":
+        from api.routes import verify
+        if "channel_id" in data:
+            channel_for(guild,member,data["channel_id"],send=True)
+            data["verification_channel_id"] = data.pop("channel_id")
+        await verify.patch_verification(gid,dict(data,actor=actor),bot)
+    elif module=="discord-control":
+        from api.routes import discord_control
+        previous = (await discord_control.perform(bot,gid,actor))["settings"]
+        merged = {k:v for k,v in previous.items() if k in discord_control.Settings.model_fields}
+        merged.update(data)
+        if merged.get("channel_id"):
+            channel_for(guild,member,merged["channel_id"],send=True)
+        await discord_control.perform(bot,gid,actor,discord_control.Settings(**merged))
+    elif module=="tracking":
+        channel_for(guild,member,data["channel_id"],send=True)
+        await guilds.patch_guild_tracking(gid,guilds.TrackingUpdate(**data))
+    elif module=="nightmode":
+        previous = await extras.get_nightmode(gid,bot)
+        check(member.guild_permissions.manage_channels and guild.me.guild_permissions.manage_channels,"Manage Channels required",403)
+        for cid in set(previous["channels"]+data.get("channels",[])):
+            ch = channel_for(guild,member,cid)
+            check(ch.permissions_for(member).manage_channels,"Manage Channels required",403)
+        await extras.patch_nightmode(gid,dict(data,actor=actor),bot)
+    elif module=="joindm":
+        from api.routes import memberperks
+        await memberperks.patch_joindm(gid,dict(data,actor=actor),bot)
+    elif module=="leave":
+        from utils import greet_extras
+        cfg = await greet_extras.get(gid)
+        cid = data.get("channel_id",cfg["leave_channel_id"])
+        if cid or data.get("enabled"):
+            channel_for(guild,member,cid,send=True)
+        patch = {k if k.startswith("leave_") else "leave_"+k:v for k,v in data.items()}
+        if "message" in data and data.get("leave_type",cfg["leave_type"])=="embed":
+            patch["leave_embed_data"] = dict(cfg["leave_embed_data"] or {},description=data["message"])
+        await guilds.patch_greet_extras(gid,patch,actor)
+    elif module=="behaviour":
+        await guilds.patch_guild_behaviour(gid,dict(data,actor=actor))
+    else:
+        if "channel_id" in data:
+            channel_for(guild,member,data["channel_id"],module=="music")
+        if module=="leveling":
+            merged = {**await snapshot(module,guild,member,bot),**data}
+            check(merged["min_xp"]<=merged["max_xp"],"Invalid XP range")
+            await leveling.patch_leveling(gid,dict(data,actor=actor),bot)
+        elif module=="music":
+            await music.patch_music(gid,data,bot)
+    if module in ("leave","nightmode","joindm") and "enabled" in data:
+        await guild_modules.set_enabled(gid,module,data["enabled"])
+    await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,
+        detail=f"{module}/{action} {','.join(data.keys())}")
+    saved = await snapshot(module,guild,member,bot)
+    if module=="counting":
+        check(all(str(saved.get(k))==str(v) for k,v in data.items()),"Counting save not verified",409)
+        if "enabled" in data:
+            check(saved["module_enabled"]==data["enabled"],"Counting switch not verified",409)
+    return {"module":module,"action":action,"result":result,"saved":saved}

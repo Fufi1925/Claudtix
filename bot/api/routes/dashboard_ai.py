@@ -689,7 +689,10 @@ async def _discord_action(bot, d, args):
 
 
 async def _apply_connected(bot, d, ops):
-    if ops[0]["type"] == "discord":
+    if ops[0]["type"] == "dashboard":
+        from utils import ai_dashboard
+        d.output = await run_on_bot_loop(ai_dashboard.apply(bot,d,ops[0]))
+    elif ops[0]["type"] == "discord":
         op = ops[0]
         d.output = await run_on_bot_loop(_discord_action(bot, d, op))
         await feature_audit.log_action("ai_discord", actor=d.owner[0], guild_id=d.owner[1],
@@ -800,6 +803,9 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         return {"ok": True}
     if d.owner and d.owner[1] == SUPPORT_GUILD:
         raise HTTPException(403,"Support server is read-only")
+    if data.action=="dashboard" and data.args.get("action")=="catalog":
+        from utils import ai_dashboard
+        return ai_dashboard.catalog()
     if not d.owner:
         return {"notice":"Unpaired session. If already paired, reconnect using the original MCP session or private connector key. Never send the key in chat.", "code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
     if data.action == "discord" and not isinstance(data.args.get("action"),str):
@@ -807,11 +813,19 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     if data.action == "discord" and data.args.get("action") in READS:
         d.tested = True
         return await run_on_bot_loop(_discord_action(bot, d, data.args))
-    if data.action in ("propose", "discord"):
+    if data.action == "dashboard":
+        from utils import ai_dashboard
+        op = await run_on_bot_loop(ai_dashboard.prepare(bot,d,data.args))
+        d.tested = True
+        if data.args.get("action")=="read":
+            return op
+    if data.action in ("propose", "discord", "dashboard"):
         if d.pending or d.busy:
             raise HTTPException(409, "Previous proposal still pending")
         args = data.args.copy()
-        if data.action == "propose":
+        if data.action == "dashboard":
+            ops = [op]
+        elif data.action == "propose":
             if isinstance(args.get("welcome"),dict):
                 args["welcome"] = await _resolve(bot,d,args["welcome"])
             ops = _draft(args)
@@ -822,6 +836,9 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         d.output = None
         routine = all(op.get("module") in AUTOMATIC or op.get("action") in
                       ("pause", "resume", "skip", "volume", "playlist") for op in ops)
+        if data.action == "dashboard":
+            routine = (op["module"] in AUTOMATIC and op["action"]=="update" and
+                       not {"current","ai_music","delete_command_message","stack_roles"}.intersection(op["changes"]))
         if d.mode == "full" or (d.mode == "auto" and routine):
             await _auto_apply(bot, data.digest, d, ops)
         else:
@@ -839,7 +856,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     elif data.action != "status":
         raise HTTPException(400)
     d.tested = True
-    return {"status": d.result, "tools": ["discord","propose","status","support_info"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
+    return {"status": d.result, "tools": ["discord","dashboard","propose","status","support_info"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
             "mode": d.mode, "output": d.output, "automatic": sorted(AUTOMATIC) if d.mode != "ask" else []}
 
 

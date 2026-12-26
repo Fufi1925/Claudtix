@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-dashboard",
+    label: "Channel Log · Dashboard controls",
+    summary: "Change individual settings with your connected assistant.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Manage dashboard settings by chat" },
+      { type: "text", text: "Ask your connected assistant to configure Counting in a channel by name, check the next number or post a rules card without clearing the channel. Review the individual fields in your account before approving." },
+      { type: "text", text: "{{emoji:check}} Check how many tickets are open, resend an existing panel or edit your welcome text while keeping the card design." },
+    ],
+  },
+  {
     id: "2026-12-ai-sessions",
     label: "Channel Log · Assistant sessions",
     summary: "Review actions, see voice participants and check public support updates.",
