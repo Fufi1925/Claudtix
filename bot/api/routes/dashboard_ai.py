@@ -505,6 +505,8 @@ def _discord_op(args):
                     or not 1 <= len(layout["blocks"]) <= 8 or args["banner"] != "none"
                     or "image_url" in args or "message" in args):
                 raise HTTPException(400, "Invalid Components V2 layout")
+            if not re.fullmatch(r"none|#?[0-9a-fA-F]{6}", str(layout.get("color","none"))):
+                raise HTTPException(400, "Invalid accent color")
             for block in layout["blocks"]:
                 if not isinstance(block, dict) or set(block) - {"type", "text", "url", "invisible", "buttons"}:
                     raise HTTPException(400, "Invalid Components V2 block")
@@ -844,6 +846,10 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         raise HTTPException(403)
     _expire()
     d = _devices.get(data.digest)
+    if data.action == "bot_emojis" and d:
+        from utils.application_emojis import catalog
+        return {e["key"]: e["discord_code"] for e in catalog(bot.application_id)["emojis"]
+                if e["discord_code"] and not e.get("manual_only")}
     if data.action == "public_info":
         return await run_on_bot_loop(_public_feed(bot, data.args.get("topic")))
     if data.action == "initialize":

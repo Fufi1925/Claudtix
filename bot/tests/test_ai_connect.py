@@ -319,10 +319,13 @@ async def test_post_components_v2():
     member = NS(guild_permissions=NS(manage_guild=True))
     guild = NS(me=object(), get_channel=lambda _:channel, fetch_member=AsyncMock(return_value=member))
     device = NS(owner=(1,2), expires=time.monotonic()+60)
-    layout = {"kind":"v2", "blocks":[{"type":"text", "text":"# Hello"}, {"type":"buttons", "buttons":[{"label":"Website", "url":"https://example.org"}]}]}
+    layout = {"kind":"v2", "color":"#12AB34", "blocks":[{"type":"text", "text":"# <:ct_check:123456789012345678> Hello"}, {"type":"buttons", "buttons":[{"label":"Website", "url":"https://example.org"}]}]}
     op = ai._discord_op(dict(action="post", channel_id="1"*18, layout=layout))
     await ai._discord_action(NS(get_guild=lambda _:guild), device, op)
     assert isinstance(channel.send.call_args.kwargs["view"], discord.ui.LayoutView)
+    card = channel.send.call_args.kwargs["view"].to_components()[0]
+    assert card["accent_color"] == 0x12AB34
+    assert card["components"][0]["content"] == "# <:ct_check:123456789012345678> Hello"
     assert channel.send.call_args.args == ()
     assert not channel.send.call_args.kwargs["allowed_mentions"].everyone
     with pytest.raises(HTTPException):

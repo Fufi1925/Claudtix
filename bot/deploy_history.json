@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "9b4ddfc907fc67f24d63e7ec097b83e90ad47f96",
+   "at": "1798322443",
+   "subject": "KI kann Components-V2-Nachrichten senden",
+   "body": "Der MCP-Connector nimmt geordnete Text-, Bild-, Trennlinien- und Linkbutton-Bausteine entgegen und verwendet denselben Nachrichten-Builder wie das Dashboard. Die bestehende Freigabe zeigt den vollständigen Entwurf. Die Kanalberechtigungen und der Erwähnungsschutz bleiben aktiv. Anleitung und Channel Log aktualisiert. 38 Connector- und Dashboard-Tests sowie TypeScript geprüft.\n\n```diff\n- Die KI konnte über MCP nur Text und einfache Bildbeiträge senden.\n+ Die KI kann Components V2 mit Text, Bildern, Trennlinien und Linkbuttons senden.\n+ Der vollständige Entwurf erscheint vor der Freigabe.\n```"
+  },
+  {
    "commit": "c5a14bf1ddb2942313be9e0908fe6d43bb09f97a",
    "at": "1798321616",
    "subject": "KI sendet Discord-Beiträge mit optionalem Bildlink",

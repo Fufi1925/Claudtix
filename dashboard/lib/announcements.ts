@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-accents",
+    label: "Channel Log · AI colors and emojis",
+    summary: "Use CloudTIX bot emojis in colored cards.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "26.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Customize announcements by chat" },
+      { type: "text", text: "{{emoji:check}} Pick an accent color and use CloudTIX emojis in your Components V2 text and link buttons." },
+    ],
+  },
+  {
     id: "2026-12-ai-components-v2",
     label: "Channel Log · AI Components V2",
     summary: "Send Components V2 messages through a connected assistant.",
