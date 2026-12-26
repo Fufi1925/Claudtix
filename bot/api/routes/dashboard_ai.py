@@ -342,7 +342,11 @@ async def _directory(bot, guild, member, args):
                 pass
     voices = [c for c in getattr(guild,"voice_channels",[]) if all(c.permissions_for(m).view_channel
                                                     for m in (guild.me, member))]
+    threads = [c for c in getattr(guild,"threads",[]) if not c.is_private() and not c.archived
+               and all(c.permissions_for(m).view_channel for m in (guild.me,member))]
     if kind == "resolve":
+        if args.get("post"):
+            visible = visible + voices + threads
         if args.get("voice"):
             visible = voices
         result = {}
@@ -356,11 +360,15 @@ async def _directory(bot, guild, member, args):
     if kind == "channels":
         def render(c):
             row = {"id":str(c.id),"name":c.name,"category":getattr(c.category,"name",None),"type":"text"}
+            if c in threads:
+                row.update(type="thread")
+            elif getattr(c,"is_news",lambda: False)():
+                row.update(type="announcement")
             if c in voices:
                 row.update(type="voice", count=len(c.members), occupants=[
                     {"id":str(m.id),"name":m.display_name} for m in c.members])
             return row
-        return _page([c for c in visible+voices if _normal(query) in _normal(c.name)], args,render)
+        return _page([c for c in visible+voices+threads if _normal(query) in _normal(c.name)], args,render)
     if kind == "latest":
         readable = [c for c in visible if all(c.permissions_for(m).read_message_history
                                                for m in (guild.me, member))]
@@ -440,7 +448,7 @@ async def _resolve(bot, d, args):
         return args
     if any(k+"_id" in args for k in values):
         raise HTTPException(400)
-    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve",voice=args.get("action") in ("join_voice","play_title"))))
+    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve",post=args.get("action")=="post",voice=args.get("action") in ("join_voice","play_title"))))
     return {**{k:v for k,v in args.items() if k not in values}, **ids}
 
 
@@ -487,6 +495,18 @@ async def _ticket(bot, d, guild, member, args):
 
 def _discord_op(args):
     kind = args.get("action")
+    if kind == "post":
+        args = {"banner":"none", **args}
+        if "image_url" in args:
+            from pydantic import HttpUrl, TypeAdapter
+            url = args["image_url"]
+            try:
+                parsed = TypeAdapter(HttpUrl).validate_python(url)
+                if (parsed.scheme != "https" or parsed.username or parsed.password
+                        or args["banner"] != "none" or any(c.isspace() for c in url)):
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Use one HTTPS image URL without a banner")
     if kind == "ping" and "message" not in args:
         args = dict(args, message="")
     fields = {
@@ -498,7 +518,7 @@ def _discord_op(args):
         "open_ticket":{"category"}, "claim_ticket":{"channel_id"},
         "ban": {"member_id"}, "kick": {"member_id"},
         "create_channel": {"name"}, "create_voice": {"name"},
-        "post": {"channel_id", "message", "banner"},
+        "post": {"channel_id", "message", "banner"} | ({"image_url"} if "image_url" in args else set()),
         "rename": {"channel_id", "name"},
         "playlist": {"playlist_id"}, "volume": {"value"},
         "pause": set(), "resume": set(), "skip": set(), "stop": set(),
@@ -621,11 +641,18 @@ async def _discord_action(bot, d, args):
         channel = await create(args["name"], reason=reason)
         return {"channel_id": str(channel.id)}
     elif kind in ("post", "rename", "welcome", "ping"):
-        channel = guild.get_channel(int(args["channel_id"]))
-        require(isinstance(channel, discord.TextChannel))
+        cid = int(args["channel_id"])
+        channel = guild.get_channel(cid)
+        if kind == "post" and channel is None:
+            channel = guild.get_thread(cid)
+        thread = isinstance(channel, discord.Thread)
+        require(isinstance(channel, discord.TextChannel) or kind == "post" and (
+            isinstance(channel, discord.VoiceChannel) or thread and not channel.is_private() and not channel.archived))
         for principal in (member, me):
             p = channel.permissions_for(principal)
-            require(p.view_channel and (p.manage_channels if kind == "rename" else p.send_messages))
+            require(p.view_channel and (p.manage_channels if kind == "rename" else p.send_messages_in_threads if thread else p.send_messages))
+            if args.get("image_url") and not p.embed_links:
+                raise HTTPException(403, ("Actor" if principal is member else "Bot")+" lacks embed_links")
             if args.get("banner", "none") != "none":
                 require(p.attach_files)
         if kind == "rename":
@@ -640,7 +667,10 @@ async def _discord_action(bot, d, args):
             files = []
             if args["banner"] != "none":
                 files.append(discord.File(f"assets/greetings/{args['banner']}-cloudtix-v1.gif"))
-            sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none())
+            options = {}
+            if args.get("image_url"):
+                options["embed"] = discord.Embed().set_image(url=args["image_url"])
+            sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none(), **options)
             return {"message_id": str(sent.id)}
     else:
         require(await guild_modules.get_enabled(gid, "music"))

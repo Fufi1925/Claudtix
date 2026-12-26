@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-post",
+    label: "Channel Log · AI announcements",
+    summary: "Send messages with a custom image.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Post announcements by chat" },
+      { type: "text", text: "{{emoji:check}} Choose a channel by name and ask your connected assistant to write a message. Add a public HTTPS image link or send text alone. Your approval settings still apply." },
+    ],
+  },
+  {
     id: "2026-12-ai-dashboard",
     label: "Channel Log · Dashboard controls",
     summary: "Change individual settings with your connected assistant.",

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "cc02c0ec78ba6d4d11a940fd6fd3c1d1aa502094",
+   "at": "1798320289",
+   "subject": "KI kann einzelne Dashboard-Felder lesen und ändern",
+   "body": "Über das neue MCP-Werkzeug dashboard können Assistenten einen Feldkatalog abfragen, benannte Kanäle und Rollen auflösen und Teiländerungen zur Freigabe vorlegen. Unterstützt werden Counting, Tickets, Begrüßung, Musik, Leveling, Sticky, Verifizierung, Discord-Kontrolle, Serververhalten, AutoRole, Abschied, Nachtmodus, Beitritts-DM und Tracking. Die vorhandenen Freigabestufen und der Schreibschutz für den Support-Server bleiben bestehen.\n\nBeispiele: Counting mit Wechselsperre aktivieren, Stand und nächste Zahl prüfen, Regeln ohne Zurücksetzen posten, offene Tickets zählen, Panel erneut senden oder nur den Begrüßungstext ändern. Anleitung, Vorschau und englische Logvorlage aktualisiert.\n\n37 Backend-Tests mit simulierten Discord-Aktionen, separate Counting- und Ticketpanel-Prüfungen, TypeScript und Freigabeablauf bei 320, 390 und 1440 Pixeln bestanden. Keine öffentlichen Nachrichten als Test gesendet.\n\n```diff\n- Die KI konnte viele Module nur ein- oder ausschalten.\n+ Der Katalog beschreibt 124 Einstellungsfelder in 14 Bereichen.\n+ Counting, Ticketpanels und Begrüßungen lassen sich gezielt bearbeiten.\n```"
+  },
+  {
    "commit": "96083109281c6c1847137e1fb9c8de8384ef32d5",
    "at": "1798318964",
    "subject": "KI-Sitzungen wiederverwenden, öffentliche Support-Infos und Voice-Steuerung ergänzen",

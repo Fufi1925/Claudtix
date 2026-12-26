@@ -30,6 +30,7 @@ type Connection = {
     prefix?: string;
     category?: string;
     banner?: string;
+    image_url?: string;
     value?: number;
     playlist_id?: number;
     enabled: boolean;
@@ -427,7 +428,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                               </bdi>
                             </span>
                           ))}
-                        <bdi>{op.message}</bdi>
+                        <bdi style={{whiteSpace:"pre-wrap"}}>{op.message}</bdi>
+                        {op.image_url && <bdi style={{display:"block",overflowWrap:"anywhere"}}>{op.image_url}</bdi>}
                       </p>
                     ) : (
                       <p key={op.module || "welcome"}>

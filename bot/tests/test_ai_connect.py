@@ -276,3 +276,34 @@ async def test_voice_directory_roles_and_denied_ban():
         await ai._discord_action(NS(get_guild=lambda i:guild),ai.Device("",monotonic()+60,("1",42)),
                                  dict(action="ban",member_id="5"))
     assert e.value.detail=="Bot lacks ban_members"
+
+
+@pytest.mark.parametrize("url", ["http://example.org/a", "file:///etc/passwd", "https://u:p@example.org/a", None])
+def test_bad_post_image(url):
+    with pytest.raises(HTTPException):
+        ai._discord_op(dict(action="post",channel_id="1"*18,message="hi",image_url=url))
+
+
+@pytest.mark.asyncio
+async def test_post_image_and_text():
+    import discord, time
+    from unittest.mock import Mock
+    channel = Mock(spec=discord.TextChannel)
+    channel.send = AsyncMock(return_value=NS(id=42))
+    perms = NS(view_channel=True,send_messages=True,embed_links=True)
+    channel.permissions_for.return_value = perms
+    member = NS(guild_permissions=NS(manage_guild=True))
+    guild = NS(me=object(),get_channel=lambda _:channel,fetch_member=AsyncMock(return_value=member))
+    bot = NS(get_guild=lambda _:guild)
+    device = NS(owner=(1,2),expires=time.monotonic()+60)
+    args = dict(action="post",channel_id="1"*18,message="Hello\n@everyone")
+    await ai._discord_action(bot,device,ai._discord_op(args))
+    assert "embed" not in channel.send.call_args.kwargs
+    args["image_url"]="https://example.org/test.png"
+    await ai._discord_action(bot,device,ai._discord_op(args))
+    assert channel.send.call_args.kwargs["embed"].image.url==args["image_url"]
+    assert not channel.send.call_args.kwargs["allowed_mentions"].everyone
+    perms.embed_links=False
+    with pytest.raises(HTTPException):
+        await ai._discord_action(bot,device,ai._discord_op(args))
+    assert channel.send.await_count==2
