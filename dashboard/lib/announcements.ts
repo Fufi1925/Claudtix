@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-music-drag",
+    label: "Channel Log · Music controls",
+    summary: "Hold anywhere on a button to move it in the music editor.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Move music controls with a long press" },
+      { type: "text", text: "Hold any part of a button in Customize panel. Once it lifts, drag it to its new spot. Hold it near the screen edge to scroll, or drop it outside both lists to cancel." },
+      { type: "text", text: "{{emoji:check}} The progress and AI switches now show their state separately. Turning off AI removes its suggestion and autoplay controls from your draft. Save the panel to apply your changes." },
+    ],
+  },
+  {
     id: "2026-12-music-studio",
     label: "Channel Log · Music",
     summary: "Customize your Discord player and try personal recommendations.",

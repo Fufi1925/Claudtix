@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3d2a344f966e37e1b3a53bb31c63a582c44976c8",
+   "at": "1798282232",
+   "subject": "Musik-Tab mit kostenlosem Panel-Editor und persönlichen KI-Empfehlungen",
+   "body": "Im Server-Dashboard unter Musik lassen sich Tasten ziehen, antippen, verschieben und ablegen. Ein Layout umfasst 1 bis 25 verschiedene Tasten. Standard setzt den Entwurf zurück. Panel speichern übernimmt die Konfiguration. Player, Playlists und Kanaloptionen bleiben erreichbar.\n\nDiscord zeigt auf Wunsch den Fortschritt. Bewertungen und Merkliste sind je Mitglied und Server getrennt. KI-Musikprofil gibt persönliche Zustimmung in Discord frei. Erst danach nutzt Groq über die Ticket-KI-Konfiguration Titel und Interpreten. KI-Autoplay ergänzt eine leere Warteschlange während der Hörsitzung. Profile und Listen können privat gelöscht werden. Englische Channel-Log-Vorlage ergänzt.\n\n135 Python-Tests und drei Zugriffstests bestanden. TypeScript ohne Meldungen. Chromium mit Testdaten für Maus, Touch und kleine Bildschirme geprüft. KI und Musiksuche im Test simuliert.\n\n```diff\n- Feste zehn Tasten und eine lange Musikseite.\n+ Vier Bereiche und kostenloser Editor mit 30 Tasten zur Auswahl.\n+ Fortschritt, Likes, Merkliste und optionale KI-Empfehlungen.\n```"
+  },
+  {
    "commit": "f5e211779b5a975afd12d713ab2c20216f433d9a",
    "at": "1798057664",
    "subject": "Konto mit neun Bereichen und animierter Navigation überarbeiten",
