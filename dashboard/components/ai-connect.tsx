@@ -1,18 +1,27 @@
 "use client";
 import { useState } from "react";
-import { Copy, Plug, ArrowUpRight, Check } from "lucide-react";
+import { Copy, Plug, Settings2, Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import s from "./ai-connect.module.css";
 
 type Guild = { name: string; id: string };
 type Connection = {
   connected: boolean;
+  mode?: string;
+  binding?: string;
   tested?: boolean;
   seconds?: number;
   result?: string;
   revision?: string;
   pending?: {
     module?: string;
+    action?: string;
+    name?: string;
+    username?: string;
+    member_id?: string;
+    banner?: string;
+    value?: number;
+    playlist_id?: number;
     enabled: boolean;
     message?: string;
     channel_id?: string;
@@ -24,6 +33,30 @@ const guide = "https://cloudtix.vercel.app/cloudtix-ai.json";
 export function AIConnect({ guilds }: { guilds: Guild[] }) {
   const { language } = useLanguage();
   const t = (de: string, en: string) => (language === "en" ? en : de);
+  const [settings, showSettings] = useState(false);
+  const modes = [
+    [
+      "ask",
+      t("Immer fragen", "Always ask"),
+      t("Jede Änderung zuerst prüfen.", "Review every change."),
+    ],
+    [
+      "auto",
+      t("Automatisch", "Automatic"),
+      t(
+        "Zählen, Leveling, Musik und Aufgaben direkt. Sonst nachfragen.",
+        "Counting, leveling, music and tasks directly. Ask for the rest.",
+      ),
+    ],
+    [
+      "full",
+      t("Vollzugriff", "Full access"),
+      t(
+        "Auch Bans und Posts ohne Rückfrage. Nur für deine eigene KI.",
+        "Even bans and posts without asking. Only for your own assistant.",
+      ),
+    ],
+  ];
   const [guild, setGuild] = useState<Guild>();
   const [filter, search] = useState("");
   const [code, setCode] = useState("");
@@ -40,7 +73,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       );
     }
   }
-  async function run(action: string, target = guild) {
+  async function run(action: string, target = guild, mode?: string) {
     if (!target || busy) return;
     setBusy(true);
     notify("");
@@ -52,6 +85,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action,
+            mode,
+            binding: state?.binding,
             automatic: action === "pair",
             code: action === "pair" ? code : undefined,
             revision: state?.revision,
@@ -62,6 +97,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       const next: Connection = await response.json();
       if (typeof next.connected !== "boolean") throw Error();
       setState(next);
+      if (action === "mode" || !next.connected) showSettings(false);
       setCode("");
       if (action === "disconnect")
         notify(t("Verbindung getrennt.", "Disconnected."));
@@ -109,24 +145,26 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         <Plug aria-hidden />
         {t("KI verbinden", "Connect AI")}
       </h2>
-      <p>
-        {t(
-          "Füge die MCP-Adresse in deinem Assistenten als Verbindung hinzu. Schicke ihm danach die Anleitung und bitte ihn, status aufzurufen. Ein Chat ohne MCP-Unterstützung reicht dafür nicht aus.",
-          "Add the MCP address as a connector in your assistant. Share the guide and ask it to call status. This requires a chat with MCP support.",
-        )}
-      </p>
-      <div className={s.actions}>
-        <button onClick={() => copy(endpoint)}>
-          <Copy size={17} /> {t("MCP-Adresse kopieren", "Copy MCP address")}
-        </button>
-        <button onClick={() => copy(guide)}>
-          <Copy size={17} /> {t("Anleitung kopieren", "Copy guide URL")}
-        </button>
-        <a href={guide} target="_blank" rel="noopener noreferrer">
-          {t("Anleitung öffnen", "Open guide")} <ArrowUpRight size={16} />
-        </a>
-      </div>
-      <code>{endpoint}</code>
+      {!state?.connected && (
+        <>
+          <p>
+            {t(
+              "MCP-Adresse hinzufügen und die KI nach dem Code fragen.",
+              "Add the MCP address and ask your assistant for a code.",
+            )}
+          </p>
+          <div className={s.actions}>
+            <button onClick={() => copy(endpoint)}>
+              <Copy size={17} />
+              {t("MCP-Adresse kopieren", "Copy MCP address")}
+            </button>
+            <button onClick={() => copy(guide)}>
+              <Copy size={17} />
+              {t("Anleitung kopieren", "Copy guide URL")}
+            </button>
+          </div>
+        </>
+      )}
       <hr />
       {!guild ? (
         <>
@@ -177,6 +215,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               disabled={busy}
               onClick={() => {
                 setGuild(undefined);
+                setState(undefined);
+                showSettings(false);
                 setCode("");
                 notify("");
               }}
@@ -191,47 +231,90 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                 {t("Verbunden", "Connected")} ·{" "}
                 {Math.ceil((state.seconds || 0) / 60)} min
               </h3>
-              <p>
-                {t(
-                  "Bitte deine KI, status aufzurufen. Mit „Testen“ prüfst du den letzten Kontakt und lädst neue Entwürfe.",
-                  "Ask your assistant to call status. Test to check its last contact and load new proposals.",
-                )}
-              </p>
               <div className={s.actions}>
                 <button
                   className={s.primary}
                   disabled={busy}
                   onClick={() => run("status")}
                 >
-                  {t("Testen & aktualisieren", "Test & refresh")}
+                  {t("Verbindung testen", "Test connection")}
+                </button>
+                <button
+                  disabled={busy}
+                  aria-expanded={settings}
+                  onClick={() => showSettings(!settings)}
+                >
+                  <Settings2 size={17} />
+                  {t("Einstellungen", "Settings")} ·{" "}
+                  {modes.find((m) => m[0] === state.mode)?.[1]}
                 </button>
                 <button disabled={busy} onClick={() => run("disconnect")}>
                   {t("Trennen", "Disconnect")}
                 </button>
               </div>
+              {settings && (
+                <article>
+                  <h3>
+                    {t("Zugriff für diesen Server", "Access for this server")}
+                  </h3>
+                  {modes.map(([id, label, hint]) => (
+                    <button
+                      className={s.choice}
+                      key={id}
+                      disabled={busy}
+                      aria-pressed={state.mode === id}
+                      onClick={() => run("mode", guild, id)}
+                    >
+                      <strong>
+                        {label} {state.mode === id && "✓"}
+                      </strong>
+                      <small>{hint}</small>
+                    </button>
+                  ))}
+                </article>
+              )}
               <h3>{results[state.result || ""]}</h3>
               {state.pending?.length ? (
                 <article key={state.revision}>
-                  {state.pending.map((op) => (
-                    <p key={op.module || "welcome"}>
-                      {op.module ||
-                        t(
-                          "Begrüßung durch Text ersetzen",
-                          "Replace greeting with plain text",
-                        )}{" "}
-                      ·{" "}
-                      <strong>
-                        {op.enabled ? t("Ein", "On") : t("Aus", "Off")}
-                      </strong>
-                      {op.message && (
-                        <>
-                          <br />#{op.channel_id}
-                          <br />
-                          <bdi>{op.message}</bdi>
-                        </>
-                      )}
-                    </p>
-                  ))}
+                  {state.pending.map((op) =>
+                    op.action ? (
+                      <p key={op.action}>
+                        <strong>{op.action}</strong> ·{" "}
+                        {[
+                          op.username,
+                          op.member_id,
+                          op.name,
+                          op.channel_id,
+                          op.value,
+                          op.playlist_id,
+                          op.banner,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        <br />
+                        <bdi>{op.message}</bdi>
+                      </p>
+                    ) : (
+                      <p key={op.module || "welcome"}>
+                        {op.module ||
+                          t(
+                            "Begrüßung durch Text ersetzen",
+                            "Replace greeting with plain text",
+                          )}{" "}
+                        ·{" "}
+                        <strong>
+                          {op.enabled ? t("Ein", "On") : t("Aus", "Off")}
+                        </strong>
+                        {op.message && (
+                          <>
+                            <br />#{op.channel_id}
+                            <br />
+                            <bdi>{op.message}</bdi> {op.banner}
+                          </>
+                        )}
+                      </p>
+                    ),
+                  )}
                   <div className={s.actions}>
                     <button
                       className={s.primary}
@@ -251,8 +334,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             <>
               <p>
                 {t(
-                  "Nur Codes aus deiner eigenen Sitzung verwenden. Der Code gilt fünf Minuten. Für eine Stunde darf die KI Zählen, Leveling, Musik und Aufgaben direkt ein- und ausschalten. Alle anderen Änderungen brauchen deine Freigabe. Ein Bot-Neustart beendet die Verbindung.",
-                  "Use only codes from your own session. Codes last five minutes. For one hour, your assistant can switch counting, leveling, music and tasks on or off directly. All other changes require approval. Restarting the bot ends the connection.",
+                  "Eigener Code · 5 Min. gültig. Start im Automatikmodus für 1 Stunde. Musik, Aufgaben, Leveling und Zählen laufen direkt.",
+                  "Use your own code within 5 min. Auto mode lasts 1 hour. Music, tasks, leveling and counting run directly.",
                 )}
               </p>
               <label>

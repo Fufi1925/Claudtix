@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6ccf448bc1caebd4f4c6b0c6e899521d51b88b97",
+   "at": "1798307113",
+   "subject": "Normale KI-Einstellungen sofort anwenden und sensible Pläne zur Prüfung vorlegen",
+   "body": "Beim Verbinden die vier direkten Schalter beachten. Der Bot fragt vor jeder direkten Änderung die Discord-Rechte neu ab. Gemischte Pläne bleiben vollständig offen, bis der Nutzer sie im Konto prüft. Anleitung, Aktivitätenvorlage und englischen Channel Log aktualisiert. TypeScript und zwölf Backend-Tests einschließlich Rechteentzug und gemischter Pläne bestanden.\n\n```diff\n- Externe Assistenten hatten keinen direkten Zugriff auf Servereinstellungen.\n+ „KI verbinden“ koppelt eine MCP-Sitzung per Einmalcode mit einem Server.\n+ Zählen, Leveling, Musik und Aufgaben lassen sich direkt umschalten.\n+ Alle anderen unterstützten Änderungen und gemischte Pläne brauchen deine Freigabe.\n```"
+  },
+  {
    "commit": "c678c87bdbeae709ca566cfa8b2f642bbf3e03f6",
    "at": "1798306910",
    "subject": "KI verbinden im Konto mit servergebundenen MCP-Entwürfen",

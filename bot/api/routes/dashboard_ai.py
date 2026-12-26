@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import time
 from dataclasses import dataclass
@@ -155,6 +156,14 @@ async def _execute(actor, guild_id, bot, operations):
             applied.append(operation)
         elif kind == "configure_welcome":
             await _configure_welcome(guild_id, operation)
+            if "banner" in operation:
+                from utils import greet_extras
+                banner = operation["banner"]
+                await greet_extras.save(guild_id, {
+                    "welcome_image_enabled": banner != "none",
+                    "welcome_image_url": "" if banner == "none" else
+                        f"https://cloudtix.vercel.app/greetings/{banner}-cloudtix-v1.gif",
+                })
             applied.append(operation)
         elif kind == "antinuke_whitelist":
             actions = {name: name in set(operation["actions"]) for name in antinuke.ACTIONS}
@@ -200,7 +209,9 @@ class Device:
     result: str = "connected"
     tested: bool = False
     busy: bool = False
-    automatic: bool = False
+    mode: str = "ask"
+    binding: str = ""
+    output: dict | None = None
     last_write: float = 0
 
 
@@ -223,7 +234,8 @@ def _draft(args):
         raise HTTPException(400, "Invalid module settings")
     ops = [dict(type="set_module", module=k, enabled=v) for k, v in switches.items()]
     if welcome is not None:
-        if (not isinstance(welcome, dict) or set(welcome) != {"channel_id", "message"}
+        if (not isinstance(welcome, dict) or set(welcome) - {"banner"} != {"channel_id", "message"}
+                or welcome.get("banner", "none") not in ("none", "welcome", "welcome-de")
                 or not isinstance(welcome["channel_id"], str) or not welcome["channel_id"].isascii()
                 or not welcome["channel_id"].isdigit() or not 17 <= len(welcome["channel_id"]) <= 20
                 or not isinstance(welcome["message"], str) or not 1 <= len(welcome["message"].strip()) <= 2000
@@ -253,15 +265,135 @@ async def _can_manage(bot, owner):
         return False
 
 
+def _discord_op(args):
+    kind = args.get("action")
+    fields = {
+        "ban": {"member_id"}, "kick": {"member_id"},
+        "create_channel": {"name"}, "create_voice": {"name"},
+        "post": {"channel_id", "message", "banner"},
+        "rename": {"channel_id", "name"},
+        "playlist": {"playlist_id"}, "volume": {"value"},
+        "pause": set(), "resume": set(), "skip": set(), "stop": set(),
+    }
+    if not isinstance(kind, str) or kind not in fields or set(args) - {"action"} != fields[kind]:
+        raise HTTPException(400, "Invalid action fields")
+    for field in fields[kind]:
+        v = args[field]
+        if field in ("playlist_id", "value"):
+            if type(v) is not int or not 1 <= v <= (100 if field == "value" else 2**31-1):
+                raise HTTPException(400, "Invalid number")
+        elif not isinstance(v, str) or not v.strip() or len(v) > 2000:
+            raise HTTPException(400, "Invalid text")
+        elif field.endswith("_id") and not (v.isascii() and v.isdigit() and 17 <= len(v) <= 20):
+            raise HTTPException(400, "Invalid ID")
+        elif field == "name" and not re.fullmatch(r"[\w-]{1,80}", v):
+            raise HTTPException(400, "Invalid name")
+        elif field == "banner" and v not in ("none", "welcome", "welcome-de"):
+            raise HTTPException(400, "Invalid banner")
+    return {"type": "discord", **args}
+
+
+async def _discord_action(bot, d, args):
+    import discord
+    from api.routes import music
+    actor, gid = d.owner
+    guild = bot.get_guild(gid)
+    if not guild or not guild.me:
+        raise HTTPException(403)
+    member = await guild.fetch_member(int(actor))
+    me = guild.me
+    kind = args["action"]
+
+    def require(ok):
+        if not ok or d.expires <= time.monotonic() or not member.guild_permissions.manage_guild:
+            raise HTTPException(403, "Missing permission or expired")
+
+    require(True)
+    reason = f"CloudTIX AI · {actor}"
+    if kind == "channels":
+        return {"channels": [{"id": str(c.id), "name": c.name} for c in guild.text_channels
+                             if c.permissions_for(member).view_channel and c.permissions_for(me).view_channel][:200]}
+    if kind == "playlists":
+        rows = await music.store.list_playlists(await music._db(), gid)
+        return {"playlists": [{"id": row["id"], "name": row["name"]} for row in rows[:100]]}
+    if kind == "find":
+        require(member.guild_permissions.ban_members or member.guild_permissions.kick_members)
+        query = args.get("query")
+        if not isinstance(query, str) or not 2 <= len(query.strip()) <= 32:
+            raise HTTPException(400)
+        hits = await guild.query_members(query=query.strip(), limit=10)
+        return {"members": [{"id": str(m.id), "username": m.name, "display": m.display_name} for m in hits]}
+    if kind in ("ban", "kick", "identify"):
+        target = await guild.fetch_member(int(args["member_id"]))
+        perm = "ban_members" if args.get("intent", kind) == "ban" else "kick_members"
+        require(getattr(member.guild_permissions, perm) and getattr(me.guild_permissions, perm)
+                and target.id not in (guild.owner_id, member.id, me.id)
+                and (member.id == guild.owner_id or member.top_role > target.top_role)
+                and me.top_role > target.top_role)
+        if kind == "identify":
+            return {"username": target.name}
+        if kind == "ban":
+            await guild.ban(target, delete_message_seconds=0, reason=reason)
+        else:
+            await guild.kick(target, reason=reason)
+    elif kind in ("create_channel", "create_voice"):
+        require(member.guild_permissions.manage_channels and me.guild_permissions.manage_channels)
+        create = guild.create_text_channel if kind == "create_channel" else guild.create_voice_channel
+        channel = await create(args["name"], reason=reason)
+        return {"channel_id": str(channel.id)}
+    elif kind in ("post", "rename", "welcome"):
+        channel = guild.get_channel(int(args["channel_id"]))
+        require(isinstance(channel, discord.TextChannel))
+        for principal in (member, me):
+            p = channel.permissions_for(principal)
+            require(p.view_channel and (p.manage_channels if kind == "rename" else p.send_messages))
+            if args.get("banner", "none") != "none":
+                require(p.attach_files)
+        if kind == "rename":
+            await channel.edit(name=args["name"], reason=reason)
+        elif kind == "post":
+            files = []
+            if args["banner"] != "none":
+                files.append(discord.File(f"assets/greetings/{args['banner']}-cloudtix-v1.gif"))
+            sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none())
+            return {"message_id": str(sent.id)}
+    else:
+        require(await guild_modules.get_enabled(gid, "music"))
+        if kind == "playlist":
+            settings = await music.store.get_settings(await music._db(), gid)
+            channel = guild.get_channel(int(settings.get("channel_id") or 0))
+        else:
+            channel = getattr(music._player_for(bot, gid), "channel", None)
+        require(channel and channel.permissions_for(member).view_channel and channel.permissions_for(member).connect)
+        if kind == "playlist":
+            await music.play_playlist(gid, {"playlist_id": args["playlist_id"]}, bot)
+        else:
+            await music.control(gid, args, bot)
+    return {}
+
+
+async def _apply_connected(bot, d, ops):
+    if ops[0]["type"] == "discord":
+        op = ops[0]
+        d.output = await run_on_bot_loop(_discord_action(bot, d, op))
+        await feature_audit.log_action("ai_discord", actor=d.owner[0], guild_id=d.owner[1],
+                                       detail=op["action"] + ":" + str(op.get("member_id", op.get("channel_id", ""))))
+    else:
+        for op in ops:
+            if op["type"] == "configure_welcome":
+                await run_on_bot_loop(_discord_action(bot, d, dict(op, action="welcome")))
+        await _execute(*d.owner, bot, ops)
+
+
 async def _auto_apply(bot, digest, d, ops):
-    if time.monotonic() - d.last_write < 5:
+    if time.monotonic() - d.last_write < 1:
         raise HTTPException(429, "Wait before another change")
     d.busy, d.result, d.last_write = True, "applying", time.monotonic()
     try:
         allowed = await run_on_bot_loop(_can_manage(bot, d.owner))
         if not allowed or _devices.get(digest) is not d or time.monotonic() >= d.expires:
             raise HTTPException(403, "Permission expired")
-        await _execute(*d.owner, bot, ops)
+        await _apply_connected(bot, d, ops)
         d.result = "applied"
     finally:
         d.busy = False
@@ -283,17 +415,32 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     if not d:
         raise HTTPException(404, "Session expired")
     if data.action == "close":
+        d.expires = 0
         del _devices[data.digest]
         return {"ok": True}
     if not d.owner:
         return {"code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
-    if data.action == "propose":
+    if data.action == "discord" and data.args.get("action") in ("channels", "find", "playlists"):
+        d.tested = True
+        return await run_on_bot_loop(_discord_action(bot, d, data.args))
+    if data.action in ("propose", "discord"):
         if d.pending or d.busy:
             raise HTTPException(409, "Previous proposal still pending")
-        ops = _draft(data.args)
-        if d.automatic and all(op.get("module") in AUTOMATIC for op in ops):
+        ops = _draft(data.args) if data.action == "propose" else [_discord_op(data.args)]
+        d.output = None
+        routine = all(op.get("module") in AUTOMATIC or op.get("action") in
+                      ("pause", "resume", "skip", "volume", "playlist") for op in ops)
+        if d.mode == "full" or (d.mode == "auto" and routine):
             await _auto_apply(bot, data.digest, d, ops)
         else:
+            if ops[0].get("action") in ("kick", "ban"):
+                d.busy = True
+                try:
+                    info = await run_on_bot_loop(_discord_action(bot, d, dict(
+                        ops[0], action="identify", intent=ops[0]["action"])))
+                    ops[0].update(info)
+                finally:
+                    d.busy = False
             d.pending = ops
             d.revision = secrets.token_hex(16)
             d.result = "pending"
@@ -301,7 +448,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         raise HTTPException(400)
     d.tested = True
     return {"status": d.result, "modules": sorted(CONNECT_MODULES),
-            "automatic": sorted(AUTOMATIC) if d.automatic else []}
+            "mode": d.mode, "output": d.output, "automatic": sorted(AUTOMATIC) if d.mode != "ask" else []}
 
 
 @router.post("/{guild_id}/connection")
@@ -316,6 +463,7 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
     action = data.get("action")
     if action == "disconnect":
         if d:
+            d.expires = 0
             del _devices[key]
         return {"connected": False}
     if action == "pair":
@@ -325,8 +473,13 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         d = next((item for item in _devices.values() if not item.owner and item.code == code), None)
         if not d or not bot.get_guild(guild_id):
             raise HTTPException(400, "Invalid code or server")
-        d.automatic = data.get("automatic") is True
+        d.binding = secrets.token_hex(16)
+        d.mode = "auto" if data.get("automatic") is True else "ask"
         d.owner, d.code, d.expires = owner, "", time.monotonic() + 3600
+    elif action == "mode":
+        if not d or d.busy or data.get("binding") != d.binding or data.get("mode") not in ("full", "auto", "ask"):
+            raise HTTPException(409)
+        d.mode = data["mode"]
     elif action in ("approve", "reject"):
         if not d or not d.pending or d.busy or d.revision != data.get("revision"):
             raise HTTPException(409, "Proposal expired")
@@ -339,7 +492,7 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
                 if not guild or any(op["type"] == "configure_welcome" and not any(
                         str(c.id) == op["channel_id"] for c in guild.text_channels) for op in ops):
                     raise HTTPException(400, "Unknown server or channel")
-                await _execute(actor, guild_id, bot, ops)
+                await _apply_connected(bot, d, ops)
                 d.result = "applied"
             finally:
                 d.busy = False
@@ -349,5 +502,5 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         raise HTTPException(400)
     if not d:
         return {"connected": False}
-    return {"connected": True, "tested": d.tested, "pending": d.pending, "revision": d.revision,
+    return {"connected": True, "binding": d.binding, "mode": d.mode, "tested": d.tested, "pending": d.pending, "revision": d.revision,
             "result": d.result, "seconds": max(0, int(d.expires - time.monotonic()))}

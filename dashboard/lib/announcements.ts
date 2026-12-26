@@ -42,6 +42,20 @@ export interface Announcement {
 }
 
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: "2026-12-ai-access",
+    label: "Channel Log · Assistant permissions",
+    summary: "Choose how your assistant handles server changes.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Choose your assistant’s access" },
+      { type: "text", text: "Open **Account → Connect AI → Settings**. Ask reviews every change. Automatic lets routine controls run directly. Full access can publish messages and ban members without another prompt, so only pair your own assistant." },
+      { type: "text", text: "{{emoji:check}} Create channels, post a welcome banner or start a saved playlist. Discord permissions and role hierarchy still apply." },
+    ],
+  },
   {id:"2026-12-connect-ai",label:"Channel Log · Connect AI",summary:"Review configuration proposals from an MCP assistant.",guilds:[BOT_GUILD_ID],channelLog:true,date:"26.12.2026",accent:"#BDBDBD",blocks:[
     {type:"text",text:"# {{emoji:settings}} Connect your AI assistant"},
     {type:"text",text:"Open **Account → Connect AI**, add the MCP address to a compatible assistant and pair it with one server using a five-minute code. Never share credentials in chat."},

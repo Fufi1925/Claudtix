@@ -105,3 +105,18 @@
     transform: none;
   }
 }
+.root button.choice {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  text-align: start;
+  gap: 3px;
+}
+.root .choice[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--edge);
+}
+.choice small {
+  font-weight: 400;
+  font-size: 0.88rem;
+}
