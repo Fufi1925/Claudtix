@@ -1392,6 +1392,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         await inter.followup.send(view=Panel(f'{SUCCESS_EMOJI} Your ticket is ready', created_message,
             buttons=[discord.ui.Button(label='Go to ticket', url=ch.jump_url, emoji=MESSAGE)]), ephemeral=True)
         self.schedule_opening_ai(ch, user, answers)
+        return ch
 
     @commands.hybrid_group(name="ticket", description="Main command group for the ticket system.")
     @commands.guild_only()

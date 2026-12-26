@@ -123,3 +123,90 @@ async def test_modes_and_discord(monkeypatch):
 def test_bad_action(args):
     with pytest.raises(HTTPException):
         ai._discord_op(args)
+
+
+def test_styled_names_and_collisions():
+    assert ai._normal("👑・𝗢𝘄𝗻𝗲𝗿") == ai._normal("ᴏᴡɴᴇʀ") == "owner"
+    members = [NS(id=1,name="fu.dev",display_name="Wexo")]
+    assert ai._unique(members,"𝒲𝑒𝓍𝑜")=="1"
+    members.append(NS(id=2,name="Wexo"))
+    with pytest.raises(HTTPException):
+        ai._unique(members,"wexo")
+    with pytest.raises(HTTPException):
+        ai._unique(members,"wex")
+
+
+@pytest.mark.asyncio
+async def test_member_pages_owner_and_visibility():
+    people = [NS(id=i,name=str(i),display_name=str(i),bot=False,status="online" if i else "offline") for i in range(52)]
+    role = NS(id=64,name="👑・𝗢𝘄𝗻𝗲𝗿",members=people[1:3],permissions=NS(administrator=True))
+    guild = NS(name="test",owner=people[0],owner_id=0,member_count=52,members=people,roles=[role],
+               me=people[1],chunked=True,text_channels=[])
+    bot = NS(intents=NS(presences=True))
+    async def read(action,**args):
+        return await ai._directory(bot,guild,people[0],dict(action=action,**args))
+    stats = await read("server")
+    assert stats["online"]==51 and stats["offline_or_invisible"]==1
+    assert (await read("roles",query="Owner"))["items"][0]["count"]==2
+    assert (await read("members",role="owner"))["items"][0]["id"]!="0"
+    assert (await read("members"))["next_offset"]==50
+    assert len((await read("members",offset=50))["items"])==2
+    bot.intents.presences=False
+    assert (await read("server"))["online"] is None
+    guild.text_channels=[NS(name="secret",id=4,permissions_for=lambda m:NS(view_channel=m.id==1))]
+    assert (await read("channels"))["total"]==0
+    with pytest.raises(HTTPException):
+        await read("latest",channel_id="4")
+
+
+@pytest.mark.asyncio
+async def test_timeout_and_voice():
+    from time import monotonic
+    d=ai.Device("",monotonic()+60,("1",42))
+    perms=NS(manage_guild=True,moderate_members=True,mute_members=True,view_channel=True)
+    actor=NS(id=1,top_role=6,guild_permissions=perms)
+    target=NS(id=4,top_role=1,guild_permissions=NS(administrator=False),bot=False,timeout=AsyncMock(),
+              edit=AsyncMock(),voice=NS(channel=NS(permissions_for=lambda member:perms)))
+    guild=NS(me=NS(id=2,top_role=5,guild_permissions=perms),owner_id=3,
+             fetch_member=AsyncMock(side_effect=lambda i:actor if i==1 else target))
+    bot=NS(get_guild=lambda i:guild)
+    await ai._discord_action(bot,d,dict(action="timeout",member_id="4",minutes=10))
+    assert target.timeout.await_args.args[0].total_seconds()==600
+    await ai._discord_action(bot,d,dict(action="voice_mute",member_id="4"))
+    assert target.edit.await_args.kwargs["mute"] is True
+    perms.mute_members=False
+    with pytest.raises(HTTPException):
+        await ai._discord_action(bot,d,dict(action="voice_unmute",member_id="4"))
+
+
+def test_dashboard_and_timeout_validation():
+    assert ai._discord_op(dict(action="automod_rule",rule=next(iter(ai.automod.store.RULES)),enabled=True))
+    for op in (dict(action="timeout",member_id="1"*18,minutes=40321),
+               dict(action="leveling",min_xp=25,max_xp=12,cooldown_seconds=60),
+               dict(action="automod_rule",rule="invalid",enabled=True)):
+        with pytest.raises(HTTPException):
+            ai._discord_op(op)
+
+
+@pytest.mark.asyncio
+async def test_last_author_and_ticket():
+    from time import monotonic
+    import datetime
+    async def history(limit):
+        assert limit == 1
+        yield NS(id=5, author=NS(display_name="Z",name="z"), channel=channel,
+                 created_at=datetime.datetime.now(datetime.timezone.utc), jump_url="link",content="private")
+    channel=NS(name="💬・𝗖𝗵𝗮𝘁",id=4,permissions_for=lambda m:NS(view_channel=True,read_message_history=True),
+               history=history,last_message_id=5)
+    guild=NS(text_channels=[channel],me=NS(),id=42)
+    member=NS(id=1)
+    result=await ai._directory(NS(),guild,member,dict(action="latest",channel="chat"))
+    assert result["latest"]["author"]=="Z" and "private" not in str(result)
+    assert ai._discord_op(dict(action="ping",member_id="1"*18,channel_id="2"*18))["message"]==""
+    cog=NS(db=NS(fetchall=lambda *args:[dict(name="𝗦𝘂𝗽𝗽𝗼𝗿𝘁",category_id=13)]),
+           create_ticket_flow=AsyncMock(return_value=channel))
+    from unittest.mock import patch
+    with patch.object(ai.guild_modules,"is_enabled",return_value=True):
+        result=await ai._ticket(NS(get_cog=lambda name:cog),NS(expires=monotonic()+60),guild,member,
+                                dict(action="open_ticket",category="support"))
+    assert result["channel_id"]=="4" and cog.create_ticket_flow.await_args.args[1]==13

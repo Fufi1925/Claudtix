@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-names",
+    label: "Channel Log · Discord by name",
+    summary: "Use names to ask your connected assistant about your server.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Ask about your server by name" },
+      { type: "text", text: "Check member counts, look up styled role names and see who last posted in a readable text channel. The server owner and members of an Owner role are shown separately." },
+      { type: "text", text: "{{emoji:check}} Your connected assistant can also ping one member, manage timeouts and voice mutes, or open and claim eligible tickets. Your access mode and Discord permissions still apply." },
+    ],
+  },
+  {
     id: "2026-12-ai-access",
     label: "Channel Log · Assistant permissions",
     summary: "Choose how your assistant handles server changes.",

@@ -19,6 +19,13 @@ type Connection = {
     name?: string;
     username?: string;
     member_id?: string;
+    rule?: string;
+    min_xp?: number;
+    max_xp?: number;
+    cooldown_seconds?: number;
+    minutes?: number;
+    prefix?: string;
+    category?: string;
     banner?: string;
     value?: number;
     playlist_id?: number;
@@ -282,6 +289,20 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                         <strong>{op.action}</strong> ·{" "}
                         {[
                           op.username,
+                          op.rule &&
+                            op.rule +
+                              " " +
+                              (op.enabled ? t("Ein", "On") : t("Aus", "Off")),
+                          op.min_xp &&
+                            op.min_xp +
+                              "–" +
+                              op.max_xp +
+                              " XP / " +
+                              op.cooldown_seconds +
+                              " s",
+                          op.prefix,
+                          op.category,
+                          op.minutes && op.minutes + " min",
                           op.member_id,
                           op.name,
                           op.channel_id,

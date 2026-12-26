@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "84354f6c26203620d0c5a3635da05b0fdfc94602",
+   "at": "1798308281",
+   "subject": "KI-Zugriff pro Sitzung wählen und Discord über MCP bedienen",
+   "body": "Nach dem Koppeln im Konto unter Einstellungen den Modus wählen. Automatik startet als Standard. Vollzugriff führt unterstützte Aktionen einschließlich Bans direkt aus. Serverrechte, Kanalrechte und Rollenhierarchie werden für die jeweiligen Discord-Aktionen geprüft. Mitglieder suchen, kicken und bannen, Text- und Sprachkanäle erstellen, Textkanäle umbenennen, Nachrichten mit CloudTIX-Bannern posten, Begrüßungen einstellen und gespeicherte Playlists und Wiedergabe bedienen. Anleitung und englische Logvorlage ergänzt.\n\n18 Backend-Tests einschließlich simulierter Moderation, TypeScript und Browser mit simulierten Antworten bei 320, 390 und 1440 Pixeln bestanden. Keine echte Moderation oder Wiedergabe getestet.\n\n```diff\n- Die KI hatte eine feste Freigaberegel.\n+ Du wählst zwischen Immer fragen, Automatisch und Vollzugriff.\n+ Die KI kann Kanäle erstellen, Mitglieder moderieren, Banner posten und Musik steuern.\n```"
+  },
+  {
    "commit": "6ccf448bc1caebd4f4c6b0c6e899521d51b88b97",
    "at": "1798307113",
    "subject": "Normale KI-Einstellungen sofort anwenden und sensible Pläne zur Prüfung vorlegen",

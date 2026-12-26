@@ -1,6 +1,9 @@
 """Owner-allowlisted, guild-scoped dashboard configuration assistant."""
 from __future__ import annotations
 
+import asyncio
+import datetime
+import unicodedata
 import json
 import re
 import secrets
@@ -265,9 +268,203 @@ async def _can_manage(bot, owner):
         return False
 
 
+READS = {"server", "members", "roles", "find", "channels", "latest", "playlists", "ticket_categories", "settings"}
+MODERATION = {"kick": "kick_members", "ban": "ban_members", "timeout": "moderate_members",
+              "untimeout": "moderate_members", "voice_mute": "mute_members", "voice_unmute": "mute_members"}
+SMALL = str.maketrans("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnopqrstuvwyz")
+
+
+def _normal(name):
+    value = unicodedata.normalize("NFKC", str(name)).casefold().translate(SMALL)
+    return "".join(c for c in value if c.isalnum())
+
+
+def _names(item):
+    return [str(v) for v in (item.name, getattr(item, "display_name", None),
+                              getattr(item, "global_name", None)) if v]
+
+
+def _unique(items, value):
+    if not isinstance(value, str) or not _normal(value):
+        raise HTTPException(400, "A name is required")
+    matches = [i for i in items if _normal(value) in map(_normal, _names(i))]
+    if len(matches) != 1:
+        raise HTTPException(422, "Ambiguous or missing name")
+    return str(matches[0].id)
+
+
+def _page(items, args, render):
+    offset = args.get("offset", 0)
+    if type(offset) is not int or offset < 0:
+        raise HTTPException(400)
+    return {"total": len(items), "next_offset": offset+50 if offset+50 < len(items) else None,
+            "items": [render(i) for i in items[offset:offset+50]]}
+
+
+def _profile(m, presence):
+    return {"id": str(m.id), "username": m.name, "display": m.display_name,
+            "bot": m.bot, "status": str(m.status) if presence else None}
+
+
+async def _directory(bot, guild, member, args):
+    kind = args["action"]
+    query = args.get("query", "")
+    if not isinstance(query, str) or len(query) > 100 or not isinstance(kind,str):
+        raise HTTPException(400)
+    visible = [c for c in guild.text_channels if all(c.permissions_for(m).view_channel
+                                                     for m in (guild.me, member))]
+    if kind in ("members","roles","server","find","resolve") and not guild.chunked and bot.intents.members:
+        if kind != "resolve" or "member" in args:
+            try:
+                await asyncio.wait_for(guild.chunk(cache=True), timeout=5)
+            except (TimeoutError, RuntimeError):
+                pass
+    if kind == "resolve":
+        result = {}
+        if "channel" in args:
+            result["channel_id"] = _unique(visible, args["channel"])
+        if "member" in args:
+            if not guild.chunked:
+                raise HTTPException(422, "Incomplete member cache")
+            result["member_id"] = _unique(guild.members, args["member"])
+        return result
+    if kind == "channels":
+        return _page([c for c in visible if _normal(query) in _normal(c.name)], args,
+                     lambda c: {"id":str(c.id),"name":c.name,"category":getattr(c.category,"name",None)})
+    if kind == "latest":
+        readable = [c for c in visible if all(c.permissions_for(m).read_message_history
+                                               for m in (guild.me, member))]
+        cid = args.get("channel_id")
+        if "channel" in args:
+            cid = _unique(readable, args["channel"])
+        if cid is not None:
+            readable = [c for c in readable if str(c.id) == cid]
+            if not readable:
+                raise HTTPException(403)
+        readable.sort(key=lambda c:c.last_message_id or 0, reverse=True)
+        page = _page(readable, args, lambda c:c)
+        latest = None
+        failed = 0
+        import discord
+        for c in page.pop("items"):
+            if cid is None and latest and (not c.last_message_id or c.last_message_id <= latest.id):
+                continue
+            try:
+                async for msg in c.history(limit=1):
+                    if not latest or msg.id > latest.id:
+                        latest = msg
+            except discord.HTTPException:
+                failed += 1
+        return dict(page, unavailable=failed, latest=None if latest is None else {
+            "author":latest.author.display_name, "username":latest.author.name,
+            "channel":latest.channel.name,"timestamp":latest.created_at.isoformat(),"url":latest.jump_url})
+    if kind == "settings":
+        from api.routes import guilds
+        states = await guild_modules.get_states(guild.id)
+        level = await leveling.store.get_settings(await leveling._db(),guild.id)
+        mod = await automod.store.get_settings(await automod.db_manager.get_connection(automod.store.DB_PATH),guild.id)
+        return {"prefix": (await guilds.get_guild_prefix(guild.id)).prefix,
+                "leveling":{k:level[k] for k in ("min_xp","max_xp","cooldown_seconds")},
+                "automod_rules":{k:bool(v["enabled"]) for k,v in mod["rules"].items()},
+                "modules": {k:v for k,v in states.items() if k in CONNECT_MODULES}}
+    members = guild.members
+    presence = bot.intents.presences and guild.chunked
+    if kind == "server":
+        online = sum(str(m.status) != "offline" for m in members) if presence else None
+        return {"server":guild.name, "owner_id":str(guild.owner_id),
+                "owner":_profile(guild.owner or await guild.fetch_member(guild.owner_id),presence),
+                "member_count":guild.member_count, "cached":len(members), "online":online,
+                "offline_or_invisible":len(members)-online if presence else None,
+                "bots":sum(m.bot for m in members) if guild.chunked else None,
+                "roles":len(guild.roles), "channels":len(visible)}
+    if kind == "roles":
+        available = guild.roles
+        if "member" in args or "member_id" in args:
+            mid = args.get("member_id") or _unique(members,args.get("member"))
+            person = next((m for m in members if str(m.id)==mid),None)
+            if not person:
+                raise HTTPException(422)
+            available = person.roles
+        roles = [r for r in available if _normal(query) in _normal(r.name)]
+        return dict(_page(roles,args,lambda r:{"name":r.name,"id":str(r.id),"count":len(r.members),
+                                              "administrator":r.permissions.administrator}), complete=guild.chunked)
+    if "role" in args or "role_id" in args:
+        rid = args.get("role_id") or _unique(guild.roles,args.get("role"))
+        role = next((r for r in guild.roles if str(r.id)==rid),None)
+        if not role:
+            raise HTTPException(422)
+        members = role.members
+    if query:
+        members = [m for m in members if any(_normal(query) in _normal(n) for n in _names(m))]
+    status = args.get("presence")
+    if status:
+        if not presence or status not in ("online","offline"):
+            raise HTTPException(400)
+        members = [m for m in members if (str(m.status)=="offline") == (status=="offline")]
+    return dict(_page(members,args,lambda m:_profile(m,presence)), complete=guild.chunked)
+
+
+async def _resolve(bot, d, args):
+    values = {k:args[k] for k in ("member","channel") if k in args}
+    if not values:
+        return args
+    if any(k+"_id" in args for k in values):
+        raise HTTPException(400)
+    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve")))
+    return {**{k:v for k,v in args.items() if k not in values}, **ids}
+
+
+async def _ticket(bot, d, guild, member, args):
+    from cogs.commands.ticket_workflow import claim, is_staff
+    from types import SimpleNamespace
+    cog = bot.get_cog("Ticket System")
+    if not cog or not guild_modules.is_enabled(guild.id, "tickets"):
+        raise HTTPException(409)
+    if args["action"] == "claim_ticket":
+        channel = guild.get_channel(int(args["channel_id"]))
+        if not channel or not channel.permissions_for(member).view_channel:
+            raise HTTPException(403)
+        row = await asyncio.to_thread(cog.db.fetchone,
+            "SELECT category_db_id FROM open_tickets WHERE guild_id=? AND channel_id=? AND closed_at IS NULL",
+            (guild.id, channel.id))
+        if not row or not await asyncio.to_thread(is_staff, cog, member, row["category_db_id"]):
+            raise HTTPException(403)
+        if time.monotonic() >= d.expires or not await claim(cog,channel,row["category_db_id"],member):
+            raise HTTPException(409)
+        return {"channel_id":str(channel.id)}
+    rows = await asyncio.to_thread(cog.db.fetchall,
+        "SELECT category_id,name FROM ticket_categories WHERE guild_id=? ORDER BY category_id",(guild.id,))
+    if args["action"] == "ticket_categories":
+        return {"categories":[{"name":r["name"],"id":str(r["category_id"])} for r in rows]}
+    matches = [r for r in rows if str(r["category_id"]) == args["category"] or
+               _normal(r["name"]) == _normal(args["category"])]
+    if len(matches) != 1:
+        raise HTTPException(422)
+    # The normal creation flow owns limits, questions, overwrites and logging.
+    # No Discord interaction exists to display a modal or an ephemeral reply.
+    async def discard_notice(*a, **kw):
+        return None
+    ctx = SimpleNamespace(guild=guild,user=member,locale="en",extras={},
+        response=SimpleNamespace(is_done=lambda:True,send_message=discard_notice),
+        followup=SimpleNamespace(send=discard_notice))
+    if time.monotonic() >= d.expires:
+        raise HTTPException(403)
+    result = await cog.create_ticket_flow(ctx,matches[0]["category_id"])
+    if not result:
+        raise HTTPException(409, "Use ticket panel for forms or check ticket limits")
+    return {"channel_id":str(result.id)}
+
+
 def _discord_op(args):
     kind = args.get("action")
+    if kind == "ping" and "message" not in args:
+        args = dict(args, message="")
     fields = {
+        "timeout":{"member_id","minutes"}, "untimeout":{"member_id"},
+        "voice_mute":{"member_id"}, "voice_unmute":{"member_id"},
+        "ping":{"channel_id","member_id","message"}, "prefix":{"prefix"},
+        "automod_rule":{"rule","enabled"}, "leveling":{"min_xp","max_xp","cooldown_seconds"},
+        "open_ticket":{"category"}, "claim_ticket":{"channel_id"},
         "ban": {"member_id"}, "kick": {"member_id"},
         "create_channel": {"name"}, "create_voice": {"name"},
         "post": {"channel_id", "message", "banner"},
@@ -279,17 +476,34 @@ def _discord_op(args):
         raise HTTPException(400, "Invalid action fields")
     for field in fields[kind]:
         v = args[field]
-        if field in ("playlist_id", "value"):
+        if field in ("min_xp","max_xp","cooldown_seconds"):
+            if type(v) is not int or not 1 <= v <= (86400 if field=="cooldown_seconds" else 1000):
+                raise HTTPException(400)
+        elif field == "enabled":
+            if type(v) is not bool:
+                raise HTTPException(400)
+        elif field == "minutes":
+            if type(v) is not int or not 1 <= v <= 40320:
+                raise HTTPException(400)
+        elif field in ("playlist_id", "value"):
             if type(v) is not int or not 1 <= v <= (100 if field == "value" else 2**31-1):
                 raise HTTPException(400, "Invalid number")
+        elif kind == "ping" and field == "message" and v == "":
+            continue
         elif not isinstance(v, str) or not v.strip() or len(v) > 2000:
             raise HTTPException(400, "Invalid text")
+        elif field == "prefix" and (len(v)>10 or any(c.isspace() for c in v)):
+            raise HTTPException(400)
         elif field.endswith("_id") and not (v.isascii() and v.isdigit() and 17 <= len(v) <= 20):
             raise HTTPException(400, "Invalid ID")
         elif field == "name" and not re.fullmatch(r"[\w-]{1,80}", v):
             raise HTTPException(400, "Invalid name")
         elif field == "banner" and v not in ("none", "welcome", "welcome-de"):
             raise HTTPException(400, "Invalid banner")
+    if kind == "leveling" and args["min_xp"] > args["max_xp"]:
+        raise HTTPException(400)
+    if kind == "automod_rule" and args["rule"] not in automod.store.RULES:
+        raise HTTPException(400)
     return {"type": "discord", **args}
 
 
@@ -310,29 +524,44 @@ async def _discord_action(bot, d, args):
 
     require(True)
     reason = f"CloudTIX AI · {actor}"
-    if kind == "channels":
-        return {"channels": [{"id": str(c.id), "name": c.name} for c in guild.text_channels
-                             if c.permissions_for(member).view_channel and c.permissions_for(me).view_channel][:200]}
+    if kind in ("ticket_categories","open_ticket","claim_ticket"):
+        return await _ticket(bot,d,guild,member,args)
+    if kind == "automod_rule":
+        require(member.guild_permissions.manage_messages)
+        await automod.patch_automod(gid,{"actor":actor,"rules":{args["rule"]:{"enabled":args["enabled"]}}},bot)
+        return {"rule":args["rule"],"enabled":args["enabled"]}
+    if kind == "leveling":
+        values = {k:args[k] for k in ("min_xp","max_xp","cooldown_seconds")}
+        result = await leveling.patch_leveling(gid,dict(values,actor=actor),bot)
+        return {k:result["settings"][k] for k in values}
+    if kind == "prefix":
+        from api.routes import guilds
+        await guilds.update_guild_prefix(gid,guilds.PrefixUpdate(prefix=args["prefix"]))
+        return {"prefix":args["prefix"]}
+    if kind in (READS - {"playlists"}) or kind == "resolve":
+        return await _directory(bot,guild,member,args)
     if kind == "playlists":
         rows = await music.store.list_playlists(await music._db(), gid)
         return {"playlists": [{"id": row["id"], "name": row["name"]} for row in rows[:100]]}
-    if kind == "find":
-        require(member.guild_permissions.ban_members or member.guild_permissions.kick_members)
-        query = args.get("query")
-        if not isinstance(query, str) or not 2 <= len(query.strip()) <= 32:
-            raise HTTPException(400)
-        hits = await guild.query_members(query=query.strip(), limit=10)
-        return {"members": [{"id": str(m.id), "username": m.name, "display": m.display_name} for m in hits]}
-    if kind in ("ban", "kick", "identify"):
+    if kind in MODERATION or kind == "identify":
         target = await guild.fetch_member(int(args["member_id"]))
-        perm = "ban_members" if args.get("intent", kind) == "ban" else "kick_members"
+        perm = MODERATION[args.get("intent", kind)]
         require(getattr(member.guild_permissions, perm) and getattr(me.guild_permissions, perm)
                 and target.id not in (guild.owner_id, member.id, me.id)
                 and (member.id == guild.owner_id or member.top_role > target.top_role)
                 and me.top_role > target.top_role)
         if kind == "identify":
             return {"username": target.name}
-        if kind == "ban":
+        if kind in ("timeout","untimeout"):
+            require(not target.guild_permissions.administrator and not target.bot)
+            await target.timeout(datetime.timedelta(minutes=args["minutes"]) if kind=="timeout" else None,reason=reason)
+        elif kind in ("voice_mute","voice_unmute"):
+            require(target.voice and target.voice.channel)
+            for principal in (member,me):
+                permissions = target.voice.channel.permissions_for(principal)
+                require(permissions.view_channel and permissions.mute_members)
+            await target.edit(mute=kind=="voice_mute", reason=reason)
+        elif kind == "ban":
             await guild.ban(target, delete_message_seconds=0, reason=reason)
         else:
             await guild.kick(target, reason=reason)
@@ -341,7 +570,7 @@ async def _discord_action(bot, d, args):
         create = guild.create_text_channel if kind == "create_channel" else guild.create_voice_channel
         channel = await create(args["name"], reason=reason)
         return {"channel_id": str(channel.id)}
-    elif kind in ("post", "rename", "welcome"):
+    elif kind in ("post", "rename", "welcome", "ping"):
         channel = guild.get_channel(int(args["channel_id"]))
         require(isinstance(channel, discord.TextChannel))
         for principal in (member, me):
@@ -351,6 +580,12 @@ async def _discord_action(bot, d, args):
                 require(p.attach_files)
         if kind == "rename":
             await channel.edit(name=args["name"], reason=reason)
+        elif kind == "ping":
+            target = await guild.fetch_member(int(args["member_id"]))
+            require(channel.permissions_for(target).view_channel and len(args["message"]) <= 1970)
+            sent = await channel.send(target.mention+" "+args["message"],
+                allowed_mentions=discord.AllowedMentions(users=[target],roles=False,everyone=False))
+            return {"message_id":str(sent.id)}
         elif kind == "post":
             files = []
             if args["banner"] != "none":
@@ -420,20 +655,30 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         return {"ok": True}
     if not d.owner:
         return {"code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
-    if data.action == "discord" and data.args.get("action") in ("channels", "find", "playlists"):
+    if data.action == "discord" and not isinstance(data.args.get("action"),str):
+        raise HTTPException(400)
+    if data.action == "discord" and data.args.get("action") in READS:
         d.tested = True
         return await run_on_bot_loop(_discord_action(bot, d, data.args))
     if data.action in ("propose", "discord"):
         if d.pending or d.busy:
             raise HTTPException(409, "Previous proposal still pending")
-        ops = _draft(data.args) if data.action == "propose" else [_discord_op(data.args)]
+        args = data.args.copy()
+        if data.action == "propose":
+            if isinstance(args.get("welcome"),dict):
+                args["welcome"] = await _resolve(bot,d,args["welcome"])
+            ops = _draft(args)
+        else:
+            ops = [_discord_op(await _resolve(bot,d,args))]
+        if d.busy or d.pending or _devices.get(data.digest) is not d or d.expires <= time.monotonic():
+            raise HTTPException(409)
         d.output = None
         routine = all(op.get("module") in AUTOMATIC or op.get("action") in
                       ("pause", "resume", "skip", "volume", "playlist") for op in ops)
         if d.mode == "full" or (d.mode == "auto" and routine):
             await _auto_apply(bot, data.digest, d, ops)
         else:
-            if ops[0].get("action") in ("kick", "ban"):
+            if ops[0].get("action") in MODERATION:
                 d.busy = True
                 try:
                     info = await run_on_bot_loop(_discord_action(bot, d, dict(
@@ -447,7 +692,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     elif data.action != "status":
         raise HTTPException(400)
     d.tested = True
-    return {"status": d.result, "modules": sorted(CONNECT_MODULES),
+    return {"status": d.result, "tools": ["discord","propose","status"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
             "mode": d.mode, "output": d.output, "automatic": sorted(AUTOMATIC) if d.mode != "ask" else []}
 
 
