@@ -126,7 +126,7 @@ class TrustedActorMiddleware:
                     if request.query_params.get('actor', actor) != actor:
                         raise ValueError('Actor mismatch')
                 elif not (claim.get('service') == 'oauth' and service_allowed(request.url.path, request.method)
-                          or claim.get('service') == 'public' and request.method == 'POST' and request.url.path in {'/api/v1/cookies/consent', '/api/v1/bot/visitor-map'}):
+                          or claim.get('service') == 'public' and request.method == 'POST' and request.url.path in {'/api/v1/cookies/consent', '/api/v1/bot/visitor-map', '/api/v1/dashboard-ai/device'}):
                     raise ValueError('Unsupported service scope')
                 if claim.get('body') == 'stream' and (request.url.path not in {'/api/v1/admin/umzug/pruefen', '/api/v1/admin/umzug/einspielen'} or request.method != 'POST' or 'zip' not in incoming.get('content-type', '').lower()):
                     raise ValueError('Streaming assertion on unsupported action')

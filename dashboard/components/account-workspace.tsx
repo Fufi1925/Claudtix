@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, ChevronDown, Crown, Files, LifeBuoy, LockKeyhole, Settings2, ShieldCheck, UserRound, UserRoundMinus } from "lucide-react";
+import { Plug, Activity, ChevronDown, Crown, Files, LifeBuoy, LockKeyhole, Settings2, ShieldCheck, UserRound, UserRoundMinus } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const sections = [
   ["profil", "Übersicht", "Overview", UserRound],
+  ["ki-verbinden", "KI verbinden", "Connect AI", Plug],
   ["aktivitaet", "Aktivität", "Activity", Activity],
   ["premium", "Premium", "Premium", Crown],
   ["support", "Support", "Support", LifeBuoy],

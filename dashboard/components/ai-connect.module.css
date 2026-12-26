@@ -1,0 +1,107 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(16px, 4vw, 32px);
+  line-height: 1.55;
+}
+.root h2,
+.root h3,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.root h2 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.root h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+.root p,
+.root code,
+.root small {
+  color: var(--quiet);
+  white-space: pre-wrap;
+}
+.root hr {
+  border-color: var(--edge);
+}
+.root input,
+.root button,
+.root article {
+  padding: 10px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: var(--wash);
+  color: var(--ink);
+  min-width: 0;
+}
+.root input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.root button,
+.root a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.94rem;
+  font-weight: 550;
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+.root button:enabled:hover {
+  background: var(--edge);
+}
+.root button:active {
+  transform: scale(0.97);
+}
+.root button.primary {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.root button.primary:enabled:hover {
+  background: var(--quiet);
+}
+.root button:disabled {
+  opacity: 0.52;
+}
+.list,
+.root article {
+  display: grid;
+  gap: 10px;
+}
+.list {
+  overflow: auto;
+  max-height: 300px;
+}
+.list button {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.root article {
+  animation: appear 0.24s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root article {
+    animation: none;
+  }
+  .root button {
+    transition: none;
+    transform: none;
+  }
+}

@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import json
+import secrets
+import time
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import aiosqlite
@@ -116,6 +119,10 @@ async def apply_plan(
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    return await _execute(actor, guild_id, bot, operations)
+
+
+async def _execute(actor, guild_id, bot, operations):
     applied: list[dict] = []
     for operation in operations:
         kind = operation.get("type")
@@ -180,3 +187,130 @@ async def apply_plan(
         )[:1000],
     )
     return {"applied": applied, "count": len(applied)}
+
+
+# Short-lived, single-worker pairing. A restart revokes all devices.
+@dataclass
+class Device:
+    code: str
+    expires: float
+    owner: tuple[str, int] | None = None
+    pending: list | None = None
+    revision: str = ""
+    result: str = "connected"
+    tested: bool = False
+    busy: bool = False
+
+
+_devices: dict[str, Device] = {}
+CONNECT_MODULES = guild_modules.MODULE_KEYS - {"voice-stats", "rp-assistant", "honeypot"}
+
+
+def _expire():
+    for key, device in list(_devices.items()):
+        if device.expires <= time.monotonic() and not device.busy:
+            del _devices[key]
+
+
+def _draft(args):
+    switches = args.get("modules", {})
+    welcome = args.get("welcome")
+    if (not isinstance(switches, dict) or set(args) - {"modules", "welcome"}
+            or any(k not in CONNECT_MODULES or type(v) is not bool for k, v in switches.items())):
+        raise HTTPException(400, "Invalid module settings")
+    ops = [dict(type="set_module", module=k, enabled=v) for k, v in switches.items()]
+    if welcome is not None:
+        if (not isinstance(welcome, dict) or set(welcome) != {"channel_id", "message"}
+                or not isinstance(welcome["channel_id"], str) or not welcome["channel_id"].isascii()
+                or not welcome["channel_id"].isdigit() or not 17 <= len(welcome["channel_id"]) <= 20
+                or not isinstance(welcome["message"], str) or not 1 <= len(welcome["message"].strip()) <= 2000
+                or "@" in welcome["message"] or "welcome" in switches):
+            raise HTTPException(400, "Invalid welcome settings")
+        ops.append(dict(type="configure_welcome", enabled=True, **welcome))
+    if not ops:
+        raise HTTPException(400, "Empty proposal")
+    return ops
+
+
+class DeviceCall(BaseModel):
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    action: str
+    args: dict = Field(default_factory=dict)
+
+
+@router.post("/device")
+async def device_call(request: Request, data: DeviceCall):
+    if (getattr(request.state, "trusted_actor", None) or {}).get("service") != "public":
+        raise HTTPException(403)
+    _expire()
+    d = _devices.get(data.digest)
+    if data.action == "initialize":
+        if d or len(_devices) >= 3000:
+            raise HTTPException(429)
+        _devices[data.digest] = Device(secrets.token_hex(8).upper(), time.monotonic() + 300)
+        return {"ok": True}
+    if not d:
+        raise HTTPException(404, "Session expired")
+    if data.action == "close":
+        del _devices[data.digest]
+        return {"ok": True}
+    if not d.owner:
+        return {"code": d.code, "pair_at": "https://cloudtix.vercel.app/konto#ki-verbinden"}
+    if data.action == "propose":
+        if d.pending or d.busy:
+            raise HTTPException(409, "Previous proposal still pending")
+        d.pending = _draft(data.args)
+        d.revision = secrets.token_hex(16)
+        d.result = "pending"
+    elif data.action != "status":
+        raise HTTPException(400)
+    d.tested = True
+    return {"status": d.result, "modules": sorted(CONNECT_MODULES)}
+
+
+@router.post("/{guild_id}/connection")
+async def connection(request: Request, guild_id: int, data: dict, bot=Depends(get_bot)):
+    actor = _actor(request)
+    if request.headers.get("x-dashboard-guild-access") != str(guild_id):
+        raise HTTPException(403)
+    _expire()
+    owner = (actor, guild_id)
+    key = next((k for k, item in _devices.items() if item.owner == owner), None)
+    d = _devices.get(key)
+    action = data.get("action")
+    if action == "disconnect":
+        if d:
+            del _devices[key]
+        return {"connected": False}
+    if action == "pair":
+        if d:
+            raise HTTPException(409, "Already connected")
+        code = str(data.get("code", "")).upper()
+        d = next((item for item in _devices.values() if not item.owner and item.code == code), None)
+        if not d or not bot.get_guild(guild_id):
+            raise HTTPException(400, "Invalid code or server")
+        d.owner, d.code, d.expires = owner, "", time.monotonic() + 3600
+    elif action in ("approve", "reject"):
+        if not d or not d.pending or d.busy or d.revision != data.get("revision"):
+            raise HTTPException(409, "Proposal expired")
+        ops, d.pending = d.pending, None
+        d.result = "rejected"
+        if action == "approve":
+            d.busy, d.result = True, "applying"
+            try:
+                guild = bot.get_guild(guild_id)
+                if not guild or any(op["type"] == "configure_welcome" and not any(
+                        str(c.id) == op["channel_id"] for c in guild.text_channels) for op in ops):
+                    raise HTTPException(400, "Unknown server or channel")
+                await _execute(actor, guild_id, bot, ops)
+                d.result = "applied"
+            finally:
+                d.busy = False
+                if d.result == "applying":
+                    d.result = "failed"
+    elif action != "status":
+        raise HTTPException(400)
+    if not d:
+        return {"connected": False}
+    return {"connected": True, "tested": d.tested, "pending": d.pending, "revision": d.revision,
+            "result": d.result, "seconds": max(0, int(d.expires - time.monotonic()))}

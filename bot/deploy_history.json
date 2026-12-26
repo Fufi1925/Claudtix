@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "8925b7a787bfbaca64067c72392e2336b12e60c9",
+   "at": "1798302435",
+   "subject": "Abschiedsnachrichten ohne Akzentfarbe wieder senden",
+   "body": "Der Host-Trace aus test_leave führte zum gemeinsamen Renderer für Vorschau und automatische Nachrichten. Bei fehlender Discord-Farbe verwendet er jetzt die vorhandene Markierung für keine Farbe. Keine Konfigurationsänderung erforderlich. Englische Channel-Log-Vorlage ergänzt.\n\nFehler vor dem Fix reproduziert. Danach 25 Tests und drei Farb-Untertests bestanden, einschließlich Platzhaltern, Bild und leerem Autor. Keine Testnachricht an echte Kanäle geschickt.\n\n```diff\n- Ohne Akzentfarbe brach der Versand mit einem AttributeError ab.\n+ Vorschau und automatische Abschiedsnachrichten unterstützen „Keine Farbe“.\n+ Schwarz und eigene Farben bleiben erhalten.\n```"
+  },
+  {
    "commit": "1d5abf11b8289aabdca362509f070cb756a67312",
    "at": "1798286954",
    "subject": "Klassische Musik-Kacheln und bestätigtes Zurücksetzen im Dashboard",

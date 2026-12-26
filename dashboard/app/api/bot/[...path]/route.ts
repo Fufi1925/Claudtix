@@ -358,6 +358,9 @@ async function authorize(
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    if (rest[1] === "connection" && !await managesGuildOnDiscord(guildId, session)) {
+      return { ok: false, response: deny(403, "Manage Server required.") };
+    }
     return { ok: true };
   }
 
@@ -2464,7 +2467,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     url.searchParams.set("avatar", session?.user?.image ?? "");
   }
 
-  if ((["absences", "nicknames", "discord-control"].includes(segments[0]) || ["claudex", "case-menu"].includes(segments[0]) && segments[1] !== "admin") && actorId) {
+  if (((segments[0] === "dashboard-ai" && segments[2] === "connection") || ["absences", "nicknames", "discord-control"].includes(segments[0]) || ["claudex", "case-menu"].includes(segments[0]) && segments[1] !== "admin") && actorId) {
     // authorize() has verified this exact guild. Never copy this proof from
     // browser headers: it is signed, actor/path/body-bound and expires in 30s.
     headers["X-Dashboard-Guild-Access"] = segments[1];

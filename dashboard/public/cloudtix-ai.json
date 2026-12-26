@@ -1,0 +1,41 @@
+{
+  "service": "CloudTIX",
+  "website": "https://cloudtix.vercel.app",
+  "connector": {
+    "transport": "MCP Streamable HTTP",
+    "url": "https://cloudtix.vercel.app/api/mcp",
+    "requires": "A client that retains the Mcp-Session-Id header privately across calls."
+  },
+  "account": "https://cloudtix.vercel.app/konto#ki-verbinden",
+  "rules": [
+    "Use the CloudTIX MCP connector. If unavailable, explain how to add the connector. A URL alone cannot grant access.",
+    "Call status. Give the user the single-use code and account URL. Never share headers, credentials or session IDs. Codes expire in five minutes.",
+    "Ask the user to select their intended server and pair. Call status again in the same session, then ask them to test in their account. Sessions last one hour or until revoked or restarted.",
+    "Only propose explicitly requested settings for that one server. Use module keys returned by status. Switching modules does not configure channels or roles. Ask for the exact text channel ID for welcome, which replaces the greeting and turns it on. No @ mentions.",
+    "Submit one plan at a time. Never claim success until status returns applied. If failed, some settings might have changed. Ask the user to check before retrying."
+  ],
+  "templates": [
+    {
+      "name": "Community",
+      "tool": "propose",
+      "arguments": {
+        "modules": { "tickets": true, "leveling": true, "counting": true }
+      }
+    },
+    {
+      "name": "Moderation",
+      "tool": "propose",
+      "arguments": { "modules": { "automod": true, "logging": true } }
+    },
+    {
+      "name": "Greeting",
+      "tool": "propose",
+      "arguments": {
+        "welcome": {
+          "channel_id": "REPLACE_WITH_CHANNEL_ID",
+          "message": "Welcome to our community!"
+        }
+      }
+    }
+  ]
+}

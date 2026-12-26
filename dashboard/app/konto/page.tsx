@@ -1,3 +1,4 @@
+import { AIConnect } from "@/components/ai-connect";
 import { AccountWorkspace } from "@/components/account-workspace";
 import { getDiscordAccessToken } from "@/lib/server-discord-token";
 import { websiteLocale } from "@/lib/i18n/server-language";
@@ -60,6 +61,7 @@ function remainingDays(value?: number | null) {
 
   const userId = session.user.id;
   let discordUser: any = null;
+  let aiGuilds: {id:string;name:string}[] = [];
   let manageableGuilds: any[] = [];
   let connectedGuilds = 0;
   let stats: Awaited<ReturnType<typeof api.getMyAccountStats>> | null = null;
@@ -92,6 +94,7 @@ function remainingDays(value?: number | null) {
           } catch { return guild.owner === true; }
         });
         const installed = new Set((botGuilds as any[]).map(guild => String(guild.id)));
+        aiGuilds = manageableGuilds.filter(g => installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
         connectedGuilds = manageableGuilds.filter(guild => installed.has(String(guild.id))).length;
       } catch { /* real values remain unavailable rather than being invented */ }
     })(),
@@ -149,6 +152,7 @@ function remainingDays(value?: number | null) {
         </section>
 
         <AccountWorkspace panels={{
+          "ki-verbinden": <AIConnect guilds={aiGuilds}/>,
           profil: <>
         <section className="grid gap-4 sm:grid-cols-2">
           {cards.map(card => <article key={card.label} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5 sm:p-6"><div className="flex items-start gap-4"><span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04]"><card.icon className={`h-5 w-5 ${card.color}`} /></span><div><p className="text-sm font-semibold text-slate-400">{card.label}</p><p className="mt-1 text-2xl font-bold tabular-nums text-white">{card.value}</p><p className="mt-1 text-xs text-slate-600">{card.hint}</p></div></div></article>)}
