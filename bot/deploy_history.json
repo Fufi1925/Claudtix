@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c3bed6229675a02d329a5fabdd6c28f0f1fca923",
+   "at": "1798284700",
+   "subject": "Graue Musiksymbole und YouTube-Music-Links für den Player",
+   "body": "41 neue auf Lucide basierende Symbole für Hauptbot und zusätzliche Musikbots. Nur das Like-Herz ist rot. Die Player-Tasten sind neutral und die Dashboard-Vorschau übernimmt die Farben. In Verlauf, Vorschlägen, Warteschlange und persönlichen Listen führen Titelnamen zu YouTube Music. Bekannte Video-IDs werden bei neuen Likes und gespeicherten Titeln zugeordnet. Ohne ID öffnet sich die Titelsuche. Die Zuordnung wird mit dem letzten Eintrag beziehungsweise Profil gelöscht. Englische Channel-Log-Vorlage ergänzt.\n\n141 Python-Tests bestanden, einschließlich Farbwerten, Dateiprüfsummen, Linkformaten und getrennten Nutzerlisten. TypeScript ohne Meldungen.\n\n```diff\n- Unterschiedliche Farben und Songlisten ohne anklickbare Titel.\n+ 41 neue Musiksymbole in Grau mit rotem Like-Herz.\n+ Titellinks zu YouTube Music, bei fehlender Video-ID zur Suche.\n```"
+  },
+  {
    "commit": "233202fc39184a6f0596f1e9f11c57f9ed9e18f4",
    "at": "1798283840",
    "subject": "Musikpanel mit Components-V2-Karten, Cover und aktionsbezogenen Emojis",

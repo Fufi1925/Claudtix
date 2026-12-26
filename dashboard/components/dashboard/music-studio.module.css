@@ -56,5 +56,6 @@
  @keyframes musicIn {from{opacity:0;translate:0 5px}}
 }
 
-.studio .row button[data-studio-key] > svg {color:#bdbdbd!important}
-.studio .row button[data-studio-key="like"] > svg {color:#f23f4e!important;fill:currentColor}
+.tile {display:inline-block;width:24px;height:24px;flex:none;background-size:100% auto;background-repeat:no-repeat}
+.studio footer button:first-child {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media(max-width:540px){.studio footer button {width:100%}}

@@ -69,5 +69,13 @@ class MusicCards(unittest.IsolatedAsyncioTestCase):
             path=application_emojis.ASSETS/entry["file"]
             self.assertEqual(sha256(path.read_bytes()).hexdigest(),entry["sha256"])
             with Image.open(path) as image:
-                expected=(242,63,78) if entry["key"]=="sound_like" else (189,189,189)
-                self.assertEqual({rgb[:3] for rgb in image.convert("RGBA").getdata() if rgb[3]}, {expected})
+                rgba=image.convert("RGBA")
+                self.assertEqual(rgba.getpixel((0,0))[3],0)
+                self.assertEqual(rgba.getpixel((5,32))[3],255)
+                shades={rgb[:3] for _,rgb in rgba.getcolors() if rgb[3]}
+                self.assertIn((51,51,51),shades)
+                if entry["key"]=="sound_like":
+                    self.assertTrue(any(r>210 and g<90 for r,g,b in shades))
+                else:
+                    self.assertTrue(all(r==g==b for r,g,b in shades))
+                    self.assertGreater(max(r for r,g,b in shades),190)

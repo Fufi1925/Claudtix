@@ -2,30 +2,41 @@
 import { createPortal } from "react-dom";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Clock, Disc3, FastForward, GripVertical, Heart, History, ListMusic, ListPlus, Mic, Music, Pause, Radio, Repeat, Rewind, RotateCcw, Shuffle, SkipBack, SkipForward, Sparkles, Square, ThumbsDown, Timer, UserRound, Volume1, Volume2, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Disc3, GripVertical, RotateCcw, X } from "lucide-react";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import tiles from "./music-tiles.png";
+import tileNames from "./music-tiles.json";
 import s from "./music-studio.module.css";
 
-const keys: [string,string,string,LucideIcon][] = [
-  ["pause","Pause","Pause",Pause],["skip","Überspringen","Skip",SkipForward],["stop","Stopp","Stop",Square],
-  ["loop","Schleife","Loop",Repeat],["autoplay","Autoplay","Autoplay",Radio],["previous","Zurück","Previous",SkipBack],
-  ["shuffle","Zufällig","Shuffle",Shuffle],["rewind","−10 s","−10 s",Rewind],["forward","+10 s","+10 s",FastForward],
-  ["replay","Neustart","Restart",RotateCcw],["like","Like","Like",Heart],["dislike","Dislike","Dislike",ThumbsDown],
-  ["save","Merken","Save",Bookmark],["saved","Merkliste","Saved",BookmarkCheck],["likes","Likes","Likes",Heart],
-  ["profile","Musikprofil","Profile",UserRound],["suggest","Vorschläge","Suggest",Sparkles],["radio","KI-Autoplay","AI autoplay",Radio],
-  ["louder","+5 %","+5 %",Volume2],["quieter","−5 %","−5 %",Volume1],["back30","−30 s","−30 s",Rewind],
-  ["ahead30","+30 s","+30 s",FastForward],["queue","Warteschlange","Queue",ListMusic],["next","Danach","Next",SkipForward],
-  ["remaining","Restzeit","Remaining",Timer],["artist","Künstler","Artist",Mic],["title","Titel","Title",Music],
-  ["again","Einreihen","Enqueue",ListPlus],["history","Verlauf","History",History],["position","Position","Position",Clock],
+const keys: [string,string,string][] = [
+  ["pause","Pause","Pause"],["skip","Überspringen","Skip"],["stop","Stopp","Stop"],
+  ["loop","Schleife","Loop"],["autoplay","Autoplay","Autoplay"],["previous","Zurück","Previous"],
+  ["shuffle","Zufällig","Shuffle"],["rewind","−10 s","−10 s"],["forward","+10 s","+10 s"],
+  ["replay","Neustart","Restart"],["like","Like","Like"],["dislike","Dislike","Dislike"],
+  ["save","Merken","Save"],["saved","Merkliste","Saved"],["likes","Likes","Likes"],
+  ["profile","Musikprofil","Profile"],["suggest","Vorschläge","Suggest"],["radio","KI-Autoplay","AI autoplay"],
+  ["louder","+5 %","+5 %"],["quieter","−5 %","−5 %"],["back30","−30 s","−30 s"],
+  ["ahead30","+30 s","+30 s"],["queue","Warteschlange","Queue"],["next","Danach","Next"],
+  ["remaining","Restzeit","Remaining"],["artist","Künstler","Artist"],["title","Titel","Title"],
+  ["again","Einreihen","Enqueue"],["history","Verlauf","History"],["position","Position","Position"],
 ];
+function Tile({id}:{id:string}){
+  return <i aria-hidden className={s.tile} style={{
+    backgroundImage:"url("+tiles.src+")",
+    backgroundPosition:"center "+(100*tileNames.indexOf(id)/(tileNames.length-1))+"%"
+  }}/>;
+}
+
 const standard = keys.slice(0,10).map(([id])=>id);
 type Config = {panel:string[]|null; progress:boolean; ai_music:boolean};
 function time(ms:number){return Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0")}
 
 export function MusicStudio({settings,save,busy,en,track,position}:{
-  settings:Config; save:(config:Config)=>Promise<void>; busy:boolean; en:boolean;
+  settings:Config; save:(config:Config)=>Promise<boolean>; busy:boolean; en:boolean;
   track:{title?:string;author?:string;length?:number};position:number
 }){
   const t=(de:string,eng:string)=>en?eng:de;
+  const confirmReset=useDashboardConfirmation();
   const [panel,setPanel]=useState(settings.panel??standard);
   const [progress,setProgress]=useState(!!settings.progress);
   const [ai,setAi]=useState(!!settings.ai_music);
@@ -112,7 +123,7 @@ export function MusicStudio({settings,save,busy,en,track,position}:{
   }
 
   function tile(id:string){
-    const Icon=lookup(id)[3], active=panel.includes(id);
+    const active=panel.includes(id);
     return <button type="button" key={id} data-studio-key={id} data-target={hover===id}
       data-lifted={ghost?.id===id} aria-pressed={selected===id} disabled={busy||(!active&&(panel.length>=25||(!ai&&["radio","suggest"].includes(id))))}
       onContextMenu={e=>e.preventDefault()}
@@ -161,10 +172,25 @@ export function MusicStudio({settings,save,busy,en,track,position}:{
         finish();
       }}
       onClick={()=>active?select(selected===id?"":id):move(id,panel.length)}>
-      <span className={s.grip} aria-hidden><GripVertical size={16}/></span><Icon size={15}/>{label(id)}
+      <span className={s.grip} aria-hidden><GripVertical size={16}/></span><Tile id={id}/>{label(id)}
     </button>
   }
-  const GhostIcon=ghost?lookup(ghost.id)[3]:null;
+  const isDefault = !progress && !ai && panel.join()===standard.join();
+  async function reset(){
+    if (busy || (isDefault && !dirty)) return;
+    const confirmed=await confirmReset({
+      title:t("Panel auf Standard zurücksetzen?","Reset panel to standard?"),
+      message:t("Die zehn ursprünglichen Tasten werden gespeichert. Fortschrittsbalken und KI-Musikprofil werden ausgeschaltet. Deine Playlists, Likes und gespeicherten Titel bleiben erhalten.",
+        "This saves the original ten buttons and turns off the progress bar and AI music profiles. Playlists, likes and saved tracks stay intact."),
+      confirmLabel:t("Zurücksetzen","Reset")
+    });
+    if(!confirmed || !await save({panel:standard,progress:false,ai_music:false}))return;
+    added.current=[];
+    setPanel(standard);
+    setProgress(false);
+    setAi(false);
+    select("");
+  }
   const length=track.length||0;
   return <section className={s.studio}>
     <header><h2>{t("Panel anpassen","Customize panel")}</h2><span>{t("Kostenlos","Free")}</span></header>
@@ -214,10 +240,13 @@ export function MusicStudio({settings,save,busy,en,track,position}:{
         <div className={s.row}>{shelf.map(tile)}</div>
       </aside>
     </div>
-    <footer><button disabled={busy} onClick={()=>{added.current=[];setPanel(standard);setProgress(false);setAi(false);select("")}}>{t("Standard","Reset")}</button>
+    <footer>
+      <button type="button" disabled={busy||(isDefault&&!dirty)} onClick={reset}>
+        <RotateCcw aria-hidden size={16}/>{t("Auf Standard zurücksetzen","Reset to Standard")}
+      </button>
       <button disabled={!dirty||busy} onClick={()=>save({panel,progress,ai_music:ai})}>{busy?t("Speichert …","Saving…"):t("Panel speichern","Save panel")}</button></footer>
-    {ghost&&GhostIcon&&createPortal(<div aria-hidden className={s.ghost} style={{left:ghost.x,top:ghost.y}}>
-      <GripVertical size={16}/><GhostIcon size={17} color={ghost.id==="like"?"#f23f4e":"#626262"} fill={ghost.id==="like"?"#f23f4e":"none"}/>{label(ghost.id)}
+    {ghost&&createPortal(<div aria-hidden className={s.ghost} style={{left:ghost.x,top:ghost.y}}>
+      <GripVertical size={16}/><Tile id={ghost.id}/>{label(ghost.id)}
     </div>,document.body)}
   </section>
 }

@@ -3,7 +3,7 @@
   "emojis": [
     {
       "key": "sound_pause",
-      "name": "ct_sound_pause_e73941",
+      "name": "ct_sound_pause_804230",
       "file": "sound/pause.png",
       "label": "Pause",
       "label_en": "Pause",
@@ -15,12 +15,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 281,
-      "sha256": "e73941f4d2822ced4ee60205b4ac78f9d11205e55936c2fcff4e5bc86eb9ccaa"
+      "bytes": 403,
+      "sha256": "8042302649f570e8dab750efad9863e71c462efcff81e42225101c27b95d344c"
     },
     {
       "key": "sound_resume",
-      "name": "ct_sound_resume_ebb58b",
+      "name": "ct_sound_resume_3eac17",
       "file": "sound/resume.png",
       "label": "CirclePlay",
       "label_en": "CirclePlay",
@@ -32,12 +32,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 640,
-      "sha256": "ebb58b60e9cb08fd1775a4b22bdb62b8fceea790f87e167790070e16938406eb"
+      "bytes": 730,
+      "sha256": "3eac17e592f617893f647acb60ba9866c79f51bd651db8210d1bd9036df4f3f9"
     },
     {
       "key": "sound_play",
-      "name": "ct_sound_play_27a8aa",
+      "name": "ct_sound_play_9a0f20",
       "file": "sound/play.png",
       "label": "Play",
       "label_en": "Play",
@@ -49,12 +49,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 439,
-      "sha256": "27a8aadcadf4b1d626ddf36fe20397cb2daaa11a388aa126c7453e86a91d8bb3"
+      "bytes": 458,
+      "sha256": "9a0f200e21e558baf50e045a7d8fa61657eaf7720ee02f93924eb38aad9e8c08"
     },
     {
       "key": "sound_skip",
-      "name": "ct_sound_skip_4bd1b8",
+      "name": "ct_sound_skip_569853",
       "file": "sound/skip.png",
       "label": "SkipForward",
       "label_en": "SkipForward",
@@ -66,12 +66,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 423,
-      "sha256": "4bd1b8372590b1ef01d1ce8ae2aeacb70917ae169b0067c98fc5e7437028a695"
+      "bytes": 499,
+      "sha256": "569853739f4d7799ba597deadbd19915a231759ebcce744937fe364aa727d7d2"
     },
     {
       "key": "sound_stop",
-      "name": "ct_sound_stop_020083",
+      "name": "ct_sound_stop_6f8ab0",
       "file": "sound/stop.png",
       "label": "Square",
       "label_en": "Square",
@@ -83,12 +83,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 284,
-      "sha256": "02008322514e0fd7af73b84721441f89ffaf40f846f219bb0f00cc4a5d7f6ee9"
+      "bytes": 415,
+      "sha256": "6f8ab0ccfba9f2caa3e47917427e1cfa0610a4aa4ce1378f70ba5cfec47d25c4"
     },
     {
       "key": "sound_loop",
-      "name": "ct_sound_loop_9b7c53",
+      "name": "ct_sound_loop_3324ff",
       "file": "sound/loop.png",
       "label": "Repeat",
       "label_en": "Repeat",
@@ -100,12 +100,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 482,
-      "sha256": "9b7c530d589eebcd6e88fa7fe5599aba79fd5aedd1107aeb7361a392df2878ea"
+      "bytes": 547,
+      "sha256": "3324ff433777b2c7fbb77eab18bab6e2103bd82a04894e473d0c3b14cec27af7"
     },
     {
       "key": "sound_autoplay",
-      "name": "ct_sound_autoplay_beec33",
+      "name": "ct_sound_autoplay_abe253",
       "file": "sound/autoplay.png",
       "label": "Infinity",
       "label_en": "Infinity",
@@ -117,12 +117,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 451,
-      "sha256": "beec338d928ebd4944999e0f422f3d5cbae309df43923a6a27db3b78d5cc55c9"
+      "bytes": 644,
+      "sha256": "abe253932a77c63cb9dbe7c4063756a389da6a21d7546393a5f53ab710216232"
     },
     {
       "key": "sound_previous",
-      "name": "ct_sound_previous_beddc3",
+      "name": "ct_sound_previous_ff4ae0",
       "file": "sound/previous.png",
       "label": "SkipBack",
       "label_en": "SkipBack",
@@ -134,12 +134,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 426,
-      "sha256": "beddc3eb79afbbbde5a69f375ca4aace98ac41ff1bff1d013e0ec0252cc89a1f"
+      "bytes": 466,
+      "sha256": "ff4ae08db33e3a522a700a53d82daa53c2ac488d90c62652f699a60acf4d37cf"
     },
     {
       "key": "sound_shuffle",
-      "name": "ct_sound_shuffle_16add3",
+      "name": "ct_sound_shuffle_53c6bb",
       "file": "sound/shuffle.png",
       "label": "Shuffle",
       "label_en": "Shuffle",
@@ -151,12 +151,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 553,
-      "sha256": "16add32385888272d78b8ed69248d09ee3c119ec4180add746a8f9397f7d1e39"
+      "bytes": 667,
+      "sha256": "53c6bba9e001bec64f4c4fa3423db0914dcf0496f9fea98fe0ca294b09892adb"
     },
     {
       "key": "sound_rewind",
-      "name": "ct_sound_rewind_0ece0d",
+      "name": "ct_sound_rewind_e051f8",
       "file": "sound/rewind.png",
       "label": "Rewind",
       "label_en": "Rewind",
@@ -168,12 +168,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 492,
-      "sha256": "0ece0d6b54642a182f32f385b9b9b6a4466b931c367bb13489c9f30e63a9fe82"
+      "bytes": 488,
+      "sha256": "e051f8395f51cf2250639a505268c2e8f3552eaa8f3a0b26bb429e6bf1a0bb42"
     },
     {
       "key": "sound_forward",
-      "name": "ct_sound_forward_3021c4",
+      "name": "ct_sound_forward_87db50",
       "file": "sound/forward.png",
       "label": "FastForward",
       "label_en": "FastForward",
@@ -185,12 +185,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 507,
-      "sha256": "3021c485d9428142c84ffb80feddc7bc2b216b5b629f6a02bcb6f87c2b003648"
+      "bytes": 483,
+      "sha256": "87db50aa6c52b844bbf899f285e62ff320b8aa66fd878f6f886f807b94ecb1a4"
     },
     {
       "key": "sound_replay",
-      "name": "ct_sound_replay_66a4b8",
+      "name": "ct_sound_replay_d2efd0",
       "file": "sound/replay.png",
       "label": "RotateCcw",
       "label_en": "RotateCcw",
@@ -202,12 +202,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 641,
-      "sha256": "66a4b8389050270224354dcd24e73d9722b3aa8a9da9f803f73fd0151a9ac5af"
+      "bytes": 655,
+      "sha256": "d2efd077063a580a9609537df7504c2004c98390d06226757884b8d9ba28072f"
     },
     {
       "key": "sound_like",
-      "name": "ct_sound_like_d1f9b9",
+      "name": "ct_sound_like_ba5a9b",
       "file": "sound/like.png",
       "label": "Heart",
       "label_en": "Heart",
@@ -219,12 +219,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 509,
-      "sha256": "d1f9b99cb6783f51791432d423ea46ac300c8d5d92ddb136cb2b1d4202d671ac"
+      "bytes": 485,
+      "sha256": "ba5a9b0f41a0c8ae0502135ce976b137170924f9bf8e50dfd2da8b71f8e02c6a"
     },
     {
       "key": "sound_dislike",
-      "name": "ct_sound_dislike_4d8476",
+      "name": "ct_sound_dislike_285ff5",
       "file": "sound/dislike.png",
       "label": "ThumbsDown",
       "label_en": "ThumbsDown",
@@ -236,12 +236,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 574,
-      "sha256": "4d847682c35895ce75f88ef4807990eba805513194a768a097f58c1a4247fb0f"
+      "bytes": 598,
+      "sha256": "285ff500ed6128b424c3ed779a23c7d105f2a1661a5f1bba814e70ad0ac26302"
     },
     {
       "key": "sound_save",
-      "name": "ct_sound_save_3a7c62",
+      "name": "ct_sound_save_bee3a5",
       "file": "sound/save.png",
       "label": "Bookmark",
       "label_en": "Bookmark",
@@ -253,12 +253,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 390,
-      "sha256": "3a7c62d5146bd85ad4c1994d28d6f8a9758eb723597cf3649873a64401dffb21"
+      "bytes": 469,
+      "sha256": "bee3a5f84704ab6a49123aef6d709c1f1e3fbb33ce32aa2a2e2c24a52857223c"
     },
     {
       "key": "sound_saved",
-      "name": "ct_sound_saved_151bf5",
+      "name": "ct_sound_saved_4aa8e4",
       "file": "sound/saved.png",
       "label": "BookMarked",
       "label_en": "BookMarked",
@@ -270,12 +270,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 400,
-      "sha256": "151bf57f49de94ee0082ef05cf18b22c0ae7e2351f44fd77287ffd6efa1dc55d"
+      "bytes": 504,
+      "sha256": "4aa8e484a5a9d47b5af1f3d4ade5c8f469d9fdda33a03022bd83d1bb81212545"
     },
     {
       "key": "sound_likes",
-      "name": "ct_sound_likes_420e07",
+      "name": "ct_sound_likes_4d2340",
       "file": "sound/likes.png",
       "label": "ListChecks",
       "label_en": "ListChecks",
@@ -287,12 +287,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 465,
-      "sha256": "420e078d820447f7f40c2ae7918db9d5f890a51cbf9b28378126687d16ef7ce7"
+      "bytes": 534,
+      "sha256": "4d2340c51a03f3329daab7355edf7d308b5ea5d120329a7db849511c241d0dbe"
     },
     {
       "key": "sound_profile",
-      "name": "ct_sound_profile_eb551f",
+      "name": "ct_sound_profile_bf1881",
       "file": "sound/profile.png",
       "label": "CircleUserRound",
       "label_en": "CircleUserRound",
@@ -304,12 +304,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 806,
-      "sha256": "eb551fb6d31275b6b109acc84be5944df49ca91c7a1835326fa52f6e2d1f6748"
+      "bytes": 759,
+      "sha256": "bf18817592a4847085332ed2960bc2fec2c6d9803db8001aaf2b7f60b23e9ba0"
     },
     {
       "key": "sound_suggest",
-      "name": "ct_sound_suggest_2694cd",
+      "name": "ct_sound_suggest_1ecb82",
       "file": "sound/suggest.png",
       "label": "Sparkles",
       "label_en": "Sparkles",
@@ -321,12 +321,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 700,
-      "sha256": "2694cd4fd5197edef5eefdc82a9fb63b9152629c1bbdc675f76cd95ea83082bd"
+      "bytes": 724,
+      "sha256": "1ecb82a85b640cd0acced9fc8fc443c380e305968630ba9e759a62746a9b6a59"
     },
     {
       "key": "sound_radio",
-      "name": "ct_sound_radio_f0a046",
+      "name": "ct_sound_radio_42d761",
       "file": "sound/radio.png",
       "label": "Radio",
       "label_en": "Radio",
@@ -338,12 +338,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 584,
-      "sha256": "f0a046616f7b57a35233803cefbac2815f3a55b00847ffd73d8323c856ce3736"
+      "bytes": 677,
+      "sha256": "42d7618a9c0fd894fb96feddeef9c238f8531db908873528996e1f9d471816c2"
     },
     {
       "key": "sound_louder",
-      "name": "ct_sound_louder_aaed37",
+      "name": "ct_sound_louder_5a75f2",
       "file": "sound/louder.png",
       "label": "Volume2",
       "label_en": "Volume2",
@@ -355,12 +355,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 507,
-      "sha256": "aaed37c183ce8dee09f10fd6f1631fd8b20735b7dc11d043f7322ae373e36b05"
+      "bytes": 617,
+      "sha256": "5a75f27d9049542415fb3e74dca84e8cf6ac9940d60b62afdf30b0197c5fe279"
     },
     {
       "key": "sound_quieter",
-      "name": "ct_sound_quieter_a12457",
+      "name": "ct_sound_quieter_a2cc86",
       "file": "sound/quieter.png",
       "label": "Volume1",
       "label_en": "Volume1",
@@ -372,12 +372,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 419,
-      "sha256": "a12457ec8092f7d2c6e9dc9be8eebcccd3ec1b7ac2fc4b20cf7b3ddead77c28c"
+      "bytes": 533,
+      "sha256": "a2cc86250c42697e17b4bb645b9adb6d6c950056af4d05ef3d1c1814abecfa5f"
     },
     {
       "key": "sound_queue",
-      "name": "ct_sound_queue_226693",
+      "name": "ct_sound_queue_d93c69",
       "file": "sound/queue.png",
       "label": "ListMusic",
       "label_en": "ListMusic",
@@ -389,12 +389,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 460,
-      "sha256": "226693b12ec5ba7e52b3bc1b24294315e3215e1ad344b7b2ceff99a6636c474f"
+      "bytes": 518,
+      "sha256": "d93c69e42a41943e4a9bdff4401ace06a381a2e5f87fe55232fbdcc05957e2f6"
     },
     {
       "key": "sound_next",
-      "name": "ct_sound_next_d1f498",
+      "name": "ct_sound_next_75e52c",
       "file": "sound/next.png",
       "label": "ListEnd",
       "label_en": "ListEnd",
@@ -406,12 +406,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 436,
-      "sha256": "d1f498acad3f20299d70235f1acaec28f6cbc0eac9b24bc8f16a397e1e8b9fd6"
+      "bytes": 523,
+      "sha256": "75e52c57c7913f2c9512c272756ce57f649f9c51e09036be07751c0deb346270"
     },
     {
       "key": "sound_remaining",
-      "name": "ct_sound_remaining_e5e159",
+      "name": "ct_sound_remaining_a470c6",
       "file": "sound/remaining.png",
       "label": "Timer",
       "label_en": "Timer",
@@ -423,12 +423,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 701,
-      "sha256": "e5e159a833d22dce482e2be05c0687cfe6269615ba0ec195f5a1a1ddf5dabdf6"
+      "bytes": 618,
+      "sha256": "a470c6aa67d0ed68d1cac08c6f25031b11d9f001b721ddaa903fb38bd72777ad"
     },
     {
       "key": "sound_artist",
-      "name": "ct_sound_artist_b74cbb",
+      "name": "ct_sound_artist_4d5385",
       "file": "sound/artist.png",
       "label": "MicVocal",
       "label_en": "MicVocal",
@@ -440,12 +440,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 714,
-      "sha256": "b74cbb47dcbaaa1f40b51363ed841537eceb764a0f7388e5884431b45625de06"
+      "bytes": 566,
+      "sha256": "4d53857c60c5f96cc4a2ac3a6d3ed13a303bd975abf2a6a793d365f441b84292"
     },
     {
       "key": "sound_title",
-      "name": "ct_sound_title_1aad3f",
+      "name": "ct_sound_title_a9cd61",
       "file": "sound/title.png",
       "label": "Music2",
       "label_en": "Music2",
@@ -457,12 +457,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 442,
-      "sha256": "1aad3fda742b1a66ab87eec6df83337b78c8b6dc179633d0e9d76bda5de1ec14"
+      "bytes": 558,
+      "sha256": "a9cd612073e39fcf9a117601175ecd5d51ef8c87701b2b2bdc7494d52fad7149"
     },
     {
       "key": "sound_again",
-      "name": "ct_sound_again_1a3657",
+      "name": "ct_sound_again_b5093c",
       "file": "sound/again.png",
       "label": "ListPlus",
       "label_en": "ListPlus",
@@ -474,12 +474,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 328,
-      "sha256": "1a36575b633f557e6d89f0c889293c63ba7e9c5b8cb6e4a6406a6657530d93f8"
+      "bytes": 471,
+      "sha256": "b5093cf3ef5478e2d24bd61e853750cad8bfa267d10238e411059ab8650fdca1"
     },
     {
       "key": "sound_history",
-      "name": "ct_sound_history_b9e8ca",
+      "name": "ct_sound_history_1ee3be",
       "file": "sound/history.png",
       "label": "History",
       "label_en": "History",
@@ -491,12 +491,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 704,
-      "sha256": "b9e8caf6d09c01106569f4812c7046f4f2d8d5e603591c335e960c52897655ac"
+      "bytes": 679,
+      "sha256": "1ee3be0c1b039700c463592b088369b8014dad9da7609b7fab5a59512e36ebfa"
     },
     {
       "key": "sound_position",
-      "name": "ct_sound_position_065188",
+      "name": "ct_sound_position_774e40",
       "file": "sound/position.png",
       "label": "Clock3",
       "label_en": "Clock3",
@@ -508,12 +508,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 656,
-      "sha256": "065188aaa422129ead16f0370178ed1e64cd46de9acbc1190a58b8407900f791"
+      "bytes": 689,
+      "sha256": "774e40284eda01a7dec4bafc2acbe333d70da52c581216596b7f2b62d9014437"
     },
     {
       "key": "sound_error",
-      "name": "ct_sound_error_c3a923",
+      "name": "ct_sound_error_92c51c",
       "file": "sound/error.png",
       "label": "TriangleAlert",
       "label_en": "TriangleAlert",
@@ -525,12 +525,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 565,
-      "sha256": "c3a923f04971b6d9931cd920a3e8cc8b551a83a85e0d8c7f7fc0be34c65e1034"
+      "bytes": 608,
+      "sha256": "92c51ccd50d4d18bb5533d9282513ce0d3707c906fbbed98461fff10d760fbc2"
     },
     {
       "key": "sound_wait",
-      "name": "ct_sound_wait_f2ca68",
+      "name": "ct_sound_wait_e087ae",
       "file": "sound/wait.png",
       "label": "Hourglass",
       "label_en": "Hourglass",
@@ -542,12 +542,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 409,
-      "sha256": "f2ca68320ec6393e3c9b60b6cf9b8137563dee3fa81ab367c53706c2e9215de9"
+      "bytes": 554,
+      "sha256": "e087aea0ebfdc81219d229c66388b92af3c4afefe1fd7af5b2c3eeb28a0211f6"
     },
     {
       "key": "sound_search",
-      "name": "ct_sound_search_dbc9ba",
+      "name": "ct_sound_search_17720e",
       "file": "sound/search.png",
       "label": "Search",
       "label_en": "Search",
@@ -559,12 +559,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 636,
-      "sha256": "dbc9ba6074b984922d478b07d3b192acefee4f7ed8bcd032a33515b05f89ac6d"
+      "bytes": 627,
+      "sha256": "17720ed4fb659beacc5c1b7be1ec58f8e918f57ec7907ee4c5a9f5ce04d0155f"
     },
     {
       "key": "sound_voice",
-      "name": "ct_sound_voice_e4f39e",
+      "name": "ct_sound_voice_c8956f",
       "file": "sound/voice.png",
       "label": "Headphones",
       "label_en": "Headphones",
@@ -576,12 +576,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 621,
-      "sha256": "e4f39e61ab2c696be89d3f137a38777d532e2be31a4e490b7bd2217716feba6c"
+      "bytes": 626,
+      "sha256": "c8956fd770a6ba76d166bab5d3b4881975f26a7c4b8ff347bb7e1e9618302037"
     },
     {
       "key": "sound_access",
-      "name": "ct_sound_access_8a5951",
+      "name": "ct_sound_access_6efbd8",
       "file": "sound/access.png",
       "label": "LockKeyhole",
       "label_en": "LockKeyhole",
@@ -593,12 +593,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 552,
-      "sha256": "8a59513836ea61d559beb082b35904c3b7f7c640a37d38c937f792af016734ff"
+      "bytes": 567,
+      "sha256": "6efbd854ba5a257aa561d53e779757e193b2c1bccb7d0a8d908144603ed709e4"
     },
     {
       "key": "sound_delete",
-      "name": "ct_sound_delete_219ca3",
+      "name": "ct_sound_delete_9f1f23",
       "file": "sound/delete.png",
       "label": "Trash2",
       "label_en": "Trash2",
@@ -610,12 +610,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 429,
-      "sha256": "219ca3972ece2cb6c54e59d07518d70a72991574207e42ca781e56c876ddb24e"
+      "bytes": 528,
+      "sha256": "9f1f232f41964e33e17b32f3bdefc4c645731bb8c39fc5dc6de436d00adfe666"
     },
     {
       "key": "sound_enabled",
-      "name": "ct_sound_enabled_1a4083",
+      "name": "ct_sound_enabled_f392ae",
       "file": "sound/enabled.png",
       "label": "CircleCheck",
       "label_en": "CircleCheck",
@@ -627,12 +627,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 658,
-      "sha256": "1a4083c64a2e61db19592f3115c34c0563b87e4d7a5843ed7a080dcf5d95ec22"
+      "bytes": 708,
+      "sha256": "f392ae17f9ae9bd26cb81d58983bc611bcbbd388194ebe85c0b0624c12e7c999"
     },
     {
       "key": "sound_link",
-      "name": "ct_sound_link_b1d53d",
+      "name": "ct_sound_link_818796",
       "file": "sound/link.png",
       "label": "ExternalLink",
       "label_en": "ExternalLink",
@@ -644,12 +644,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 476,
-      "sha256": "b1d53d072bd4a2cff17ee50723f4f8bb2db9300fdef5f18a8de31cb45ef73dc1"
+      "bytes": 540,
+      "sha256": "8187965416d0025578f59542aafa2374a91eceb90fef5e7d1eaa19dd9bcee53b"
     },
     {
       "key": "sound_user",
-      "name": "ct_sound_user_afc4cd",
+      "name": "ct_sound_user_416d9d",
       "file": "sound/user.png",
       "label": "UserRound",
       "label_en": "UserRound",
@@ -661,12 +661,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 634,
-      "sha256": "afc4cda9f8dcf6c9ed847ef9dfaf22f76763c6902c44a92a4e304f925df78fe7"
+      "bytes": 511,
+      "sha256": "416d9dc6544ed0375773dfc0c1b9f7db58dfa983ee829455510be607b4004d98"
     },
     {
       "key": "sound_back30",
-      "name": "ct_sound_back30_e00bec",
+      "name": "ct_sound_back30_3248e5",
       "file": "sound/back30.png",
       "label": "RotateCcwSquare",
       "label_en": "RotateCcwSquare",
@@ -678,12 +678,12 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 472,
-      "sha256": "e00beca82996ac0073ab4be65f443ed2f15c6b356ea3cc6d254a6f38da5b9041"
+      "bytes": 534,
+      "sha256": "3248e53fbed6ccf96d9693dcde51ed2ccc163d367ef53383dd33cdaebdc949bc"
     },
     {
       "key": "sound_ahead30",
-      "name": "ct_sound_ahead30_15af3e",
+      "name": "ct_sound_ahead30_846291",
       "file": "sound/ahead30.png",
       "label": "RotateCwSquare",
       "label_en": "RotateCwSquare",
@@ -695,8 +695,8 @@
       "fallback": "▫️",
       "dashboard_visible": false,
       "animated": false,
-      "bytes": 464,
-      "sha256": "15af3e0bf2c24b8123315dc713f7d9081727c023698dec198d3d0937b23a09a0"
+      "bytes": 528,
+      "sha256": "8462910ae0595f402aa741c7f090e0340290d020f45d2adc128efdfb38e8f662"
     }
   ]
 }

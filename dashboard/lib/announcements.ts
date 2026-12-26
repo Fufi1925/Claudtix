@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-player-tiles",
+    label: "Channel Log · Player reset",
+    summary: "Classic music tiles and a confirmed reset in the editor.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:headphone}} Classic player icons are back" },
+      { type: "text", text: "The music panel and its dashboard preview share the same dark gray tiles, light symbols and red Like heart. Hold any button to move it." },
+      { type: "text", text: "{{emoji:settings}} Choose Reset to Standard at the bottom of Customize panel. Confirm to save the ten original controls and turn off the progress bar and AI profiles. Your playlists, likes and saved tracks stay intact." },
+    ],
+  },
+  {
     id: "2026-12-music-links",
     label: "Channel Log · YouTube Music",
     summary: "Monochrome controls and linked track names.",

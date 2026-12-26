@@ -153,8 +153,10 @@ export function MusicPanel({ guildId }: { guildId: string }) {
       const answer = await api.musicSave(guildId, patch);
       setData((old: any) => ({ ...old, settings: answer.settings }));
       toast.success("Gespeichert.");
+      return true;
     } catch (error: any) {
       toast.error(error?.message || "Das ließ sich nicht speichern.");
+      return false;
     } finally {
       setBusy("");
     }
