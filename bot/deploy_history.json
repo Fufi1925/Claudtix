@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "1531a67b873aeeaf8a72a080ee81946fe1998db8",
+   "at": "1798282808",
+   "subject": "Musik-Editor mit langem Drücken und korrigierten Schaltern",
+   "body": "Die gesamte Taste lässt sich nach kurzem Halten mit Maus oder Touch anheben. Die Vorschau folgt frei, am Rand scrollt der Editor. Außerhalb ablegen oder Escape bricht ab. Kurzes Tippen und Sortieren bleiben erhalten. Separate Dashboard-Schalter zeigen Fortschritt und KI-Status. Ausschalten nimmt die KI-Aktionen aus dem Entwurf. Englische Channel-Log-Vorlage ergänzt.\n\nChromium mit Testdaten bei 320, 390 und 1440 Pixeln geprüft, inklusive Halten, Verschieben und Schalterwechsel. Automatisches Scrollen und Touch-Abbruch separat getestet. TypeScript ohne Meldungen.\n\n```diff\n- Ziehen war auf den Griff begrenzt. Die Schalter färbten ganze Zeilen ein.\n+ Ganze Taste halten, frei ziehen und animiert ablegen.\n+ Separate Schalter und klare Zustände für KI-Tasten.\n```"
+  },
+  {
    "commit": "3d2a344f966e37e1b3a53bb31c63a582c44976c8",
    "at": "1798282232",
    "subject": "Musik-Tab mit kostenlosem Panel-Editor und persönlichen KI-Empfehlungen",

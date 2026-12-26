@@ -245,22 +245,52 @@ def create_client(manager, application_id):
     from cogs.commands.music import Music, MusicControlView
     from core.Context import Context
     from utils.cv2 import CV2
-    from utils.application_emojis import MANIFEST
+    from utils.application_emojis import MANIFEST, ASSETS
+    from utils import music_cards as cards
     import re
     fallback = {entry["name"]: entry["fallback"] for entry in MANIFEST["emojis"] if not entry.get("manual_only")}
     custom = re.compile(r"<a?:([A-Za-z0-9_]+):[0-9]+>")
+
+    owned = {}
+
+    async def sync_controls(client):
+        import hashlib
+        wanted = {item[0] for item in cards.ACTIONS.values()} | {"player_user"}
+        try:
+            existing = {e.name:e for e in await client.fetch_application_emojis()}
+            for entry in MANIFEST["emojis"]:
+                if entry["key"] not in wanted:
+                    continue
+                name = entry["name"]
+                item = existing.get(name)
+                if item is None:
+                    image = (ASSETS / entry["file"]).read_bytes()
+                    if hashlib.sha256(image).hexdigest() != entry["sha256"]:
+                        continue
+                    item = await client.create_application_emoji(name=name,image=image)
+                owned[name] = str(item.id)
+            LOG.info("Music panel emojis ready: %d/%d",len(owned),len(wanted))
+        except Exception as exc:
+            LOG.warning("Music panel emoji sync incomplete: %d/%d (%s)",len(owned),len(wanted),type(exc).__name__)
+
+    def replace_icon(match):
+        name = match[1]
+        if name in owned:
+            return f"<:{name}:{owned[name]}>"
+        return fallback.get(name,match[0])
 
     def own_components(value):
         # App-owned emoji IDs of the main bot cannot be used by a different app.
         # Guild/user-selected emoji and the optional manual artwork remain intact.
         if isinstance(value, str):
-            return custom.sub(lambda match: fallback.get(match[1], match[0]), value)
+            return custom.sub(replace_icon, value)
         if isinstance(value, list):
             return [own_components(item) for item in value]
         if isinstance(value, dict):
             result = {key: item if key in {"custom_id", "url"} else own_components(item) for key, item in value.items()}
             if isinstance(result.get("emoji"), dict) and result["emoji"].get("name") in fallback:
-                result["emoji"] = {"name": fallback[result["emoji"]["name"]]}
+                name = result["emoji"]["name"]
+                result["emoji"] = {"name":name,"id":owned[name]} if name in owned else {"name":fallback[name]}
             return result
         return value
 
@@ -332,12 +362,13 @@ def create_client(manager, application_id):
 
         async def setup_hook(self):
             await self.add_cog(ExtraMusic(self))
+            self.control_sync = asyncio.create_task(sync_controls(self))
             original = self._connection._view_store.dispatch_view
             def dispatch(component_type, custom_id, interaction):
                 if guild_modules.is_enabled(interaction.guild_id, "music"):
                     return original(component_type, custom_id, interaction)
-                asyncio.create_task(interaction.response.send_message(
-                    text(interaction.guild_id, "Das Musikmodul ist deaktiviert.", "The music module is disabled."), ephemeral=True))
+                asyncio.create_task(cards.send(interaction,"access",
+                    text(interaction.guild_id, "Das Musikmodul ist deaktiviert.", "The music module is disabled."),initial=True))
             self._connection._view_store.dispatch_view = dispatch
 
         async def on_message(self, message):
@@ -383,6 +414,10 @@ def create_client(manager, application_id):
             LOG.warning("Music event failed: application=%s event=%s", application_id, event_method)
 
         async def close(self):
+            task = getattr(self,"control_sync",None)
+            if task:
+                task.cancel()
+                await asyncio.gather(task,return_exceptions=True)
             cog = self.get_cog("ExtraMusic")
             if cog:
                 for player in list(self.voice_clients):

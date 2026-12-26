@@ -15,7 +15,7 @@
 import os
 import random
 import discord
-from utils import emoji as player_icons, guild_locale
+from utils import emoji as player_icons, guild_locale, music_cards as cards
 from utils import lavalink_config, spotify_public, spotify_catalogue, music_search
 from utils.lavalink_runtime import LavalinkRuntime, ManagedVoicePlayer
 from functools import partial
@@ -52,7 +52,7 @@ from utils.config import *
 
 
 
-class PlatformSelectView(LayoutView):
+class PlatformSelectView(cards.MusicView):
     def __init__(self, ctx, query):
         super().__init__(timeout=60)
         self.ctx = ctx
@@ -65,12 +65,12 @@ class PlatformSelectView(LayoutView):
         ]
         buttons = []
         for name, source, style in platforms:
-            btn = Button(label=name, style=style)
+            btn = Button(label=name, style=style, emoji=cards.icon("search"))
             btn.callback = self.create_callback(source)
             buttons.append(btn)
 
         container = build_container(
-            TextDisplay("**Select a platform to search from:**"),
+            TextDisplay(f"{cards.icon('search')} **Select a platform to search from:**"),
             Separator(visible=True),
             TextDisplay("Click a button below to choose."),
             Separator(visible=True),
@@ -81,9 +81,9 @@ class PlatformSelectView(LayoutView):
     def create_callback(self, source):
         async def callback(interaction: discord.Interaction):
             if interaction.user != self.ctx.author:
-                await interaction.response.send_message("Only the command author can select a platform.", ephemeral=True)
+                await cards.send(interaction,"access","Only the command author can select a platform.",initial=True)
                 return
-            await interaction.response.send_message(f"Searching...", ephemeral=True)
+            await cards.send(interaction,"search",f"Searching...",initial=True)
             await self.perform_search(source)
             await interaction.message.delete()
         return callback
@@ -93,29 +93,29 @@ class PlatformSelectView(LayoutView):
         try:
             results = await music_search.search(self.query, source=source, node=getattr(player, 'node', None))
         except Exception as error:
-            return await self.ctx.send(view=CV2(self.ctx.cog._search_failure(error, self.ctx.guild.id)))
+            return await self.ctx.send(view=cards.card("error",self.ctx.guild.id,self.ctx.cog._search_failure(error, self.ctx.guild.id)))
         if not results:
-            return await self.ctx.send(view=CV2("No results found."))
+            return await self.ctx.send(view=cards.card("search",self.ctx.guild.id,"No results found."))
 
         top_results = results[:5]
         await self.ctx.send(view=SearchResultView(self.ctx, top_results, self.query, source))
 
     
 
-class SearchResultView(LayoutView):
+class SearchResultView(cards.MusicView):
     def __init__(self, ctx, results, query="", source=""):
         super().__init__(timeout=60)
         self.ctx = ctx
         self.results = results
 
-        lines = [f"**Top 5 Results for '{query}'**", ""]
+        lines = [f"{cards.icon('search')} **Top 5 Results for '{query}'**", ""]
         for i, track in enumerate(results, start=1):
             dur = f"{track.length // 1000 // 60}:{track.length // 1000 % 60:02d}"
             lines.append(f"`{i}.` **{track.title}** • `{dur}`")
 
         buttons = []
         for i in range(min(5, len(results))):
-            btn = Button(label=str(i + 1), style=discord.ButtonStyle.primary)
+            btn = Button(label=str(i + 1), style=discord.ButtonStyle.primary, emoji=cards.icon("play"))
             btn.callback = self.create_callback(i)
             buttons.append(btn)
 
@@ -129,12 +129,12 @@ class SearchResultView(LayoutView):
     def create_callback(self, index):
         async def callback(interaction: discord.Interaction):
             if interaction.user != self.ctx.author:
-                await interaction.response.send_message("Only the command author can select a track.", ephemeral=True)
+                await cards.send(interaction,"access","Only the command author can select a track.",initial=True)
                 return
 
             track = self.results[index]
             if not getattr(self.ctx.author, 'voice', None):
-                await interaction.response.send_message("Join a voice channel first.", ephemeral=True)
+                await cards.send(interaction,"voice","Join a voice channel first.",initial=True)
                 return
 
             # The node can drop between the search and the click. Same
@@ -142,39 +142,38 @@ class SearchResultView(LayoutView):
             # catch it, so it is checked first -- and answered on the
             # interaction, or the button just spins.
             if not self.ctx.voice_client and not Music.music_ready():
-                await interaction.response.send_message(
-                    f"{WARNING} {lavalink_config.user_message(getattr(interaction, 'guild_id', None))}",
-                    ephemeral=True,
-                )
+                await cards.send(interaction,"error",lavalink_config.user_message(interaction.guild_id),initial=True)
                 return
 
             if self.ctx.voice_client is not None and not isinstance(self.ctx.voice_client, wavelink.Player):
-                return await interaction.response.send_message("Der Bot betreut gerade den Support-Warteraum.", ephemeral=True)
+                return await cards.send(interaction,"error","Der Bot betreut gerade den Support-Warteraum.",initial=True)
             existing = self.ctx.voice_client
             if existing is not None and existing.channel.id != self.ctx.author.voice.channel.id:
-                return await interaction.response.send_message("Join the same voice channel as the player.", ephemeral=True)
+                return await cards.send(interaction,"voice","Join the same voice channel as the player.",initial=True)
             await interaction.response.defer()
             if not await self.ctx.cog._song_request(interaction=interaction):
                 return
             vc, problem = await self.ctx.cog._connect_to(self.ctx.author.voice.channel, move=False)
             if vc is None:
-                await interaction.followup.send(problem, ephemeral=True)
+                await cards.send(interaction,"error",problem)
                 return
             vc.ctx = self.ctx
             async with self.ctx.cog._queue_lock(vc):
                 if not await self.ctx.cog._queue_add(vc, track):
-                    await interaction.followup.send("The music queue is full.", ephemeral=True)
+                    await cards.send(interaction,"error","The music queue is full.")
                     return
                 if not vc.playing:
                     if await self.ctx.cog._play_track(vc, await vc.queue.get_wait(), self.ctx):
-                        await interaction.followup.send(f"Started playing `{track.title}`.")
+                        await cards.send(interaction,"play",track=track,ephemeral=False)
+                    else:
+                        await cards.send(interaction,"error","Playback could not start.")
                 else:
-                    await interaction.followup.send(f"Added `{track.title}` to the queue.")
+                    await cards.send(interaction,"again","Added to queue.",track=track,ephemeral=False)
 
         return callback
 
 
-class MusicControlView(LayoutView):
+class MusicControlView(cards.MusicView):
     def __init__(self, player, ctx, track=None, autoplay=False):
         super().__init__(timeout=None)
         self.player = player
@@ -251,14 +250,10 @@ class MusicControlView(LayoutView):
         names = ['Like','Dislike','Merken','Merkliste','Likes','Musikprofil','Vorschläge','KI-Autoplay',
                  '+5 %','−5 %','−30 s','+30 s','Warteschlange','Danach','Restzeit','Künstler','Titel',
                  'Einreihen','Verlauf','Position']
-        icons = ['HEART3','PLAYER_STOP','PLAYER_TRACK','MUSIC','HEART_EM','PANEL_USER','PLAYER_SHUFFLE',
-                 'PLAYER_AUTOPLAY','MUSIC','MUSIC','PLAYER_REWIND','PLAYER_FORWARD','PLAYER_TRACK',
-                 'PLAYER_SKIP','PLAYER_DURATION','PLAYER_ARTIST','PLAYER_TRACK','PLAYER_REPEAT',
-                 'PLAYER_PREVIOUS','PLAYER_DURATION']
         layout = config.get('panel') or STANDARD
-        for key,name,icon in zip(EXTRA,names,icons):
+        for key,name in zip(EXTRA,names):
             if key in layout:
-                button = Button(label=name,emoji=getattr(player_icons,icon),style=discord.ButtonStyle.secondary)
+                button = Button(label=name,emoji=cards.icon(key),style=discord.ButtonStyle.secondary)
                 button.callback = partial(self._studio,key)
                 buttons[key] = button
         for index in range(0,len(layout),5):
@@ -269,11 +264,11 @@ class MusicControlView(LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if self.ctx.voice_client is not self.player or not self.player.playing:
-            await interaction.response.send_message("I'm not currently playing this anymore.", ephemeral=True)
+            await cards.send(interaction,"error","I'm not currently playing this anymore.",initial=True)
             return False
         if interaction.user in self.ctx.voice_client.channel.members:
             return True
-        await interaction.response.send_message("Only members in the same voice channel can control the player.", ephemeral=True)
+        await cards.send(interaction,"access","Only members in the same voice channel can control the player.",initial=True)
         return False
 
     async def _studio(self, action, interaction):
@@ -283,12 +278,12 @@ class MusicControlView(LayoutView):
         track = player.current
         uid, gid = interaction.user.id, interaction.guild_id
 
-        async def reply(text, view=None):
-            await interaction.followup.send(view=view or CV2(f"{player_icons.MUSIC} Musik", text[:1800]),
+        async def reply(text, view=None, *, kind=None):
+            await interaction.followup.send(view=view or cards.card(kind or action,gid,text,track if action not in ("saved","likes","history","queue","next","suggest") else None),
                 ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
         if not track:
-            return await reply("Gerade läuft kein Titel.")
+            return await reply("Gerade läuft kein Titel.",kind="error")
         try:
             song = studio.title(track)
             if action in ('like','dislike','save','saved','likes','profile','radio','suggest'):
@@ -299,19 +294,19 @@ class MusicControlView(LayoutView):
                         await db.execute("DELETE FROM music_preferences WHERE guild_id=? AND user_id=? AND kind=? AND song=?",
                                          (gid,uid,action,song))
                         await db.commit()
-                        return await reply("Entfernt · " + song)
+                        return await reply("Eintrag entfernt.")
                     await studio.remember(db,gid,uid,action,song)
-                    return await reply({'like':'Gefällt dir','dislike':'Gefällt dir nicht','save':'Gemerkt'}[action] + " · " + song)
+                    return await reply("In deiner Merkliste gespeichert." if action == "save" else "Deine Bewertung wurde gespeichert.")
                 if action in ('saved','likes'):
                     entries = data['save' if action == 'saved' else 'like']
-                    return await reply("\n".join(entries[:10]) or "Deine Liste ist noch leer.")
+                    return await reply("\n".join(f"`{i}.` {discord.utils.escape_markdown(entry)}" for i,entry in enumerate(entries[:10],1)) or "Deine Liste ist noch leer.")
                 if action == 'radio' and getattr(player,'_studio_radio',None) == uid:
                     player._studio_radio = None
                     return await reply("KI-Autoplay ist aus.")
                 enabled = data['enabled']
                 if action == 'profile' or not enabled:
-                    view = CV2("KI-Musikprofil",
-                        f"{len(data['like'])} Likes · {len(data['dislike'])} Dislikes · {len(data['listen'])} zuletzt gehört",
+                    view = cards.card("profile",gid,
+                        f"{len(data['like'])} Likes · {len(data['dislike'])} Dislikes · {len(data['listen'])} zuletzt gehört\n\n"
                         "Für Vorschläge sendet CloudTIX Titel und Künstler deiner Bewertungen und deiner Radio-Sitzung an Groq. "
                         "Während KI-Autoplay läuft, speichern wir bis zu 20 gehörte Titel. Löschen entfernt auch Bewertungen und Merkliste.")
                     view.timeout = 120
@@ -322,17 +317,17 @@ class MusicControlView(LayoutView):
                             if i.user.id != uid: return
                             await i.response.defer()
                             await studio.remember(db,gid,uid,'enabled','yes')
-                            await i.edit_original_response(view=CV2("KI-Musikprofil aktiv", "Like Titel und wähle Vorschläge oder KI-Autoplay."))
+                            await i.edit_original_response(view=cards.card("enabled",gid, "Like Titel und wähle Vorschläge oder KI-Autoplay."))
                         consent.callback = opt_in
                         row.add_item(consent)
-                    clear = Button(label="Profil und Listen löschen",style=discord.ButtonStyle.danger)
+                    clear = Button(label="Profil und Listen löschen",emoji=cards.icon("delete"),style=discord.ButtonStyle.danger)
                     async def erase(i):
                         if i.user.id != uid: return
                         await i.response.defer()
                         if getattr(player,'_studio_radio',None) == uid:
                             player._studio_radio = None
                         await studio.erase(db,gid,uid)
-                        await i.edit_original_response(view=CV2("Musikprofil gelöscht"))
+                        await i.edit_original_response(view=cards.card("delete",gid))
                     clear.callback = erase
                     row.add_item(clear)
                     view.children[0].add_item(row)
@@ -359,18 +354,21 @@ class MusicControlView(LayoutView):
                 return await reply("Position geändert.")
             if action == 'again':
                 if not await self.ctx.cog._queue_add(player,track):
-                    return await reply("Die Warteschlange ist voll.")
+                    return await reply("Die Warteschlange ist voll.",kind="error")
                 return await reply("Zur Warteschlange hinzugefügt.")
             if action in ('queue','next','history'):
                 entries = track_histories.get(music_history_key(gid,interaction.client),[]) if action=='history' else player.queue
-                return await reply("\n".join(studio.title(t) for t in list(entries)[:1 if action=='next' else 10]) or "Noch keine Titel.")
+                tracks = list(entries)
+                if action == 'next' and tracks:
+                    return await reply("",cards.card("next",gid,track=tracks[0]))
+                return await reply("\n".join(f"`{n}.` {discord.utils.escape_markdown(studio.title(t))}" for n,t in enumerate(tracks[:10],1)) or "Noch keine Titel.")
             if action in ('artist','title'):
-                return await reply(track.author if action=='artist' else track.title)
+                return await reply("")
             seconds = max(0,(track.length-player.position if action=='remaining' else player.position)//1000)
             await reply(f"{seconds//60}:{seconds%60:02d}")
         except Exception as exc:
             logging.getLogger('cloudtix.music').warning('studio action=%s error=%s',action,type(exc).__name__)
-            await reply("Diese Aktion ist gerade nicht verfügbar. Versuche es später erneut.")
+            await reply("Diese Aktion ist gerade nicht verfügbar. Versuche es später erneut.",kind="error")
 
     async def _cb_autoplay(self, interaction):
         await interaction.response.defer()
@@ -378,7 +376,7 @@ class MusicControlView(LayoutView):
         self.player.autoplay = (
             wavelink.AutoPlayMode.enabled if self.player.autoplay != wavelink.AutoPlayMode.enabled else wavelink.AutoPlayMode.disabled
         )
-        await interaction.followup.send(f"Autoplay {'enabled' if self.player.autoplay == wavelink.AutoPlayMode.enabled else 'disabled'} by **{interaction.user.display_name}**.")
+        await cards.send(interaction,"autoplay",cards.switch_status(interaction,self.player.autoplay == wavelink.AutoPlayMode.enabled),track=getattr(self.player,"current",None),ephemeral=False)
 
     async def _cb_previous(self, interaction):
         await interaction.response.defer()
@@ -389,17 +387,18 @@ class MusicControlView(LayoutView):
             track_histories[guild_id].pop()
             previous_track = track_histories[guild_id][-1]
             async with self.ctx.cog._queue_lock(self.player):
-                await self.ctx.cog._play_track(self.player, previous_track, self.ctx)
-            await interaction.followup.send(f"Playing previous track: `{previous_track.title}`.")
+                if not await self.ctx.cog._play_track(self.player, previous_track, self.ctx):
+                    return await cards.send(interaction,"error","Playback could not start.")
+            await cards.send(interaction,"previous","",track=previous_track,ephemeral=False)
         else:
-            await interaction.followup.send("No previous track available.", ephemeral=True)
+            await cards.send(interaction,"error","No previous track available.",track=None,ephemeral=True)
 
     async def _cb_pause(self, interaction):
         await interaction.response.defer()
         paused = not self.player.paused
         await self.player.pause(paused)
         await self.ctx.cog.refresh_player(self.player)
-        await interaction.followup.send(f"{'Paused' if paused else 'Resumed'} by **{interaction.user.display_name}**.", ephemeral=True)
+        await cards.send(interaction,"pause" if paused else "resume","",track=getattr(self.player,"current",None),ephemeral=True)
 
     async def _cb_skip(self, interaction):
         await interaction.response.defer()
@@ -407,36 +406,37 @@ class MusicControlView(LayoutView):
             return
         await self.ctx.cog._set_voice_status(self.player, None)
         self.player._cloudtix_manual_skip = True
+        skipped = getattr(self.player,"current",None)
         if self.player.autoplay == wavelink.AutoPlayMode.enabled:
             await self.player.stop()
-            return await interaction.followup.send(f"Skipped by **{interaction.user.display_name}**.")
+            return await cards.send(interaction,"skip",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=skipped,ephemeral=False)
         if self.player and self.player.playing:
             await self.player.stop()
-            await interaction.followup.send(f"Skipped by **{interaction.user.display_name}**.")
+            await cards.send(interaction,"skip",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=skipped,ephemeral=False)
         else:
-            await interaction.followup.send("No song is playing.", ephemeral=True)
+            await cards.send(interaction,"error","No song is playing.",track=None,ephemeral=True)
 
     async def _cb_loop(self, interaction):
         await interaction.response.defer()
         self.player.queue.mode = wavelink.QueueMode.loop if self.player.queue.mode != wavelink.QueueMode.loop else wavelink.QueueMode.normal
-        await interaction.followup.send(f"Loop {'enabled' if self.player.queue.mode == wavelink.QueueMode.loop else 'disabled'} by **{interaction.user.display_name}**.")
+        await cards.send(interaction,"loop",cards.switch_status(interaction,self.player.queue.mode == wavelink.QueueMode.loop),track=getattr(self.player,"current",None),ephemeral=False)
 
     async def _cb_shuffle(self, interaction):
         await interaction.response.defer()
         if self.player.queue and not self.player.queue.is_empty:
             self.player.queue.shuffle()
-            await interaction.followup.send(f"Queue shuffled by **{interaction.user.display_name}**.")
+            await cards.send(interaction,"shuffle",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=getattr(self.player,"current",None),ephemeral=False)
         else:
-            await interaction.followup.send("Queue is empty.", ephemeral=True)
+            await cards.send(interaction,"error","Queue is empty.",track=None,ephemeral=True)
 
     async def _cb_rewind(self, interaction):
         await interaction.response.defer()
         if self.player.playing:
             new_position = max(self.player.position - 10000, 0)
             await self.player.seek(new_position)
-            await interaction.followup.send("Rewinded 10 seconds.", ephemeral=True)
+            await cards.send(interaction,"rewind","−10 s",track=getattr(self.player,"current",None),ephemeral=True)
         else:
-            await interaction.followup.send("No track is currently playing.", ephemeral=True)
+            await cards.send(interaction,"error","No track is currently playing.",track=None,ephemeral=True)
 
     async def _cb_stop(self, interaction):
         await interaction.response.defer()
@@ -446,9 +446,9 @@ class MusicControlView(LayoutView):
             self.ctx.cog._recovery_snapshots.pop(self.player.guild.id, None)
             self.player.queue.clear()
             await self.player.disconnect()
-            await interaction.followup.send(f"Stopped and disconnected by **{interaction.user.display_name}**.")
+            await cards.send(interaction,"stop",f"{player_icons.PANEL_USER} {interaction.user.display_name}",track=None,ephemeral=False)
         else:
-            await interaction.followup.send("Not connected.", ephemeral=True)
+            await cards.send(interaction,"error","Not connected.",track=None,ephemeral=True)
 
     async def _cb_forward(self, interaction):
         await interaction.response.defer()
@@ -457,9 +457,9 @@ class MusicControlView(LayoutView):
             if new_position >= self.player.current.length and not await self.ctx.cog._song_request(interaction=interaction):
                 return
             await self.player.seek(new_position)
-            await interaction.followup.send("Forwarded 10 seconds.", ephemeral=True)
+            await cards.send(interaction,"forward","+10 s",track=getattr(self.player,"current",None),ephemeral=True)
         else:
-            await interaction.followup.send("No track is currently playing.", ephemeral=True)
+            await cards.send(interaction,"error","No track is currently playing.",track=None,ephemeral=True)
 
     async def _cb_replay(self, interaction):
         await interaction.response.defer()
@@ -467,9 +467,9 @@ class MusicControlView(LayoutView):
             if not await self.ctx.cog._song_request(interaction=interaction):
                 return
             await self.player.seek(0)
-            await interaction.followup.send("Replaying the current track.", ephemeral=True)
+            await cards.send(interaction,"replay","0:00",track=getattr(self.player,"current",None),ephemeral=True)
         else:
-            await interaction.followup.send("No track is currently playing.", ephemeral=True)
+            await cards.send(interaction,"error","No track is currently playing.",track=None,ephemeral=True)
 
 
 class Music(commands.Cog):
@@ -1148,7 +1148,7 @@ class Music(commands.Cog):
         text = self.song_request_message(guild_id, seconds)
         if interaction:
             # All callers acknowledge the interaction before doing any I/O.
-            await interaction.followup.send(text, ephemeral=True)
+            await cards.send(interaction,"wait",text)
         else:
             await ctx.send(view=CV2(text))
         return False
@@ -2253,7 +2253,7 @@ class Music(commands.Cog):
             if not await self._song_request(ctx=ctx):
                 return
             await vc.seek(0)
-            await ctx.send(view=CV2("Replaying the current track."))
+            await ctx.send(view=CV2("0:00"))
         else:
             await ctx.send(view=CV2("No track is currently playing."))
 

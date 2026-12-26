@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-music-cards",
+    label: "Channel Log · Music cards",
+    summary: "Track artwork, artist links and custom icons in Discord.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "26.12.2026",
+    accent: "#C7C7CC",
+    blocks: [
+      { type: "text", text: "# {{emoji:headphone}} Explore the song playing right now" },
+      { type: "text", text: "Tap Artist or Track on your Discord music panel to see the cover, album and artist details supplied by the music service. Open the song directly or use a clearly labeled search when a link is missing." },
+      { type: "text", text: "{{emoji:check}} Playback controls, ratings, queues and cooldowns now respond with Components V2 cards and action-specific icons. Your likes and saved tracks stay private." },
+    ],
+  },
+  {
     id: "2026-12-music-drag",
     label: "Channel Log · Music controls",
     summary: "Hold anywhere on a button to move it in the music editor.",

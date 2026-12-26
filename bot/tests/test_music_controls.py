@@ -153,7 +153,8 @@ class Controls(unittest.IsolatedAsyncioTestCase):
         await self.controls()._cb_skip(click)
         self.player.stop.assert_not_awaited()
         click.response.defer.assert_awaited_once()
-        self.assertIn('10 Sekunden', click.followup.send.await_args.args[0])
+        self.assertFalse(click.followup.send.await_args.args)
+        self.assertIn('10 Sekunden', str(click.followup.send.await_args.kwargs['view'].to_components()))
         self.cog._song_requests.clear()
         async def stop():
             self.channel.edit.assert_awaited_with(status=None)
