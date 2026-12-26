@@ -31,6 +31,7 @@ type Connection = {
     category?: string;
     banner?: string;
     image_url?: string;
+    layout?: unknown;
     value?: number;
     playlist_id?: number;
     enabled: boolean;
@@ -429,6 +430,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                             </span>
                           ))}
                         <bdi style={{whiteSpace:"pre-wrap"}}>{op.message}</bdi>
+                        {op.layout != null && <pre style={{whiteSpace:"pre-wrap", overflowWrap:"anywhere"}}>{JSON.stringify(op.layout, null, 2)}</pre>}
                         {op.image_url && <bdi style={{display:"block",overflowWrap:"anywhere"}}>{op.image_url}</bdi>}
                       </p>
                     ) : (

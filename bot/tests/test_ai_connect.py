@@ -307,3 +307,25 @@ async def test_post_image_and_text():
     with pytest.raises(HTTPException):
         await ai._discord_action(bot,device,ai._discord_op(args))
     assert channel.send.await_count==2
+
+
+@pytest.mark.asyncio
+async def test_post_components_v2():
+    import discord, time
+    from unittest.mock import Mock
+    channel = Mock(spec=discord.TextChannel)
+    channel.send = AsyncMock(return_value=NS(id=42))
+    channel.permissions_for.return_value = NS(view_channel=True, send_messages=True, embed_links=True)
+    member = NS(guild_permissions=NS(manage_guild=True))
+    guild = NS(me=object(), get_channel=lambda _:channel, fetch_member=AsyncMock(return_value=member))
+    device = NS(owner=(1,2), expires=time.monotonic()+60)
+    layout = {"kind":"v2", "blocks":[{"type":"text", "text":"# Hello"}, {"type":"buttons", "buttons":[{"label":"Website", "url":"https://example.org"}]}]}
+    op = ai._discord_op(dict(action="post", channel_id="1"*18, layout=layout))
+    await ai._discord_action(NS(get_guild=lambda _:guild), device, op)
+    assert isinstance(channel.send.call_args.kwargs["view"], discord.ui.LayoutView)
+    assert channel.send.call_args.args == ()
+    assert not channel.send.call_args.kwargs["allowed_mentions"].everyone
+    with pytest.raises(HTTPException):
+        ai._discord_op(dict(action="post", channel_id="1"*18, layout=layout, message="extra"))
+    with pytest.raises(HTTPException):
+        ai._discord_op(dict(action="post", channel_id="1"*18, layout={"kind":"v2", "blocks":[{"type":"buttons", "buttons":[{"label":"bad", "url":"javascript:bad"}]}]}))

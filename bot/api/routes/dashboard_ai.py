@@ -497,6 +497,28 @@ def _discord_op(args):
     kind = args.get("action")
     if kind == "post":
         args = {"banner":"none", **args}
+        if "layout" in args:
+            from utils import message_builder
+            layout = args["layout"]
+            if (not isinstance(layout, dict) or set(layout) - {"kind", "color", "blocks"}
+                    or layout.get("kind") != "v2" or not isinstance(layout.get("blocks"), list)
+                    or not 1 <= len(layout["blocks"]) <= 8 or args["banner"] != "none"
+                    or "image_url" in args or "message" in args):
+                raise HTTPException(400, "Invalid Components V2 layout")
+            for block in layout["blocks"]:
+                if not isinstance(block, dict) or set(block) - {"type", "text", "url", "invisible", "buttons"}:
+                    raise HTTPException(400, "Invalid Components V2 block")
+                if block.get("type") == "buttons":
+                    buttons = block.get("buttons")
+                    if (not isinstance(buttons, list) or not 1 <= len(buttons) <= 5
+                            or any(not isinstance(b, dict) or set(b) - {"label", "url", "emoji"} for b in buttons)):
+                        raise HTTPException(400, "Invalid Components V2 buttons")
+            try:
+                if len(json.dumps(layout)) > 20000 or message_builder.validate(layout):
+                    raise ValueError
+                message_builder.build(layout)
+            except (TypeError, ValueError, AttributeError, KeyError):
+                raise HTTPException(400, "Invalid Components V2 layout")
         if "image_url" in args:
             from pydantic import HttpUrl, TypeAdapter
             url = args["image_url"]
@@ -518,7 +540,7 @@ def _discord_op(args):
         "open_ticket":{"category"}, "claim_ticket":{"channel_id"},
         "ban": {"member_id"}, "kick": {"member_id"},
         "create_channel": {"name"}, "create_voice": {"name"},
-        "post": {"channel_id", "message", "banner"} | ({"image_url"} if "image_url" in args else set()),
+        "post": {"channel_id", "banner"} | ({"layout"} if "layout" in args else {"message"}) | ({"image_url"} if "image_url" in args else set()),
         "rename": {"channel_id", "name"},
         "playlist": {"playlist_id"}, "volume": {"value"},
         "pause": set(), "resume": set(), "skip": set(), "stop": set(),
@@ -527,6 +549,8 @@ def _discord_op(args):
         raise HTTPException(400, "Invalid action fields")
     for field in fields[kind]:
         v = args[field]
+        if field == "layout":
+            continue
         if field in ("min_xp","max_xp","cooldown_seconds"):
             if type(v) is not int or not 1 <= v <= (86400 if field=="cooldown_seconds" else 1000):
                 raise HTTPException(400)
@@ -670,7 +694,12 @@ async def _discord_action(bot, d, args):
             options = {}
             if args.get("image_url"):
                 options["embed"] = discord.Embed().set_image(url=args["image_url"])
-            sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none(), **options)
+            if "layout" in args:
+                from utils import message_builder
+                options.update(message_builder.build(args["layout"]))
+                sent = await channel.send(allowed_mentions=discord.AllowedMentions.none(), **options)
+            else:
+                sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none(), **options)
             return {"message_id": str(sent.id)}
     else:
         require(await guild_modules.get_enabled(gid, "music"))

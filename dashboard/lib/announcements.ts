@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-components-v2",
+    label: "Channel Log · AI Components V2",
+    summary: "Send Components V2 messages through a connected assistant.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "26.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Components V2 for connected assistants" },
+      { type: "text", text: "{{emoji:check}} Ask your assistant to send a message with text, images, dividers and link buttons. Review the content and destination using your connection settings." },
+    ],
+  },
+  {
     id: "2026-12-ai-post",
     label: "Channel Log · AI announcements",
     summary: "Send messages with a custom image.",

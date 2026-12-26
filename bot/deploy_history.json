@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c5a14bf1ddb2942313be9e0908fe6d43bb09f97a",
+   "at": "1798321616",
+   "subject": "KI sendet Discord-Beiträge mit optionalem Bildlink",
+   "body": "Der Connector akzeptiert Text allein, einen HTTPS-Bildlink oder ein vorhandenes Banner. Er prüft Sichtbarkeit und Schreibrechte für Nutzer und Bot, zeigt Bildlinks vor der Freigabe und unterstützt aktive öffentliche Threads und Sprachkanalchats. Anleitung und englische Logvorlage ergänzt. 37 Connector-Tests und TypeScript bestanden.\n\n```diff\n- Für Text war eine Banner-Auswahl erforderlich. Eigene Bildlinks fehlten.\n+ Die KI kann Text allein oder mit einem HTTPS-Bildlink senden.\n+ Auch Sprachkanalchats und aktive öffentliche Threads sind auswählbar.\n```"
+  },
+  {
    "commit": "cc02c0ec78ba6d4d11a940fd6fd3c1d1aa502094",
    "at": "1798320289",
    "subject": "KI kann einzelne Dashboard-Felder lesen und ändern",
