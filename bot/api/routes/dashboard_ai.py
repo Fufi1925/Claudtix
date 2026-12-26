@@ -11,7 +11,7 @@ import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from api.routes import antinuke, automod, leveling, verify
 from utils import dashboard_ai, feature_audit, guild_modules, ticket_ai
 
@@ -200,8 +200,11 @@ class Device:
     result: str = "connected"
     tested: bool = False
     busy: bool = False
+    automatic: bool = False
+    last_write: float = 0
 
 
+AUTOMATIC = {"counting", "leveling", "music", "todo"}
 _devices: dict[str, Device] = {}
 CONNECT_MODULES = guild_modules.MODULE_KEYS - {"voice-stats", "rp-assistant", "honeypot"}
 
@@ -238,8 +241,36 @@ class DeviceCall(BaseModel):
     args: dict = Field(default_factory=dict)
 
 
+async def _can_manage(bot, owner):
+    actor, guild_id = owner
+    guild = bot.get_guild(guild_id)
+    if not guild:
+        return False
+    try:
+        member = await guild.fetch_member(int(actor))
+        return member.guild_permissions.manage_guild
+    except Exception:
+        return False
+
+
+async def _auto_apply(bot, digest, d, ops):
+    if time.monotonic() - d.last_write < 5:
+        raise HTTPException(429, "Wait before another change")
+    d.busy, d.result, d.last_write = True, "applying", time.monotonic()
+    try:
+        allowed = await run_on_bot_loop(_can_manage(bot, d.owner))
+        if not allowed or _devices.get(digest) is not d or time.monotonic() >= d.expires:
+            raise HTTPException(403, "Permission expired")
+        await _execute(*d.owner, bot, ops)
+        d.result = "applied"
+    finally:
+        d.busy = False
+        if d.result == "applying":
+            d.result = "failed"
+
+
 @router.post("/device")
-async def device_call(request: Request, data: DeviceCall):
+async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     if (getattr(request.state, "trusted_actor", None) or {}).get("service") != "public":
         raise HTTPException(403)
     _expire()
@@ -259,13 +290,18 @@ async def device_call(request: Request, data: DeviceCall):
     if data.action == "propose":
         if d.pending or d.busy:
             raise HTTPException(409, "Previous proposal still pending")
-        d.pending = _draft(data.args)
-        d.revision = secrets.token_hex(16)
-        d.result = "pending"
+        ops = _draft(data.args)
+        if d.automatic and all(op.get("module") in AUTOMATIC for op in ops):
+            await _auto_apply(bot, data.digest, d, ops)
+        else:
+            d.pending = ops
+            d.revision = secrets.token_hex(16)
+            d.result = "pending"
     elif data.action != "status":
         raise HTTPException(400)
     d.tested = True
-    return {"status": d.result, "modules": sorted(CONNECT_MODULES)}
+    return {"status": d.result, "modules": sorted(CONNECT_MODULES),
+            "automatic": sorted(AUTOMATIC) if d.automatic else []}
 
 
 @router.post("/{guild_id}/connection")
@@ -289,6 +325,7 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         d = next((item for item in _devices.values() if not item.owner and item.code == code), None)
         if not d or not bot.get_guild(guild_id):
             raise HTTPException(400, "Invalid code or server")
+        d.automatic = data.get("automatic") is True
         d.owner, d.code, d.expires = owner, "", time.monotonic() + 3600
     elif action in ("approve", "reject"):
         if not d or not d.pending or d.busy or d.revision != data.get("revision"):

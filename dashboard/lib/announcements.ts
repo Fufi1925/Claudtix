@@ -45,7 +45,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {id:"2026-12-connect-ai",label:"Channel Log · Connect AI",summary:"Review configuration proposals from an MCP assistant.",guilds:[BOT_GUILD_ID],channelLog:true,date:"26.12.2026",accent:"#BDBDBD",blocks:[
     {type:"text",text:"# {{emoji:settings}} Connect your AI assistant"},
     {type:"text",text:"Open **Account → Connect AI**, add the MCP address to a compatible assistant and pair it with one server using a five-minute code. Never share credentials in chat."},
-    {type:"text",text:"{{emoji:check}} Review module switches and welcome text before saving. Use **Test & refresh** to load proposals and disconnect at any time. Pairing ends after one hour or when the bot restarts."}
+    {type:"text",text:"{{emoji:check}} Counting, leveling, music and tasks can be switched instantly. Review everything else before saving. Use **Test & refresh** to load proposals and disconnect at any time. Pairing ends after one hour or when the bot restarts."}
   ]},
   {
     id: "2026-12-leave-no-color",

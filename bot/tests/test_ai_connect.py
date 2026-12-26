@@ -50,3 +50,30 @@ async def test_pairing(monkeypatch):
 def test_bad_proposal(args):
     with pytest.raises(HTTPException):
         ai._draft(args)
+
+
+@pytest.mark.asyncio
+async def test_auto_permissions_and_mixed_review(monkeypatch):
+    from time import monotonic
+    d = ai.Device("", monotonic()+60, ("1",42), automatic=True)
+    monkeypatch.setattr(ai, "_devices", {"a"*64:d})
+    execute = AsyncMock()
+    monkeypatch.setattr(ai, "_execute", execute)
+    async def direct(coro):
+        return await coro
+    monkeypatch.setattr(ai, "run_on_bot_loop", direct)
+    perms = NS(manage_guild=False)
+    bot = NS(get_guild=lambda i:NS(fetch_member=AsyncMock(return_value=NS(guild_permissions=perms))))
+    async def propose(**modules):
+        req = NS(state=NS(trusted_actor={"service":"public"}))
+        call = ai.DeviceCall(action="propose", digest="a"*64, args={"modules":modules})
+        return await ai.device_call(req, call, bot)
+    with pytest.raises(HTTPException) as exc:
+        await propose(counting=True)
+    assert exc.value.status_code == 403
+    execute.assert_not_called()
+    d.last_write = 0
+    perms.manage_guild = True
+    assert (await propose(counting=True))["status"] == "applied"
+    assert (await propose(counting=False,automod=False))["status"] == "pending"
+    execute.assert_awaited_once()

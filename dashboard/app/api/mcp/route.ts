@@ -16,7 +16,7 @@ const tools = [
   {
     name: "propose",
     description:
-      "Submit one configuration for human review. Only applied means saved. Use status for valid keys. Welcome replaces the existing greeting with plain text and enables it.",
+      "Apply a plan immediately if all keys are in automatic, otherwise submit for review. Only applied means saved. Use status for valid keys. Welcome replaces the existing greeting with plain text and enables it.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -36,7 +36,7 @@ const tools = [
   },
 ];
 const instructions =
-  "Call status first. Show only the pairing code and account link. Never disclose session headers. Only propose requested changes. Wait for dashboard approval. See https://cloudtix.vercel.app/cloudtix-ai.json";
+  "Call status first. Show only the pairing code and account link. Never disclose session headers. Only propose requested changes. Wait for dashboard approval if pending. See https://cloudtix.vercel.app/cloudtix-ai.json";
 const headers = { "Cache-Control": "no-store" };
 function validOrigin(req: Request) {
   const origin = req.headers.get("origin");

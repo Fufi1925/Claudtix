@@ -52,6 +52,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action,
+            automatic: action === "pair",
             code: action === "pair" ? code : undefined,
             revision: state?.revision,
           }),
@@ -250,8 +251,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             <>
               <p>
                 {t(
-                  "Nur Codes aus deiner eigenen Sitzung verwenden. Der Code gilt fünf Minuten. Die KI darf eine Stunde lang Änderungen für diesen Server vorschlagen. Du bestätigst jeden Entwurf. Ein Bot-Neustart beendet die Verbindung.",
-                  "Use only codes from your own session. Codes last five minutes. Your assistant can propose changes for one hour on this server. You approve each proposal. Restarting the bot ends the connection.",
+                  "Nur Codes aus deiner eigenen Sitzung verwenden. Der Code gilt fünf Minuten. Für eine Stunde darf die KI Zählen, Leveling, Musik und Aufgaben direkt ein- und ausschalten. Alle anderen Änderungen brauchen deine Freigabe. Ein Bot-Neustart beendet die Verbindung.",
+                  "Use only codes from your own session. Codes last five minutes. For one hour, your assistant can switch counting, leveling, music and tasks on or off directly. All other changes require approval. Restarting the bot ends the connection.",
                 )}
               </p>
               <label>

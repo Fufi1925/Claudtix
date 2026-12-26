@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c678c87bdbeae709ca566cfa8b2f642bbf3e03f6",
+   "at": "1798306910",
+   "subject": "KI verbinden im Konto mit servergebundenen MCP-Entwürfen",
+   "body": "MCP-Adresse und Anleitung im Konto kopieren, status aufrufen, Code beim gewünschten Server eingeben und nach erneutem status testen. Die Sitzung endet nach einer Stunde, beim Trennen oder Bot-Neustart. Rechteprüfung, Einmalfreigabe, Vorlagen und englischer Channel Log ergänzt.\n\nGeprüft mit 11 Backend-Tests, TypeScript und Browserablauf mit simulierten Antworten bei 320, 390 und 1440 Pixeln. Ältere Prüfungen für den Login-Dialog und frühere Channel Logs melden weiterhin Abweichungen.\n\n```diff\n- Externe Assistenten konnten keine Serverentwürfe im Konto vorlegen.\n+ „KI verbinden“ koppelt eine MCP-Sitzung per Einmalcode mit einem Server.\n+ Modulschalter und Begrüßung lassen sich prüfen, übernehmen oder ablehnen.\n```"
+  },
+  {
    "commit": "8925b7a787bfbaca64067c72392e2336b12e60c9",
    "at": "1798302435",
    "subject": "Abschiedsnachrichten ohne Akzentfarbe wieder senden",
