@@ -332,3 +332,36 @@ async def test_post_components_v2():
         ai._discord_op(dict(action="post", channel_id="1"*18, layout=layout, message="extra"))
     with pytest.raises(HTTPException):
         ai._discord_op(dict(action="post", channel_id="1"*18, layout={"kind":"v2", "blocks":[{"type":"buttons", "buttons":[{"label":"bad", "url":"javascript:bad"}]}]}))
+
+
+@pytest.mark.asyncio
+async def test_support_owner_pairing_and_revocation(monkeypatch):
+    from utils import dashboard_roles
+
+    owners = {"10"}
+    monkeypatch.setattr(dashboard_roles, "is_owner", owners.__contains__)
+    monkeypatch.setattr(ai, "_devices", {})
+    monkeypatch.setattr(ai, "_ended", {})
+    bot = NS(get_guild=lambda gid: NS() if gid == ai.SUPPORT_GUILD else None)
+
+    async def client(action):
+        request = NS(state=NS(trusted_actor={"service": "public"}))
+        return await ai.device_call(request, ai.DeviceCall(action=action, digest="c"*64), bot)
+
+    async def account(actor, action, **kwargs):
+        request = NS(headers={"x-firewall-actor": actor,
+                              "x-dashboard-guild-access": str(ai.SUPPORT_GUILD)})
+        return await ai.connection(request, ai.SUPPORT_GUILD, dict(action=action, **kwargs), bot)
+
+    await client("initialize")
+    code = (await client("status"))["code"]
+    with pytest.raises(HTTPException) as denied:
+        await account("11", "pair", code=code)
+    assert denied.value.status_code == 403
+    await account("10", "pair", code=code)
+    assert (await client("status"))["status"] == "connected"
+    owners.clear()
+    with pytest.raises(HTTPException) as revoked:
+        await client("status")
+    assert revoked.value.status_code == 403
+    assert not (await account("10", "disconnect"))["connected"]
