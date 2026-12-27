@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Copy, Settings2, Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import s from "./ai-connect.module.css";
@@ -79,6 +79,9 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
   const [filter, search] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  // The first status check runs in the background, so pairing is not blocked.
+  const [checking, setChecking] = useState(false);
+  const latest = useRef(0);
   const [state, setState] = useState<Connection>();
   const [note, notify] = useState("");
   async function copy(value: string) {
@@ -93,13 +96,17 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
   }
   async function run(action: string, target = guild, mode?: string, undo?: string) {
     if (!target || busy) return;
-    setBusy(true);
+    const current = ++latest.current;
+    const background = action === "status" && !state?.connected;
+    setBusy(!background);
+    setChecking(background);
     notify("");
     try {
       const send = () => fetch(
         "/api/bot/dashboard-ai/" + target.id + "/connection",
         {
           method: "POST",
+          signal: action === "status" ? AbortSignal.timeout(12_000) : undefined,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action,
@@ -115,15 +122,18 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       // Only status is idempotent. Never replay a pairing, approval or change.
       let response = await send().catch(() => null);
       if (action === "status" && (!response || [502, 503, 504].includes(response.status))) {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (current !== latest.current) return;
         response = await send();
       }
+      if (current !== latest.current) return;
       if (!response) throw Error();
       if (!response.ok) {
         const reason = (await response.json().catch(() => ({})))?.detail;
+        if (current !== latest.current) return;
         const support = target.id === "1530378233579704370";
         if (support && reason === "Support server is read-only") {
-          notify(t("Der Bot sperrt den Supportserver noch. Installiere das aktuelle Infynix-Update und starte den Bot neu.", "The bot still locks the support server. Install the latest Infynix update and restart the bot."));
+          notify(t("Auf dem Bot-Server läuft noch eine ältere Version, die den Supportserver sperrt. Lade die start.py aus dem neuesten Infynix-Release hoch und starte den Bot neu.", "The bot server still runs an older version that locks the support server. Upload start.py from the newest Infynix release and restart the bot."));
           return;
         }
         if (response.status === 403) {
@@ -158,6 +168,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         throw Error();
       }
       const next: Connection = await response.json();
+      if (current !== latest.current) return;
       if (typeof next.connected !== "boolean") throw Error();
       if (!next.connected && action === "status") {
         const reasons: Record<string, string> = {
@@ -183,7 +194,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       }
       setState(next);
       if (action === "mode" || !next.connected) showSettings(false);
-      setCode("");
+      // Keep a code typed while the background check was still running.
+      if (action !== "status" || next.connected) setCode("");
       if (action === "disconnect")
         notify(t("Verbindung getrennt.", "Disconnected."));
       else if (action === "status" && next.connected)
@@ -199,6 +211,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               ),
         );
     } catch {
+      if (current !== latest.current) return;
       if (action === "status") {
         notify(t("Keine gültige Antwort vom Bot. Prüfe die Verbindung erneut.", "No valid response from the bot. Retry the connection check."));
         return;
@@ -215,7 +228,10 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             ),
       );
     } finally {
-      setBusy(false);
+      if (current === latest.current) {
+        setBusy(false);
+        setChecking(false);
+      }
     }
   }
   const labels: Record<string, string> = {
@@ -355,6 +371,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             <button
               disabled={busy}
               onClick={() => {
+                latest.current++;
+                setChecking(false);
                 setGuild(undefined);
                 setState(undefined);
                 showSettings(false);
@@ -365,7 +383,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               {t("Wechseln", "Switch")}
             </button>
           </div>
-          {!state && !busy && note && (
+          {!state && !busy && !checking && note && (
             <button type="button" className={s.primary} onClick={() => void run("status", guild)}>
               {t("Status erneut prüfen", "Retry status check")}
             </button>
@@ -540,7 +558,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                 </article>
               ) : null}
             </>
-          ) : state ? (
+          ) : state || checking || busy ? (
             <>
               <p>
                 {t(
@@ -571,7 +589,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         </>
       )}
       <p role="status">
-        {busy ? t("Verbindung wird geprüft…", "Checking connection…") : note}
+        {busy || checking ? t("Verbindung wird geprüft…", "Checking connection…") : note}
       </p>
     </section>
   );

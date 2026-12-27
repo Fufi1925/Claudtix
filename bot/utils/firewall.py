@@ -25,6 +25,12 @@ _strikes: dict[str, tuple[int, float]] = {}
 _schema_key = None
 _pruned_at = 0.0
 _pruning = False
+# Every API request needs the same rules. Share one read for a moment instead
+# of queueing all requests on the single PostgreSQL snapshot connection.
+POLICY_TTL_SECONDS = 3.0
+_policy_lock = threading.Lock()
+_policy = None
+_policy_generation = 0
 
 DEFAULTS = {
     "enabled": "1",
@@ -46,6 +52,11 @@ DEFAULTS = {
 
 
 def _connect() -> sqlite3.Connection:
+    global _policy, _policy_generation
+    # Writers use this connection, so the next evaluation reads fresh rules.
+    with _lock:
+        _policy = None
+        _policy_generation += 1
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
@@ -92,6 +103,48 @@ def _evaluation_snapshot():
     else:
         with _connect() as db:
             yield db
+
+
+def _policy_key():
+    return (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect)
+
+
+def _cached_policy(key):
+    with _lock:
+        if _policy and _policy[0] == key and time.monotonic() - _policy[1] < POLICY_TTL_SECONDS:
+            return _policy[2], _policy[3]
+    return None
+
+
+def _read_policy():
+    """Settings and enabled rules, at most POLICY_TTL_SECONDS old.
+
+    A failed read raises as before; an expired copy never replaces it.
+    """
+    global _policy
+    key = _policy_key()
+    if cached := _cached_policy(key):
+        return cached
+    if not _policy_lock.acquire(timeout=5):
+        raise sqlite3.OperationalError("database is busy")
+    try:
+        if cached := _cached_policy(key):
+            return cached
+        with _lock:
+            generation = _policy_generation
+        started = time.monotonic()
+        with _evaluation_snapshot() as db:
+            raw = {row["key"]:row["value"] for row in db.execute("SELECT key,value FROM firewall_settings")}
+            enabled = [dict(row) for row in db.execute("SELECT * FROM firewall_rules WHERE enabled=1 ORDER BY priority ASC,created_at DESC")]
+        with _lock:
+            # Without managed storage the read itself opens one _connect().
+            from database import runtime
+            own = 0 if runtime.enabled() else 1
+            if _policy_generation == generation + own:
+                _policy = (key, started, raw, enabled)
+        return raw, enabled
+    finally:
+        _policy_lock.release()
 
 
 def _initialize() -> None:
@@ -330,9 +383,9 @@ def evaluate(ip:str,method:str,path:str,user_agent:str="",country:str="",actor_i
     if trusted_internal:return {"allowed":True,"reason":"trusted_internal"}
     ensure(force=False)
     now=time.time()
-    with _evaluation_snapshot() as db:
-        cfg=_settings({row["key"]:row["value"] for row in db.execute("SELECT key,value FROM firewall_settings")})
-        active=[dict(row) for row in db.execute("SELECT * FROM firewall_rules WHERE enabled=1 AND (expires_at IS NULL OR expires_at>?) ORDER BY priority ASC,created_at DESC", (int(now),))]
+    raw,enabled=_read_policy()
+    cfg=_settings(raw)
+    active=[row for row in enabled if row["expires_at"] is None or row["expires_at"]>int(now)]
     ip=(ip or "unknown").strip(); ua=user_agent.lower(); country=country.upper(); actor_id=str(actor_id or "")
     if not cfg["enabled"]: return {"allowed":True,"reason":"disabled"}
     # These bypasses happen before every rule. They are never logged as attacks.

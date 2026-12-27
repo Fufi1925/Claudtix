@@ -334,8 +334,9 @@ BASES += ['28e90903db2e166e3679b78458ffe46f6f8c60ca']
 FILES += ['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py']
 BASES += ['0ac7a8bc4d77ea1b12011922c7a4a404e034a9a8']
 
-FILES += ['bot/api/routes/dashboard_ai.py', 'bot/utils/ai_dashboard.py', 'bot/utils/ai_role_tools.py', 'bot/utils/ai_server_plan.py']
-BASES += ['987c4be652c9a60bffe5315a9a8b4d900524c356', '7dac00ff457893494695bc52c74d23f372ae70da']
+FILES += ['bot/utils/firewall.py', 'bot/api/routes/dashboard_ai.py', 'bot/utils/ai_dashboard.py', 'bot/utils/ai_role_tools.py', 'bot/utils/ai_server_plan.py']
+BASES += ['987c4be652c9a60bffe5315a9a8b4d900524c356', '7dac00ff457893494695bc52c74d23f372ae70da',
+          '63f7d12c43b388847a8d5ef7307e89fd02bdc8da']
 # Die KI-Dateien kamen bisher nicht ueber dieses Paket auf den Server. Jeder auf
 # main veroeffentlichte Stand kann dort liegen; nur diese exakten Quellen annehmen.
 BASES += ['30ed8937d2b6f01b7dc66bbdbe8fc0eaff0456e6',

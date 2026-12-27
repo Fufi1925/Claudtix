@@ -16,11 +16,11 @@ Node.js, FFmpeg und Opus bringt der Starter selbst mit. Auf dem Server muss nich
 
 ## Aktualisieren
 
-1. Das neueste Release `infynix-cpu-…` unter [Releases](https://github.com/Fufi1925/Claudtix/releases) öffnen.
-2. Die Startdatei besorgen:
-   - **Mit eigenem HTTPS-Zertifikat** (so läuft CloudTIX): die persönliche `start.py` mit `hosting/cpu_fix/prepare_tls_entry.py` erstellen. Nimm dabei dasselbe Ausgabeverzeichnis wie bisher, damit das Zertifikat gleich bleibt.
-   - **Ohne eigenes Zertifikat:** die `start.py` aus dem Release verwenden.
+1. Unter [Releases](https://github.com/Fufi1925/Claudtix/releases) das Release `infynix-cpu-…` mit dem neuesten Datum öffnen. GitHub sortiert die Liste nicht immer nach Datum.
+2. Die `start.py` herunterladen. Lief der Bot schon einmal mit eigenem HTTPS-Zertifikat, liegt es unter `.infynix-https` auf dem Server und wird weiter verwendet.
 3. Bot stoppen, die Datei als `/home/container/start.py` hochladen und wieder starten.
+
+Nur bei einer neuen Installation oder einem neuen Zertifikat brauchst du eine persönliche `start.py`. Du erstellst sie mit `hosting/cpu_fix/prepare_tls_entry.py`.
 
 > [!CAUTION]
 > Die persönliche `start.py` enthält einen privaten Schlüssel. Sie gehört weder in GitHub noch in einen Chat.

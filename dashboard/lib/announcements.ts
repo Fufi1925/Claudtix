@@ -92,6 +92,16 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id:"faster-ai-connect",label:"Channel Log · Faster assistant setup",
+    summary:"Enter your pairing code right after choosing a server.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Faster assistant setup"},
+      {type:"text",text:"{{emoji:check}} Choose a server under Account → Connect AI and enter your code right away. The connection check runs in the background."},
+      {type:"text",text:"{{emoji:check}} Access checks run side by side, and the bot shares security rules between requests for up to three seconds."},
+    ],
+  },
+  {
     id:"ai-support-server-owners",label:"Channel Log · Assistant access on the support server",
     summary:"CloudTIX owners can connect their assistant to the support server.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

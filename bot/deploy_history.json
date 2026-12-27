@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "63f7d12c43b388847a8d5ef7307e89fd02bdc8da",
+   "at": "1798406275",
+   "subject": "Infynix-Update für die KI-Freigabe des Supportservers vervollständigen",
+   "body": "Unter Konto → KI verbinden meldete der Supportserver weiter „Der Bot sperrt\nden Supportserver noch“, weil auf Infynix noch die alte Bot-Datei läuft. Das\nbisherige Startpaket nahm nur zwei ältere Stände dieser Datei an und brach bei\nanderen veröffentlichten Ständen ab. Drei zugehörige KI-Dateien fehlten darin.\n\n- Das Startpaket nimmt jetzt die seit Einführung von „KI verbinden“ auf main\n  veröffentlichten Stände der KI-Dateien an. Unbekannte Änderungen lehnt es\n  weiterhin ab.\n- ai_dashboard.py, ai_role_tools.py und ai_server_plan.py werden mitgeliefert.\n- Die Prüfung bleibt unverändert: Nur IDs aus OWNER_IDS mit „Server verwalten“\n  können den Supportserver koppeln, bei jeder Anfrage erneut geprüft.\n- Lehnt der Bot einen Nicht-Owner ab, nennt die Kontoseite jetzt den Grund.\n- Anleitung und englischer Channel Log ergänzt.\n\nBenutzung: start.py aus diesem Release auf Infynix einspielen und den Bot neu\nstarten. Danach unter Konto → KI verbinden den Supportserver auswählen.\n\nPrüfungen: test_ai_connect.py (28 bestanden), test_cpu_update.py (8 bestanden),\nTypeScript ohne Fehler, Paketprüfung über alle Basisstände bestanden. Stand\n30ed893: altes Paket bricht ab, neues wird eingespielt. test_announcements.py\nmeldet Fehler bei älteren Vorlagen, die schon vor dieser Änderung bestanden.\nNicht auf dem laufenden Infynix-Server geprüft.\n\n```diff\n- Startpaket lehnte mehrere veröffentlichte Stände der KI-Datei ab\n- Drei KI-Hilfsdateien fehlten im Startpaket\n- Ablehnung für Nicht-Owner durch den Bot erschien nur als allgemeiner Fehler\n+ Startpaket nimmt die veröffentlichten Stände der KI-Dateien an\n+ Alle vier KI-Dateien werden gemeinsam aktualisiert\n+ Ablehnung nennt den Grund: nur CloudTIX-Besitzer\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgErDRU32ZBbCTXrjhm"
+  },
+  {
    "commit": "5cd977b2ccae30cbc94c9362e5ad927dc6b5744d",
    "at": "1798404272",
    "subject": "MCP-Status bei vorübergehenden Ausfällen erneut abfragen und Supportserver-Sperre erklären",

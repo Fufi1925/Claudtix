@@ -357,10 +357,15 @@ async function authorize(
     }
     const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
-    const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
+    // Both checks are independent. The bot verifies OWNER_IDS again itself.
+    const needsOwner = rest[1] === "connection" && guildId === "1530378233579704370";
+    const [access, owner] = await Promise.all([
+      verifyGuildAccess(guildId, session),
+      !needsOwner || isOwnerId(session.user.id)
+        || fetchTeamAccess(session.user.id).then(team => team?.is_owner === true),
+    ]);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    if (rest[1] === "connection" && guildId === "1530378233579704370"
-        && (await fetchTeamAccess(session.user.id, true))?.is_owner !== true) {
+    if (!owner) {
       return { ok: false, response: deny(403, "CloudTIX owner access required for the support server.") };
     }
     if (rest[1] === "connection" && !await managesGuildOnDiscord(guildId, session)) {
