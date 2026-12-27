@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "346623e7a3e78e256deb00da17178ca03dbf3c3a",
+   "at": "1798323045",
+   "subject": "MCP sendet farbige Components V2 mit CloudTIX-Emojis",
+   "body": "send_components_v2 nimmt Kanal, Text, Akzentfarbe und optional Bild und Linkbutton an. bot_emojis liefert verfügbare Bot-Emojis. Platzhalter werden vor der Freigabe aufgelöst. Die Anleitung und der englische Channel Log sind ergänzt. TypeScript und 38 Tests bestanden, einschließlich der Prüfung der serialisierten Farbe und Emoji-Markierung.\n\n```diff\n- Das verschachtelte V2-Layout war der einzige Weg zu farbigen Karten.\n+ Die KI kann mit send_components_v2 eine Akzentfarbe setzen.\n+ bot_emojis liefert CloudTIX-Emojis für Text und Linkbuttons.\n```"
+  },
+  {
    "commit": "9b4ddfc907fc67f24d63e7ec097b83e90ad47f96",
    "at": "1798322443",
    "subject": "KI kann Components-V2-Nachrichten senden",

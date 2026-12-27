@@ -21,6 +21,9 @@ type Connection = {
     name?: string;
     username?: string;
     member_id?: string;
+    role_name?: string;
+    permission?: string;
+    access?: string;
     title?: string;
     rule?: string;
     min_xp?: number;
@@ -190,6 +193,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
     enabled: t("Aktiv", "Enabled"),
     wrong_number_mode: t("Falsche Zahl", "Wrong number"),
     double_post_mode: t("Doppelter Beitrag", "Double post"),
+    delete_channel: t("Kanal dauerhaft löschen", "Permanently delete channel"),
+    set_access: t("Kanalrechte ändern", "Change channel permissions"),
     message: t("Nachricht", "Message"),
   };
   const results: Record<string, string> = {
@@ -404,6 +409,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                           op.prefix,
                           op.category,
                           op.minutes && op.minutes + " min",
+                          op.role_name, op.permission, op.access,
                           op.member_id,
                           op.name,
                           op.channel_id,

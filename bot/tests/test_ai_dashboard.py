@@ -120,3 +120,40 @@ async def test_public_catalog_and_pairing_boundary(client):
     assert "code" in await client.call("read","tickets")
     assert "code" in await client.call("send_panel","tickets")
     assert not client.d.pending
+
+
+@pytest.mark.asyncio
+async def test_copy_panel_preserves_destination(client, monkeypatch):
+    source = dict(name="Original",panel_id=1,channel_id=str(client.channel.id),categories=[],embed_title="Help")
+    target = dict(name="Other",panel_id=2,channel_id=None,categories=[],embed_title="Old")
+    monkeypatch.setattr(tickets,"get_panels",AsyncMock(return_value=dict(open_tickets=1,panels=[source,target])))
+    update = AsyncMock(return_value={})
+    monkeypatch.setattr(tickets,"update_panel",update)
+    await client.call("copy_panel","tickets",source="#counting",panel="Other")
+    update.assert_not_awaited()
+    await client.approve()
+    assert update.await_args.args[:2]==(42,2)
+    assert set(update.await_args.args[2])=={"actor","embed_title"}
+
+
+@pytest.mark.asyncio
+async def test_channel_permissions_preserved_and_delete_denied():
+    import discord
+    from unittest.mock import Mock
+    role = Mock(spec=discord.Role)
+    role.name,role.managed,role.id="Guests",False,123456789012345679
+    role.__lt__=Mock(return_value=True)
+    perms=NS(view_channel=True,manage_channels=False,manage_roles=True,manage_guild=True)
+    ch=NS(id=123456789012345678,name="lobby",permissions_for=lambda m:perms,
+          overwrites_for=lambda t:discord.PermissionOverwrite(send_messages=False),
+          set_permissions=AsyncMock(),delete=AsyncMock())
+    guild=NS(me=NS(top_role=10),owner_id=1,fetch_member=AsyncMock(return_value=NS(id=1,guild_permissions=perms)),
+             text_channels=[ch],voice_channels=[],get_role=lambda i:role)
+    bot=NS(get_guild=lambda i:guild)
+    d=bridge.Device("",monotonic()+3600,("1",42))
+    await bridge._discord_action(bot,d,dict(action="set_access",channel_id=str(ch.id),role=str(role.id),permission="view_channel",access="allow"))
+    ow=ch.set_permissions.await_args.kwargs["overwrite"]
+    assert ow.view_channel and ow.send_messages is False
+    with pytest.raises(HTTPException):
+        await bridge._discord_action(bot,d,dict(action="delete_channel",channel_id=str(ch.id)))
+    ch.delete.assert_not_awaited()

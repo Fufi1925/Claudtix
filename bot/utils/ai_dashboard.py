@@ -94,6 +94,10 @@ def channel_for(guild, member, identifier, voice=False, send=False):
 
 def panel_for(panels, selector):
     from api.routes.dashboard_ai import _normal
+    if selector.startswith("#"):
+        hits = [p for p in panels if p.get("channel_name") and _normal(p["channel_name"])==_normal(selector)]
+        check(len(hits)==1,"Choose a channel with exactly one ticket panel",422)
+        return hits[0]
     hits = [p for p in panels if not selector or str(p["panel_id"])==selector or
             _normal(p["name"])==_normal(selector)]
     check(len(hits)==1, "Select a unique ticket panel by name",422)
@@ -119,6 +123,7 @@ async def snapshot(module, guild, member, bot):
                 if not channel or not channel.permissions_for(member).view_channel:
                     continue
             panels.append({**{k:p.get(k) for k in FIELDS[module] if k!="channel"},
+                           "channel_name":getattr(channel,"name",None) if p.get("channel_id") else None,
                            "panel_id":str(p["panel_id"]), "channel_id":str(p["channel_id"]) if p.get("channel_id") else None,
                            "categories":[c["name"] for c in p["categories"]]})
         return {"open_tickets":data["open_tickets"], "panels":panels}
@@ -184,6 +189,16 @@ async def prepare(bot, device, args):
     check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Manage Server required",403)
     action = args.get("action")
     module = args.get("module")
+    if action=="copy_panel" and module=="tickets":
+        check(set(args)=={"action","module","source","panel"} and all(isinstance(args[k],str) and args[k].strip() for k in ("source","panel")),"Choose source and target")
+        panels = (await snapshot(module,guild,member,bot))["panels"]
+        source,target = (panel_for(panels,args[k]) for k in ("source","panel"))
+        check(source!=target,"Choose different panels")
+        copied = {k:source[k] for k in FIELDS["tickets"] if k not in ("name","channel")
+                  and source.get(k) and target.get(k)!=source[k]}
+        check(copied,"No populated settings differ")
+        args = dict(module=module,action="update",panel=target["panel_id"],changes=copied)
+        action = "update"
     check(isinstance(action,str) and not args.keys()-{"module","action","changes","panel"},"Invalid action")
     check(isinstance(module,str) and module in FIELDS,"Unknown module")
     check(action in ("read","update") or ACTIONS.get(action)==module,"Unsupported action")

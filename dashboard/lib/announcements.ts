@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-management",
+    label: "Channel Log · Discord management",
+    summary: "Manage channels and copy ticket panel settings by chat.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "26.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Discord management by chat" },
+      { type: "text", text: "{{emoji:check}} Review channel permissions, change individual overrides and manage channels by name. Dedicated tools also help with moderation and copying ticket panel text between channels." },
+    ],
+  },
+  {
     id: "2026-12-ai-accents",
     label: "Channel Log · AI colors and emojis",
     summary: "Use CloudTIX bot emojis in colored cards.",

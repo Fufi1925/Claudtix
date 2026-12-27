@@ -134,8 +134,7 @@ async def _execute(actor, guild_id, bot, operations):
             module = operation["module"]
             enabled = bool(operation["enabled"])
             await guild_modules.set_enabled(guild_id, module, enabled)
-            # Anti-Nuke also has its established internal master status. Keep
-            # both gates synchronized so "on" means the protection truly runs.
+            # Keep both Anti-Nuke gates synchronized.
             if module == "antinuke":
                 await antinuke.patch_antinuke(
                     guild_id, {"status": enabled, "actor": f"dashboard-ai:{actor}"}, bot
@@ -152,8 +151,7 @@ async def _execute(actor, guild_id, bot, operations):
                 await leveling.patch_leveling(
                     guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot
                 )
-            # Read the persisted gate back before reporting success. This turns
-            # a failed/no-op write into an error instead of a false "applied".
+            # Verify the saved gate.
             if await guild_modules.get_enabled(guild_id, module) != enabled:
                 raise HTTPException(status_code=500, detail=f"{module} wurde nicht gespeichert.")
             applied.append(operation)
@@ -185,9 +183,7 @@ async def _execute(actor, guild_id, bot, operations):
                 raise HTTPException(status_code=500, detail="Die Anti-Nuke-Whitelist wurde nicht gespeichert.")
             applied.append(operation)
         elif kind == "dashboard_api":
-            # Executed by the browser through the normal authenticated BFF after
-            # this server-side plan was confirmed. Every existing endpoint then
-            # re-applies its own guild permission and schema checks.
+            # The authenticated BFF validates each approved action.
             applied.append(operation)
 
     await feature_audit.log_action(
@@ -287,7 +283,7 @@ async def _can_manage(bot, owner):
         return False
 
 
-READS = {"server", "members", "roles", "find", "channels", "latest", "playlists", "ticket_categories", "settings"}
+READS = {"channel_access", "server", "members", "roles", "find", "channels", "latest", "playlists", "ticket_categories", "settings"}
 MODERATION = {"kick": "kick_members", "ban": "ban_members", "timeout": "moderate_members",
               "untimeout": "moderate_members", "voice_mute": "mute_members", "voice_unmute": "mute_members"}
 SMALL = str.maketrans("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnopqrstuvwyz")
@@ -345,6 +341,8 @@ async def _directory(bot, guild, member, args):
     threads = [c for c in getattr(guild,"threads",[]) if not c.is_private() and not c.archived
                and all(c.permissions_for(m).view_channel for m in (guild.me,member))]
     if kind == "resolve":
+        if args.get("all_channels"):
+            visible = visible + voices
         if args.get("post"):
             visible = visible + voices + threads
         if args.get("voice"):
@@ -448,7 +446,7 @@ async def _resolve(bot, d, args):
         return args
     if any(k+"_id" in args for k in values):
         raise HTTPException(400)
-    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve",post=args.get("action")=="post",voice=args.get("action") in ("join_voice","play_title"))))
+    ids = await run_on_bot_loop(_discord_action(bot,d,dict(values,action="resolve",all_channels=args.get("action") in ("delete_channel","set_access","rename"),post=args.get("action")=="post",voice=args.get("action") in ("join_voice","play_title"))))
     return {**{k:v for k,v in args.items() if k not in values}, **ids}
 
 
@@ -478,8 +476,7 @@ async def _ticket(bot, d, guild, member, args):
                _normal(r["name"]) == _normal(args["category"])]
     if len(matches) != 1:
         raise HTTPException(422)
-    # The normal creation flow owns limits, questions, overwrites and logging.
-    # No Discord interaction exists to display a modal or an ephemeral reply.
+    # Ticket flow enforces limits. No interaction for modals.
     async def discard_notice(*a, **kw):
         return None
     ctx = SimpleNamespace(guild=guild,user=member,locale="en",extras={},
@@ -531,6 +528,9 @@ def _discord_op(args):
                     raise ValueError
             except (TypeError, ValueError):
                 raise HTTPException(400, "Use one HTTPS image URL without a banner")
+    if kind == "set_access":
+        if args.get("permission") not in ("view_channel","send_messages","connect","speak","read_message_history") or args.get("access") not in ("allow","deny","inherit"):
+            raise HTTPException(400,"Invalid access setting")
     if kind == "ping" and "message" not in args:
         args = dict(args, message="")
     fields = {
@@ -544,6 +544,9 @@ def _discord_op(args):
         "create_channel": {"name"}, "create_voice": {"name"},
         "post": {"channel_id", "banner"} | ({"layout"} if "layout" in args else {"message"}) | ({"image_url"} if "image_url" in args else set()),
         "rename": {"channel_id", "name"},
+        "delete_channel": {"channel_id"},
+        "set_access": {"channel_id","permission","access","role" if "role" in args else "member_id"},
+        "create_category": {"name"},
         "playlist": {"playlist_id"}, "volume": {"value"},
         "pause": set(), "resume": set(), "skip": set(), "stop": set(),
     }
@@ -575,7 +578,7 @@ def _discord_op(args):
             raise HTTPException(400)
         elif field.endswith("_id") and not (v.isascii() and v.isdigit() and 17 <= len(v) <= 20):
             raise HTTPException(400, "Invalid ID")
-        elif field == "name" and not re.fullmatch(r"[\w-]{1,80}", v):
+        elif field == "name" and (len(v)>100 or "/" in v or any(ord(c)<32 for c in v)):
             raise HTTPException(400, "Invalid name")
         elif field == "banner" and v not in ("none", "welcome", "welcome-de"):
             raise HTTPException(400, "Invalid banner")
@@ -624,6 +627,47 @@ async def _discord_action(bot, d, args):
         from api.routes import guilds
         await guilds.update_guild_prefix(gid,guilds.PrefixUpdate(prefix=args["prefix"]))
         return {"prefix":args["prefix"]}
+    if kind in ("channel_access","set_access","delete_channel"):
+        channels = [c for c in guild.text_channels + guild.voice_channels
+                    if all(c.permissions_for(m).view_channel for m in (member,me))]
+        cid = args.get("channel_id") or _unique(channels,args.get("channel"))
+        ch = next((c for c in channels if str(c.id)==cid),None)
+        require(ch is not None)
+        if args.get("name") and args["name"]!=ch.name:
+            raise HTTPException(409,"Channel renamed")
+        if kind=="channel_access":
+            result = {"channel":ch.name,"id":cid,"category":getattr(ch.category,"name",None),
+                      "overwrites":[{"name":t.name,"id":str(t.id),"type":"role" if isinstance(t,discord.Role) else "member",
+                                     "settings":{k:v for k,v in ow if v is not None}}
+                                    for t,ow in ch.overwrites.items()]}
+            if "member" in args:
+                if not guild.chunked: raise HTTPException(422,"Incomplete member cache")
+                mid = _unique(guild.members,args["member"])
+                target = await guild.fetch_member(int(mid))
+                result["effective"] = {k:v for k,v in ch.permissions_for(target)}
+            return result
+        for principal in (member,me):
+            perm = ch.permissions_for(principal)
+            require(perm.manage_channels if kind=="delete_channel" else perm.manage_roles)
+        if kind=="delete_channel":
+            await ch.delete(reason=reason)
+            return {"deleted":cid}
+        if "role" in args:
+            role = args["role"]
+            target = guild.get_role(int(role if role.isdecimal() else _unique(guild.roles,role)))
+            require(target and not target.managed and target.name==args.get("role_name",target.name))
+            top = target
+        else:
+            target = await guild.fetch_member(int(args["member_id"]))
+            require(target.id not in (member.id,me.id,guild.owner_id))
+            top = target.top_role
+        require((member.id==guild.owner_id or member.top_role>top) and me.top_role>top)
+        key = args["permission"]
+        require(all(getattr(ch.permissions_for(m),key) for m in (member,me)))
+        overwrite = ch.overwrites_for(target)
+        setattr(overwrite,key,{"allow":True,"deny":False,"inherit":None}[args["access"]])
+        await ch.set_permissions(target,overwrite=None if overwrite.is_empty() else overwrite,reason=reason)
+        return {"channel_id":cid,"target":str(target.id),"permission":key,"access":args["access"]}
     if kind in (READS - {"playlists"}) or kind == "resolve":
         return await _directory(bot,guild,member,args)
     if kind == "playlists":
@@ -661,9 +705,11 @@ async def _discord_action(bot, d, args):
             await guild.ban(target, delete_message_seconds=0, reason=reason)
         else:
             await guild.kick(target, reason=reason)
-    elif kind in ("create_channel", "create_voice"):
+    elif kind in ("create_channel", "create_voice", "create_category"):
         require(member.guild_permissions.manage_channels and me.guild_permissions.manage_channels)
         create = guild.create_text_channel if kind == "create_channel" else guild.create_voice_channel
+        if kind=="create_category":
+            create = guild.create_category
         channel = await create(args["name"], reason=reason)
         return {"channel_id": str(channel.id)}
     elif kind in ("post", "rename", "welcome", "ping"):
@@ -672,7 +718,7 @@ async def _discord_action(bot, d, args):
         if kind == "post" and channel is None:
             channel = guild.get_thread(cid)
         thread = isinstance(channel, discord.Thread)
-        require(isinstance(channel, discord.TextChannel) or kind == "post" and (
+        require(isinstance(channel, discord.TextChannel) or kind=="rename" and isinstance(channel,discord.VoiceChannel) or kind == "post" and (
             isinstance(channel, discord.VoiceChannel) or thread and not channel.is_private() and not channel.archived))
         for principal in (member, me):
             p = channel.permissions_for(principal)
@@ -896,6 +942,15 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
             ops = _draft(args)
         else:
             ops = [_discord_op(await _resolve(bot,d,args))]
+            if ops[0]["action"] in ("set_access","delete_channel"):
+                guild = bot.get_guild(d.owner[1])
+                channel = guild.get_channel(int(ops[0]["channel_id"])) if guild else None
+                if not channel:
+                    raise HTTPException(404)
+                ops[0]["name"] = channel.name
+                if "role" in ops[0]:
+                    rid = _unique(guild.roles,ops[0]["role"])
+                    ops[0].update(role=rid,role_name=guild.get_role(int(rid)).name)
         if d.busy or d.pending or _devices.get(data.digest) is not d or d.expires <= time.monotonic():
             raise HTTPException(409)
         d.output = None
