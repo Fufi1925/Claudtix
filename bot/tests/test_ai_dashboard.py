@@ -275,3 +275,37 @@ async def test_clone_remaps_questions_and_roles(monkeypatch):
         dict(action="clone_tickets",name="New",role="Staff",channel="support",source="Old"),True)
     assert tickets.upsert_category.await_args.args[2]["staff_roles"]==["5"]
     assert tickets.update_panel.await_args.args[2]["ticket_questions"][0]["category_ids"]==[47]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("primary",[True,False])
+async def test_verification_publish(client,monkeypatch,primary):
+    from api.routes import verify
+    channel=client.channel
+    cfg=dict(verification_channel_id=channel.id if primary else 123, verified_role_id=77,enabled=True,
+             panel_message_id=None if primary else 9,panel_channel_id=123)
+    monkeypatch.setattr(verify.db_manager,"get_connection",AsyncMock(return_value=object()))
+    monkeypatch.setattr(verify.store,"get_settings",AsyncMock(return_value=cfg))
+    monkeypatch.setattr(verify.store,"count_verified",AsyncMock(return_value=1))
+    save=AsyncMock()
+    monkeypatch.setattr(verify.store,"save_settings",save)
+    channel.send.return_value=NS(id=88,jump_url="https://discord.com/test")
+    from unittest.mock import Mock
+    view=object()
+    build=Mock(return_value=view)
+    member=NS(id=1,guild_permissions=client.perms)
+    guild=NS(id=42,me=NS(),text_channels=[channel],get_role=lambda i:"verified",fetch_member=AsyncMock(return_value=member))
+    bot=NS(get_guild=lambda i:guild,get_cog=lambda n:NS(build_panel=build))
+    args=dict(action="send_panel",module="verification")
+    if not primary:args["channel"]="#Counting"
+    op=await dashboard.prepare(bot,client.d,args)
+    channel.send.assert_not_awaited()
+    client.perms.send_messages=False
+    with pytest.raises(HTTPException):await dashboard.apply(bot,client.d,op)
+    channel.send.assert_not_awaited()
+    client.perms.send_messages=True
+    result=await dashboard.apply(bot,client.d,op)
+    assert result["primary"]==primary and result["url"]=="https://discord.com/test"
+    assert channel.send.await_args.kwargs["view"] is view
+    build.assert_called_once_with(guild,cfg,"verified")
+    assert save.await_count==int(primary)

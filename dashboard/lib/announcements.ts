@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-publish",
+    label: "Channel Log · Publish dashboard panels",
+    summary: "Publish verification and ticket panels by chat.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "27.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Send your verification panel by chat" },
+      { type: "text", text: "{{emoji:check}} Ask your assistant to publish the real verification button, a ticket panel or Counting rules. Name another channel to post a copy while keeping your main channel." },
+    ],
+  },
+  {
     id: "2026-12-ai-server-workflow",
     label: "Channel Log · Support and events",
     summary: "Set up support, reuse a message and plan events by chat.",

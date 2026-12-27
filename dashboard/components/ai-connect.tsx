@@ -184,7 +184,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
   }
   const labels: Record<string, string> = {
     send_rules: t("Regelkarte senden", "Post rules"),
-    send_panel: t("Ticketpanel erneut senden", "Resend ticket panel"),
+    send_panel: t("Panel senden", "Send panel"),
     create_panel: t("Panel erstellen", "Create panel"),
     update: t("Einstellungen ändern", "Change settings"),
     channel: t("Kanal", "Channel"),

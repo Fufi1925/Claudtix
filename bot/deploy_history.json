@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d7de6e677389b900a4cd073b74276110a2585af8",
+   "at": "1798338634",
+   "subject": "Supportbereiche, Ticketkopien und Evententwürfe per MCP einrichten",
+   "body": "server_workflow richtet einen Panelkanal und eine private Kategorie ein, repariert fehlende Ticketkategorien und sendet das Panel neu. Die Premium-Kopie ordnet Fragen den neuen Kategorien zu und ersetzt Teamrollen. Eventkanal und Zeitstempel werden mit einem separaten Entwurf vorbereitet. Die KI kann aktuelle Bot-Beiträge als Beispiel lesen und Stilvorgaben pro Server speichern. Der einfache V2-Versand berücksichtigt Farbe und Emoji. Für Sprache und Ton liest die KI die Vorgaben. Die letzte geeignete Änderung kann mit latest zurückgenommen werden. Mehrstufige Dashboard-Aufträge speichern den Fortschritt pro Nutzer und Server zur Fortsetzung innerhalb von 24 Stunden. Unklare Schritte müssen zuerst geprüft werden.\n\n46 Tests und TypeScript bestanden. Discord-Aktionen wurden simuliert.\n\n```diff\n- Supportbereiche und Ticketkopien erforderten mehrere Einzelaufträge.\n- Nach einem Abbruch fehlte der gespeicherte Arbeitsstand.\n+ Die KI kann Support einrichten, Panels reparieren und mit Premium kopieren.\n+ Evententwürfe, Bot-Beispiele und Serverstil stehen im Chat bereit.\n+ Dashboard-Aufträge lassen sich fortsetzen und geeignete Änderungen zurücknehmen.\n```"
+  },
+  {
    "commit": "3081ff1c5df49ce128b091d7140f778dd93aa0b1",
    "at": "1798337622",
    "subject": "Serverübersicht, Ticketvergleich, Diagnose und Rücknahme für MCP",

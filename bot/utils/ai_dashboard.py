@@ -53,7 +53,7 @@ ACTIONS = {"send_panel": "tickets", "create_panel": "tickets", "send_rules": "co
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
-    return {"fields":FIELDS, "extra_actions":ACTIONS, "switches":sorted(CONNECT_MODULES)}
+    return {"fields":FIELDS, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -201,9 +201,17 @@ async def prepare(bot, device, args):
         check(copied,"No populated settings differ")
         args = dict(module=module,action="update",panel=target["panel_id"],changes=copied)
         action = "update"
+    publish = (action=="send_panel" and module in ("verification","tickets")) or (action=="send_rules" and module=="counting")
+    if publish:
+        args=args.copy()
+        destination=args.pop("channel",None)
+        if isinstance(args.get("changes"),dict) and set(args["changes"])=={"channel"}:
+            check(destination is None,"Choose one destination")
+            destination=args.pop("changes")["channel"]
+        check(destination is None or isinstance(destination,str) and bool(destination.strip()),"Choose a destination")
     check(isinstance(action,str) and not args.keys()-{"module","action","changes","panel"},"Invalid action")
     check(isinstance(module,str) and module in FIELDS,"Unknown module")
-    check(action in ("read","update") or ACTIONS.get(action)==module,"Unsupported action")
+    check(publish or action in ("read","update") or ACTIONS.get(action)==module,"Unsupported action")
     if action=="read":
         check(not args.get("changes"),"Use update for changes")
         return await snapshot(module,guild,member,bot)
@@ -234,9 +242,19 @@ async def prepare(bot, device, args):
         name = changes["channel"]
         op["channel_id"] = name if name.isdecimal() and len(name)>=17 else _unique(visible,name)
         channel_for(guild,member,op["channel_id"],module=="music")
-    elif action=="send_rules":
-        op["channel_id"] = (await snapshot(module,guild,member,bot))["channel"]
-        check(op["channel_id"],"Choose a counting channel first")
+    elif publish:
+        if destination:
+            channels=[c for c in guild.text_channels if all(c.permissions_for(m).view_channel for m in (member,guild.me))]
+            cid=destination if destination.isdecimal() else _unique(channels,destination)
+            op["explicit"]=True
+        elif module=="tickets":
+            cid=op["previous_channel"]
+        else:
+            cid=(await snapshot(module,guild,member,bot)).get(channel_key(module))
+        check(cid,"Choose a destination channel")
+        target=channel_for(guild,member,cid,send=True)
+        op.update(channel_id=str(target.id),name="#"+target.name)
+
     return op
 
 
@@ -253,6 +271,35 @@ async def apply(bot, device, op):
         data.pop("channel")
         data[channel_key(module)] = op["channel_id"]
     result = {}
+    if module=="verification" and action=="send_panel":
+        from api.routes import verify
+        import discord
+        channel=channel_for(guild,member,op["channel_id"],send=True)
+        db=await verify.db_manager.get_connection(verify.store.DB_PATH)
+        settings=await verify.store.get_settings(db,gid)
+        check(verify.store.is_configured(settings),"Choose verification channel and role")
+        check(settings.get("enabled"),"Enable verification first")
+        primary=str(settings["verification_channel_id"])==str(channel.id)
+        check(primary or op.get("explicit"),"Verification channel changed",409)
+        cog=bot.get_cog("Verification")
+        check(cog and hasattr(cog,"build_panel"),"Verification unavailable",503)
+        role=guild.get_role(int(settings["verified_role_id"]))
+        check(role,"Verification role missing")
+        settings["verified_count"]=await verify.store.count_verified(db,gid)
+        view=cog.build_panel(guild,settings,role)
+        message=None
+        if primary and settings.get("panel_message_id") and str(settings.get("panel_channel_id"))==str(channel.id):
+            try:
+                old=await channel.fetch_message(int(settings["panel_message_id"]))
+                message=await old.edit(content=None,embeds=[],view=view,allowed_mentions=discord.AllowedMentions.none())
+            except discord.NotFound:
+                pass
+        if message is None:
+            message=await channel.send(view=view,allowed_mentions=discord.AllowedMentions.none())
+            if primary:
+                await verify.store.save_settings(db,gid,{"panel_message_id":message.id,"panel_channel_id":channel.id})
+        await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"verification/send_panel {channel.id}")
+        return {"module":module,"action":action,"url":message.jump_url,"channel_id":str(channel.id),"primary":primary}
     if module=="tickets":
         check(member.guild_permissions.manage_channels,"Manage Channels required",403)
         if "channel_id" in data:
@@ -266,14 +313,18 @@ async def apply(bot, device, op):
             check(panel and panel["channel_id"]==op["previous_channel"] and panel["name"]==op["panel"],
                   "Panel changed. Refresh first",409)
             if action=="send_panel":
-                channel_for(guild,member,panel["channel_id"],send=True)
-                result = await tickets.send_panel(gid,pid,{"actor":actor},bot)
+                target=channel_for(guild,member,op["channel_id"],send=True)
+                if op["channel_id"]!=panel["channel_id"]:
+                    result=await tickets.publish_panel(gid,pid,{"actor":actor},bot,target)
+                else:
+                    result = await tickets.send_panel(gid,pid,{"actor":actor},bot)
             else:
                 result = await tickets.update_panel(gid,pid,dict(data,actor=actor))
     elif module=="counting":
         current = extras.store.counting_get(gid)
         cid = data.get("channel",current.get("channel"))
         if action=="send_rules":
+            if op.get("explicit"):cid=op["channel_id"]
             check(str(cid)==op["channel_id"],"Counting channel changed",409)
             target = channel_for(guild,member,cid,send=True)
             cog = bot.get_cog("Counting")

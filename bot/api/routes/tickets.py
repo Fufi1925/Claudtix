@@ -379,6 +379,10 @@ async def send_panel(
     data: dict | None = None,
     bot: "universitybot" = Depends(get_bot),
 ):
+    return await publish_panel(guild_id,panel_id,data,bot)
+
+
+async def publish_panel(guild_id, panel_id, data, bot, destination=None):
     """
     Post the panel, replacing the previous message if there is one.
 
@@ -397,6 +401,8 @@ async def send_panel(
     if panel is None:
         raise HTTPException(status_code=404, detail="Panel not found.")
 
+    if destination is not None:
+        panel = dict(panel,channel_id=str(destination.id),message_id=None)
     if not panel["channel_id"]:
         raise HTTPException(
             status_code=400, detail="Pick a channel for this panel first."
@@ -503,7 +509,8 @@ async def send_panel(
             status_code=400, detail=f"Discord rejected the message: {exc}"
         ) from exc
 
-    await panels.set_message_id(db, guild_id, panel_id, message.id)
+    if destination is None:
+        await panels.set_message_id(db, guild_id, panel_id, message.id)
     if old_message is not None:
         try:
             await old_message.delete()
