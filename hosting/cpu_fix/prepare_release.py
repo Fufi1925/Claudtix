@@ -334,6 +334,9 @@ BASES += ['28e90903db2e166e3679b78458ffe46f6f8c60ca']
 FILES += ['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py']
 BASES += ['0ac7a8bc4d77ea1b12011922c7a4a404e034a9a8']
 
+FILES += ['bot/api/routes/dashboard_ai.py']
+BASES += ['987c4be652c9a60bffe5315a9a8b4d900524c356']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
