@@ -1,123 +1,122 @@
 "use client";
 
-import React from "react";
-import { signOut } from "next-auth/react";
-import { AlertTriangle, Clock3, LogOut, ShieldAlert, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { AccountDialog, Group, LoadError, Loading, useAccountCopy, useAccountData } from "@/components/account-ui";
 
 export function AccountDangerZone({ userId, username }: { userId: string; username: string }) {
-  const [step, setStep] = React.useState<0 | 1 | 2 | 3>(0);
-  const [typed, setTyped] = React.useState("");
-  const [request, setRequest] = React.useState<any>(null);
-  const [seconds, setSeconds] = React.useState(10);
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState("");
+  const { t, api: text } = useAccountCopy();
+  // The current state must be known before a second request can be offered.
+  const current = useAccountData(() => api.getMyErasureRequest(userId), userId);
+  const [request, setRequest] = useState<any>(null);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const requested = useRef(false);
 
-  React.useEffect(() => {
-    api.getMyErasureRequest(userId).then(data => {
-      const item = data?.request;
-      if (!item || item.status === "cancelled") return;
-      setRequest(item);
-      if (item.status === "undo") {
-        setSeconds(Math.max(0, Number(item.undo_until) - Math.floor(Date.now() / 1000)));
-        setStep(3);
-      }
-    }).catch(() => {});
-  }, [userId]);
+  useEffect(() => {
+    const item = current.data?.request;
+    if (item && item.status !== "cancelled") setRequest(item);
+  }, [current.data]);
 
-  React.useEffect(() => {
-    if (step !== 3 || !request || request.status !== "undo") return;
-    const update = () => setSeconds(Math.max(0, Number(request.undo_until) - Math.floor(Date.now() / 1000)));
+  useEffect(() => {
+    if (request?.status !== "undo") return;
+    const update = () => {
+      const left = Math.max(0, Number(request.undo_until) - Math.floor(Date.now() / 1000));
+      setSeconds(left);
+      if (!left) setRequest((old: any) => (old?.id === request.id && old.status === "undo" ? { ...old, status: "pending" } : old));
+    };
     update();
     const timer = window.setInterval(update, 250);
     return () => window.clearInterval(timer);
-  }, [step, request]);
+  }, [request]);
 
-  const submit = async () => {
+  // The ten-second undo is the next useful action, so hand it the focus.
+  useEffect(() => {
+    if (request?.status !== "undo" || open || !requested.current) return;
+    requested.current = false;
+    undoButton.current?.focus();
+  }, [request, open]);
+
+  const close = () => { setOpen(false); setTyped(""); setError(""); };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (typed !== username || busy) return;
     setBusy(true); setError("");
     try {
       const item = await api.requestErasure();
-      setRequest(item);
+      requested.current = true;
       setSeconds(Math.max(0, Number(item.undo_until) - Math.floor(Date.now() / 1000)));
-      setStep(3);
-    } catch (err: any) {
-      setError(err?.message || "Der Antrag konnte nicht angelegt werden.");
+      setRequest(item);
+      close();
+    } catch (reason: any) {
+      setError(text(reason?.message) || t("Der Antrag konnte nicht gestellt werden.", "The request couldn’t be submitted."));
     } finally { setBusy(false); }
   };
-
   const undo = async () => {
-    if (!request?.id) return;
     setBusy(true); setError("");
     try {
       await api.cancelErasure(request.id);
-      setRequest(null); setTyped(""); setStep(0);
-    } catch (err: any) {
-      setError(err?.message || "Die Rücknahmefrist ist bereits abgelaufen.");
-      setRequest({ ...request, status: "pending" });
+      setRequest(null);
+    } catch (reason: any) {
+      setError(text(reason?.message) || t("Die Frist zum Zurücknehmen ist abgelaufen.", "The time to undo has passed."));
+      setRequest((old: any) => ({ ...old, status: "pending" }));
     } finally { setBusy(false); }
   };
 
   const status = request?.status;
+  const results: Record<string, [string, string]> = {
+    pending: [t("Antrag wird geprüft", "Request in review"), t("Ein Administrator prüft deinen Antrag, meist innerhalb von 24–98 Stunden.", "An administrator is reviewing your request, usually within 24–98 hours.")],
+    rejected: [t("Antrag abgelehnt", "Request declined"), request?.reason ? `${t("Grund", "Reason")}: ${request.reason}` : t("Es wurde kein Grund angegeben.", "No reason was given.")],
+    completed: [t("Daten gelöscht", "Data deleted"), t("Deine freigegebenen Kontodaten wurden gelöscht oder anonymisiert. Premium wurde entfernt.", "Your approved account data was deleted or anonymized. Premium was removed.")],
+  };
 
-  return (
-    <section id="gefahrenbereich" className="overflow-hidden rounded-2xl border border-red-500/35 bg-red-950/15 shadow-lg shadow-red-950/10">
-      <div className="border-b border-red-500/20 px-5 py-4 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-400">Gefahrenbereich</p>
-        <h2 className="mt-1 text-lg font-bold text-white">Konto und Daten</h2>
-      </div>
+  return <>
+    {status === "undo" ? <Group><div className="ct-plan">
+      <p className="ct-plan-state">{t("Löschung beantragt", "Deletion requested")}</p>
+      <p>{t("Du kannst den Antrag noch zurücknehmen. Danach geht er an einen Administrator.", "You can still undo this. After that it goes to an administrator.")}</p>
+      <button ref={undoButton} type="button" className="ct-button" data-kind="primary" disabled={busy || !seconds} onClick={undo}>{t("Zurücknehmen", "Undo")} <span className="ct-countdown">{seconds} s</span></button>
+    </div></Group>
+      : results[status] ? <Group><div className="ct-plan" role="status"><p className="ct-plan-state">{results[status][0]}</p><p>{results[status][1]}</p></div></Group> : null}
+    {error && !open && <p className="ct-error" role="alert">{error}</p>}
 
-      <div className="divide-y divide-red-500/15">
-        <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex min-w-0 flex-1 items-start gap-3"><LogOut className="mt-0.5 h-5 w-5 shrink-0 text-red-400" /><div><h3 className="font-semibold text-white">Abmelden</h3><p className="mt-1 text-sm text-slate-500">Beendet nur deine aktuelle Discord-Sitzung. Es werden keine Daten gelöscht.</p></div></div>
-          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/20">Abmelden</button>
+    <Group title={t("Das wird gelöscht oder anonymisiert", "What gets deleted or anonymized")}>
+      <ul className="ct-list">
+        <li>{t("Dashboard-Profil und Anmeldeverlauf", "Dashboard profile and sign-in history")}</li>
+        <li>{t("Cookie-Bestätigungen und Bewerbungsdaten", "Cookie confirmations and application data")}</li>
+        <li>{t("Tester-Zuordnung und Premium, ohne Rückgabe", "Tester status and Premium, which can’t be restored")}</li>
+      </ul>
+    </Group>
+    <Group title={t("Das bleibt erhalten", "What stays")} note={t("Rechtsgrundlage: Art. 17 DSGVO, insbesondere Abs. 3, und § 35 BDSG.", "Legal basis: Art. 17 GDPR, in particular para. 3, and Section 35 of the German BDSG.")}>
+      <ul className="ct-list">
+        <li>{t("XP, Nachrichtenzahlen und Voice-Zeit", "XP, message counts and voice time")}</li>
+        <li>{t("Servereinstellungen und vergebene Zugriffe", "Server settings and granted access")}</li>
+        <li>{t("Nötige Moderations-, Sicherheits- und Rechtsnachweise", "Required moderation, security and legal records")}</li>
+      </ul>
+    </Group>
+
+    {current.loading ? <Loading rows={1} /> : current.failed
+      ? <LoadError onRetry={current.retry}>{t("Der Stand deines Löschantrags konnte nicht geladen werden.", "The status of your deletion request couldn’t be loaded.")}</LoadError>
+      : !status && <Group note={t("Nach dem Absenden hast du 10 Sekunden, um den Antrag zurückzunehmen.", "After submitting you have 10 seconds to undo.")}>
+        <button type="button" className="ct-row ct-row-action" data-destructive onClick={() => setOpen(true)}>{t("Kontolöschung beantragen…", "Request account deletion…")}</button>
+      </Group>}
+
+    <AccountDialog open={open} onClose={close} busy={busy} title={t("Konto wirklich löschen?", "Delete your account?")}>
+      <form onSubmit={submit}>
+        <p>{t("Nach der Prüfung durch einen Administrator lässt sich das nicht rückgängig machen.", "Once an administrator approves it, this can’t be undone.")}</p>
+        <label className="ct-field">
+          <span>{t("Gib zur Bestätigung ein:", "To confirm, enter:")} <strong>{username}</strong></span>
+          <input autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={typed} onChange={event => setTyped(event.target.value)} />
+        </label>
+        {error && <p className="ct-error" role="alert">{error}</p>}
+        <div className="ct-dialog-actions">
+          <button type="button" className="ct-button" disabled={busy} onClick={close}>{t("Abbrechen", "Cancel")}</button>
+          <button type="submit" className="ct-button" data-kind="destructive" disabled={typed !== username || busy}>{busy ? t("Wird gesendet…", "Submitting…") : t("Löschung beantragen", "Request deletion")}</button>
         </div>
-
-        <div className="px-5 py-5 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 flex-1 items-start gap-3"><Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-red-400" /><div><h3 className="font-semibold text-white">Alle löschbaren Kontodaten löschen</h3><p className="mt-1 text-sm leading-6 text-slate-500">Antrag nach Art. 17 DSGVO. Nach der 10-Sekunden-Rücknahmefrist prüft ein Administrator den Antrag. Die Bearbeitung erfolgt normalerweise innerhalb von 24–98 Stunden.</p></div></div>
-            {!status || status === "cancelled" ? <button type="button" onClick={() => setStep(1)} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-500">Datenlöschung starten</button> : null}
-          </div>
-
-          <div className="mt-4 rounded-xl border border-red-500/15 bg-black/20 p-4 text-xs leading-5 text-slate-500">
-            <strong className="text-slate-300">Gelöscht oder anonymisiert:</strong> Dashboard-Profil und Loginverlauf, verknüpfte Cookie-Bestätigungen, persönliche Bewerbungsdaten, Tester-Zuordnungen und Premium-Zugriff. Premium wird entzogen und die direkte Kontozuordnung pseudonymisiert.<br />
-            <strong className="text-slate-300">Bleibt erhalten:</strong> XP, Leveling-Nachrichten, Voice-Zeit, Servereinstellungen, von Serververantwortlichen eingerichtete Zugriffe sowie erforderliche Moderations-, Sicherheits-, Rechts- und Nachweisdaten. Ausnahmen richten sich insbesondere nach Art. 17 Abs. 3 DSGVO und § 35 BDSG.
-          </div>
-
-          {status === "undo" && step !== 3 && <p className="mt-4 text-sm text-amber-300">Dein Antrag befindet sich noch in der Rücknahmefrist.</p>}
-          {status === "pending" && <div className="mt-4 flex gap-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200"><Clock3 className="h-5 w-5 shrink-0" /><p>Dein Antrag wartet auf die Prüfung durch einen Administrator. Fufi wurde per Discord-DM informiert. Geplante Bearbeitung: 24–98 Stunden.</p></div>}
-          {status === "rejected" && <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-200">Der Antrag wurde abgelehnt.{request?.reason ? ` Grund: ${request.reason}` : ""}</div>}
-          {status === "completed" && <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-200">Die freigegebenen Kontodaten wurden gelöscht oder anonymisiert und Premium wurde entfernt.</div>}
-          {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-        </div>
-      </div>
-
-      {step > 0 && step < 3 && <div className="fixed inset-0 z-[120] grid place-items-center bg-black/80 p-4 backdrop-blur-md">
-        <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-[26px] border border-red-500/30 bg-[var(--cloudtix-card)] p-6 shadow-2xl shadow-black/70 sm:p-8">
-          <button type="button" onClick={() => { setStep(0); setTyped(""); }} aria-label="Schließen" className="absolute right-4 top-4 rounded-lg p-2 text-slate-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-red-500/10"><ShieldAlert className="h-6 w-6 text-red-400" /></span>
-          {step === 1 ? <>
-            <h2 className="mt-5 text-2xl font-bold text-white">Bist du sicher?</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-400">Dies startet einen echten Antrag auf Löschung deiner löschbaren personenbezogenen Kontodaten. XP, Voice-Zeit, Serverkonfigurationen und erforderliche Sicherheitsdaten werden nicht entfernt.</p>
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><button type="button" onClick={() => setStep(2)} className="rounded-xl border border-slate-700 px-5 py-3 font-semibold text-white hover:bg-white/5">Ich bin sicher</button><button type="button" onClick={() => setStep(0)} className="rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:bg-red-500">Nein</button></div>
-          </> : <>
-            <h2 className="mt-5 text-2xl font-bold text-white">Unwiderruflich bestätigen</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-400">Gib deinen Discord-Benutzernamen exakt ein. Danach bleiben 10 Sekunden, um den Antrag zurückzunehmen.</p>
-            <label className="mt-6 block text-sm font-semibold text-slate-300" htmlFor="delete-username">Discord-Benutzername</label>
-            <input id="delete-username" autoComplete="off" value={typed} onChange={event => setTyped(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-black/30 px-4 py-3 text-white outline-none transition-colors focus:border-red-500" placeholder={username} />
-            <p className="mt-2 text-xs text-slate-600">Erwartet: <span className="font-mono text-slate-400">{username}</span></p>
-            <button type="button" disabled={typed !== username || busy} onClick={submit} className="mt-6 w-full rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition-all hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-35">{busy ? "Wird angelegt…" : "Löschung verbindlich beantragen"}</button>
-          </>}
-        </div>
-      </div>}
-
-      {step === 3 && request && <div className="fixed inset-0 z-[120] grid place-items-center bg-black/80 p-4 backdrop-blur-md">
-        <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-[26px] border border-red-500/30 bg-[var(--cloudtix-card)] p-7 text-center shadow-2xl shadow-black/70 sm:p-9">
-          <AlertTriangle className="mx-auto h-12 w-12 text-red-400" />
-          <h2 className="mt-5 text-2xl font-bold text-white">Deine Datenlöschung wurde beantragt</h2>
-          {seconds > 0 && request.status === "undo" ? <><p className="mt-3 text-sm text-slate-400">Der Antrag wird in <strong className="text-white">{seconds} Sekunden</strong> an Fufi zur Prüfung weitergegeben.</p><button type="button" disabled={busy} onClick={undo} className="mt-7 w-full rounded-xl bg-red-600 px-5 py-3.5 font-bold text-white hover:bg-red-500 disabled:opacity-50">Rückgängig machen ({seconds}s)</button></> : <><p className="mt-3 text-sm leading-6 text-slate-400">Die Rücknahmefrist ist abgelaufen. Fufi erhält eine Discord-DM und prüft den Antrag im Admin-Dashboard. Die Löschung erfolgt nach Genehmigung innerhalb von 24–98 Stunden.</p><button type="button" onClick={() => { setRequest({ ...request, status: "pending" }); setStep(0); }} className="mt-7 rounded-xl border border-slate-700 px-5 py-3 font-semibold text-white hover:bg-white/5">Verstanden</button></>}
-          {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-        </div>
-      </div>}
-    </section>
-  );
+      </form>
+    </AccountDialog>
+  </>;
 }

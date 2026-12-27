@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Copy, Plug, Settings2, Check } from "lucide-react";
+import { Copy, Settings2, Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import s from "./ai-connect.module.css";
 
@@ -225,11 +225,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
     ),
   };
   return (
-    <section className={s.root}>
-      <h2>
-        <Plug aria-hidden />
-        {t("KI verbinden", "Connect AI")}
-      </h2>
+    <section className={`${s.root} ct-card`} data-snow-surface="" data-floating-obstacle="">
       {!state?.connected && (
         <>
           <p>

@@ -1,24 +1,18 @@
 "use client";
-import { CloudySettings } from "@/components/cloudy/cloudy-settings";
-import { openLoginPanel } from "@/lib/login-panel";
-import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { LogIn, UserRound } from "lucide-react";
 import Link from "next/link";
+import { CloudySettings } from "@/components/cloudy/cloudy-settings";
+import { Disclosure, useAccountCopy } from "@/components/account-ui";
+import { openLoginPanel } from "@/lib/login-panel";
 
 export function AccountLoginGate() {
-  const en = useLanguage().language === "en";
+  const { t } = useAccountCopy();
   return (
-    <main className="ct-account ct-gate">
-      <section>
-        <span className="ct-mark"><UserRound size={36} aria-hidden /></span>
-        <h1 id="account-login-title">{en ? "Your CloudTIX account" : "Dein CloudTIX-Konto"}</h1>
-        <p>{en ? "Sign in to see your activity, manage Premium and review your privacy settings." : "Melde dich an, um deine Aktivität anzusehen, Premium zu verwalten und deine Privatsphäre einzustellen."}</p>
-        <button type="button" onClick={() => openLoginPanel()}>
-          <LogIn size={20} aria-hidden />{en ? "Sign in with Discord" : "Mit Discord anmelden"}
-        </button>
-        <Link href="/">{en ? "Back to home" : "Zur Startseite"}</Link>
-        <div className="mt-4 text-left [&>section]:flex-col [&>section]:items-stretch"><CloudySettings /></div>
-      </section>
+    <main className="ct-account ct-gate" data-no-translate>
+      <h1 id="account-login-title">{t("Dein CloudTIX-Konto", "Your CloudTIX account")}</h1>
+      <p>{t("Melde dich an, um dein Level, Premium und deine Einstellungen zu sehen.", "Sign in to see your level, Premium and settings.")}</p>
+      <button type="button" className="ct-button" data-kind="primary" onClick={() => openLoginPanel()}>{t("Mit Discord anmelden", "Sign in with Discord")}</button>
+      <Link href="/" className="ct-button" data-kind="plain">{t("Zur Startseite", "Back to home")}</Link>
+      <div className="ct-card"><Disclosure label={t("Cloudy anpassen", "Customize Cloudy")} detail={t("Geht auch ohne Anmeldung", "Works without signing in")}><CloudySettings /></Disclosure></div>
     </main>
   );
 }

@@ -1,24 +1,19 @@
-import { AIConnect } from "@/components/ai-connect";
-import { AccountWorkspace } from "@/components/account-workspace";
-import { getDiscordAccessToken } from "@/lib/server-discord-token";
-import { websiteLocale } from "@/lib/i18n/server-language";
-import Image from "next/image";
-import Link from "next/link";
 import { getServerSession } from "next-auth/next";
-import { Activity, CalendarDays, CheckCircle2, Clock3, Crown, Gem, Hash, MessageSquare, Server, ShieldCheck, Sparkles, Trophy, Users } from "lucide-react";
-
-import { authOptions } from "@/lib/auth";
-import { api } from "@/lib/api";
-import { SiteNav } from "@/components/site-nav";
-import { AccountLoginGate } from "@/components/account-login-gate";
-import { AccountActions } from "@/components/account-actions";
-import { AccountDangerZone } from "@/components/account-danger-zone";
-import { AccountActivityPanel } from "@/components/account-activity-panel";
+import { AIConnect } from "@/components/ai-connect";
 import { AccountApplicationsPanel } from "@/components/account-applications-panel";
+import { AccountDangerZone } from "@/components/account-danger-zone";
+import { AccountLoginGate } from "@/components/account-login-gate";
+import { AccountHeader, AccountOverview, type AccountStats } from "@/components/account-overview";
 import { AccountPreferencesPanel } from "@/components/account-preferences-panel";
+import { AccountPremiumPanel, type PremiumView } from "@/components/account-premium-panel";
 import { AccountPrivacyPanel } from "@/components/account-privacy-panel";
 import { AccountSecurityPanel } from "@/components/account-security-panel";
 import { AccountSupportPanel } from "@/components/account-support-panel";
+import { AccountWorkspace } from "@/components/account-workspace";
+import { CloudySettings } from "@/components/cloudy/cloudy-settings";
+import { api } from "@/lib/api";
+import { authOptions } from "@/lib/auth";
+import { getDiscordAccessToken } from "@/lib/server-discord-token";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,44 +21,47 @@ export const revalidate = 0;
 const MANAGE_GUILD = BigInt(0x20);
 const ADMINISTRATOR = BigInt(0x8);
 
-function discordCreatedAt(id: string): Date | null {
+/** Discord IDs carry their creation time. Returned in Unix seconds. */
+function discordCreatedAt(id: string): number | null {
   try {
-    const discordEpoch = BigInt("1420070400000");
-    return new Date(Number(BigInt(id) / BigInt(4194304) + discordEpoch));
+    return Math.floor(Number(BigInt(id) / BigInt(4194304) + BigInt("1420070400000")) / 1000);
   } catch {
     return null;
   }
 }
 
+function premiumView(premium: any, guilds: any[] | null): PremiumView | null {
+  if (!premium) return null;
+  const now = Date.now();
+  const slots = Array.isArray(premium.slots) ? premium.slots : [];
+  return {
+    active: Boolean(premium.premium), lifetime: Boolean(premium.lifetime), tester: Boolean(premium.via_tester),
+    daysLeft: premium.expires_at ? Math.max(0, Math.ceil((premium.expires_at * 1000 - now) / 86_400_000)) : 0,
+    duration: Number(premium.duration_days) || 0, grantedAt: premium.granted_at || null, expiresAt: premium.expires_at || null,
+    source: String(premium.source || ""),
+    slots: [1, 2, 3].map(number => {
+      const slot = slots.find((entry: any) => Number(entry.slot_no) === number);
+      const cooldown = premium.slot_cooldowns?.find((entry: any) => Number(entry.slot_no) === number && entry.available_at * 1000 > now);
+      const guild = slot && guilds?.find(entry => String(entry.id) === String(slot.guild_id));
+      return {
+        slot: number, used: Boolean(slot), name: slot?.guild_name || guild?.name || null,
+        icon: slot?.guild_icon || (guild?.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=128` : null),
+        availableAt: cooldown?.available_at ?? null,
+      };
+    }),
+  };
+}
+
 export default async function AccountPage() {
-  const locale = await websiteLocale();
-function formatDate(value: Date | null) {
-  return value ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "long", year: "numeric" }).format(value) : "Nicht verfügbar";
-}
-
-function number(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString(locale) : "—";
-}
-
-function formatTimestamp(value?: number | null) {
-  return value ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value * 1000)) : "Nicht verfügbar";
-}
-
-function remainingDays(value?: number | null) {
-  return value ? Math.max(0, Math.ceil((value * 1000 - Date.now()) / 86_400_000)) : 0;
-}
-
-
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return <><SiteNav /><AccountLoginGate /></>;
-  }
+  if (!session?.user?.id) return <AccountLoginGate />;
 
   const userId = session.user.id;
   let discordUser: any = null;
   let aiGuilds: {id:string;name:string}[] = [];
-  let manageableGuilds: any[] = [];
-  let connectedGuilds = 0;
+  // null means unknown; an outage must not look like "0 servers".
+  let manageableGuilds: any[] | null = null;
+  let connectedGuilds: number | null = null;
   let stats: Awaited<ReturnType<typeof api.getMyAccountStats>> | null = null;
   let premium: any = null;
 
@@ -83,149 +81,55 @@ function remainingDays(value?: number | null) {
       try {
         const [discordResponse, botGuilds] = await Promise.all([
           fetch("https://discord.com/api/users/@me/guilds?with_counts=true", { headers: discordHeaders, cache: "no-store" }),
-          api.listGuilds().catch(() => []),
+          api.listGuilds().catch(() => null),
         ]);
         if (!discordResponse.ok) return;
         const guilds = await discordResponse.json();
-        manageableGuilds = guilds.filter((guild: any) => {
+        const manageable: any[] = guilds.filter((guild: any) => {
           try {
             const permissions = BigInt(guild.permissions);
             return guild.owner === true || (permissions & ADMINISTRATOR) === ADMINISTRATOR || (permissions & MANAGE_GUILD) === MANAGE_GUILD;
           } catch { return guild.owner === true; }
         });
+        manageableGuilds = manageable;
+        if (!botGuilds) return;
         const installed = new Set((botGuilds as any[]).map(guild => String(guild.id)));
-        aiGuilds = manageableGuilds.filter(g => String(g.id)!=="1530378233579704370" && installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
-        connectedGuilds = manageableGuilds.filter(guild => installed.has(String(guild.id))).length;
+        aiGuilds = manageable.filter(g => String(g.id)!=="1530378233579704370" && installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
+        connectedGuilds = manageable.filter(guild => installed.has(String(guild.id))).length;
       } catch { /* real values remain unavailable rather than being invented */ }
     })(),
     api.getMyAccountStats(userId).then(value => { stats = value; }).catch(() => {}),
     api.getMyPremium(userId).then(value => { premium = value?.premium ?? null; }).catch(() => {}),
   ]);
 
-  const realStats = stats as {
-    guilds: number;
-    total_xp: number;
-    messages: number;
-    highest_level: number;
-    last_active: number;
-    activity?: any;
-  } | null;
-  const displayName = discordUser?.global_name || session.user.name || discordUser?.username || "Discord-Nutzer";
-  const username = discordUser?.username || session.user.name || displayName;
-  const createdAt = discordCreatedAt(userId);
-  const premiumLabel = premium?.premium
-    ? premium.via_tester ? "Tester-Zugang" : premium.via_trial ? "Kostenlose Probewoche" : premium.lifetime ? "Premium dauerhaft" : "Premium aktiv"
-    : "Free";
-  const lastActive = realStats?.last_active ? new Date(realStats.last_active * 1000) : null;
-  const premiumSlots = Array.isArray(premium?.slots) ? premium.slots : [];
-  const premiumDaysLeft = remainingDays(premium?.expires_at);
-  const guildById = new Map(manageableGuilds.map(guild => [String(guild.id), guild]));
 
-  const cards = [
-    { label: "Verwaltbare Server", value: number(manageableGuilds.length), hint: `${number(connectedGuilds)} davon mit dem Bot`, icon: Server, color: "text-slate-300" },
-    { label: "Gesammelte XP", value: number(realStats?.total_xp), hint: `auf ${number(realStats?.guilds)} aktiven Servern`, icon: Sparkles, color: "text-indigo-400" },
-    { label: "Nachrichten", value: number(realStats?.messages), hint: "vom Level-System erfasst", icon: MessageSquare, color: "text-slate-300" },
-    { label: "Höchstes Level", value: number(realStats?.highest_level), hint: "dein bester Serverwert", icon: Trophy, color: "text-slate-300" },
-  ];
+  const name = discordUser?.global_name || session.user.name || discordUser?.username || "Discord";
+  const username = discordUser?.username || session.user.name || name;
+  const plan = premiumView(premium, manageableGuilds as any[] | null);
+  const level = (stats as AccountStats | null)?.highest_level;
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <SiteNav />
-      <main className="ct-account public-container" data-page-layout="account">
-        <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[var(--cloudtix-card)] px-4 py-2 text-sm text-slate-400 transition-colors hover:border-slate-700 hover:text-white">← Zur Startseite</Link>
-
-        <section className="ct-profile relative overflow-hidden rounded-[28px] border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-9">
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-indigo-500/10">
-              {session.user.image ? <Image src={session.user.image} alt={`Profilbild von ${displayName}`} fill sizes="96px" unoptimized className="object-cover" /> : <div className="grid h-full place-items-center text-3xl font-black text-indigo-300">{displayName.slice(0, 2).toUpperCase()}</div>}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-indigo-300">CloudTIX Konto</p>
-              <h1 className="mt-2 truncate text-3xl font-black tracking-tight text-white sm:text-4xl">{displayName}</h1>
-              <p className="mt-2 text-sm text-slate-400">@{username}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-black/20 px-3 py-1.5 text-xs text-slate-400"><Hash className="h-3.5 w-3.5" /> Discord-ID: {userId}</span>
-                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${premium?.premium ? "border-amber-400/25 bg-amber-400/10 text-amber-300" : "border-slate-700 bg-black/20 text-slate-400"}`}><Gem className="h-3.5 w-3.5" /> {premiumLabel}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <AccountWorkspace panels={{
-          "ki-verbinden": <AIConnect guilds={aiGuilds}/>,
-          profil: <>
-        <section className="grid gap-4 sm:grid-cols-2">
-          {cards.map(card => <article key={card.label} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5 sm:p-6"><div className="flex items-start gap-4"><span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04]"><card.icon className={`h-5 w-5 ${card.color}`} /></span><div><p className="text-sm font-semibold text-slate-400">{card.label}</p><p className="mt-1 text-2xl font-bold tabular-nums text-white">{card.value}</p><p className="mt-1 text-xs text-slate-600">{card.hint}</p></div></div></article>)}
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)]">
-          <div className="border-b border-slate-800 px-5 py-4 sm:px-6"><h2 className="text-lg font-bold text-white">Konto & Aktivität</h2><p className="mt-1 text-sm text-slate-500">Deine Discord-Daten und dein letzter Fortschritt.</p></div>
-          <div className="grid sm:grid-cols-2">
-            {[
-              { label: "Discord-Konto seit", value: formatDate(createdAt), icon: CalendarDays },
-              { label: "Letzte Leveling-Aktivität", value: lastActive ? formatDate(lastActive) : "Noch keine Aktivität", icon: Activity },
-              { label: "Discord-Sprache", value: discordUser?.locale || "Nicht verfügbar", icon: Users },
-              { label: "Kontostatus", value: premiumLabel, icon: ShieldCheck },
-            ].map(item => <div key={item.label} className="flex items-center gap-4 border-b border-slate-800 px-5 py-5 last:border-b-0 sm:px-6 sm:[&:nth-child(odd)]:border-r"><item.icon className="h-5 w-5 text-indigo-400" /><div><p className="text-xs text-slate-600">{item.label}</p><p className="mt-1 text-sm font-semibold text-slate-200">{item.value}</p></div></div>)}
-          </div>
-        </section>
-
-        <AccountActions />
-          </>,
-          premium: (
-        <section className="overflow-hidden rounded-[28px] border border-slate-800 bg-[var(--cloudtix-card)]">
-          <div className="flex flex-col gap-4 border-b border-slate-800 bg-white/[0.025] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/5"><Crown className="h-5 w-5 text-slate-200" /></span>
-              <div><h2 className="text-lg font-black text-white">Dein Premium</h2><p className="text-sm text-slate-500">Laufzeit und Serverplätze</p></div>
-            </div>
-            <Link href="/dashboard/premium" className="rounded-xl bg-white px-4 py-2.5 text-center text-sm font-black text-black hover:brightness-110">Premium verwalten</Link>
-          </div>
-          <div className="p-5 sm:p-7">
-            {premium?.premium ? <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <PremiumFact label="Status" value="Premium aktiv" detail={premium.lifetime ? "Lebenslanger Zugang" : `${premiumDaysLeft} Tage verbleibend`} icon={CheckCircle2} />
-                <PremiumFact label="Aktiviert am" value={formatTimestamp(premium.granted_at)} detail={premium.source === "boost" ? "Boost-Prämie" : premium.source === "purchase_request" ? "Historische Freigabe" : "Durch einen Admin vergeben"} icon={CalendarDays} />
-                <PremiumFact label="Läuft ab" value={premium.lifetime ? "Lebenslang" : formatTimestamp(premium.expires_at)} detail={premium.lifetime ? "Lifetime" : `${premium.duration_days || "–"}-Tage-Paket`} icon={Clock3} />
-                <PremiumFact label="Serverplätze" value={`${premiumSlots.length} von 3 belegt`} detail={`${premium.available_slots ?? 3 - premiumSlots.length} Plätze verfügbar`} icon={Server} />
-              </div>
-              {!premium.lifetime && <div className="mt-5">
-                <div className="mb-2 flex justify-between text-xs"><span className="font-bold text-slate-400">Verbleibende Laufzeit</span><span className="text-amber-300">{premiumDaysLeft} Tage</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300" style={{ width: `${Math.max(2, Math.min(100, (premiumDaysLeft / Math.max(1, premium.duration_days || 1)) * 100))}%` }} /></div>
-              </div>}
-            </> : <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-slate-700 p-5 sm:flex-row sm:items-center"><Gem className="h-8 w-8 text-slate-600"/><div className="flex-1"><h3 className="font-black text-white">Noch kein aktives Premium</h3><p className="mt-1 text-sm text-slate-500">Löse nach Freigabe des Angebots Premium über Server-Boosts ein und erhalte drei Serverplätze.</p></div><Link href="/dashboard/premium" className="rounded-xl border border-amber-400/30 px-4 py-2.5 text-center text-sm font-bold text-amber-300">Pakete ansehen</Link></div>}
-
-            <div className="mt-6 grid gap-3 md:grid-cols-3">
-              {[1, 2, 3].map(slotNo => {
-                const slot = premiumSlots.find((entry: any) => Number(entry.slot_no) === slotNo);
-                const cooldown = premium?.slot_cooldowns?.find((entry: any) => entry.slot_no === slotNo && entry.available_at * 1000 > Date.now());
-                const guild = slot ? guildById.get(String(slot.guild_id)) : null;
-                const icon = slot?.guild_icon || (guild?.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=128` : null);
-                return <article key={slotNo} className={`rounded-2xl border p-4 ${slot ? "border-violet-500/25 bg-violet-500/[0.05]" : "border-dashed border-slate-700"}`}>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Premium-Platz {slotNo}</p>
-                  {slot ? <div className="mt-3 flex items-center gap-3">{icon ? <Image src={icon} alt="" width={42} height={42} unoptimized className="h-11 w-11 rounded-xl" /> : <span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-500/10"><Server className="h-5 w-5 text-violet-300" /></span>}<div className="min-w-0"><p className="truncate font-black text-white">{slot.guild_name || guild?.name || "Server nicht mehr verfügbar"}</p><p className="mt-0.5 text-xs text-emerald-300">Zugewiesener Premium-Server</p></div></div> : <div className="mt-3"><p className="font-bold text-slate-400">{cooldown ? "Platz im Cooldown" : "Platz ist frei"}</p><p className="mt-1 text-xs text-slate-600">{cooldown ? `Wieder verfügbar am ${formatTimestamp(cooldown.available_at)}` : "Im Dashboard einem Server zuweisen."}</p></div>}
-                </article>;
-              })}
-            </div>
-
-
-          </div>
-        </section>
-
-          ),
-          aktivitaet: <AccountActivityPanel activity={realStats?.activity || null} />,
+    <main className="ct-account" data-page-layout="account" data-no-translate>
+      <AccountWorkspace
+        header={<AccountHeader name={name} username={username} image={session.user.image} />}
+        values={{
+          profil: level ? [`Level ${level}`, `Level ${level}`] : undefined,
+          premium: !plan ? undefined : !plan.active ? ["Free", "Free"] : plan.lifetime ? ["Dauerhaft", "Lifetime"]
+            : [`${plan.daysLeft} Tage`, `${plan.daysLeft} days`],
+        }}
+        panels={{
+          profil: <AccountOverview userId={userId} stats={stats} manageable={(manageableGuilds as any[] | null)?.length ?? null} connected={connectedGuilds} createdAt={discordCreatedAt(userId)} />,
+          premium: <AccountPremiumPanel premium={plan} />,
+          einstellungen: <AccountPreferencesPanel userId={userId} />,
+          cloudy: <CloudySettings />,
+          "ki-verbinden": <AIConnect guilds={aiGuilds} />,
           support: <AccountSupportPanel userId={userId} />,
           bewerbungen: <AccountApplicationsPanel userId={userId} />,
-          einstellungen: <AccountPreferencesPanel userId={userId} />,
           sicherheit: <AccountSecurityPanel userId={userId} />,
           datenschutz: <AccountPrivacyPanel userId={userId} />,
           gefahrenbereich: <AccountDangerZone userId={userId} username={username} />,
-        }} />
-      </main>
-    </div>
+        }}
+      />
+    </main>
   );
-}
-
-function PremiumFact({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: any }) {
-  return <div className="rounded-2xl border border-slate-800 bg-black/15 p-4"><Icon className="h-4 w-4 text-amber-300"/><p className="mt-3 text-[10px] font-black uppercase tracking-wider text-slate-600">{label}</p><p className="mt-1 text-sm font-black text-white">{value}</p><p className="mt-1 text-xs text-slate-500">{detail}</p></div>;
 }

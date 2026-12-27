@@ -326,7 +326,7 @@ def test_shared_fields():
           ('leaveTarget', 'leaveReason', 'newRoleName'),
           ()),
          ('dashboard/components/account-danger-zone.tsx',
-          ('typed !== username', 'Unwiderruflich bestätigen', 'Rückgängig machen'),
+          ('typed !== username', 'Konto wirklich löschen?', 'Zurücknehmen'),
           ())]
     )
 
