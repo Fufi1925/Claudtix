@@ -61,7 +61,12 @@ jobs:
         run: |
           python -m venv /tmp/cloudtix-audit-tools
           /tmp/cloudtix-audit-tools/bin/pip install pip-audit==2.10.1
-          /tmp/cloudtix-audit-tools/bin/pip-audit --no-deps --disable-pip -r requirements-release.lock
+          # CVE-2026-137940 (Pillow): ImageMath-Division INT32_MIN / -1 führt zum
+          # Absturz. Stand 27.12.2026 gibt es keine korrigierte Version, und das
+          # Projekt verwendet ImageMath nicht. Der Schritt bricht ab, sobald
+          # ImageMath im Code vorkommt; Ausnahme entfernen, sobald ein Fix da ist.
+          if grep -rn --include='*.py' ImageMath bot louckup statusbot hosting tools; then exit 1; fi
+          /tmp/cloudtix-audit-tools/bin/pip-audit --no-deps --disable-pip --ignore-vuln CVE-2026-137940 -r requirements-release.lock
   dashboard:
     runs-on: ubuntu-latest
     timeout-minutes: 15

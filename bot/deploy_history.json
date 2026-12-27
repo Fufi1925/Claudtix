@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "67168e69fa49eb98753cbbd5ea87b06f56c614f6",
+   "at": "1798388504",
+   "subject": "Verwundbare Pakete aktualisieren und Fixes in das Infynix-Update aufnehmen",
+   "body": "- Dashboard: Next.js 16.5.3, eslint-config-next 16.5.3 und\n  postcss-selector-parser 6.1.6, dazu die davon betroffenen Unterpakete.\n- Bot: dnspython 2.9.2, opentelemetry-api 1.45.2, pyasn1 0.6.5, pypdf 6.21.4.\n- Infynix: Das Startpaket enthält jetzt auch custom_commands_service.py.\n  Ohne diese Ergänzung hätte der Fix für fehlerhafte Custom Commands\n  bestehende Installationen nicht erreicht. Der letzte Stand von main ist als\n  bekannte Vorgängerversion eingetragen.\n- Sieben veraltete Dashboard-Tests an den tatsächlichen Stand angepasst\n  (Vercel-Branch main, konfigurierte OAuth-Adresse, neue Importe) und einen\n  Test für die Weiterleitung von Alias-Adressen ergänzt. Kein Test entfernt.\n\nBenutzung: Nach dem Merge entsteht ein neues Infynix-Startpaket. Dessen\nstart.py muss wie gewohnt auf dem Server eingesetzt werden.\n\n```diff\n- Next.js 16.4.3 mit bekannten Schwachstellen, der Build endete mit Fehler\n- npm audit meldete 12 Schwachstellen\n- pip-audit meldete 15 Schwachstellen in 5 Paketen\n- Infynix-Startpaket ohne custom_commands_service.py\n- Sieben Dashboard-Tests prüften einen überholten Stand\n+ Next.js 16.5.3, der Build läuft durch\n+ npm audit meldet 0 Schwachstellen\n+ pip-audit meldet noch 2 Schwachstellen in pillow und pypdf\n+ Infynix-Startpaket enthält custom_commands_service.py\n+ Alle Dashboard-Tests prüfen den aktuellen Stand\n```\n\nDurchgeführte Prüfungen (lokal, kein Live-Test):\n\n- Node 24: 281 von 282 Tests bestanden, 1 übersprungen, 0 Fehlschläge.\n- Produktions-Build mit 59 Seiten und TypeScript-Prüfung bestanden.\n- Python 3.11 mit den neuen Paketen: 244 von 272 Testdateien bestanden; die\n  übrigen schlugen schon vorher fehl.\n- Infynix-Paket gebaut und auf alle 74 bekannten Quellstände eingespielt.\n\nOffen: Für pillow ist keine korrigierte Version gelistet. Die letzte\npypdf-Lücke ist erst in 7.2.0 behoben, erlaubt ist bisher nur unter 7.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgKBd6Mr9b2jqxiUJ9h"
+  },
+  {
    "commit": "332ce3cf28ba26e4f618fa41b154a634f9b85484",
    "at": "1798387767",
    "subject": "Premium-Reiter und Proxy an die Rechteprüfung des Bots angleichen",
