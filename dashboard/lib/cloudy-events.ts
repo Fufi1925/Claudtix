@@ -93,7 +93,8 @@ function settingsScope(
   if (/\/(?:companion|cloudy)(?:\/|$)/.test(path)) return null;
 
   if (verb !== "POST") {
-    if (/^\/bot\/account\/\d+\/preferences$/.test(path)) return "account";
+    // Account preferences save on every tap and confirm beside the title. A
+    // speech bubble per choice would cover the next control on a phone.
     if (ADMIN_CONFIG_WRITES.some((route) => route.test(path))) return "admin";
     if (GUILD_CONFIG_WRITES.some((route) => route.test(path))) return "guild";
   } else {

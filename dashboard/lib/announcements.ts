@@ -99,6 +99,22 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "2026-12-account-page",
+    label: "Channel Log · Your account",
+    summary: "A new account page for phone and desktop.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "27.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:profile}} Your account page, rebuilt" },
+      { type: "text", text: "**On your phone**, the page opens with one list. Tap a section to open it, then go back to the same spot. **On desktop**, the list stays beside the section you’re reading." },
+      { type: "text", text: "{{emoji:settings}} **Settings save as you change them.** If a change can’t be saved, your previous choice comes back and you’ll see why." },
+      { type: "text", text: "{{emoji:statistics}} **Overview** now combines your level, activity and servers. Tap a day in the chart to see its messages and XP, or open the values as a table." },
+      { type: "text", text: "{{emoji:security}} **Security and privacy** show recent sign-ins, stored data and your data copy. Deleting your account now takes one dialog, with 10 seconds to undo the request." },
+    ],
+  },
+  {
     id: "2026-12-ai-roles",
     label: "Channel Log · Role management",
     summary: "Manage Discord roles with a connected assistant.",

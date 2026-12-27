@@ -49,7 +49,7 @@ export const CLOUDY_OUTFITS = [
   { id: "sweater", label: ["Sternenpulli", "Star sweater"] },
   { id: "hoodie", label: ["Wolken-Hoodie", "Cloud hoodie"] },
   { id: "raincoat", label: ["Regenmantel", "Raincoat"] },
-  { id: "cape", label: ["Heldenumhang", "Hero cape"] },
+  { id: "cape", label: ["Heldencape", "Hero cape"] },
   { id: "overalls", label: ["Latzhose", "Overalls"] },
   { id: "sailor", label: ["Matrose", "Sailor collar"] },
   { id: "vest", label: ["Safariweste", "Adventure vest"] },

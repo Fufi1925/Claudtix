@@ -112,8 +112,7 @@ html[data-theme="light"] :is(.cloudy-layer, .cloudy-wardrobe, .cloudy-speed-sett
 }
 
 /* Shared controls: 44px targets, one visible focus style. */
-.cloudy-button,
-.cloudy-icon-button {
+:is(.cloudy-layer, .cloudy-wardrobe) :is(.cloudy-button, .cloudy-icon-button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -131,15 +130,15 @@ html[data-theme="light"] :is(.cloudy-layer, .cloudy-wardrobe, .cloudy-speed-sett
   cursor: pointer;
   transition: background .16s ease, transform .16s ease;
 }
-.cloudy-button { padding: 10px 16px; }
-.cloudy-icon-button { flex: 0 0 auto; width: 44px; padding: 0; background: transparent; color: var(--cui-soft); }
-.cloudy-button:hover, .cloudy-icon-button:hover { background: var(--cui-fill-strong); color: var(--cui-text); }
-.cloudy-button:active, .cloudy-icon-button:active { transform: scale(.96); }
-.cloudy-button.is-primary { background: var(--cui-solid); color: var(--cui-on-solid); }
-.cloudy-button.is-primary:hover { opacity: .9; }
-.cloudy-button.is-danger { color: var(--cui-danger); }
-.cloudy-icon-button[aria-pressed="true"] { background: var(--cui-tint-fill); color: var(--cui-tint); }
-:is(.cloudy-button, .cloudy-icon-button):disabled { opacity: .4; cursor: default; }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-button { padding: 10px 16px; }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-icon-button { flex: 0 0 auto; width: 44px; padding: 0; background: transparent; color: var(--cui-soft); }
+:is(.cloudy-layer, .cloudy-wardrobe) :is(.cloudy-button, .cloudy-icon-button):hover { background: var(--cui-fill-strong); color: var(--cui-text); }
+:is(.cloudy-layer, .cloudy-wardrobe) :is(.cloudy-button, .cloudy-icon-button):active { transform: scale(.96); }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-button.is-primary { background: var(--cui-solid); color: var(--cui-on-solid); }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-button.is-primary:hover { opacity: .9; }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-button.is-danger { color: var(--cui-danger); }
+:is(.cloudy-layer, .cloudy-wardrobe) .cloudy-icon-button[aria-pressed="true"] { background: var(--cui-tint-fill); color: var(--cui-tint); }
+:is(.cloudy-layer, .cloudy-wardrobe) :is(.cloudy-button, .cloudy-icon-button):disabled { opacity: .4; cursor: default; }
 :is(.cloudy-layer, .cloudy-wardrobe, .cloudy-speed-settings) :is(button, a, input, textarea, [tabindex="0"]):focus-visible:not(.cloudy-pet) {
   outline: 2px solid var(--cui-tint);
   outline-offset: 2px;

@@ -103,7 +103,7 @@ def main() -> int:
     page = (DASHBOARD / "app/konto/page.tsx").read_text(encoding="utf-8")
     privacy = (DASHBOARD / "components/account-privacy-panel.tsx").read_text(encoding="utf-8")
     security = (DASHBOARD / "components/account-security-panel.tsx").read_text(encoding="utf-8")
-    activity = (DASHBOARD / "components/account-activity-panel.tsx").read_text(encoding="utf-8")
+    activity = (DASHBOARD / "components/account-overview.tsx").read_text(encoding="utf-8")
     support = (DASHBOARD / "components/account-support-panel.tsx").read_text(encoding="utf-8")
     applications = (DASHBOARD / "components/account-applications-panel.tsx").read_text(encoding="utf-8")
     preferences = (DASHBOARD / "components/account-preferences-panel.tsx").read_text(encoding="utf-8")
@@ -111,7 +111,7 @@ def main() -> int:
     auth = (DASHBOARD / "lib/auth.ts").read_text(encoding="utf-8")
 
     for component in (
-        "AccountActivityPanel", "AccountSupportPanel", "AccountApplicationsPanel",
+        "AccountOverview", "AccountSupportPanel", "AccountApplicationsPanel",
         "AccountPreferencesPanel", "AccountSecurityPanel", "AccountPrivacyPanel",
     ):
         check(f"{component} ist auf der Kontoseite", f"<{component}" in page)
@@ -120,9 +120,9 @@ def main() -> int:
     check("vergangene Löschanträge werden angezeigt", "getMyErasureRequests" in privacy)
     check("Cookie-Einstellungen lassen sich zurücksetzen", "HINWEIS_COOKIE" in privacy)
     check("Sicherheitsbereich kann alle Sitzungen widerrufen",
-          "revokeAccountSessions" in security and "Von allen Geräten abmelden" in security)
+          "revokeAccountSessions" in security and "Alle Geräte abmelden" in security)
     check("Discord-Berechtigungen werden sichtbar erklärt", "permissions" in security)
-    check("7 und 30 Tage sind wählbar", "([7, 30] as const)" in activity)
+    check("7 und 30 Tage sind wählbar", "value: 7," in activity and "value: 30," in activity)
     check("nicht gemessene Tage haben einen eigenen Zustand", "item.known" in activity)
     check("Support zeigt echte Tickets, Status und Discord-Link",
           "getAccountSupport" in support and 'fetch("/api/status"' in support and "support_invite" in support)

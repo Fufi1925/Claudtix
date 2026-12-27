@@ -26,7 +26,7 @@ Discord-Vorschauen bleiben dunkel, damit Farben wie in Discord aussehen.
 
 ## Weihnachten
 
-Unten links oder unter **Mein Konto → Persönliche Einstellungen** wählst du zwischen **Normal** und **Weihnachten**.
+Unten links oder unter **Mein Konto → Einstellungen** wählst du zwischen **Normal** und **Weihnachten**.
 
 - Ruhiger Schneefall, der auf Leiste, Karten und Cloudy liegen bleibt
 - Schwarz- und Grautöne statt Grün
@@ -34,6 +34,24 @@ Unten links oder unter **Mein Konto → Persönliche Einstellungen** wählst du 
 - Gespeichert je Konto in diesem Browser
 
 Cloudys Weihnachtsmütze war bis zum 27.12.2026 fest eingestellt. Seitdem ist die Hut-Auswahl wieder frei.
+
+## Kontoseite
+
+`/konto` folgt den Apple Human Interface Guidelines. Am Handy öffnet eine Liste die einzelnen Bereiche, ab 801 Pixeln stehen Liste und Inhalt nebeneinander. Beide Ansichten haben dieselben Funktionen.
+
+| Baustein | Ort |
+|---|---|
+| Bereiche, Navigation und Adressen | `dashboard/components/account-workspace.tsx` |
+| Gruppen, Zeilen, Schalter, Dialog | `dashboard/components/account-ui.tsx` |
+| Farben, Abstände, Bewegung | `dashboard/app/konto/account.css` |
+
+- Neue Inhalte als Gruppe mit Zeilen aufbauen, keine Karten in Karten und keine Symbolkacheln
+- Farbe nur für Zustände: Grün aktiv, Gelb Hinweis, Rot löschen
+- Texte immer als `t("Deutsch", "English")`
+- Einstellungen speichern sofort. Schlägt das fehl, gilt wieder die vorherige Auswahl
+- Frühere Adressen wie `/konto#aktivitaet` weiter unterstützen
+
+Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e85381d`.
 
 ## Bewegung
 
