@@ -1,64 +1,36 @@
 "use client";
+import { useCloudyPaint } from "./cloudy-materials";
 
-/** Weather stays in the existing face SVG: no extra pet, filters or shared IDs. */
+/** Rain and lightning only. The expression belongs to the face itself. */
 export function CloudyWeather({ storm }: { storm: boolean }) {
+  const { id, fill } = useCloudyPaint();
   if (!storm) return null;
-
   return (
     <g className="cloudy-weather" pointerEvents="none" aria-hidden="true">
-      <g
-        className="cloudy-storm-contours"
-        stroke="#344960"
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity=".42"
-      >
-        <path d="M11 57q0 10 10 14M99 37q7 6 7 15M91 74h8q8 0 12-5" />
-      </g>
-      <g
-        className="cloudy-storm-brows"
-        stroke="#d6e3f4"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      >
-        <path d="M38 39q5-1 11 3M72 42q6-4 11-3" />
+      <defs>
+        <linearGradient id={`${id}-bolt`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff6c4" />
+          <stop offset="1" stopColor="#f5b433" />
+        </linearGradient>
+      </defs>
+      <g fill="#8fc4f2">
+        {[24, 38, 52, 70].map((x, index) => (
+          <path
+            key={x}
+            className="cloudy-raindrop"
+            style={{ animationDelay: `${index * -0.42}s` }}
+            d={`M${x} 82q3.200 4.200 0 6.500-3.200-2.300 0-6.500Z`}
+          />
+        ))}
       </g>
       <path
-        className="cloudy-storm-mouth"
-        d="M55 65q6-2 12 0"
-        stroke="#22344a"
-        strokeWidth="2.5"
-        strokeLinecap="round"
+        className="cloudy-storm-bolt"
+        d="M92 70 82 83h7.500l-3.500 12L101 79h-8.500l5-9Z"
+        fill={fill("bolt")}
+        stroke="#b9771c"
+        strokeWidth=".8"
+        strokeLinejoin="round"
       />
-      <g
-        className="cloudy-storm-rain"
-        stroke="#9dc9ef"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      >
-        <path className="cloudy-raindrop cloudy-raindrop-one" d="m23 79-2 6" />
-        <path className="cloudy-raindrop cloudy-raindrop-two" d="m38 79-2 6" />
-        <path
-          className="cloudy-raindrop cloudy-raindrop-three"
-          d="m73 79-2 6"
-        />
-      </g>
-      <g className="cloudy-storm-bolt">
-        <path
-          d="m93 71-8 10h8l-3 8 14-13h-9l4-5Z"
-          fill="#ffe3a3"
-          stroke="#d1a254"
-          strokeWidth=".9"
-          strokeLinejoin="round"
-        />
-        <path
-          d="m94 74-5 5h7l-2 5"
-          stroke="#fff3cf"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
     </g>
   );
 }

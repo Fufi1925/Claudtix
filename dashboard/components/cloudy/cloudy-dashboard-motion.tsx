@@ -101,7 +101,7 @@ export function CloudySetupCurtain({ guildId, onStart }: { guildId: string; onSt
       </button>
     </div>
     <div className={styles.curtains} aria-hidden="true"><span /><span /></div>
-    <div className={styles.mascot} aria-hidden="true"><CloudyFace happy /><span className={styles.hand} /></div>
+    <div className={styles.mascot} aria-hidden="true"><CloudyFace happy hands={false} /><span className={styles.hand} /></div>
     <button type="button" className={styles.close} onClick={() => setVisibleFor(null)} aria-label={en ? "Dismiss setup tip" : "Einrichtungshinweis schließen"}><X size={16} aria-hidden="true" /></button>
   </section>;
 }

@@ -13,15 +13,17 @@ from typing import Any
 
 DB_PATH = "db/account_preferences.db"
 CLOUDY_INTRO_VERSION = 1
-CLOUDY_HATS = {"none", "cap", "party", "top", "beanie", "beret", "crown", "flower", "wizard", "pirate", "headphones", "halo", "bunny", "cat", "chef", "explorer"}
-CLOUDY_OUTFITS = {"none", "scarf", "sweater", "hoodie", "raincoat", "cape", "overalls", "sailor", "vest", "poncho", "astronaut", "apron", "rainbow"}
+CLOUDY_HATS = {"none", "cap", "party", "top", "beanie", "beret", "crown", "flower", "wizard", "pirate", "headphones", "halo", "bunny", "cat", "chef", "explorer", "sprout", "graduate", "cowboy", "viking", "mushroom"}
+CLOUDY_OUTFITS = {"none", "scarf", "sweater", "hoodie", "raincoat", "cape", "overalls", "sailor", "vest", "poncho", "astronaut", "apron", "rainbow", "wings", "robe", "tuxedo", "dino", "swimring"}
+CLOUDY_SKINS = {"classic", "dawn", "candy", "lavender", "sky", "mint", "gold", "night"}
 
 
 def _cloudy_accessories(value: Any) -> dict[str, Any]:
     """Keep legacy looks intact and never expose malformed accessory values."""
     look = value if isinstance(value, dict) else {}
-    hat, outfit = look.get("hat"), look.get("outfit")
+    hat, outfit, skin = look.get("hat"), look.get("outfit"), look.get("skin")
     return {
+        "skin": skin if isinstance(skin, str) and skin in CLOUDY_SKINS else "classic",
         "hat": hat if isinstance(hat, str) and hat in CLOUDY_HATS else "none",
         "outfit": outfit if isinstance(outfit, str) and outfit in CLOUDY_OUTFITS else "none",
         "bow": look.get("bow") is True,
@@ -127,11 +129,12 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     if "accessories" in values:
         if (not isinstance(accessories, dict)
                 or not {"hat", "bow", "glasses"}.issubset(accessories)
-                or set(accessories) - {"hat", "bow", "glasses", "outfit"}
+                or set(accessories) - {"hat", "bow", "glasses", "outfit", "skin"}
                 or not isinstance(accessories.get("hat"), str)
                 or accessories.get("hat") not in CLOUDY_HATS
                 or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)
-                or ("outfit" in accessories and (not isinstance(accessories["outfit"], str) or accessories["outfit"] not in CLOUDY_OUTFITS))):
+                or ("outfit" in accessories and (not isinstance(accessories["outfit"], str) or accessories["outfit"] not in CLOUDY_OUTFITS))
+                or ("skin" in accessories and (not isinstance(accessories["skin"], str) or accessories["skin"] not in CLOUDY_SKINS))):
             raise ValueError("Ungültige Cloudy-Accessoires.")
     step = values.get("intro_step")
     if step is not None and (not isinstance(step, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,49}", step)):
@@ -148,7 +151,7 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
             conn.execute("UPDATE account_preferences SET cloudy_movement_ms=?,updated_at=? WHERE user_id=?", (values["movement_ms"], int(time.time()), str(user_id)))
         if "accessories" in values:
             # Older clients only send the original three fields. Preserve the
-            # independent outfit slot rather than silently undressing Cloudy.
+            # independent outfit and colour rather than silently undressing Cloudy.
             row = conn.execute("SELECT cloudy_accessories FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
             try:
                 previous = _cloudy_accessories(json.loads(row["cloudy_accessories"]))

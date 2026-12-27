@@ -17,13 +17,16 @@ fs.writeFileSync(path.join(fixture, 'app/fixture.css'), `body{margin:0}.fixture-
 fs.writeFileSync(path.join(fixture, 'app/providers.tsx'), `'use client';import {useState} from 'react';import Link from 'next/link';import {SessionProvider} from 'next-auth/react';import {WebsiteSeasonProvider} from '@/components/season/website-season-provider';import {LanguageProvider} from '@/lib/i18n/LanguageContext';import {SeasonDock} from '@/components/season/season-dock';import {CloudyProvider} from '@/components/cloudy/cloudy-provider';export function Providers({children}){const [owner,setOwner]=useState('900000000000000001');return <><div className="fixture-toolbar" data-no-translate><Link href="/settings">Settings</Link><Link href="/">Homepage</Link><Link href="/docs">Docs</Link><Link href="/dashboard/user">User dashboard</Link><Link href="/dashboard/admin">Admin dashboard</Link><Link href="/dashboard/mono">Mono dashboard</Link><button onClick={()=>setOwner('900000000000000001')}>Account A</button><button onClick={()=>setOwner('900000000000000002')}>Account B</button><button onClick={()=>setOwner('')}>Log out</button></div><SessionProvider key={owner||'guest'} session={owner?{user:{id:owner,name:'Synthetic account'},expires:'2099-01-01'}:null} refetchOnWindowFocus={false} refetchInterval={0}><WebsiteSeasonProvider><LanguageProvider initialLanguage="de"><CloudyProvider>{children}<SeasonDock/></CloudyProvider></LanguageProvider></WebsiteSeasonProvider></SessionProvider></>}`);
 fs.writeFileSync(path.join(fixture, 'app/[[...route]]/page.tsx'), `'use client';import {useState} from 'react';import {usePathname} from 'next/navigation';import {WebsiteSeasonSettings} from '@/components/season/website-season-settings';import {NewHomepage} from '@/components/home/new-homepage';import Docs from '@/app/docs/page';import {PublicWebsiteSurface} from '@/components/public-website-surface';import {Card,CardTitle} from '@/components/ui/card';import {CloudyFace} from '@/components/cloudy/cloudy-face';import {CloudyWardrobe} from '@/components/cloudy/cloudy-wardrobe';export default function Page(){const route=usePathname(),[count,setCount]=useState(0);if(route==='/settings')return <main className="fixture-main"><h1>Preferences</h1><div className="fixture-settings"><WebsiteSeasonSettings/></div><CloudyWardrobe/></main>;if(!route.startsWith('/dashboard'))return <PublicWebsiteSurface>{route==='/docs'?<Docs/>:<NewHomepage/>}</PublicWebsiteSurface>;return <div className={route.endsWith('mono')?'mono-workspace':route.endsWith('admin')?'cloudtix-admin-shell':'cloudtix-workspace-shell'} data-mono-dashboard={route.endsWith('mono')?'1558791919444697191':undefined} data-theme-fixed={route.endsWith('mono')?'monochrome':undefined}><main className="fixture-main"><h1>Server dashboard</h1><nav className="fixture-navbar" data-snow-navbar>Navigation</nav><div className="fixture-weather"><span className="fixture-cloudy cloudy-body" data-snow-cloudy=""><CloudyFace/></span><Card className="fixture-card"><CardTitle>Snow landing card</CardTitle><p>All controls stay usable.</p><button className="fixture-counter" onClick={()=>setCount(value=>value+1)}>Counter {count}</button></Card><Card className="fixture-card"><CardTitle>Second card</CardTitle><p>Quiet accumulation.</p></Card></div></main></div>}`);
 
+// Server and browser share the date, otherwise hydration sees two different hats.
+const season = '2026-12-10T12:00:00Z';
+fs.writeFileSync(path.join(fixture, 'season.cjs'), `const now=Date.now,shift=Date.parse('${season}')-now();Date.now=()=>now()+shift;`);
 let browser, server, log = '';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const socket = require('node:net').createServer();
   await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
   const port = socket.address().port; await new Promise(resolve => socket.close(resolve));
-  server = spawn(process.execPath, [path.join(dashboard, 'node_modules/next/dist/bin/next'), 'dev', fixture, '--webpack', '-H', '127.0.0.1', '-p', String(port)], { cwd: fixture, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn(process.execPath, [path.join(dashboard, 'node_modules/next/dist/bin/next'), 'dev', fixture, '--webpack', '-H', '127.0.0.1', '-p', String(port)], { cwd: fixture, env: { ...process.env, NODE_OPTIONS: `--require ${path.join(fixture, 'season.cjs')}`, NEXT_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stdout.on('data', data => log += data); server.stderr.on('data', data => log += data);
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
@@ -31,7 +34,8 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   if (!ready) throw Error(log.slice(-3000));
   browser = await chromium.launch({ headless: true, executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, hasTouch: true });
-  await page.clock.install();
+  // The hat lock ran until 27 December 2026; the check stays inside that window.
+  await page.clock.install({ time: new Date(season) });
   const errors = [], checks = [];
   page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
   let activeOwner = '900000000000000001';
@@ -93,6 +97,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
     const proof={default_percent:100,range_percent:[50,200],keyboard_control:true,slow_distance:slowDistance,fast_distance:fastDistance,speed_ratio:ratio,existing_scene_retained:true,pause_preserved:true,reload_persists:true,account_isolation:true,mode_switch_preserves_speed:true,german_and_english:true,light_theme:true,unexpected_browser_errors:errors,synthetic_sessions_only:true,screenshots_created:false,html_exports_created:false};
     fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(proof,null,2)+'\n');console.log(JSON.stringify(proof));return;
   }
+  await page.getByRole('tab', { name: 'Hüte', exact: true }).click();
   await page.locator('.cloudy-hat-lock-message').getByText('Nach Weihnachten wieder änderbar.', {exact:true}).waitFor();
   assert(await page.locator('.cloudy-hat-lock .cloudy-outfit-grid').evaluate(el=>getComputedStyle(el).filter.includes('blur')));
   assert(await page.locator('.cloudy-hat-lock button').evaluateAll(buttons=>buttons.every(button=>button.disabled)));
@@ -152,6 +157,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   }
   await page.goto(base + '/settings?lang=en');
   await page.getByRole('heading', { name: 'Website design', exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'Hats', exact: true }).click();
   await page.locator('.cloudy-hat-lock-message').getByText('You can change hats again after Christmas.', {exact:true}).waitFor();
   await page.getByRole('button', { name: 'Pause snowfall', exact: true }).click();
   await page.locator('[data-snowfall][data-snow-running="false"]').waitFor();

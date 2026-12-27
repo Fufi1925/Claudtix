@@ -51,6 +51,13 @@ import { useCloudy } from "./cloudy-provider";
 import { CloudyFace, type CloudyAction } from "./cloudy-face";
 import { CloudyChat } from "./cloudy-chat";
 import {
+  CLOUDY_STAGE_TRICKS,
+  isStageTrick,
+  nextAmbientTrick,
+  type CloudyTrick,
+} from "@/lib/cloudy-tricks";
+import { CLOUDY_FACE_CENTER } from "@/lib/cloudy-shape";
+import {
   guideControl,
   guideDisclosure,
   guideVisible,
@@ -268,15 +275,21 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const arrivalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeStep = steps[step] || WELCOME;
   const tour = cloudy.tourActive;
-  const speechContext = useRef({ tour, highlight });
-  speechContext.current = { tour, highlight };
+  /** On phones the menu is a bottom sheet; Cloudy then sits above its edge. */
+  const menuSheet = menuOpen && compact && !tour;
+  const speechContext = useRef({ tour, highlight, menuSheet });
+  speechContext.current = { tour, highlight, menuSheet };
+  const docked = useRef(false);
+  docked.current = !tour && (chatOpen || menuSheet || Boolean(task));
+  const flightTurn = useRef({ turn: 0, nod: 0 });
+  const lastTrick = useRef<string | null>(null);
   const speechSize = useRef({ width: 300, height: 180 });
   const languageIndex = en ? 1 : 0;
   const runAction = useCallback(
     (next: CloudyAction, duration = 1600, done?: () => void) => {
       if (
         stormUntil.current > performance.now() &&
-        ["proud", "playful", "waving"].includes(next)
+        (isStageTrick(next) || ["proud", "playful"].includes(next))
       )
         next = "idle";
       if (actionTimer.current) clearTimeout(actionTimer.current);
@@ -342,8 +355,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const rect = face?.getBoundingClientRect();
     if (!rect) return;
     const center = {
-      x: rect.left + rect.width * 0.504,
-      y: rect.top + rect.height * 0.57,
+      x: rect.left + rect.width * CLOUDY_FACE_CENTER.x,
+      y: rect.top + rect.height * CLOUDY_FACE_CENTER.y,
     };
     const dx = target ? target.x - center.x : 0,
       dy = target ? target.y - center.y : 0;
@@ -352,7 +365,19 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     // SVG coordinates work consistently without a CSS transform on a <g>.
     svg.setAttribute(
       "transform",
-      `translate(${distance ? (dx / distance) * 4.2 * amount : 0} ${distance ? (dy / distance) * 3 * amount : 0})`,
+      `translate(${distance ? (dx / distance) * 3.4 * amount : 0} ${distance ? (dy / distance) * 2.6 * amount : 0})`,
+    );
+    // The whole head follows a little, and leans into the direction of flight.
+    const { turn, nod } = flightTurn.current;
+    const lookX = distance ? (dx / distance) * 2.4 * amount : 0,
+      lookY = distance ? (dy / distance) * 1.6 * amount : 0;
+    pet.current?.style.setProperty(
+      "--cloudy-turn",
+      Math.max(-7, Math.min(7, lookX + turn)).toFixed(2),
+    );
+    pet.current?.style.setProperty(
+      "--cloudy-nod",
+      Math.max(-3, Math.min(3, lookY + nod)).toFixed(2),
     );
   }, []);
   const positionSpeech = useCallback(
@@ -369,6 +394,21 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         `${visible.height}px`,
       );
       const { width, height } = speechSize.current;
+      if (speechContext.current.menuSheet) {
+        // Anchored to the edge, so the sheet never follows Cloudy around.
+        element.style.removeProperty("max-width");
+        const next = {
+          x: visible.left + (visible.width - width) / 2,
+          y: Math.max(visible.top + 8, visible.bottom - height - 8),
+          side: "none",
+          tail: 0,
+        };
+        speech.current = next;
+        element.style.left = `${next.x}px`;
+        element.style.top = `${next.y}px`;
+        element.dataset.side = next.side;
+        return;
+      }
       if (compact) {
         const viewport = cloudyViewport();
         element.style.maxWidth = `${Math.max(1, viewport.width - 24)}px`;
@@ -506,6 +546,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           started: number | null = null,
           previousTick: number | null = null,
           bank = 0;
+        let speed = 0;
+        const rest = () => {
+          flightTurn.current = { turn: 0, nod: 0 };
+          pet.current?.style.setProperty("--cloudy-bank", "0deg");
+          pet.current?.style.setProperty("--cloudy-speed", "0");
+          updateEyes();
+        };
         const cancel = () => {
           cancelAnimationFrame(frame);
           movingRef.current = false;
@@ -515,7 +562,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           flightOrigin.current = null;
           plannedDestination.current = null;
           restingSince.current = performance.now();
-          pet.current?.style.setProperty("--cloudy-bank", "0deg");
+          rest();
           resolve(false);
         };
         cancelFlight.current = cancel;
@@ -544,14 +591,21 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             Math.min(50, time - (previousTick ?? time - 16.67)),
           );
           previousTick = time;
-          const desiredBank = Math.max(
-            -5,
-            Math.min(
-              5,
-              ((next.x - position.current.x) / elapsed) * 16.67 * 1.4,
-            ),
-          );
-          bank += (desiredBank - bank) * (1 - Math.exp(-elapsed / 95));
+          // Pixels per 60 Hz frame, so the pose is the same on every display.
+          const vx = ((next.x - position.current.x) / elapsed) * 16.67,
+            vy = ((next.y - position.current.y) / elapsed) * 16.67;
+          const follow = 1 - Math.exp(-elapsed / 110);
+          const desiredBank = Math.max(-13, Math.min(13, vx * 2.1));
+          bank += (desiredBank - bank) * follow;
+          speed += (Math.min(1, Math.hypot(vx, vy) / 7) - speed) * follow;
+          if (!reduced) {
+            const lean = flightTurn.current;
+            lean.turn += (Math.max(-5, Math.min(5, vx * 0.95)) - lean.turn) * follow;
+            lean.nod += (Math.max(-2.4, Math.min(2.4, vy * 0.6)) - lean.nod) * follow;
+            pet.current?.style.setProperty("--cloudy-speed", speed.toFixed(3));
+            if (Math.abs(vx) > 0.3)
+              pet.current?.style.setProperty("--cloudy-dir", vx > 0 ? "1" : "-1");
+          }
           pet.current?.style.setProperty(
             "--cloudy-bank",
             `${bank.toFixed(2)}deg`,
@@ -566,14 +620,14 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             flightOrigin.current = null;
             restingSince.current = performance.now();
             plannedDestination.current = null;
-            pet.current?.style.setProperty("--cloudy-bank", "0deg");
+            rest();
             resolve(true);
           }
         };
         frame = requestAnimationFrame(tick);
       });
     },
-    [paint, reduced, cloudy.movementMs],
+    [paint, updateEyes, reduced, cloudy.movementMs],
   );
   const settle = useCallback(
     (perch: Perch | null, value: Point) => {
@@ -658,6 +712,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           (movingRef.current || held || bubble || actionRef.current !== "idle"))
       )
         return;
+      if (!manual && !reduced && Math.random() < 0.6) {
+        const trick = nextAmbientTrick(lastTrick.current);
+        lastTrick.current = trick;
+        runAction(trick, CLOUDY_STAGE_TRICKS[trick]);
+        restingSince.current = performance.now();
+        return;
+      }
       if (manual) {
         homeVisit.current?.controller.abort();
         lastActivity.current = performance.now();
@@ -776,6 +837,27 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       settle,
       say,
     ],
+  );
+
+  const performTrick = useCallback(
+    (trick: CloudyTrick) => {
+      if (trick === "backflip" || trick === "orbit") {
+        void runTrick(true, trick === "backflip");
+        return;
+      }
+      if (tour || paused || guideSession.current) return;
+      homeVisit.current?.controller.abort();
+      cancelFlight.current?.();
+      lastActivity.current = performance.now();
+      lastTrick.current = trick;
+      // The chosen trick replaces the greeting which opened the menu.
+      if (happyTimer.current) clearTimeout(happyTimer.current);
+      setHappy(false);
+      setHeartsActive(false);
+      runAction(trick, CLOUDY_STAGE_TRICKS[trick]);
+      restingSince.current = performance.now();
+    },
+    [runTrick, runAction, tour, paused],
   );
 
   useEffect(() => {
@@ -977,6 +1059,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const measure = () => {
       frame = 0;
       world.current = measureWorld();
+      if (docked.current) return;
       if (homeVisit.current) {
         const target = plannedDestination.current || position.current;
         if (restSafePoint(target, world.current.restObstacles)) return;
@@ -1142,6 +1225,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       if (
         homeVisit.current ||
         movingRef.current ||
+        isStageTrick(actionRef.current) ||
         ["backflip", "orbit", "yawning", "sleepy"].includes(actionRef.current)
       ) {
         timer = setTimeout(visit, 500);
@@ -1279,7 +1363,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
 
   // A cancelled flight or new text must never leave Cloudy covering a label.
   useEffect(() => {
-    if (tour || paused || guiding || !present || movingRef.current) return;
+    if (tour || paused || guiding || !present || movingRef.current || docked.current)
+      return;
     world.current = measureWorld();
     if (restSafePoint(position.current, world.current.restObstacles)) return;
     homeVisit.current?.controller.abort();
@@ -1358,6 +1443,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     tour,
     paused,
     guiding,
+    chatOpen,
+    menuSheet,
+    task,
     navigationKey,
     settle,
     travel,
@@ -1460,6 +1548,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         !navigationPending.current ||
         homeVisit.current ||
         held ||
+        isStageTrick(actionRef.current) ||
         ["backflip", "orbit", "proud", "sad"].includes(actionRef.current)
       )
         return;
@@ -1813,8 +1902,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     if ((!bubble && !tour && !menuOpen) || !speechRef.current) return;
     const element = speechRef.current;
     const measureSpeech = () => {
-      const rect = element.getBoundingClientRect();
-      speechSize.current = { width: rect.width, height: rect.height };
+      // Layout size: the bounding box is still scaled while the bubble opens.
+      speechSize.current = {
+        width: element.offsetWidth,
+        height: element.offsetHeight,
+      };
       positionSpeech(position.current);
     };
     measureSpeech();
@@ -1829,7 +1921,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       window.visualViewport?.removeEventListener("resize", measureSpeech);
       window.visualViewport?.removeEventListener("scroll", measureSpeech);
     };
-  }, [bubble, tour, menuOpen, language, step, highlight, positionSpeech]);
+  }, [bubble, tour, menuOpen, menuSheet, language, step, highlight, positionSpeech]);
   useEffect(() => {
     if (!bubble && !menuOpen) return;
     const close = (event: KeyboardEvent) => {
@@ -1866,8 +1958,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         x: rect.right - CLOUDY_WIDTH - 18,
         y: rect.top - CLOUDY_HEIGHT - 12,
       };
-      const free = [
-        desired,
+      // Sit on the panel's edge. Free of text is best; controls stay clear always.
+      const edge = [0, 1, 2, 3, 4, 5].map((slot) => ({
+        x: desired.x - (slot * Math.max(0, rect.width - CLOUDY_WIDTH - 36)) / 5,
+        y: desired.y,
+      }));
+      const above = [
         ...world.current.perches.map((item) => item.point),
         ...wanderPoints(
           position.current,
@@ -1885,33 +1981,57 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             Math.hypot(a.x - desired.x, a.y - desired.y) -
             Math.hypot(b.x - desired.x, b.y - desired.y),
         );
-      if (!presentRef.current && free[0]) {
-        settle(null, free[0]);
+      const target =
+        edge.find((item) => restSafePoint(item, world.current.restObstacles)) ||
+        edge.find((item) => safePoint(item, world.current.flightObstacles)) ||
+        above[0];
+      if (!target) return;
+      if (!presentRef.current) {
+        settle(null, target);
         return;
       }
-      for (const target of free) {
-        if (
-          Math.hypot(
-            target.x - position.current.x,
-            target.y - position.current.y,
-          ) < 2
-        )
-          return;
-        const path = flightPath(
-          position.current,
-          target,
-          world.current.flightObstacles,
-        );
-        if (path) {
-          void travel(path, 1500, true).then((arrived) => {
-            if (arrived) settle(null, position.current);
-          });
-          return;
-        }
-      }
+      if (
+        Math.hypot(
+          target.x - position.current.x,
+          target.y - position.current.y,
+        ) < 2
+      )
+        return;
+      const path = flightPath(
+        position.current,
+        target,
+        world.current.flightObstacles,
+      );
+      // The panel itself is no obstacle, so a direct glide is always possible.
+      void travel(path || [{ ...position.current }, target], 1200, false).then(
+        (arrived) => {
+          if (arrived) settle(null, position.current);
+        },
+      );
     },
     [CLOUDY_WIDTH, CLOUDY_HEIGHT, travel, settle],
   );
+  useLayoutEffect(() => {
+    const element = speechRef.current;
+    if (!menuSheet || !element) return;
+    const park = () => {
+      const view = cloudyViewport();
+      const width = element.offsetWidth,
+        height = element.offsetHeight;
+      parkAtChat(
+        new DOMRect(
+          view.left + (view.width - width) / 2,
+          Math.max(view.top + 8, view.bottom - height - 8),
+          width,
+          height,
+        ),
+      );
+    };
+    park();
+    const observer = new ResizeObserver(park);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [menuSheet, parkAtChat]);
   const chatThinking = useCallback(
     (thinking: boolean) => {
       if (thinking) runAction("curious", 60000);
@@ -2821,6 +2941,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       >
         <span className="cloudy-perch-shadow" />
         <span className="cloudy-size">
+          <span className="cloudy-trail" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
           <span className="cloudy-float theme-filter-reset">
             <span className="cloudy-body" data-snow-cloudy="">
               <CloudyFace
@@ -2878,8 +3003,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               <div className="cloudy-tour-content">
                 <div className="cloudy-speech-heading">
                   <span className="cloudy-eyebrow">
-                    CLOUDY ·{" "}
-                    {en ? "YOUR LITTLE GUIDE" : "DEIN KLEINER BEGLEITER"}
+                    Cloudy ·{" "}
+                    {en ? "Your little guide" : "Dein kleiner Begleiter"}
                   </span>
                   <button
                     className="cloudy-close"
@@ -2893,7 +3018,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                   </button>
                 </div>
                 <span className="cloudy-tour-step-label">
-                  {en ? "QUICK TOUR" : "DEIN DASHBOARD"} · {step + 1} /{" "}
+                  {en ? "Quick tour" : "Dein Dashboard"} · {step + 1} /{" "}
                   {steps.length}
                 </span>
                 <h2 id="cloudy-tour-title">
@@ -3012,9 +3137,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                 closeMenu();
                 showHelp();
               }}
-              onFlip={() => {
+              onTrick={(trick) => {
                 closeMenu();
-                void runTrick(true, true);
+                performTrick(trick);
               }}
               onHide={() => void hideCloudy()}
             />
@@ -3033,7 +3158,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             >
               <div className="cloudy-speech-heading">
                 <span className="cloudy-eyebrow">
-                  CLOUDY · {en ? "A LITTLE THOUGHT" : "EIN KLEINER GEDANKE"}
+                  Cloudy
                 </span>
                 <button
                   className="cloudy-close"
@@ -3055,6 +3180,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               <div className="cloudy-help-actions">
                 <button
                   type="button"
+                  className="cloudy-button"
                   onClick={() => {
                     if (closeTimer.current) clearTimeout(closeTimer.current);
                     setMenuOpen(true);
@@ -3069,6 +3195,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                     <>
                       <button
                         type="button"
+                        className="cloudy-button"
                         onClick={() => {
                           helpCleanup.current();
                           helpCleanup.current = showCloudyPageHint();
@@ -3082,6 +3209,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                         .map((item) => (
                           <a
                             key={item.id}
+                            className="cloudy-button"
                             href={item.href}
                             target="_blank"
                             rel="noopener noreferrer"

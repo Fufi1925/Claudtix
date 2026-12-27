@@ -8,25 +8,31 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-  Loader2,
-  MessageCircle,
-  Send,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  Copy,
   Square,
   Trash2,
   Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCloudy } from "./cloudy-provider";
 import { cloudyViewport } from "@/lib/cloudy";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import {
   CLOUDY_KNOWLEDGE,
   cloudyDestinations,
   cloudyPageContext,
   helpForPage,
 } from "@/lib/cloudy-help";
-import type { CloudyAction } from "./cloudy-face";
+import { CloudyFace, type CloudyAction } from "./cloudy-face";
+import { useSheetDrag } from "./use-sheet-drag";
+import { cloudyRichText } from "./cloudy-rich-text";
 
 import { normalizeCloudyIntent, type CloudyIntent } from "@/lib/cloudy-intent";
 
@@ -66,7 +72,7 @@ export function CloudyChat({
   onNavigate: (destination: string) => void;
   onIntent: (intent: CloudyIntent) => void;
 }) {
-  const { userId, compact } = useCloudy();
+  const { userId, compact, accessories } = useCloudy();
   const pathname = usePathname();
   const { language } = useLanguage();
   const en = language === "en",
@@ -80,6 +86,13 @@ export function CloudyChat({
   const [voice, setVoice] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState<Message["id"] | null>(null);
+  const [away, setAway] = useState(false);
+  /** Only the newest answer is written out; history appears at once. */
+  const [writing, setWriting] = useState<Message["id"] | null>(null);
+  const stopped = useRef(false);
   const panel = useRef<HTMLDivElement>(null),
     feed = useRef<HTMLDivElement>(null),
     field = useRef<HTMLTextAreaElement>(null);
@@ -131,8 +144,12 @@ export function CloudyChat({
       "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
     );
     const previous = document.activeElement as HTMLElement | null;
+    // On phones the keyboard would cover the suggestions before they are read.
     const timer = setTimeout(
-      () => field.current?.focus({ preventScroll: true }),
+      () =>
+        (matchMedia("(pointer: coarse)").matches ? panel : field).current?.focus({
+          preventScroll: true,
+        }),
       100,
     );
     return () => {
@@ -192,25 +209,31 @@ export function CloudyChat({
     let frame = 0;
     const place = () => {
       const view = cloudyViewport();
-      const width = Math.min(compact ? 320 : 370, Math.max(1, view.width - 24));
-      const reserve = view.height < 300 ? 12 : 82;
+      const small = view.height < 460;
+      // Leave a seat for Cloudy above the panel whenever the height allows it.
+      const reserve = small ? 8 : compact ? 96 : 116;
+      const width = compact
+        ? Math.min(560, view.width - 16)
+        : Math.min(400, Math.max(1, view.width - 24));
+      const available = Math.max(50, view.height - reserve - 8);
+      const height =
+        compact && !expanded && !small
+          ? Math.min(available, Math.max(380, view.height * 0.62))
+          : Math.min(available, compact ? available : 640);
+      const left = compact
+        ? view.left + (view.width - width) / 2
+        : view.right - width - 16;
+      const top = view.bottom - height - (compact ? 8 : 16);
       element.style.width = `${width}px`;
-      element.style.left = `${view.right - width - 12}px`;
-      const height = Math.max(
-        50,
-        Math.min(
-          compact ? Math.min(350, view.height * 0.55) : 470,
-          view.height - reserve - 12,
-        ),
-      );
-      element.style.top = `${Math.max(view.top + reserve, view.bottom - height - 12)}px`;
       element.style.height = `${height}px`;
-      element.dataset.small = String(view.height < 400);
-      element.dataset.tiny = String(height < 190);
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
+      element.dataset.small = String(small);
       if (!frame)
         frame = requestAnimationFrame(() => {
           frame = 0;
-          onRect(element.getBoundingClientRect());
+          // The layout box, not the animated one, decides where Cloudy sits.
+          onRect(new DOMRect(left, top, width, height));
         });
     };
     place();
@@ -226,13 +249,32 @@ export function CloudyChat({
       window.visualViewport?.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("scroll", place);
     };
-  }, [onRect, compact]);
+  }, [onRect, compact, expanded]);
+  // Stop, retry and delete buttons disappear once used. Keep the keyboard here.
   useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (matchMedia("(pointer: coarse)").matches ? panel : field).current?.focus({
+      preventScroll: true,
+    });
+  }, [busy, confirming, error, messages.length]);
+  const toEnd = useCallback((smooth = false) => {
     feed.current?.scrollTo({
       top: feed.current.scrollHeight,
-      behavior: "auto",
+      behavior: smooth ? "smooth" : "auto",
     });
-  }, [messages, busy]);
+  }, []);
+  useEffect(() => toEnd(), [messages, busy, loading, toEnd]);
+  useEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(132, element.scrollHeight + 2)}px`;
+  }, [input]);
+  useEffect(() => {
+    if (copied === null) return;
+    const timer = setTimeout(() => setCopied(null), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
   useEffect(() => {
     stopVoice();
   }, [pathname, en, stopVoice]);
@@ -244,8 +286,8 @@ export function CloudyChat({
     return () => document.removeEventListener("visibilitychange", hidden);
   }, [stopVoice]);
 
-  const send = async (retry?: Failed) => {
-    const text = (retry?.message || input).trim();
+  const send = async (retry?: Failed, prompt?: string) => {
+    const text = (retry?.message || prompt || input).trim();
     if (!userId || !text || busyRef.current || loading || text.length > 2000)
       return;
     const request_id = retry?.request_id || crypto.randomUUID();
@@ -258,7 +300,10 @@ export function CloudyChat({
     setBusy(true);
     setError(null);
     setFailed(null);
-    setInput("");
+    if (!prompt) setInput("");
+    setWriting(null);
+    setConfirming(false);
+    stopped.current = false;
     onThinking(true);
     stopVoice();
     if (!retry)
@@ -306,6 +351,7 @@ export function CloudyChat({
           { ...reply, id: `${request_id}-answer`, role: "assistant" as const },
         ].slice(-60),
       );
+      setWriting(`${request_id}-answer`);
       onExpression(reply.expression || "idle");
       const intent = topic?null:normalizeCloudyIntent(reply.intent);
       if (intent && !intent.question) {
@@ -326,7 +372,11 @@ export function CloudyChat({
       if (!mounted.current || generation.current !== token) return;
       const code = reason instanceof Error ? reason.message : "unavailable";
       setError(
-        code === "limit"
+        stopped.current
+          ? en
+            ? "Stopped. You can ask again whenever you like."
+            : "Gestoppt. Du kannst die Frage jederzeit erneut stellen."
+          : code === "limit"
           ? en
             ? "Cloudy needs a short break. Try again later."
             : "Cloudy braucht eine kurze Pause. Versuche es später erneut."
@@ -367,6 +417,7 @@ export function CloudyChat({
       if (!response.ok) throw new Error();
       if (mounted.current) {
         setMessages([]);
+        setConfirming(false);
         setFailed(null);
         setError(null);
       }
@@ -385,195 +436,314 @@ export function CloudyChat({
       }
     }
   };
+  const copy = async (message: Message) => {
+    try {
+      await navigator.clipboard.writeText(message.text);
+      if (mounted.current) setCopied(message.id);
+    } catch {
+      setError(
+        en
+          ? "The answer could not be copied. Select the text instead."
+          : "Die Antwort konnte nicht kopiert werden. Markiere stattdessen den Text.",
+      );
+    }
+  };
+  const drag = useSheetDrag({
+    panel,
+    onDown: () => (expanded ? setExpanded(false) : onClose()),
+    onUp: () => setExpanded(true),
+    onTap: () => setExpanded((value) => !value),
+  });
+  const area = helpForPage(cloudyPageContext(pathname));
+  const suggestions = [
+    area.id !== "other"
+      ? en
+        ? `What can I do in ${area.title[1]}?`
+        : `Was kann ich bei ${area.title[0]} machen?`
+      : en
+        ? "What can CloudTIX do?"
+        : "Was kann CloudTIX?",
+    en ? "I want a ticket system." : "Ich möchte ein Ticket-System.",
+    en ? "Take me to Anti-Nuke." : "Bring mich zu Anti-Nuke.",
+    en ? "Is the bot online?" : "Ist der Bot online?",
+  ];
+  const locked = !userId || loading;
   return (
     <div
       ref={panel}
       className="cloudy-chat"
       data-cloudy-chat
+      data-expanded={expanded}
       role="dialog"
+      tabIndex={-1}
       aria-labelledby="cloudy-chat-title"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
-          onClose();
+          if (confirming) setConfirming(false);
+          else onClose();
         }
       }}
     >
-      <header>
-        <h2 id="cloudy-chat-title">
-          <MessageCircle size={17} />
-          {en ? "Talk to Cloudy" : "Mit Cloudy reden"}
-          <span className="cloudy-chat-character">
-            {en ? "Your virtual cloud" : "Deine virtuelle Wolke"}
+      {compact && (
+        <button
+          type="button"
+          className="cloudy-grabber"
+          aria-expanded={expanded}
+          aria-label={
+            expanded
+              ? en ? "Make chat smaller" : "Chat verkleinern"
+              : en ? "Make chat larger" : "Chat vergrößern"
+          }
+          {...drag}
+        />
+      )}
+      <header className="cloudy-chat-header">
+        <span className="cloudy-chat-avatar" data-thinking={busy} aria-hidden="true">
+          <CloudyFace still happy={!busy} action={busy ? "curious" : "idle"} accessories={accessories} />
+        </span>
+        <div>
+          <h2 id="cloudy-chat-title">{en ? "Talk to Cloudy" : "Mit Cloudy reden"}</h2>
+          <span>
+            {busy
+              ? en ? "Thinking…" : "Denkt nach…"
+              : en ? "AI · can make mistakes" : "KI · kann Fehler machen"}
           </span>
-        </h2>
-        <button
-          onClick={onClose}
-          aria-label={en ? "Close chat" : "Chat schließen"}
-        >
-          <X size={18} />
-        </button>
-      </header>
-      <div className="cloudy-chat-tools">
-        <button
-          disabled={!userId || busy || loading}
-          onClick={() => void erase()}
-        >
-          <Trash2 size={14} />
-          {en ? "Clear conversation" : "Verlauf löschen"}
-        </button>
+        </div>
         {canSpeak && (
           <button
+            type="button"
+            className="cloudy-icon-button"
             aria-pressed={voice}
+            aria-label={en ? "Read answers aloud" : "Antworten vorlesen"}
+            title={en ? "Read answers aloud" : "Antworten vorlesen"}
             onClick={() => {
               setVoice(!voice);
               if (voice) stopVoice();
             }}
           >
-            <Volume2 size={14} />
-            {en ? "Read aloud" : "Vorlesen"}
-            {voice ? " ✓" : ""}
+            {voice ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         )}
-        {speaking && (
+        {messages.length > 0 && (
           <button
-            onClick={stopVoice}
-            aria-label={en ? "Stop reading" : "Vorlesen stoppen"}
+            type="button"
+            className="cloudy-icon-button"
+            disabled={!userId || busy || loading}
+            aria-label={en ? "Delete conversation" : "Verlauf löschen"}
+            title={en ? "Delete conversation" : "Verlauf löschen"}
+            onClick={() => setConfirming(true)}
           >
-            <Square size={14} />
+            <Trash2 size={17} />
           </button>
         )}
-      </div>
-      <div
-        ref={feed}
-        className="cloudy-chat-feed"
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions text"
-      >
-        {!userId ? (
-          <p>
+        <button
+          type="button"
+          className="cloudy-icon-button"
+          onClick={onClose}
+          aria-label={en ? "Close chat" : "Chat schließen"}
+        >
+          <X size={19} />
+        </button>
+      </header>
+      {confirming && (
+        <div className="cloudy-chat-confirm" role="alertdialog" aria-labelledby="cloudy-chat-confirm">
+          <p id="cloudy-chat-confirm">
             {en
-              ? "Sign in with Discord to start your personal conversation. Page help is available without signing in."
-              : "Melde dich mit Discord an, um dein persönliches Gespräch zu starten. Die Seitenhilfe kannst du auch ohne Anmeldung nutzen."}
-            <Link href="/konto">{en ? "Open account" : "Konto öffnen"}</Link>
+              ? "Delete the whole conversation? This cannot be undone."
+              : "Den ganzen Verlauf löschen? Das lässt sich nicht rückgängig machen."}
           </p>
-        ) : loading ? (
-          <p>
-            <Loader2 size={15} className="cloudy-spinner" />
-            {en ? "Loading your conversation…" : "Dein Gespräch wird geladen…"}
-          </p>
-        ) : !messages.length ? (
-          <p>
-            {en
-              ? "Hi! I'm Cloudy. What would you like to know? I can guide you to pages and prepare changes for you to confirm."
-              : "Hey! Ich bin Cloudy. Was möchtest du wissen? Ich begleite dich zu Seiten und bereite Änderungen vor, die du bestätigen kannst."}
-          </p>
-        ) : null}
-        {messages.map((message) => (
-          <article
-            className={`cloudy-chat-message is-${message.role}`}
-            key={message.id}
-          >
-            <b>{message.role === "assistant" ? "Cloudy" : en ? "You" : "Du"}</b>
-            <p>{message.text}</p>
-            {message.role === "assistant" && voice && canSpeak && (
-              <button type="button" onClick={() => readAloud(message.text)}>
-                <Volume2 size={13} />
-                {en ? "Read this answer" : "Diese Antwort vorlesen"}
-              </button>
-            )}
-            {message.role === "assistant" && message.mode === "guide" && (
-              <small>
-                {en
-                  ? "Documentation help · AI chat is currently unavailable"
-                  : "Hilfe aus der Dokumentation · KI-Chat derzeit nicht verfügbar"}
-              </small>
-            )}
-            {message.sources?.length > 0 && (
-              <small>
-                {en ? "Sources: " : "Quellen: "}
-                {message.sources
-                  .map(
-                    (id) =>
-                      CLOUDY_KNOWLEDGE.find((item) => item.id === id)?.title[
-                        index
-                      ],
-                  )
-                  .filter(Boolean)
-                  .join(", ")}
-              </small>
-            )}
-            <div className="cloudy-chat-links">
-              {message.links?.map((id) => {
-                const destination = destinations.find((item) => item.id === id);
-                if (!destination) return null;
-                return (
-                  <Link
-                    key={id}
-                    href={destination.href}
-                    onClick={(event) => {
-                      if (id !== "support") {
-                        event.preventDefault();
-                        field.current?.blur();
-                        stopVoice();
-                        onNavigate(id);
-                      } else onClose();
-                    }}
-                    {...(id === "support"
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
-                  >
-                    {destination.title[index]} ↗
-                  </Link>
-                );
-              })}
+          <div>
+            <button type="button" autoFocus className="cloudy-button" onClick={() => setConfirming(false)}>
+              {en ? "Cancel" : "Abbrechen"}
+            </button>
+            <button type="button" className="cloudy-button is-danger" disabled={busy} onClick={() => void erase()}>
+              {en ? "Delete" : "Löschen"}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="cloudy-chat-body">
+        <div
+          ref={feed}
+          className="cloudy-chat-feed"
+          role="log"
+          tabIndex={0}
+          aria-label={en ? "Conversation" : "Gesprächsverlauf"}
+          aria-live="polite"
+          aria-relevant="additions text"
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            setAway(element.scrollHeight - element.scrollTop - element.clientHeight > 90);
+          }}
+        >
+          {loading && userId ? (
+            <div className="cloudy-chat-skeleton" role="status">
+              <span className="sr-only">
+                {en ? "Loading your conversation…" : "Dein Gespräch wird geladen…"}
+              </span>
+              <i /><i /><i />
             </div>
-          </article>
-        ))}
-        {busy && (
-          <p className="cloudy-chat-thinking">
-            <Loader2 size={14} className="cloudy-spinner" />
-            {en ? "Cloudy is thinking…" : "Cloudy denkt nach…"}
-          </p>
+          ) : !messages.length ? (
+            <div className="cloudy-chat-welcome">
+              <span aria-hidden="true">
+                <CloudyFace still happy action="waving" accessories={accessories} />
+              </span>
+              <h3>{en ? "Hi, I'm Cloudy!" : "Hey, ich bin Cloudy!"}</h3>
+              <p>
+                {!userId
+                  ? en
+                    ? "Sign in with Discord to start your personal conversation. Page help also works without signing in."
+                    : "Melde dich mit Discord an, um dein persönliches Gespräch zu starten. Die Seitenhilfe geht auch ohne Anmeldung."
+                  : en
+                    ? "I answer questions, take you to the right page and prepare changes. Nothing is saved until you confirm it."
+                    : "Ich beantworte Fragen, bringe dich zur richtigen Seite und bereite Änderungen vor. Gespeichert wird erst, wenn du bestätigst."}
+              </p>
+              {!userId && (
+                <Link className="cloudy-button is-primary" href="/konto" onClick={onClose}>
+                  {en ? "Sign in" : "Anmelden"}
+                </Link>
+              )}
+            </div>
+          ) : null}
+          {messages.map((message, position) => {
+            const mine = message.role === "user";
+            const links = (message.links || [])
+              .map((id) => destinations.find((item) => item.id === id))
+              .filter((item) => item !== undefined);
+            const sources = (message.sources || [])
+              .map((id) => CLOUDY_KNOWLEDGE.find((item) => item.id === id)?.title[index])
+              .filter(Boolean);
+            return (
+              <article
+                className={`cloudy-chat-message is-${message.role}`}
+                data-grouped={messages[position - 1]?.role === message.role}
+                key={message.id}
+              >
+                <span className="sr-only">{mine ? (en ? "You:" : "Du:") : "Cloudy:"}</span>
+                <div className="cloudy-chat-bubble">
+                  {mine ? (
+                    <p>{message.text}</p>
+                  ) : (
+                    <CloudyReply
+                      text={message.text}
+                      animate={writing === message.id}
+                      onProgress={() => {
+                        if (!away) toEnd();
+                      }}
+                      onDone={() => setWriting(null)}
+                    />
+                  )}
+                </div>
+                {links.length > 0 && (
+                  <div className="cloudy-chat-links">
+                    {links.map((destination) => (
+                      <Link
+                        key={destination.id}
+                        href={destination.href}
+                        onClick={(event) => {
+                          if (destination.id !== "support") {
+                            event.preventDefault();
+                            field.current?.blur();
+                            stopVoice();
+                            onNavigate(destination.id);
+                          } else onClose();
+                        }}
+                        {...(destination.id === "support"
+                          ? { target: "_blank", rel: "noopener noreferrer" }
+                          : {})}
+                      >
+                        {destination.title[index]}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {!mine && (
+                  <div className="cloudy-chat-meta">
+                    <button
+                      type="button"
+                      onClick={() => void copy(message)}
+                      aria-label={en ? "Copy answer" : "Antwort kopieren"}
+                    >
+                      {copied === message.id ? <Check size={15} /> : <Copy size={15} />}
+                      <span aria-live="polite">
+                        {copied === message.id ? (en ? "Copied" : "Kopiert") : ""}
+                      </span>
+                    </button>
+                    {voice && canSpeak && (
+                      <button
+                        type="button"
+                        onClick={() => readAloud(message.text)}
+                        aria-label={en ? "Read this answer" : "Diese Antwort vorlesen"}
+                      >
+                        <Volume2 size={15} />
+                      </button>
+                    )}
+                    {message.mode === "guide" && (
+                      <small>
+                        {en
+                          ? "From the guides · AI is currently unavailable"
+                          : "Aus den Anleitungen · KI derzeit nicht verfügbar"}
+                      </small>
+                    )}
+                    {sources.length > 0 && (
+                      <small>
+                        {en ? "Sources: " : "Quellen: "}
+                        {sources.join(", ")}
+                      </small>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+          {busy && (
+            <div className="cloudy-chat-typing" role="status">
+              <span className="sr-only">{en ? "Cloudy is thinking…" : "Cloudy denkt nach…"}</span>
+              <i /><i /><i />
+            </div>
+          )}
+        </div>
+        {away && (
+          <button
+            type="button"
+            className="cloudy-icon-button cloudy-chat-latest"
+            onClick={() => toEnd(true)}
+            aria-label={en ? "Jump to the latest message" : "Zur neuesten Nachricht"}
+          >
+            <ArrowDown size={18} />
+          </button>
         )}
       </div>
       {error && (
         <div className="cloudy-chat-error" role="alert">
           <p>{error}</p>
-          {failed ? (
-            <button disabled={busy} onClick={() => void send(failed)}>
-              {en ? "Retry" : "Erneut versuchen"}
-            </button>
-          ) : (
-            <button
-              disabled={busy}
-              onClick={() => {
-                const controller = new AbortController();
-                pending.current = controller;
-                void loadHistory(controller.signal);
-              }}
-            >
-              {en ? "Reload conversation" : "Gespräch erneut laden"}
-            </button>
-          )}
+          <button
+            type="button"
+            className="cloudy-button"
+            disabled={busy}
+            onClick={() => {
+              if (failed) return void send(failed);
+              const controller = new AbortController();
+              pending.current = controller;
+              void loadHistory(controller.signal);
+            }}
+          >
+            {failed
+              ? en ? "Try again" : "Erneut versuchen"
+              : en ? "Reload" : "Neu laden"}
+          </button>
         </div>
       )}
-      {userId && !messages.length && !loading && (
-        <div className="cloudy-chat-suggestions">
-          {(en
-            ? [
-                "What can I configure here?",
-                "I want a ticket system.",
-                "Where is Anti-Nuke?",
-              ]
-            : [
-                "Was kann ich hier einstellen?",
-                "Ich möchte ein Ticket-System.",
-                "Wo ist Anti-Nuke?",
-              ]
-          ).map((text) => (
-            <button disabled={busy} key={text} onClick={() => setInput(text)}>
+      {userId && !messages.length && !loading && !busy && (
+        <div
+          className="cloudy-chat-suggestions"
+          role="group"
+          aria-label={en ? "Suggestions" : "Vorschläge"}
+        >
+          {suggestions.map((text) => (
+            <button type="button" key={text} onClick={() => void send(undefined, text)}>
               {text}
             </button>
           ))}
@@ -585,34 +755,106 @@ export function CloudyChat({
           void send();
         }}
       >
-        <textarea
-          ref={field}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder={en ? "Message Cloudy…" : "Nachricht an Cloudy…"}
-          aria-label={en ? "Message Cloudy" : "Nachricht an Cloudy"}
-          maxLength={2000}
-          rows={2}
-          disabled={!userId || busy || loading}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-        />
-        <button
-          type="submit"
-          disabled={!userId || !input.trim() || busy || loading}
-          aria-label={en ? "Send message" : "Nachricht senden"}
-        >
-          <Send size={17} />
-        </button>
+        <div className="cloudy-chat-field">
+          <textarea
+            ref={field}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder={en ? "Ask Cloudy…" : "Frag Cloudy…"}
+            aria-label={en ? "Message Cloudy" : "Nachricht an Cloudy"}
+            maxLength={2000}
+            rows={1}
+            enterKeyHint="send"
+            disabled={locked}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+          />
+          {busy || speaking ? (
+            <button
+              type="button"
+              className="cloudy-chat-send"
+              onClick={() => {
+                if (speaking) stopVoice();
+                if (!busy) return;
+                stopped.current = true;
+                pending.current?.abort();
+              }}
+              aria-label={
+                busy
+                  ? en ? "Stop answering" : "Antwort stoppen"
+                  : en ? "Stop reading" : "Vorlesen stoppen"
+              }
+            >
+              <Square size={13} fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="cloudy-chat-send"
+              disabled={locked || !input.trim()}
+              aria-label={en ? "Send message" : "Nachricht senden"}
+            >
+              <ArrowUp size={19} strokeWidth={2.4} />
+            </button>
+          )}
+        </div>
+        {input.length > 1700 && (
+          <small role="status">{input.length} / 2000</small>
+        )}
       </form>
     </div>
+  );
+}
+
+/** Writes a new answer out. Screen readers get the finished text once. */
+function CloudyReply({
+  text,
+  animate,
+  onProgress,
+  onDone,
+}: {
+  text: string;
+  animate: boolean;
+  onProgress: () => void;
+  onDone: () => void;
+}) {
+  const [shown, setShown] = useState(animate ? 0 : text.length);
+  const callbacks = useRef({ onProgress, onDone });
+  callbacks.current = { onProgress, onDone };
+  useEffect(() => {
+    if (!animate || matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches) {
+      setShown(text.length);
+      return;
+    }
+    let frame = 0;
+    const started = performance.now();
+    // Long answers write faster, so nobody waits longer than two seconds.
+    const duration = Math.min(2000, text.length * 9);
+    const tick = (time: number) => {
+      const next = Math.min(text.length, Math.ceil(((time - started) / duration) * text.length));
+      setShown(Math.max(0, next));
+      callbacks.current.onProgress();
+      if (next < text.length) frame = requestAnimationFrame(tick);
+      else callbacks.current.onDone();
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [animate, text]);
+  if (shown >= text.length) return <>{cloudyRichText(text)}</>;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <div aria-hidden="true" data-writing>
+        {cloudyRichText(text.slice(0, shown))}
+      </div>
+    </>
   );
 }

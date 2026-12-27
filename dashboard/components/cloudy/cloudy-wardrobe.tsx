@@ -1,31 +1,31 @@
 "use client";
 import { useEffect, useId, useState } from "react";
-import {
-  Check,
-  Glasses,
-  Ribbon,
-  RotateCcw,
-  Shirt,
-  Sparkles,
-} from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useCloudy } from "./cloudy-provider";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { CLOUDY_HATS, CLOUDY_OUTFITS } from "@/lib/cloudy-accessories";
-import { CloudyHatArt, SantaHatDrawing } from "./cloudy-hat";
+import {
+  CLOUDY_HATS,
+  CLOUDY_OUTFITS,
+  CLOUDY_SKINS,
+} from "@/lib/cloudy-accessories";
+import { CloudyFace } from "./cloudy-face";
+import { SantaHatDrawing } from "./cloudy-hat";
 import { christmasHatLocked } from "@/lib/christmas-hat";
-import { CloudyClothingArt } from "./cloudy-clothing";
 import type { CloudyAccessories } from "@/lib/cloudy";
 
-type WardrobeTab = "hats" | "outfits" | "extras";
-const TABS: WardrobeTab[] = ["hats", "outfits", "extras"];
-const CLOUD_OUTLINE =
-  "M29 77C15 77 6 68 6 57c0-10 7-19 18-21 2-13 12-22 25-22 11 0 20 6 25 15 3-2 7-3 11-3 12 0 22 10 22 22v1c6 2 10 7 10 13 0 9-8 15-19 15H29Z";
+type WardrobeTab = "skins" | "hats" | "outfits" | "extras";
+const TABS: { id: WardrobeTab; label: [string, string] }[] = [
+  { id: "skins", label: ["Farbe", "Colour"] },
+  { id: "hats", label: ["Hüte", "Hats"] },
+  { id: "outfits", label: ["Kleidung", "Clothing"] },
+  { id: "extras", label: ["Extras", "Extras"] },
+];
 
 export function CloudyWardrobe() {
   const { accessories, ready, saving, saveAccessories, userId } = useCloudy();
   const { language } = useLanguage();
-  const [tab, setTab] = useState<WardrobeTab>("hats");
+  const [tab, setTab] = useState<WardrobeTab>("skins");
   const [hatLocked, setHatLocked] = useState(christmasHatLocked);
   useEffect(() => { const timer = setInterval(() => setHatLocked(christmasHatLocked()), 60000); return () => clearInterval(timer); }, []);
   const id = useId();
@@ -42,40 +42,77 @@ export function CloudyWardrobe() {
       );
     }
   };
-  const selectedHat = CLOUDY_HATS.find((item) => item.id === accessories.hat);
-  const selectedOutfit = CLOUDY_OUTFITS.find(
-    (item) => item.id === accessories.outfit,
-  );
+  const named = (list: readonly { id: string; label: readonly [string, string] }[], value: string) =>
+    list.find((item) => item.id === value)?.label[label] || "";
   const choices = [
-    hatLocked ? (en ? "Christmas hat" : "Weihnachtsmütze") : selectedHat && accessories.hat !== "none" ? selectedHat.label[label] : "",
-    selectedOutfit && accessories.outfit !== "none"
-      ? selectedOutfit.label[label]
-      : "",
+    accessories.skin !== "classic" ? named(CLOUDY_SKINS, accessories.skin) : "",
+    hatLocked
+      ? en ? "Christmas hat" : "Weihnachtsmütze"
+      : accessories.hat !== "none" ? named(CLOUDY_HATS, accessories.hat) : "",
+    accessories.outfit !== "none" ? named(CLOUDY_OUTFITS, accessories.outfit) : "",
     accessories.bow ? (en ? "Bow" : "Schleife") : "",
     accessories.glasses ? (en ? "Sunglasses" : "Sonnenbrille") : "",
   ].filter(Boolean);
+  const plain: CloudyAccessories = {
+    skin: accessories.skin,
+    hat: "none",
+    outfit: "none",
+    bow: false,
+    glasses: false,
+  };
+  /** Every tile shows the finished figure, so nothing looks different once worn. */
+  const tile = (
+    key: string,
+    name: string,
+    pressed: boolean,
+    look: Partial<CloudyAccessories>,
+    patch: Partial<CloudyAccessories>,
+    disabled = false,
+  ) => (
+    <button
+      key={key}
+      type="button"
+      disabled={disabled}
+      aria-pressed={pressed}
+      data-look={key}
+      onClick={() => void choose(patch)}
+    >
+      <span className="cloudy-look-preview">
+        <CloudyFace still accessories={{ ...plain, ...look }} />
+      </span>
+      <span>{name}</span>
+      {pressed && <Check size={13} className="cloudy-choice-check" aria-hidden="true" />}
+    </button>
+  );
 
   return (
     <fieldset
-      className="cloudy-wardrobe cloudy-wardrobe-v2"
+      className="cloudy-wardrobe"
       disabled={!ready || saving}
       aria-busy={saving}
     >
       <legend>{en ? "Cloudy's wardrobe" : "Cloudys Kleiderschrank"}</legend>
-      <p className="cloudy-wardrobe-intro">
-        {en
-          ? "Mix a hat, an outfit and your favourite extras."
-          : "Kombiniere einen Hut, Kleidung und deine Lieblings-Extras."}
-      </p>
+      <div className="cloudy-wardrobe-stage">
+        <span className="cloudy-wardrobe-figure" aria-hidden="true">
+          <CloudyFace still happy accessories={accessories} />
+        </span>
+        <p className="cloudy-wardrobe-look" aria-live="polite">
+          {saving
+            ? en
+              ? "Saving your look…"
+              : "Dein Look wird gespeichert…"
+            : choices.join(" · ") || (en ? "Classic Cloudy" : "Cloudy pur")}
+        </p>
+      </div>
       <div
-        className="cloudy-wardrobe-tabs"
+        className="cloudy-segments"
         role="tablist"
-        aria-label={en ? "Accessory categories" : "Accessoire-Kategorien"}
+        aria-label={en ? "Wardrobe categories" : "Kategorien im Kleiderschrank"}
         onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
             return;
           event.preventDefault();
-          const current = TABS.indexOf(tab);
+          const current = TABS.findIndex((item) => item.id === tab);
           const next =
             event.key === "Home"
               ? 0
@@ -85,7 +122,7 @@ export function CloudyWardrobe() {
                     (event.key === "ArrowRight" ? 1 : -1) +
                     TABS.length) %
                   TABS.length;
-          setTab(TABS[next]);
+          setTab(TABS[next].id);
           event.currentTarget
             .querySelectorAll<HTMLButtonElement>("[role=tab]")
             [next]?.focus();
@@ -93,84 +130,62 @@ export function CloudyWardrobe() {
       >
         {TABS.map((item) => (
           <button
-            key={item}
-            id={id + "-" + item}
+            key={item.id}
+            id={`${id}-${item.id}`}
             type="button"
             role="tab"
-            aria-selected={tab === item}
-            aria-controls={id + "-panel"}
-            tabIndex={tab === item ? 0 : -1}
-            onClick={() => setTab(item)}
+            aria-selected={tab === item.id}
+            aria-controls={`${id}-panel`}
+            tabIndex={tab === item.id ? 0 : -1}
+            onClick={() => setTab(item.id)}
           >
-            {item === "hats" ? (
-              <Sparkles size={14} />
-            ) : item === "outfits" ? (
-              <Shirt size={14} />
-            ) : (
-              <Ribbon size={14} />
-            )}
-            {item === "hats"
-              ? en
-                ? "Hats"
-                : "Hüte"
-              : item === "outfits"
-                ? en
-                  ? "Clothing"
-                  : "Kleidung"
-                : "Extras"}
+            {item.label[label]}
           </button>
         ))}
       </div>
       <div
-        id={id + "-panel"}
+        id={`${id}-panel`}
         role="tabpanel"
-        aria-labelledby={id + "-" + tab}
+        aria-labelledby={`${id}-${tab}`}
         className="cloudy-wardrobe-panel"
       >
-        {tab === "hats" && (
-          <div className={hatLocked ? "cloudy-hat-lock" : undefined}>
+        {tab === "skins" && (
           <div
             className="cloudy-outfit-grid"
-            inert={hatLocked || undefined}
-            aria-hidden={hatLocked || undefined}
             role="group"
-            aria-label={en ? "Choose a hat" : "Hut auswählen"}
+            aria-label={en ? "Choose a colour" : "Farbe auswählen"}
           >
-            {CLOUDY_HATS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={hatLocked}
-                aria-pressed={accessories.hat === item.id}
-                onClick={() => void choose({ hat: item.id })}
-              >
-                <svg
-                  viewBox="5 -7 110 59"
-                  aria-hidden="true"
-                  className="cloudy-look-preview"
-                  fill="none"
-                >
-                  {item.id === "none" ? (
-                    <NoAccessory />
-                  ) : (
-                    <>
-                      <path d={CLOUD_OUTLINE} fill="#dcecff" opacity=".12" />
-                      <CloudyHatArt hat={item.id} preview />
-                    </>
-                  )}
-                </svg>
-                <span>{item.label[label]}</span>
-                {accessories.hat === item.id && (
-                  <Check
-                    size={13}
-                    className="cloudy-choice-check"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            ))}
+            {CLOUDY_SKINS.map((item) =>
+              tile(item.id, item.label[label], accessories.skin === item.id, { skin: item.id }, { skin: item.id }),
+            )}
           </div>
-          {hatLocked && <div className="cloudy-hat-lock-message" role="status"><svg viewBox="20 -12 75 48" width="76" height="50" aria-hidden="true"><SantaHatDrawing /></svg><strong>{en ? "Christmas hat" : "Weihnachtsmütze"}</strong><span>{en ? "You can change hats again after Christmas." : "Nach Weihnachten wieder änderbar."}</span></div>}
+        )}
+        {tab === "hats" && (
+          <div className={hatLocked ? "cloudy-hat-lock" : undefined}>
+            <div
+              className="cloudy-outfit-grid"
+              inert={hatLocked || undefined}
+              aria-hidden={hatLocked || undefined}
+              role="group"
+              aria-label={en ? "Choose a hat" : "Hut auswählen"}
+            >
+              {CLOUDY_HATS.map((item) =>
+                tile(item.id, item.label[label], accessories.hat === item.id, { hat: item.id }, { hat: item.id }, hatLocked),
+              )}
+            </div>
+            {hatLocked && (
+              <div className="cloudy-hat-lock-message" role="status">
+                <svg viewBox="20 -12 75 48" width="76" height="50" aria-hidden="true">
+                  <SantaHatDrawing />
+                </svg>
+                <strong>{en ? "Christmas hat" : "Weihnachtsmütze"}</strong>
+                <span>
+                  {en
+                    ? "You can change hats again after Christmas."
+                    : "Nach Weihnachten wieder änderbar."}
+                </span>
+              </div>
+            )}
           </div>
         )}
         {tab === "outfits" && (
@@ -179,129 +194,44 @@ export function CloudyWardrobe() {
             role="group"
             aria-label={en ? "Choose clothing" : "Kleidung auswählen"}
           >
-            {CLOUDY_OUTFITS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={(accessories.outfit || "none") === item.id}
-                onClick={() => void choose({ outfit: item.id })}
-              >
-                <svg
-                  viewBox="0 31 120 61"
-                  aria-hidden="true"
-                  className="cloudy-look-preview"
-                  fill="none"
-                >
-                  {item.id === "none" ? (
-                    <NoAccessory outfit />
-                  ) : (
-                    <>
-                      <CloudyClothingArt outfit={item.id} layer="back" />
-                      <path d={CLOUD_OUTLINE} fill="#dcecff" opacity=".15" />
-                      <CloudyClothingArt outfit={item.id} />
-                    </>
-                  )}
-                </svg>
-                <span>{item.label[label]}</span>
-                {(accessories.outfit || "none") === item.id && (
-                  <Check
-                    size={13}
-                    className="cloudy-choice-check"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            ))}
+            {CLOUDY_OUTFITS.map((item) =>
+              tile(item.id, item.label[label], accessories.outfit === item.id, { outfit: item.id }, { outfit: item.id }),
+            )}
           </div>
         )}
         {tab === "extras" && (
           <div
-            className="cloudy-wardrobe-extras"
+            className="cloudy-outfit-grid"
             role="group"
             aria-label={en ? "Combine extras" : "Extras kombinieren"}
           >
-            <button
-              type="button"
-              aria-pressed={accessories.bow}
-              onClick={() => void choose({ bow: !accessories.bow })}
-            >
-              <Ribbon size={25} />
-              <span>{en ? "Bow" : "Schleife"}</span>
-              {accessories.bow && (
-                <Check
-                  size={13}
-                  className="cloudy-choice-check"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-            <button
-              type="button"
-              aria-pressed={accessories.glasses}
-              onClick={() => void choose({ glasses: !accessories.glasses })}
-            >
-              <Glasses size={25} />
-              <span>{en ? "Sunglasses" : "Sonnenbrille"}</span>
-              {accessories.glasses && (
-                <Check
-                  size={13}
-                  className="cloudy-choice-check"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
+            {tile("bow", en ? "Bow" : "Schleife", accessories.bow, { bow: true }, { bow: !accessories.bow })}
+            {tile("glasses", en ? "Sunglasses" : "Sonnenbrille", accessories.glasses, { glasses: true }, { glasses: !accessories.glasses })}
           </div>
         )}
       </div>
       <div className="cloudy-wardrobe-footer">
-        <p className="cloudy-wardrobe-look" aria-live="polite">
-          {saving
+        <p className="cloudy-note">
+          {!hatLocked && accessories.hat === "none" &&
+            (en ? "Nightcap: 8 pm–7 am. " : "Schlafmütze: 20–7 Uhr. ")}
+          {userId
             ? en
-              ? "Saving your look…"
-              : "Dein Look wird gespeichert…"
-            : choices.join(" · ") || (en ? "Classic Cloudy" : "Cloudy pur")}
+              ? "Saved with your account."
+              : "In deinem Konto gespeichert."
+            : en
+              ? "Saved on this device."
+              : "Auf diesem Gerät gespeichert."}
         </p>
         <button
           type="button"
-          className="cloudy-wardrobe-reset"
-          onClick={() =>
-            void choose({
-              hat: "none",
-              outfit: "none",
-              bow: false,
-              glasses: false,
-            })
-          }
+          className="cloudy-button"
+          disabled={!choices.length}
+          onClick={() => void choose({ ...plain, skin: "classic" })}
         >
-          <RotateCcw size={13} />
+          <RotateCcw size={14} />
           {en ? "Reset" : "Zurücksetzen"}
         </button>
       </div>
-      <p className="cloudy-wardrobe-note">
-        {!hatLocked && accessories.hat === "none" &&
-          (en ? "Nightcap: 8 pm–7 am. " : "Schlafmütze: 20–7 Uhr. ")}
-        {userId
-          ? en
-            ? "Saved with your account."
-            : "In deinem Konto gespeichert."
-          : en
-            ? "Saved on this device."
-            : "Auf diesem Gerät gespeichert."}
-      </p>
     </fieldset>
-  );
-}
-
-function NoAccessory({ outfit = false }: { outfit?: boolean }) {
-  return (
-    <g
-      fill="none"
-      stroke="#b7cce7"
-      strokeWidth="2.4"
-      transform={outfit ? "translate(7 38)" : "translate(7 -2)"}
-    >
-      <circle cx="53" cy="23" r="17" />
-      <path d="m41 35 24-24" />
-    </g>
   );
 }

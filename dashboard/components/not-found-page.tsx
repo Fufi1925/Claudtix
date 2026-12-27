@@ -15,8 +15,9 @@ function DizzyCloudy() {
       <span className="ct-not-found-spark ct-not-found-spark-left">✧</span>
       <span className="ct-not-found-spark ct-not-found-spark-right">✧</span>
       <div className="ct-not-found-figure">
-        <CloudyFace action="curious" />
+        <CloudyFace action="curious" eyes="none" />
         <svg className="ct-not-found-expression" viewBox="0 0 120 90" fill="none">
+          <g transform="translate(.5 -4)">
           <g className="ct-not-found-eyes">
             <ellipse cx="44" cy="51" rx="8.2" ry="9" fill="#fff" />
             <ellipse cx="77" cy="51" rx="8.2" ry="9" fill="#fff" />
@@ -33,6 +34,7 @@ function DizzyCloudy() {
             ))}
           </g>
           <path d="m54 64 3-2 4 3 4-3 3 2" stroke="#283449" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
         </svg>
       </div>
       <span className="ct-not-found-cloudy-shadow" />

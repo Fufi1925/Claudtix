@@ -4,7 +4,10 @@ import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
 import React from "react";
 import { CloudyHatArt } from "@/components/cloudy/cloudy-hat";
+import { CloudyBody } from "@/components/cloudy/cloudy-body";
 import { CloudyClothingArt } from "@/components/cloudy/cloudy-clothing";
+import { CloudyGlassesArt } from "@/components/cloudy/cloudy-face";
+import { useCloudyPaint } from "@/components/cloudy/cloudy-materials";
 import {
   CLOUDY_HOME_DESKTOP_MOTION_QUERY,
   CLOUDY_HOME_PLAY_REQUEST_EVENT,
@@ -33,6 +36,7 @@ export function HomepageCloudy({
   compact?: boolean;
 }) {
   const { language } = useLanguage();
+  const { id: paintId, fill } = useCloudyPaint();
   const en = language === "en";
   const root = React.useRef<HTMLButtonElement>(null);
   const timeout = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -164,104 +168,82 @@ export function HomepageCloudy({
           fill="none"
           aria-hidden="true"
         >
+          <defs>
+            <radialGradient id={`${paintId}-eye`} cx=".45" cy=".3" r=".75">
+              <stop offset="0" stopColor="#fff" />
+              <stop offset=".7" stopColor="#f1f5fb" />
+              <stop offset="1" stopColor="#bccbe0" />
+            </radialGradient>
+            <radialGradient id={`${paintId}-pupil`} cx=".5" cy=".85" r=".9">
+              <stop offset="0" stopColor="#5a7cb8" />
+              <stop offset=".45" stopColor="#27365a" />
+              <stop offset="1" stopColor="#111a31" />
+            </radialGradient>
+            <radialGradient id={`${paintId}-blush`}>
+              <stop offset="0" stopColor="#ff8fb0" stopOpacity=".9" />
+              <stop offset="1" stopColor="#ff8fb0" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${paintId}-hand`} cx=".4" cy=".3" r=".78">
+              <stop offset="0" stopColor="#fff" />
+              <stop offset="1" stopColor="#b9cae2" />
+            </radialGradient>
+          </defs>
           <g className={styles.figure}>
-            <path
-              data-snow-shape="cloud"
-              d="M29 77C15 77 6 68 6 57c0-10 7-19 18-21 2-13 12-22 25-22 11 0 20 6 25 15 3-2 7-3 11-3 12 0 22 10 22 22v1c6 2 10 7 10 13 0 9-8 15-19 15H29Z"
-              fill="#fff"
-              stroke="#dce6ef"
-              strokeWidth="1.6"
-            />
-            <path
-              d="M29 39c1-10 9-17 18-17"
-              stroke="#fff"
-              strokeWidth="4"
-              strokeLinecap="round"
-              opacity=".85"
-            />
-            <path
-              d="M18 64c3 6 7 8 14 8h65c7 0 12-2 15-6"
-              stroke="#eef3f9"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
+            <CloudyBody />
             <CloudyClothingArt outfit="raincoat" />
             <g className={styles.eyes}>
               <g className={styles.openEyes}>
-                <ellipse cx="44" cy="51" rx="8.2" ry="9" fill="#edf3f9" />
-                <ellipse cx="77" cy="51" rx="8.2" ry="9" fill="#edf3f9" />
+                <ellipse cx="45" cy="47" rx="8.6" ry="9.6" fill={fill("eye")} />
+                <ellipse cx="77" cy="47" rx="8.6" ry="9.6" fill={fill("eye")} />
                 <g className={styles.pupils}>
-                  <ellipse cx="44" cy="51" rx="3.8" ry="5.7" fill="#283449" />
-                  <ellipse cx="77" cy="51" rx="3.8" ry="5.7" fill="#283449" />
-                  <circle cx="45.3" cy="49.8" r="1.4" fill="#fff" />
-                  <circle cx="78.3" cy="49.8" r="1.4" fill="#fff" />
+                  <ellipse cx="45" cy="47.4" rx="4.9" ry="6.6" fill={fill("pupil")} />
+                  <ellipse cx="77" cy="47.4" rx="4.9" ry="6.6" fill={fill("pupil")} />
+                  <circle cx="46.8" cy="44.7" r="1.9" fill="#fff" />
+                  <circle cx="78.8" cy="44.7" r="1.9" fill="#fff" />
                 </g>
               </g>
               <g className={styles.winkEyes}>
                 <path
-                  d="M39 51q5 5 10 0"
-                  stroke="#283449"
-                  strokeWidth="3"
+                  d="M38.5 49.5Q45 41 51.5 49.5"
+                  stroke="#232f4d"
+                  strokeWidth="3.4"
                   strokeLinecap="round"
                 />
-                <ellipse cx="77" cy="51" rx="3.8" ry="5.7" fill="#283449" />
-                <circle cx="78.3" cy="49.8" r="1.4" fill="#fff" />
+                <ellipse cx="77" cy="47" rx="8.6" ry="9.6" fill={fill("eye")} />
+                <ellipse cx="77" cy="47.4" rx="4.9" ry="6.6" fill={fill("pupil")} />
+                <circle cx="78.8" cy="44.7" r="1.9" fill="#fff" />
               </g>
               <g className={styles.happyEyes}>
                 <path
-                  d="M39 53q5-8 10 0M72 53q5-8 10 0"
-                  stroke="#283449"
-                  strokeWidth="3.2"
+                  d="M38.5 50Q45 40.5 51.5 50M70.5 50Q77 40.5 83.5 50"
+                  stroke="#232f4d"
+                  strokeWidth="3.4"
                   strokeLinecap="round"
                 />
               </g>
             </g>
-            <ellipse
-              className={styles.cheek}
-              cx="32"
-              cy="62"
-              rx="7"
-              ry="3.2"
-              fill="#ffbecf"
-            />
-            <ellipse
-              className={styles.cheek}
-              cx="89"
-              cy="62"
-              rx="7"
-              ry="3.2"
-              fill="#ffbecf"
-            />
+            <ellipse className={styles.cheek} cx="31" cy="58" rx="8.5" ry="5" fill={fill("blush")} />
+            <ellipse className={styles.cheek} cx="91" cy="58" rx="8.5" ry="5" fill={fill("blush")} />
             <path
               className={styles.idleMouth}
-              d="M56 63q5 5 10 0"
-              stroke="#283449"
-              strokeWidth="2.5"
+              d="M55 59.5Q61 65.5 67 59.5"
+              stroke="#232f4d"
+              strokeWidth="2.7"
               strokeLinecap="round"
             />
             <g className={styles.happyMouth}>
-              <path d="M53 61q8 14 16 0Z" fill="#283449" />
-              <path d="M57 66q4-3 8 0-4 5-8 0Z" fill="#ff9cba" />
+              <path d="M52.5 57.5Q61 60.5 69.5 57.5Q69 68 61 68T52.5 57.5Z" fill="#3a2440" />
+              <path d="M56 64.7Q61 60.8 66 64.7Q64 67.4 61 67.4T56 64.7Z" fill="#ff8fae" />
             </g>
             <g className={styles.crown}>
               <CloudyHatArt hat="crown" />
             </g>
-            <g className={styles.glasses} stroke="#283449" strokeWidth="2.4">
-              <path
-                d="M32 44h21v13q-10 8-20-1Zm35 0h22v12q-11 9-21 1Z"
-                fill="#34465d"
-              />
-              <path d="M54 47q6-4 13 0M27 45h6m56 0h5" />
-              <path d="m37 48 8-1m28 1 8-1" stroke="#a9cfff" opacity=".7" />
+            <g className={styles.glasses}>
+              <CloudyGlassesArt />
             </g>
             <g className={styles.hand}>
-              <path
-                d="M105 60q8 2 9-4l2-9q1-3 3-1l-1 9q4 8-3 12l-8 2"
-                fill="#fff"
-                stroke="#dce6ef"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
+              <ellipse cx="112" cy="54" rx="7.2" ry="6.4" fill={fill("hand")} stroke="#b4c5dd" strokeWidth=".9" />
+              <ellipse cx="110" cy="51.4" rx="3" ry="1.8" fill="#fff" opacity=".7" />
             </g>
           </g>
           <g className={styles.sparkles} fill="#ffe5a3">

@@ -131,8 +131,9 @@ module.exports = () => ({
     // Tell webpack that every transformed stylesheet depends on this palette
     // compiler too, so a palette update cannot reuse old dark-only CSS.
     result.messages.push({ type: "dependency", plugin: "cloudtix-light-theme", file: __filename, parent: file });
+    // Cloudy's own stylesheets define both themes through --cui-* tokens.
     // The isolated monochrome workspace has a fixed palette, like the Cloudy artwork.
-    if (/theme-palette\.css$|cloudy-motion\.css$|monochrome-(?:workspace|studio)\.css$/.test(file)) return;
+    if (/theme-palette\.css$|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$/.test(file)) return;
     const rules = [];
     root.walkRules(rule => rules.push(rule));
     for (const rule of rules) {
@@ -142,8 +143,6 @@ module.exports = () => ({
       while (parent) { if (parent.type === "atrule" && /keyframes/i.test(parent.name)) keyframes = true; parent = parent.parent; }
       if (keyframes) continue;
       if (/homepage-cloudy\.module\.css$/.test(file) && !/tooltip|bubble|speech|message|caption/i.test(rule.selector)) continue;
-      // Cloudy's vector, particles and clothing are artwork, not page surfaces.
-      if (/cloudy\.css$/.test(file) && !/cloudy-(speech|menu|companion|wardrobe|hat-grid|hat-preview|choice|flip|chat|prompt|input|dialog|action|setting|help|close|toast|tour|guide|bubble|badge|reply|consent|status|context|preview|typing|command|message|feedback|option|toggle|field|suggestion|send|form|tip|recommendation|secondary|primary|replay|spinner)/.test(rule.selector)) continue;
       const background = rule.nodes.find(n => n.type === "decl" && /^(background|background-color)$/.test(n.prop));
       const foreground = rule.nodes.find(n => n.type === "decl" && n.prop === "color");
       const bg = background && parse(background.value), fg = foreground && parse(foreground.value);

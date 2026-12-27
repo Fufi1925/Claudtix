@@ -24,6 +24,7 @@ import "./globals.css";
 import "@/components/cloudy/cloudy.css";
 import "@/components/cloudy/cloudy-menu.css";
 import "@/components/cloudy/cloudy-wardrobe.css";
+import "@/components/cloudy/cloudy-chat.css";
 import "@/components/cloudy/cloudy-motion.css";
 import "@/components/cloudy/cloudy-guide.css";
 import "./theme-palette.css";

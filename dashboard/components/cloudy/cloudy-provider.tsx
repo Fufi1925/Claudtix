@@ -13,7 +13,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { christmasHatLocked, resetSeasonalHat } from "@/lib/christmas-hat";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
-import { normalizeCloudyAccessories } from "@/lib/cloudy-accessories";
+import {
+  legacyCloudyLook,
+  normalizeCloudyAccessories,
+} from "@/lib/cloudy-accessories";
 import {
   CLOUDY_SUPPORTED_QUERY,
   CLOUDY_COMPACT_QUERY,
@@ -26,6 +29,8 @@ import {
 } from "@/lib/cloudy";
 const Scene = dynamic(() => import("./cloudy-scene"), { ssr: false });
 type Cache = CloudySettings & {
+  /** A look the connected bot does not know yet. Kept here until it does. */
+  local_look?: CloudyAccessories;
   pending_preferences?: CloudyPreferencesPatch;
   pending_intro?: boolean;
 };
@@ -70,6 +75,38 @@ function normalize(value: Partial<Cache>): Cache {
     ...(value.pending_preferences?.accessories ? { pending_preferences: { ...value.pending_preferences, accessories: resetSeasonalHat(normalizeCloudyAccessories(value.pending_preferences.accessories)) } } : {}),
   };
 }
+const sameLook = (a: unknown, b: unknown) => {
+  const first = legacyCloudyLook(normalizeCloudyAccessories(a)),
+    second = legacyCloudyLook(normalizeCloudyAccessories(b));
+  return (Object.keys(first) as (keyof typeof first)[]).every(
+    (part) => first[part] === second[part],
+  );
+};
+/**
+ * Website and bot are released separately, and an older bot rejects a whole
+ * update containing a look it does not know. Its answer tells which one it is;
+ * until then it only gets the part every version accepts.
+ */
+const knowsNewLooks = (raw: CloudySettings) =>
+  Boolean(raw.accessories && "skin" in raw.accessories);
+async function saveLook(id: string, pending: CloudyPreferencesPatch, modern: boolean): Promise<Cache> {
+  const look = pending.accessories;
+  if (!look || modern) return normalize(await api.saveCloudy(id, pending));
+  const legacy = legacyCloudyLook(look) as CloudyAccessories;
+  const saved = normalize(await api.saveCloudy(id, { ...pending, accessories: legacy }));
+  const complete = normalizeCloudyAccessories(legacy);
+  return (Object.keys(complete) as (keyof CloudyAccessories)[]).every((part) => complete[part] === look[part])
+    ? saved
+    : { ...saved, accessories: look, local_look: look };
+}
+/** Show the local look again, unless another device has changed it since. */
+function keepLocalLook(server: Cache, cached?: Cache | null): Cache {
+  return cached?.local_look &&
+    server.accessories.skin === "classic" &&
+    sameLook(server.accessories, cached.local_look)
+    ? { ...server, accessories: resetSeasonalHat(cached.local_look), local_look: cached.local_look }
+    : server;
+}
 function readCache(id: string): Cache | null {
   try {
     const value = JSON.parse(localStorage.getItem(key(id)) || "null");
@@ -105,6 +142,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
   const preferences = useRef(new Map<string, Cache>());
   const queue = useRef(Promise.resolve());
   const revision = useRef(0);
+  const modernBot = useRef(false);
   const progressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [available, setAvailable] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -143,7 +181,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
           const cached = preferences.current.get(id) || readCache(id);
           const pending = cached?.pending_preferences;
           if (!pending) return;
-          const response = normalize(await api.saveCloudy(id, pending));
+          const response = await saveLook(id, pending, modernBot.current);
           const latest = preferences.current.get(id) || cached;
           if (
             JSON.stringify(latest?.pending_preferences) ===
@@ -219,6 +257,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       const started = revision.current;
       try {
         const raw = await api.getCloudy(owner);
+        modernBot.current = knowsNewLooks(raw);
         const server = normalize(raw);
         const resetHat = christmasHatLocked() && typeof raw.accessories?.hat === "string" && raw.accessories.hat !== "none";
         if (!active) return;
@@ -234,7 +273,13 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
           );
           await sync(owner);
         } else if (revision.current === started) {
-          publish(owner, resetHat ? { ...server, pending_preferences: { accessories: server.accessories } } : server);
+          const shown = keepLocalLook(server, latest);
+          publish(owner, resetHat ? { ...server, pending_preferences: { accessories: server.accessories } } : shown);
+          // The bot has learned the look since it was chosen.
+          if (shown.local_look && modernBot.current) {
+            publish(owner, { ...shown, local_look: undefined, pending_preferences: { accessories: shown.local_look } });
+            await sync(owner);
+          }
           if (resetHat) await sync(owner);
         }
       } catch {

@@ -41,12 +41,7 @@ export function cloudyViewport() {
     bottom: top + height,
   };
 }
-export type CloudyAccessories = {
-  hat: import("./cloudy-accessories").CloudyHat;
-  outfit: import("./cloudy-accessories").CloudyOutfit;
-  bow: boolean;
-  glasses: boolean;
-};
+export type CloudyAccessories = import("./cloudy-accessories").CloudyLook;
 export type CloudySettings = {
   enabled: boolean;
   movement_ms: number;
@@ -62,7 +57,7 @@ export const CLOUDY_DEFAULTS: CloudySettings = {
   enabled: true,
   movement_ms: 225,
   intro_version: 0,
-  accessories: { hat: "none", outfit: "none", bow: false, glasses: false },
+  accessories: { skin: "classic", hat: "none", outfit: "none", bow: false, glasses: false },
   intro_step: null,
   intro_page: null,
 };

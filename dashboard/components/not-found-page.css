@@ -80,7 +80,6 @@ body:has([data-cloudtix-not-found]) { --global-nav-height: 0px; }
 .ct-not-found-cloudy { position: absolute; top: -89px; left: 50%; width: 156px; height: 117px; transform: translateX(-50%); pointer-events: none; }
 .ct-not-found-figure { position: relative; z-index: 1; width: 100%; height: 100%; transform-origin: 50% 85%; animation: ct-lost-cloudy-wobble 5.6s ease-in-out infinite; }
 .ct-not-found-figure > .cloudy-face { display: block; width: 100%; height: 100%; overflow: visible; }
-.ct-not-found-figure .cloudy-face :is(.cloudy-open-eyes, .cloudy-idle-mouth) { opacity: 0; }
 .ct-not-found-expression { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ct-not-found-eyes { transform-origin: 60px 51px; animation: ct-lost-cloudy-blink 7.6s ease-in-out infinite; }
 .ct-not-found-spiral { animation: ct-lost-cloudy-spin 3s linear infinite; }

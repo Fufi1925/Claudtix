@@ -1,0 +1,114 @@
+/* Artwork colours. Skins only swap tones, so shading and light stay identical. */
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands) {
+  --cloudy-light: #ffffff;
+  --cloudy-mid: #e8f0fb;
+  --cloudy-shade: #a6bcdd;
+  --cloudy-deep: #7d99c4;
+  --cloudy-edge: #b4c5dd;
+  --cloudy-ink: #232f4d;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="dawn"] {
+  --cloudy-light: #fff6ee;
+  --cloudy-mid: #ffd9c9;
+  --cloudy-shade: #f09a9a;
+  --cloudy-deep: #c96a86;
+  --cloudy-edge: #e39a98;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="candy"] {
+  --cloudy-light: #fff1f7;
+  --cloudy-mid: #ffc4dc;
+  --cloudy-shade: #f089b6;
+  --cloudy-deep: #c65c94;
+  --cloudy-edge: #e58fb6;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="lavender"] {
+  --cloudy-light: #f8f3ff;
+  --cloudy-mid: #dccffa;
+  --cloudy-shade: #a98fe0;
+  --cloudy-deep: #7a61bb;
+  --cloudy-edge: #a893d8;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="sky"] {
+  --cloudy-light: #f0f9ff;
+  --cloudy-mid: #bfe2ff;
+  --cloudy-shade: #74b2ec;
+  --cloudy-deep: #4381c4;
+  --cloudy-edge: #7eb2e2;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="mint"] {
+  --cloudy-light: #f1fff8;
+  --cloudy-mid: #c2f0d9;
+  --cloudy-shade: #78c6a3;
+  --cloudy-deep: #449277;
+  --cloudy-edge: #83c6a9;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="gold"] {
+  --cloudy-light: #fffbe6;
+  --cloudy-mid: #ffe39a;
+  --cloudy-shade: #efb046;
+  --cloudy-deep: #b8782b;
+  --cloudy-edge: #deaa4d;
+}
+:is(.cloudy-face, .cloudy-portrait, .cloudy-volume, .cloudy-hands)[data-skin="night"] {
+  --cloudy-light: #8f9fdc;
+  --cloudy-mid: #5264a8;
+  --cloudy-shade: #2f3b74;
+  --cloudy-deep: #1a2250;
+  --cloudy-edge: #7485c9;
+  --cloudy-ink: #f0f4ff;
+}
+:is(.cloudy-face, .cloudy-portrait)[data-storm="true"],
+:is(.cloudy-face, .cloudy-portrait)[data-storm="true"] :is(.cloudy-volume, .cloudy-hands) {
+  --cloudy-light: #8d9eb8;
+  --cloudy-mid: #63758f;
+  --cloudy-shade: #405067;
+  --cloudy-deep: #26334a;
+  --cloudy-edge: #8396b2;
+}
+.cloudy-tone-light { stop-color: var(--cloudy-light); }
+.cloudy-tone-mid { stop-color: var(--cloudy-mid); }
+.cloudy-tone-shade { stop-color: var(--cloudy-shade); }
+.cloudy-tone-deep { stop-color: var(--cloudy-deep); }
+.cloudy-edge { stroke: var(--cloudy-edge); }
+.cloudy-ink { stroke: var(--cloudy-ink); }
+.cloudy-bounce { stroke: var(--cloudy-light); opacity: .55; }
+:is(.cloudy-tone-light, .cloudy-tone-mid, .cloudy-tone-shade, .cloudy-tone-deep) {
+  transition: stop-color .7s ease;
+}
+.cloudy-portrait { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* The expression is chosen once in cloudyExpression(); nothing else toggles it. */
+:is(.cloudy-face, .cloudy-portrait)
+  :is(
+    .cloudy-open-eyes, .cloudy-happy-eyes, .cloudy-closed-eyes, .cloudy-wink-eyes,
+    .cloudy-curious-brows, .cloudy-sad-brows,
+    .cloudy-idle-mouth, .cloudy-happy-mouth, .cloudy-sad-mouth, .cloudy-yawn-mouth
+  ) {
+  opacity: 0;
+  transition: opacity .16s ease, transform .3s ease;
+}
+[data-eyes="open"] > .cloudy-features .cloudy-open-eyes,
+[data-eyes="happy"] > .cloudy-features .cloudy-happy-eyes,
+[data-eyes="closed"] > .cloudy-features .cloudy-closed-eyes,
+[data-eyes="wink"] > .cloudy-features .cloudy-wink-eyes,
+[data-brows="curious"] > .cloudy-features .cloudy-curious-brows,
+[data-brows="sad"] > .cloudy-features .cloudy-sad-brows,
+[data-mouth="smile"] > .cloudy-features .cloudy-idle-mouth,
+[data-mouth="laugh"] > .cloudy-features .cloudy-happy-mouth,
+[data-mouth="sad"] > .cloudy-features .cloudy-sad-mouth,
+[data-mouth="oh"] > .cloudy-features .cloudy-yawn-mouth {
+  opacity: 1;
+}
+.cloudy-open-eyes,
+.cloudy-eyeball,
+.cloudy-yawn-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-action="curious"] .cloudy-eyeball { transform: scale(1.07, 1.1); }
+[data-action="sleepy"] .cloudy-open-eyes { transform: scaleY(.5); }
+[data-action="sad"] .cloudy-open-eyes { transform: scaleY(.9); }
+.cloudy-cheek { opacity: .62; transition: opacity .3s ease; }
+[data-happy="true"] .cloudy-cheek,
+[data-mouth="laugh"] .cloudy-cheek { opacity: 1; }
+:is([data-action="sad"], [data-action="sleepy"], [data-storm="true"]) .cloudy-cheek { opacity: .3; }

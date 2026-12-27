@@ -1,8 +1,6 @@
-.cloudy-layer.is-guiding {
-  z-index: 120;
-}
+.cloudy-layer.is-guiding { z-index: 120; }
 .cloudy-guide-target {
-  outline: 2px solid #b2d9ff !important;
+  outline: 2px solid #7fb4f2 !important;
   outline-offset: 4px;
   border-radius: 12px;
 }
@@ -13,14 +11,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 4px 3px 12px;
   max-width: calc(100vw - 24px);
-  border: 1px solid #a6caff44;
-  border-radius: 16px;
-  background: #17263cf2;
-  color: #d9eaff;
-  font-size: 11px;
-  box-shadow: 0 5px 20px #0004;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--cui-line);
+  border-radius: 18px;
+  background: var(--cui-glass);
+  box-shadow: var(--cui-shadow);
+  color: var(--cui-text);
+  font-size: 14px;
   pointer-events: auto;
 }
 .cloudy-guide-status button {
@@ -28,54 +26,42 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  color: #d9eaff;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--cui-soft);
 }
-.cloudy-guide-status button:focus-visible {
-  outline: 2px solid #b2d9ff;
-  outline-offset: 1px;
+.cloudy-guide-status button:hover { background: var(--cui-fill); color: var(--cui-text); }
+.cloudy-guide-status a[data-cloudy-guide-link] {
+  display: flex;
+  align-items: center;
+  max-width: 170px;
+  min-height: 44px;
+  overflow: hidden;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: var(--cui-tint-fill);
+  color: var(--cui-tint);
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
 .cloudy-guide-click {
   position: absolute;
   width: 26px;
   height: 26px;
   margin: -13px 0 0 -13px;
-  border: 2px solid #c0e5ff;
+  border: 2px solid #9cc8ff;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #92caff22;
+  box-shadow: 0 0 0 4px rgb(156 200 255 / .16);
   pointer-events: none;
-  animation: cloudy-guide-tap 0.3s ease-out both;
+  animation: cloudy-guide-tap .3s ease-out both;
 }
 @keyframes cloudy-guide-tap {
-  from {
-    transform: scale(0.55);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.5);
-    opacity: 0;
-  }
+  from { transform: scale(.55); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cloudy-guide-click {
-    animation: none;
-  }
-}
-
-.cloudy-guide-status a[data-cloudy-guide-link] {
-  max-width: 150px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: #a6caff18;
-  font-weight: 600;
-}
+.is-reduced .cloudy-guide-click { animation: none; }
 @media (max-width: 600px) {
-  .cloudy-guide-status > span {
-    display: none;
-  }
+  .cloudy-guide-status { padding-left: 4px; }
+  .cloudy-guide-status > span { display: none; }
 }

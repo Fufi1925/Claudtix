@@ -1,4 +1,19 @@
 /** Stable IDs shared by the wardrobe and the single animated Cloudy face. */
+export const CLOUDY_SKINS = [
+  { id: "classic", label: ["Wolkenweiß", "Cloud white"] },
+  { id: "dawn", label: ["Morgenrot", "Dawn"] },
+  { id: "candy", label: ["Zuckerwatte", "Candyfloss"] },
+  { id: "lavender", label: ["Lavendel", "Lavender"] },
+  { id: "sky", label: ["Himmelblau", "Sky blue"] },
+  { id: "mint", label: ["Minze", "Mint"] },
+  { id: "gold", label: ["Goldstunde", "Golden hour"] },
+  { id: "night", label: ["Sternennacht", "Starry night"] },
+] as const;
+export type CloudySkin = (typeof CLOUDY_SKINS)[number]["id"];
+export function isCloudySkin(value: unknown): value is CloudySkin {
+  return CLOUDY_SKINS.some((item) => item.id === value);
+}
+
 export const CLOUDY_HATS = [
   { id: "none", label: ["Ohne Hut", "No hat"] },
   { id: "cap", label: ["Blaue Kappe", "Blue cap"] },
@@ -16,6 +31,11 @@ export const CLOUDY_HATS = [
   { id: "cat", label: ["Katzenohren", "Cat ears"] },
   { id: "chef", label: ["Kochmütze", "Chef hat"] },
   { id: "explorer", label: ["Abenteuerhut", "Explorer hat"] },
+  { id: "sprout", label: ["Keimling", "Sprout"] },
+  { id: "graduate", label: ["Doktorhut", "Graduation cap"] },
+  { id: "cowboy", label: ["Cowboyhut", "Cowboy hat"] },
+  { id: "viking", label: ["Wikingerhelm", "Viking helmet"] },
+  { id: "mushroom", label: ["Pilzhut", "Mushroom cap"] },
 ] as const;
 export type CloudyHat = (typeof CLOUDY_HATS)[number]["id"];
 export function isCloudyHat(value: unknown): value is CloudyHat {
@@ -26,38 +46,61 @@ export function isCloudyHat(value: unknown): value is CloudyHat {
 export const CLOUDY_OUTFITS = [
   { id: "none", label: ["Ohne Kleidung", "No outfit"] },
   { id: "scarf", label: ["Kuschelschal", "Cosy scarf"] },
-  { id: "sweater", label: ["Sternenpullover", "Star sweater"] },
+  { id: "sweater", label: ["Sternenpulli", "Star sweater"] },
   { id: "hoodie", label: ["Wolken-Hoodie", "Cloud hoodie"] },
   { id: "raincoat", label: ["Regenmantel", "Raincoat"] },
-  { id: "cape", label: ["Superheldenumhang", "Hero cape"] },
+  { id: "cape", label: ["Heldenumhang", "Hero cape"] },
   { id: "overalls", label: ["Latzhose", "Overalls"] },
-  { id: "sailor", label: ["Matrosenkragen", "Sailor collar"] },
-  { id: "vest", label: ["Abenteuerweste", "Adventure vest"] },
-  { id: "poncho", label: ["Gemusterter Poncho", "Patterned poncho"] },
+  { id: "sailor", label: ["Matrose", "Sailor collar"] },
+  { id: "vest", label: ["Safariweste", "Adventure vest"] },
+  { id: "poncho", label: ["Bunter Poncho", "Patterned poncho"] },
   { id: "astronaut", label: ["Raumanzug", "Space suit"] },
   { id: "apron", label: ["Küchenschürze", "Kitchen apron"] },
-  { id: "rainbow", label: ["Regenbogenband", "Rainbow sash"] },
+  { id: "rainbow", label: ["Regenbogen", "Rainbow sash"] },
+  { id: "wings", label: ["Flügel", "Wings"] },
+  { id: "robe", label: ["Zauberrobe", "Wizard robe"] },
+  { id: "tuxedo", label: ["Smoking", "Tuxedo"] },
+  { id: "dino", label: ["Dino-Kostüm", "Dino costume"] },
+  { id: "swimring", label: ["Schwimmring", "Swim ring"] },
 ] as const;
 export type CloudyOutfit = (typeof CLOUDY_OUTFITS)[number]["id"];
 export function isCloudyOutfit(value: unknown): value is CloudyOutfit {
   return CLOUDY_OUTFITS.some((item) => item.id === value);
 }
 
-/** Old caches only contain hat/bow/glasses. Ignore malformed saved values. */
-export function normalizeCloudyAccessories(value: unknown): {
+export type CloudyLook = {
+  skin: CloudySkin;
   hat: CloudyHat;
   outfit: CloudyOutfit;
   bow: boolean;
   glasses: boolean;
-} {
+};
+/** Old caches only contain hat/bow/glasses. Ignore malformed saved values. */
+export function normalizeCloudyAccessories(value: unknown): CloudyLook {
   const look =
     value && typeof value === "object"
       ? (value as Record<string, unknown>)
       : {};
   return {
+    skin: isCloudySkin(look.skin) ? look.skin : "classic",
     hat: isCloudyHat(look.hat) ? look.hat : "none",
     outfit: isCloudyOutfit(look.outfit) ? look.outfit : "none",
     bow: look.bow === true,
     glasses: look.glasses === true,
+  };
+}
+
+const RECENT_HATS = ["sprout", "graduate", "cowboy", "viking", "mushroom"];
+const RECENT_OUTFITS = ["wings", "robe", "tuxedo", "dino", "swimring"];
+/**
+ * The website and the bot are released separately. A bot which does not know the
+ * newest looks rejects the whole update, so this is the part it always accepts.
+ */
+export function legacyCloudyLook(look: CloudyLook): Omit<CloudyLook, "skin"> {
+  return {
+    hat: RECENT_HATS.includes(look.hat) ? "none" : look.hat,
+    outfit: RECENT_OUTFITS.includes(look.outfit) ? "none" : look.outfit,
+    bow: look.bow,
+    glasses: look.glasses,
   };
 }

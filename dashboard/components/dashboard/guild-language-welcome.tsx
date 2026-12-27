@@ -35,7 +35,7 @@ function CloudiaPerch({ language }: { language: Language }) {
   return <div className={styles.mascot} aria-hidden="true" data-cloudia-perch>
     <span className={styles.perchShadow} />
     <span className={styles.leftFoot} /><span className={styles.rightFoot} />
-    <div className={styles.cloudiaBody}><CloudyFace happy action="waving" /></div>
+    <div className={styles.cloudiaBody}><CloudyFace happy action="waving" hands={false} /></div>
     <svg viewBox="0 0 150 145" className={styles.flagArm} fill="none">
       <defs>
         <clipPath id={`welcome-flag-${id}`}><path d="M0 3C23-5 57 13 90 3V57C57 67 23 49 0 57Z" /></clipPath>

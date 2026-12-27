@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"cloudy-redesign",label:"Channel Log · A brand-new Cloudy",
+    summary:"New 3D look, new animations, wardrobe and chat for Cloudy.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:cloud}} A brand-new Cloudy"},
+      {type:"text",text:"{{emoji:star}} Cloudy has been redrawn with soft 3D shading, little hands and a new way of flying. Cloudy leans into turns, stretches with speed and lands with a small bounce."},
+      {type:"text",text:"{{emoji:party}} Open Cloudy and choose **Tricks** to see a backflip, loop flight, pirouette, bounce, dance, rainbow, stretch, sneeze or wave."},
+      {type:"text",text:"{{emoji:gift}} The wardrobe now has eight cloud colours plus five new hats and five new outfits. Every hat and outfit was redrawn, so all of them can be combined."},
+      {type:"text",text:"{{emoji:chat}} The chat is new too: suggestions for the page you are on, answers you can stop and copy, and a sheet you can resize on your phone. Answers come from an AI and can contain mistakes."},
+      {type:"buttons",buttons:[{label:"Meet Cloudy",url:"https://cloudtix.vercel.app/konto"}]},
+    ],
+  },
+  {
     id:"clearer-names",label:"Channel Log · Clearer names and texts",
     summary:"Clearer names and texts across the bot and the dashboard.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

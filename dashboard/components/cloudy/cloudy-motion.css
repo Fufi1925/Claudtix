@@ -1,85 +1,459 @@
-/* Loaded after cloudy.css. Motion belongs to the existing pet and face. */
-.cloudy-face .cloudy-outline {
-  transition:
-    fill 900ms ease,
-    stroke 900ms ease;
+/*
+ * All of Cloudy's motion. Three nested layers keep jobs apart:
+ *   .cloudy-pet    position, owned by the flight loop
+ *   .cloudy-float  hover path and height
+ *   .cloudy-body   squash, stretch and rotation
+ * The flight loop feeds five unitless values: turn and nod shift the face around
+ * the body, which reads as a head turning; bank, speed and dir shape the flight.
+ */
+.cloudy-pet {
+  --cloudy-bank: 0deg;
+  --cloudy-turn: 0;
+  --cloudy-nod: 0;
+  --cloudy-speed: 0;
+  --cloudy-dir: 1;
 }
-.cloudy-face[data-storm="true"] .cloudy-outline {
-  fill: #566c86;
-  stroke: #98abc4;
+.cloudy-float {
+  transform-origin: 50% 60%;
+  animation: cloudy-hover 6.4s cubic-bezier(.45, .05, .55, .95) infinite;
 }
-.cloudy-face[data-storm="true"] .cloudy-highlight {
-  stroke: #a9bdd7;
-  opacity: 0.55;
+.cloudy-body {
+  transform-origin: 50% 88%;
+  animation: cloudy-breathe 3.6s ease-in-out infinite;
 }
-.cloudy-face[data-storm="true"] .cloudy-rim {
-  stroke: #738ba8;
+.cloudy-pet .cloudy-features {
+  transform: translate(calc(var(--cloudy-turn) * 1px), calc(var(--cloudy-nod) * 1px));
 }
-.cloudy-face[data-storm="true"] .cloudy-cheek {
-  fill: #a6b8d0;
-  opacity: 0.22;
-  animation: none;
+.cloudy-pet .cloudy-accessories {
+  transform: translate(calc(var(--cloudy-turn) * .3px), calc(var(--cloudy-nod) * .3px));
 }
-.cloudy-face[data-storm="true"]
-  :is(
-    .cloudy-happy-eyes,
-    .cloudy-sleepy-eyes,
-    .cloudy-playful-eyes,
-    .cloudy-curious-brows,
-    .cloudy-sad-brows,
-    .cloudy-idle-mouth,
-    .cloudy-happy-mouth,
-    .cloudy-sad-mouth,
-    .cloudy-yawn-mouth
-  ) {
-  opacity: 0;
+.cloudy-pet .cloudy-shine {
+  transform: translate(calc(var(--cloudy-turn) * -.6px), calc(var(--cloudy-nod) * -.4px));
 }
-.cloudy-face[data-storm="true"] .cloudy-open-eyes {
-  opacity: 1;
-  transform: none;
-}
-.cloudy-face[data-storm="true"] .cloudy-open-eyes > ellipse {
-  fill: #dce7f4;
-  transform: none;
-}
-.cloudy-face[data-storm="true"] .cloudy-blink {
+.cloudy-pet .cloudy-blink {
+  transform-box: fill-box;
+  transform-origin: center;
   animation: cloudy-blink 5.4s ease-in-out infinite;
 }
-.cloudy-weather {
-  animation: none;
-}
-.cloudy-storm-brows {
+.cloudy-pet .cloudy-puff {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cloudy-storm-brow 4.8s ease-in-out infinite;
+  animation: cloudy-puff 5.2s ease-in-out infinite;
 }
-.cloudy-raindrop {
-  opacity: 0.72;
-  animation: cloudy-rain-fall 2.2s ease-in-out infinite;
+.cloudy-pet .cloudy-puff:nth-child(2) { animation-delay: -1.1s; }
+.cloudy-pet .cloudy-puff:nth-child(3) { animation-delay: -2.3s; }
+.cloudy-pet .cloudy-puff:nth-child(4) { animation-delay: -3.1s; }
+.cloudy-pet .cloudy-puff:nth-child(5) { animation-delay: -4s; }
+.cloudy-hand-left { transform-origin: 20px 64px; }
+.cloudy-hand-right { transform-origin: 102px 64px; }
+.cloudy-pet .cloudy-hand { animation: cloudy-hand-rest 3.6s ease-in-out infinite; }
+.cloudy-pet .cloudy-hand-right { animation-delay: -1.4s; }
+.cloudy-wing-left { transform-origin: 20px 54px; }
+.cloudy-wing-right { transform-origin: 102px 54px; }
+.cloudy-pet .cloudy-wing-left { animation: cloudy-wing-left 1.9s ease-in-out infinite; }
+.cloudy-pet .cloudy-wing-right { animation: cloudy-wing-right 1.9s ease-in-out infinite; }
+.cloudy-pet .cloudy-outfit-cape {
+  transform-origin: 61px 55px;
+  animation: cloudy-cape 3.2s ease-in-out infinite;
 }
-.cloudy-raindrop-two {
-  animation-delay: -0.75s;
+.cloudy-pet .cloudy-sprout { transform-origin: 0 0; animation: cloudy-sprout 3.4s ease-in-out infinite; }
+.cloudy-pet .cloudy-halo { animation: cloudy-halo 3s ease-in-out infinite; }
+
+@keyframes cloudy-hover {
+  0%, 100% { transform: translate(0, 0) rotate(-1.2deg); }
+  22% { transform: translate(2px, -5px) rotate(.4deg); }
+  48% { transform: translate(.5px, -8px) rotate(1.4deg); }
+  74% { transform: translate(-2.5px, -4px) rotate(.2deg); }
 }
-.cloudy-raindrop-three {
-  animation-delay: -1.5s;
+@keyframes cloudy-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.028, .972); }
 }
-.cloudy-storm-bolt {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cloudy-bolt-sway 4.6s ease-in-out infinite;
+@keyframes cloudy-puff {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.055); }
 }
-.cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
-  animation: cloudy-storm-float 4.8s ease-in-out infinite;
+@keyframes cloudy-hand-rest {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-1.6px) rotate(7deg); }
 }
-.cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body {
-  animation: cloudy-storm-breathe 4.8s ease-in-out infinite;
+@keyframes cloudy-wing-left { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-13deg); } }
+@keyframes cloudy-wing-right { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(13deg); } }
+@keyframes cloudy-cape {
+  0%, 100% { transform: skewX(-2deg) scaleY(1); }
+  50% { transform: skewX(3deg) scaleY(1.04); }
 }
-/* This also guards a heartbeat already playing when the storm starts. */
-.cloudy-pet[data-storm="true"] :is(.cloudy-hearts, .cloudy-sparkle) {
-  display: none;
+@keyframes cloudy-sprout { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+@keyframes cloudy-halo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes cloudy-blink {
+  0%, 47%, 52%, 84%, 89%, 93%, 98%, 100% { transform: scaleY(1); }
+  49%, 50%, 86%, 87%, 95%, 96% { transform: scaleY(.04); }
 }
-.cloudy-pet[data-storm="true"].is-sleepy::before {
-  display: none;
+
+/* Flight: crouch, launch, then glide with paddling mitts. */
+.is-flying .cloudy-float { animation: cloudy-flight .92s ease-in-out infinite; }
+.is-flying .cloudy-body {
+  animation:
+    cloudy-launch .42s cubic-bezier(.3, .7, .3, 1),
+    cloudy-glide .92s .42s ease-in-out infinite;
+}
+.is-flying .cloudy-hand-left { animation: cloudy-paddle-left .46s ease-in-out infinite; }
+.is-flying .cloudy-hand-right { animation: cloudy-paddle-right .46s ease-in-out infinite; }
+.is-flying .cloudy-wing-left { animation-duration: .5s; }
+.is-flying .cloudy-wing-right { animation-duration: .5s; }
+.is-flying .cloudy-outfit-cape { animation: cloudy-cape-flight .5s ease-in-out infinite; }
+@keyframes cloudy-flight {
+  0%, 100% { transform: translateY(1.5px) rotate(calc(var(--cloudy-bank) - 1.2deg)); }
+  50% { transform: translateY(-4px) rotate(calc(var(--cloudy-bank) + 1.2deg)); }
+}
+@keyframes cloudy-launch {
+  0% { transform: scale(1); }
+  34% { transform: translateY(3px) scale(1.12, .84); }
+  68% { transform: translateY(-3px) scale(.93, 1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes cloudy-glide {
+  0%, 100% {
+    transform: scale(calc(1 + var(--cloudy-speed) * .09), calc(1 - var(--cloudy-speed) * .07));
+  }
+  50% {
+    transform: scale(calc(1.012 + var(--cloudy-speed) * .05), calc(1 - var(--cloudy-speed) * .035));
+  }
+}
+@keyframes cloudy-paddle-left {
+  0%, 100% { transform: translate(-1px, 1px) rotate(-14deg); }
+  50% { transform: translate(-3px, -8px) rotate(26deg); }
+}
+@keyframes cloudy-paddle-right {
+  0%, 100% { transform: translate(1px, 1px) rotate(14deg); }
+  50% { transform: translate(3px, -8px) rotate(-26deg); }
+}
+@keyframes cloudy-cape-flight {
+  0%, 100% { transform: skewX(calc(var(--cloudy-dir) * 9deg)) scaleY(.94); }
+  50% { transform: skewX(calc(var(--cloudy-dir) * 14deg)) scaleY(1.02); }
+}
+.cloudy-trail { position: absolute; inset: 0; pointer-events: none; }
+.cloudy-trail i {
+  position: absolute;
+  top: 34px;
+  left: calc(50% - 5px);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #c8d8ee 75%);
+  opacity: 0;
+}
+.cloudy-trail i:nth-child(2) { top: 45px; scale: .75; }
+.cloudy-trail i:nth-child(3) { top: 26px; scale: .55; }
+.is-flying .cloudy-trail i { animation: cloudy-trail .78s ease-out infinite; }
+.is-flying .cloudy-trail i:nth-child(2) { animation-delay: .26s; }
+.is-flying .cloudy-trail i:nth-child(3) { animation-delay: .52s; }
+@keyframes cloudy-trail {
+  0% { opacity: 0; transform: translateX(calc(var(--cloudy-dir) * -34px)) scale(.5); }
+  25% { opacity: calc(var(--cloudy-speed) * .8); }
+  100% { opacity: 0; transform: translateX(calc(var(--cloudy-dir) * -84px)) scale(1.35); }
+}
+.is-arriving .cloudy-body {
+  animation: cloudy-arrive .62s ease-out, cloudy-breathe 3.6s .62s ease-in-out infinite;
+}
+@keyframes cloudy-arrive {
+  0% { transform: scale(.96, 1.05); }
+  28% { transform: scale(1.15, .82); }
+  52% { transform: scale(.94, 1.08); }
+  76% { transform: scale(1.04, .97); }
+  100% { transform: scale(1); }
+}
+.is-perched .cloudy-perch-shadow { opacity: 1; animation: cloudy-shadow 6.4s ease-in-out infinite; }
+@keyframes cloudy-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .9; }
+  48% { transform: scaleX(.72); opacity: .45; }
+}
+
+/* Moods */
+.is-happy .cloudy-body { animation: cloudy-wiggle .82s ease-in-out infinite; }
+.is-happy .cloudy-hand-left { animation: cloudy-cheer-left .41s ease-in-out infinite; }
+.is-happy .cloudy-hand-right { animation: cloudy-cheer-right .41s ease-in-out infinite; }
+.cloudy-pet.is-curious .cloudy-body { animation: cloudy-curious var(--cloudy-action-duration, 1600ms) ease-in-out both; }
+.is-sleepy .cloudy-body { animation: cloudy-sleepy-breathe 4.6s ease-in-out infinite; }
+.is-sleepy .cloudy-blink { animation: cloudy-sleepy-blink 7s ease-in-out infinite; }
+.is-sad .cloudy-body { animation: cloudy-sad var(--cloudy-action-duration, 2400ms) ease-in-out both; }
+.is-yawning .cloudy-body { animation: cloudy-yawn var(--cloudy-action-duration, 2000ms) ease-in-out both; }
+.is-yawning .cloudy-yawn-mouth { animation: cloudy-yawn-mouth var(--cloudy-action-duration, 2000ms) ease-in-out both; }
+.cloudy-pet.is-sleepy::before {
+  content: "z Z";
+  position: absolute;
+  top: -4px;
+  right: 0;
+  color: #9dbbe0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  pointer-events: none;
+  animation: cloudy-sleep-bubble 3.4s ease-in-out infinite;
+}
+@keyframes cloudy-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  15% { transform: translateY(-2px) rotate(-6deg) scale(1.05, .96); }
+  35% { transform: translateY(-5px) rotate(6deg) scale(.97, 1.05); }
+  55% { transform: rotate(-4deg) scale(1.03, .98); }
+  75% { transform: rotate(3deg); }
+}
+@keyframes cloudy-cheer-left {
+  0%, 100% { transform: translate(-2px, -12px) rotate(34deg); }
+  50% { transform: translate(-4px, -18px) rotate(52deg); }
+}
+@keyframes cloudy-cheer-right {
+  0%, 100% { transform: translate(2px, -12px) rotate(-34deg); }
+  50% { transform: translate(4px, -18px) rotate(-52deg); }
+}
+@keyframes cloudy-curious {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30%, 65% { transform: translateY(-3px) rotate(-11deg) scale(1.03); }
+  82% { transform: translateY(-1px) rotate(2deg); }
+}
+@keyframes cloudy-sad {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-3deg) scale(1.03, .92); }
+  55% { transform: rotate(-2deg) scale(1.01, .96); }
+  75% { transform: rotate(-1deg) scale(1.03, .94); }
+}
+@keyframes cloudy-yawn {
+  0%, 100% { transform: scale(1); }
+  30% { transform: translateY(-1px) scale(.97, 1.06); }
+  60% { transform: translateY(-3px) scale(.96, 1.1); }
+  85% { transform: scale(1.04, .97); }
+}
+@keyframes cloudy-yawn-mouth {
+  0%, 100% { transform: scale(.4, .25); }
+  35%, 65% { transform: scale(1.12, 1.22); }
+}
+@keyframes cloudy-sleepy-breathe {
+  0%, 100% { transform: scale(1.02, .97); }
+  50% { transform: scale(1.05, .93); }
+}
+@keyframes cloudy-sleepy-blink {
+  0%, 25%, 54%, 72%, 100% { transform: scaleY(1); }
+  35%, 42%, 81%, 89% { transform: scaleY(.04); }
+}
+@keyframes cloudy-sleep-bubble {
+  0% { opacity: 0; transform: translate(0, 2px) scale(.85); }
+  25% { opacity: .85; }
+  80% { opacity: .55; }
+  100% { opacity: 0; transform: translate(8px, -20px) scale(1.1); }
+}
+
+/* Gestures and tricks */
+.is-waving .cloudy-body { animation: cloudy-wave var(--cloudy-action-duration, 1800ms) ease-in-out both; }
+.is-waving .cloudy-hand-right { animation: cloudy-wave-hand .44s ease-in-out infinite alternate; }
+.is-proud .cloudy-body { animation: cloudy-proud var(--cloudy-action-duration, 2000ms) ease-in-out both; }
+.is-proud .cloudy-hand-left { animation: cloudy-cheer-left .5s ease-in-out infinite; }
+.is-proud .cloudy-hand-right { animation: cloudy-cheer-right .5s ease-in-out infinite; }
+.is-playful .cloudy-body { animation: cloudy-playful var(--cloudy-action-duration, 1600ms) ease-in-out both; }
+.is-orbiting .cloudy-body { animation: cloudy-orbit-sway var(--cloudy-action-duration, 2000ms) ease-in-out both; }
+@keyframes cloudy-wave {
+  0%, 100% { transform: rotate(0); }
+  15%, 85% { transform: translateY(-3px) rotate(-6deg) scale(1.02, .99); }
+  50% { transform: translateY(-4px) rotate(-3deg) scale(.99, 1.02); }
+}
+@keyframes cloudy-wave-hand {
+  from { transform: translate(-1px, -23px) rotate(-26deg); }
+  to { transform: translate(10px, -17px) rotate(24deg); }
+}
+@keyframes cloudy-proud {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.12, .86); }
+  38% { transform: translateY(-11px) rotate(3deg) scale(.95, 1.09); }
+  60% { transform: scale(1.08, .92); }
+  78% { transform: translateY(-4px) rotate(-2deg) scale(.99, 1.03); }
+}
+@keyframes cloudy-playful {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-6deg) scale(1.06, .95); }
+  45% { transform: translateY(-7px) rotate(9deg) scale(.97, 1.05); }
+  70% { transform: rotate(-4deg) scale(1.04, .97); }
+}
+@keyframes cloudy-orbit-sway {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-9deg) scale(1.04, .97); }
+  65% { transform: rotate(9deg) scale(.98, 1.03); }
+}
+
+/* Pirouette: the face travels round the body and returns on the other side. */
+.is-spin .cloudy-float { animation: cloudy-spin-lift var(--cloudy-action-duration, 1700ms) ease-in-out both; }
+.is-spin .cloudy-body { animation: cloudy-spin-body var(--cloudy-action-duration, 1700ms) ease-in-out both; }
+.is-spin .cloudy-features {
+  transform-origin: 61px 50px;
+  animation: cloudy-spin-face calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both;
+}
+.is-spin .cloudy-accessories { transform-origin: 62px 20px; animation: cloudy-spin-hat calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
+.is-spin .cloudy-shine { animation: cloudy-spin-shine calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
+.is-spin .cloudy-hand-left { animation: cloudy-spin-hand-left calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
+.is-spin .cloudy-hand-right { animation: cloudy-spin-hand-right calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
+@keyframes cloudy-spin-lift {
+  0%, 100% { transform: translateY(0); }
+  10% { transform: translateY(2px); }
+  45% { transform: translateY(-15px); }
+  90% { transform: translateY(1px); }
+}
+@keyframes cloudy-spin-body {
+  0%, 100% { transform: scale(1); }
+  10% { transform: scale(1.12, .85); }
+  24%, 78% { transform: scale(.93, 1.08); }
+  92% { transform: scale(1.09, .89); }
+}
+@keyframes cloudy-spin-face {
+  0% { transform: translateX(0) scaleX(1); opacity: 1; }
+  15% { transform: translateX(21px) scaleX(.68); opacity: 1; }
+  25% { transform: translateX(34px) scaleX(.12); opacity: .8; }
+  26%, 74% { transform: translateX(34px) scaleX(.1); opacity: 0; }
+  74.1% { transform: translateX(-34px) scaleX(.1); opacity: 0; }
+  75% { transform: translateX(-34px) scaleX(.12); opacity: .8; }
+  85% { transform: translateX(-21px) scaleX(.68); opacity: 1; }
+  100% { transform: translateX(0) scaleX(1); opacity: 1; }
+}
+@keyframes cloudy-spin-hat {
+  0%, 100% { transform: scaleX(1); }
+  25%, 75% { transform: scaleX(.84); }
+  50% { transform: scaleX(1); }
+}
+@keyframes cloudy-spin-shine {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+@keyframes cloudy-spin-hand-left {
+  0%, 100% { transform: translate(0, -9px); }
+  50% { transform: translate(96px, -9px); }
+}
+@keyframes cloudy-spin-hand-right {
+  0%, 100% { transform: translate(0, -9px); opacity: 1; }
+  /* This hand passes behind the body. */
+  12%, 88% { transform: translate(-14px, -9px); opacity: 0; }
+  50% { transform: translate(-96px, -9px); opacity: 0; }
+}
+
+.is-bounce .cloudy-float { animation: cloudy-bounce-lift calc(var(--cloudy-action-duration, 2000ms) / 3) linear 3 both; }
+.is-bounce .cloudy-body { animation: cloudy-bounce-body calc(var(--cloudy-action-duration, 2000ms) / 3) linear 3 both; }
+.is-bounce .cloudy-hand-left { animation: cloudy-cheer-left calc(var(--cloudy-action-duration, 2000ms) / 3) ease-in-out 3; }
+.is-bounce .cloudy-hand-right { animation: cloudy-cheer-right calc(var(--cloudy-action-duration, 2000ms) / 3) ease-in-out 3; }
+@keyframes cloudy-bounce-lift {
+  0%, 16% { transform: translateY(2px); animation-timing-function: cubic-bezier(.16, .7, .4, 1); }
+  54% { transform: translateY(-24px); animation-timing-function: cubic-bezier(.6, 0, .85, .35); }
+  88%, 100% { transform: translateY(2px); }
+}
+@keyframes cloudy-bounce-body {
+  0% { transform: scale(1); }
+  13% { transform: scale(1.2, .74); }
+  26% { transform: scale(.88, 1.16); }
+  54% { transform: scale(1); }
+  84% { transform: scale(.93, 1.09); }
+  93% { transform: scale(1.13, .84); }
+  100% { transform: scale(1); }
+}
+
+.is-dance .cloudy-float { animation: cloudy-dance-step calc(var(--cloudy-action-duration, 3000ms) / 4) ease-in-out 4 both; }
+.is-dance .cloudy-body { animation: cloudy-dance-body calc(var(--cloudy-action-duration, 3000ms) / 4) ease-in-out 4 both; }
+.is-dance .cloudy-hand-left { animation: cloudy-cheer-left calc(var(--cloudy-action-duration, 3000ms) / 8) ease-in-out infinite; }
+.is-dance .cloudy-hand-right { animation: cloudy-cheer-right calc(var(--cloudy-action-duration, 3000ms) / 8) ease-in-out infinite reverse; }
+.cloudy-pet .cloudy-note { opacity: 0; animation: cloudy-note 1.3s ease-in-out infinite; }
+@keyframes cloudy-dance-step {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-9px, -5px); }
+  50% { transform: translate(0, 0); }
+  75% { transform: translate(9px, -5px); }
+}
+@keyframes cloudy-dance-body {
+  0%, 50%, 100% { transform: scale(1.07, .92); }
+  25% { transform: rotate(-11deg) scale(.97, 1.05); }
+  75% { transform: rotate(11deg) scale(.97, 1.05); }
+}
+@keyframes cloudy-note {
+  0% { opacity: 0; transform: translateY(8px) rotate(-8deg) scale(.7); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-18px) rotate(10deg) scale(1.05); }
+}
+
+.is-rainbow .cloudy-body { animation: cloudy-rainbow-body var(--cloudy-action-duration, 3400ms) ease-in-out both; }
+.is-rainbow .cloudy-hand-left { animation: cloudy-present-left var(--cloudy-action-duration, 3400ms) ease-in-out both; }
+.is-rainbow .cloudy-hand-right { animation: cloudy-present-right var(--cloudy-action-duration, 3400ms) ease-in-out both; }
+.cloudy-pet .cloudy-rainbow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: cloudy-rainbow var(--cloudy-action-duration, 3400ms) ease-in-out both;
+}
+@keyframes cloudy-rainbow {
+  0%, 9% { stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: .95; }
+  36%, 78% { stroke-dashoffset: 0; opacity: .95; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes cloudy-rainbow-body {
+  0%, 100% { transform: scale(1); }
+  9% { transform: scale(1.12, .86); }
+  22%, 74% { transform: translateY(-4px) scale(.98, 1.03); }
+  48% { transform: translateY(-2px) scale(1.02, .99); }
+}
+@keyframes cloudy-present-left {
+  0%, 100% { transform: translate(0, 0); }
+  20%, 78% { transform: translate(-7px, -17px) rotate(46deg); }
+}
+@keyframes cloudy-present-right {
+  0%, 100% { transform: translate(0, 0); }
+  20%, 78% { transform: translate(7px, -17px) rotate(-46deg); }
+}
+
+.is-sneeze .cloudy-body { animation: cloudy-sneeze var(--cloudy-action-duration, 1900ms) linear both; }
+.is-sneeze .cloudy-yawn-mouth { animation: cloudy-sneeze-mouth var(--cloudy-action-duration, 1900ms) linear both; }
+.is-sneeze .cloudy-hand-left { animation: cloudy-sneeze-left var(--cloudy-action-duration, 1900ms) ease-in-out both; }
+.is-sneeze .cloudy-hand-right { animation: cloudy-sneeze-right var(--cloudy-action-duration, 1900ms) ease-in-out both; }
+.cloudy-sneeze-puff { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.cloudy-pet .cloudy-sneeze-puff { animation: cloudy-sneeze-puff var(--cloudy-action-duration, 1900ms) ease-out both; }
+@keyframes cloudy-sneeze {
+  0%, 100% { transform: scale(1); }
+  14% { transform: translateY(-1px) rotate(-3deg) scale(.98, 1.04); }
+  22% { transform: rotate(-2deg) scale(1.01, 1); }
+  40%, 50% { transform: translateY(-4px) rotate(-6deg) scale(.93, 1.13); }
+  56% { transform: translateY(4px) rotate(5deg) scale(1.2, .78); }
+  68% { transform: translateY(-2px) rotate(-1deg) scale(.96, 1.06); }
+  82% { transform: scale(1.03, .97); }
+}
+@keyframes cloudy-sneeze-mouth {
+  0%, 12% { transform: scale(.5, .4); }
+  42%, 50% { transform: scale(1.15, 1.25); }
+  57% { transform: scale(1.4, .7); }
+  75%, 100% { transform: scale(.5, .35); }
+}
+@keyframes cloudy-sneeze-left {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  40%, 52% { transform: translate(28px, -6px) rotate(20deg); }
+}
+@keyframes cloudy-sneeze-right {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  40%, 52% { transform: translate(-28px, -6px) rotate(-20deg); }
+}
+@keyframes cloudy-sneeze-puff {
+  0%, 52% { opacity: 0; transform: translate(0, 0) scale(.2); }
+  58% { opacity: .95; }
+  100% { opacity: 0; transform: translate(calc(var(--puff-x) * 1.5), calc(var(--puff-y) * 1.3)) scale(2.3); }
+}
+
+.is-stretch .cloudy-body { animation: cloudy-stretch var(--cloudy-action-duration, 2200ms) ease-in-out both; }
+.is-stretch .cloudy-hand-left { animation: cloudy-stretch-left var(--cloudy-action-duration, 2200ms) ease-in-out both; }
+.is-stretch .cloudy-hand-right { animation: cloudy-stretch-right var(--cloudy-action-duration, 2200ms) ease-in-out both; }
+@keyframes cloudy-stretch {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.1, .87); }
+  38%, 58% { transform: translateY(-3px) scale(.9, 1.17); }
+  48% { transform: translateY(-4px) rotate(2deg) scale(.89, 1.18); }
+  74% { transform: scale(1.09, .9); }
+  88% { transform: scale(.98, 1.03); }
+}
+@keyframes cloudy-stretch-left {
+  0%, 100% { transform: translate(0, 0); }
+  38%, 58% { transform: translate(-3px, -27px) rotate(40deg); }
+}
+@keyframes cloudy-stretch-right {
+  0%, 100% { transform: translate(0, 0); }
+  38%, 58% { transform: translate(3px, -27px) rotate(-40deg); }
 }
 
 .cloudy-pet.is-backflipping .cloudy-float {
@@ -87,176 +461,117 @@
   animation: cloudy-flip-lift var(--cloudy-action-duration, 1550ms) linear both;
 }
 .cloudy-pet.is-backflipping .cloudy-body {
-  transform-origin: 50% 50%;
+  transform-origin: 50% 54%;
   animation: cloudy-flip-turn var(--cloudy-action-duration, 1550ms) linear both;
 }
 .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
-  animation: cloudy-flip-shadow var(--cloudy-action-duration, 1550ms) linear
-    both;
+  animation: cloudy-flip-shadow var(--cloudy-action-duration, 1550ms) linear both;
 }
-
-@keyframes cloudy-storm-brow {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(0.6px);
-  }
-}
-@keyframes cloudy-rain-fall {
-  0%,
-  100% {
-    transform: translate(0, 0);
-    opacity: 0.38;
-  }
-  50% {
-    transform: translate(-1px, 3px);
-    opacity: 0.85;
-  }
-}
-@keyframes cloudy-bolt-sway {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-    opacity: 0.88;
-  }
-  50% {
-    transform: translateY(1px) rotate(3deg);
-    opacity: 1;
-  }
-}
-@keyframes cloudy-storm-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(calc(var(--cloudy-bank) - 0.8deg));
-  }
-  50% {
-    transform: translateY(-3px) rotate(calc(var(--cloudy-bank) + 0.8deg));
-  }
-}
-@keyframes cloudy-storm-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.012, 0.993);
-  }
-}
-/* Lift and turn are separate so regular hovering never adds a second spin. */
 @keyframes cloudy-flip-lift {
-  0% {
-    transform: translateY(0);
-    animation-timing-function: ease-in;
-  }
-  10% {
-    transform: translateY(4px);
-    animation-timing-function: cubic-bezier(0.15, 0.65, 0.32, 1);
-  }
-  44% {
-    transform: translateY(-32px);
-    animation-timing-function: ease-in;
-  }
-  66% {
-    transform: translateY(-23px);
-    animation-timing-function: ease-out;
-  }
-  81% {
-    transform: translateY(2px);
-    animation-timing-function: ease-in-out;
-  }
-  91% {
-    transform: translateY(-2px);
-    animation-timing-function: ease-out;
-  }
-  100% {
-    transform: translateY(0);
-  }
+  0% { transform: translateY(0); animation-timing-function: ease-in; }
+  12% { transform: translateY(5px); animation-timing-function: cubic-bezier(.15, .65, .32, 1); }
+  44% { transform: translateY(-36px); animation-timing-function: ease-in; }
+  66% { transform: translateY(-24px); animation-timing-function: ease-out; }
+  81% { transform: translateY(3px); animation-timing-function: ease-in-out; }
+  91% { transform: translateY(-3px); animation-timing-function: ease-out; }
+  100% { transform: translateY(0); }
 }
 @keyframes cloudy-flip-turn {
-  0% {
-    transform: rotate(0deg) scale(1);
-    animation-timing-function: ease-in-out;
-  }
-  10% {
-    transform: rotate(8deg) scale(1.08, 0.91);
-    animation-timing-function: ease-in;
-  }
-  22% {
-    transform: rotate(-24deg) scale(0.97, 1.03);
-    animation-timing-function: linear;
-  }
-  44% {
-    transform: rotate(-174deg) scale(1);
-    animation-timing-function: linear;
-  }
-  66% {
-    transform: rotate(-319deg) scale(1);
-    animation-timing-function: ease-out;
-  }
-  81% {
-    transform: rotate(-363deg) scale(1.07, 0.94);
-    animation-timing-function: ease-in-out;
-  }
-  91% {
-    transform: rotate(-358deg) scale(0.99, 1.01);
-    animation-timing-function: ease-out;
-  }
-  100% {
-    transform: rotate(-360deg) scale(1);
-  }
+  0% { transform: rotate(0) scale(1); animation-timing-function: ease-in-out; }
+  12% { transform: rotate(9deg) scale(1.14, .82); animation-timing-function: ease-in; }
+  22% { transform: rotate(-24deg) scale(.94, 1.08); animation-timing-function: linear; }
+  44% { transform: rotate(-174deg) scale(1); animation-timing-function: linear; }
+  66% { transform: rotate(-319deg) scale(1); animation-timing-function: ease-out; }
+  81% { transform: rotate(-363deg) scale(1.14, .85); animation-timing-function: ease-in-out; }
+  91% { transform: rotate(-358deg) scale(.96, 1.05); animation-timing-function: ease-out; }
+  100% { transform: rotate(-360deg) scale(1); }
 }
 @keyframes cloudy-flip-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.75;
-  }
-  44% {
-    transform: scaleX(0.65);
-    opacity: 0.3;
-  }
-  81% {
-    transform: scaleX(1.1);
-    opacity: 0.85;
-  }
+  0%, 100% { transform: scaleX(1); opacity: .75; }
+  44% { transform: scaleX(.6); opacity: .25; }
+  81% { transform: scaleX(1.12); opacity: .85; }
 }
 
-/* A gentle nod replaces the spin when the user prefers reduced motion. */
-.is-reduced .cloudy-pet.is-backflipping .cloudy-float,
-.is-reduced .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
-  animation: none;
-  transform: none;
+/* Hearts and sparkles */
+.cloudy-hearts { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cloudy-heart {
+  position: absolute;
+  top: 9px;
+  left: calc(13px + var(--heart-index) * 14px);
+  color: #ff83ad;
+  stroke: #ffe4ee;
+  stroke-width: 1.15;
+  opacity: 0;
+  --heart-drift: calc((var(--heart-index) - 2) * 14px);
+  --heart-turn: calc((var(--heart-index) - 2) * 9deg);
+  animation: cloudy-heart 1.55s calc(var(--heart-index) * .085s) cubic-bezier(.2, .65, .3, 1) both;
 }
-.is-reduced .cloudy-pet.is-backflipping .cloudy-body {
-  animation: cloudy-flip-gentle var(--cloudy-action-duration, 1550ms)
-    ease-in-out both;
+.cloudy-heart:nth-child(even) { color: #ffc4d9; }
+.cloudy-sparkle {
+  position: absolute;
+  top: 4px;
+  left: calc(8px + var(--sparkle-index) * 16px);
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #ffe3a1;
+  opacity: 0;
+  --sparkle-drift: calc((var(--sparkle-index) - 2.5) * 15px);
+  animation: cloudy-sparkle 1.15s calc(.14s + var(--sparkle-index) * .08s) ease-out both;
 }
-.is-reduced .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body {
-  animation: none;
+@keyframes cloudy-heart {
+  0% { opacity: 0; transform: translate(0, 5px) scale(.3); }
+  14% { opacity: 1; transform: translate(calc(var(--heart-drift) * .12), -8px) scale(1.15) rotate(calc(var(--heart-turn) * .2)); }
+  35% { opacity: 1; transform: translate(calc(var(--heart-drift) * .35), -24px) scale(1) rotate(calc(var(--heart-turn) * .45)); }
+  70% { opacity: .7; }
+  100% { opacity: 0; transform: translate(var(--heart-drift), -76px) scale(.65) rotate(var(--heart-turn)); }
 }
-.is-reduced :is(.cloudy-storm-brows, .cloudy-raindrop, .cloudy-storm-bolt),
-.is-reduced .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
-  animation: none;
-}
-@keyframes cloudy-flip-gentle {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.025, 0.985);
-  }
+@keyframes cloudy-sparkle {
+  0% { opacity: 0; transform: rotate(45deg) scale(.2); }
+  25% { opacity: .9; transform: translate(calc(var(--sparkle-drift) * .2), -12px) rotate(90deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--sparkle-drift), -48px) rotate(160deg) scale(.2); }
 }
 
-/* Homepage duets animate inner layers only: the flight position and hitbox
+/* Storm */
+.cloudy-storm-brows { animation: cloudy-storm-brow 4.8s ease-in-out infinite; }
+.cloudy-raindrop { animation: cloudy-rain-fall 1.7s linear infinite; }
+.cloudy-storm-bolt {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: cloudy-bolt 4.6s ease-in-out infinite;
+}
+.cloudy-pet[data-storm="true"]:not(.is-backflipping):not(.is-flying) .cloudy-float { animation: cloudy-storm-float 4.8s ease-in-out infinite; }
+.cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body { animation: cloudy-storm-breathe 2.4s ease-in-out infinite; }
+/* This also guards a heartbeat already playing when the storm starts. */
+.cloudy-pet[data-storm="true"] :is(.cloudy-hearts, .cloudy-sparkle),
+.cloudy-pet[data-storm="true"].is-sleepy::before { display: none; }
+@keyframes cloudy-storm-brow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+@keyframes cloudy-rain-fall {
+  0% { transform: translateY(-3px); opacity: 0; }
+  25%, 60% { opacity: .9; }
+  100% { transform: translate(-3px, 16px); opacity: 0; }
+}
+/* No flashing: the bolt fades and sways slowly. */
+@keyframes cloudy-bolt {
+  0%, 100% { transform: rotate(-3deg) scaleY(.96); opacity: .8; }
+  50% { transform: rotate(4deg) scaleY(1.05); opacity: 1; }
+}
+@keyframes cloudy-storm-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-3px) rotate(1deg); }
+}
+@keyframes cloudy-storm-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03, .97); }
+}
+
+/* Homepage duets animate inner layers only: position and hit area
    remain owned by the pet's obstacle-aware travel loop. */
 .cloudy-pet[data-home-play="hello"] .cloudy-body {
   --cloudy-home-body-motion: cloudy-home-greet 1100ms ease-in-out 3 both;
   animation: var(--cloudy-home-body-motion);
-  transform-origin: 50% 70%;
 }
+.cloudy-pet[data-home-play="hello"] .cloudy-hand-right { animation: cloudy-wave-hand .44s ease-in-out infinite alternate; }
 .cloudy-pet[data-home-play="dance"] .cloudy-float {
   --cloudy-home-float-motion: cloudy-home-dance-lift 550ms ease-in-out 6 both;
   animation: var(--cloudy-home-float-motion);
@@ -264,7 +579,6 @@
 .cloudy-pet[data-home-play="dance"] .cloudy-body {
   --cloudy-home-body-motion: cloudy-home-dance-turn 550ms ease-in-out 6 both;
   animation: var(--cloudy-home-body-motion);
-  transform-origin: 50% 70%;
 }
 .cloudy-pet[data-home-play="highfive"] .cloudy-float {
   --cloudy-home-float-motion: cloudy-home-highfive-lift 1650ms ease-in-out 2 both;
@@ -273,133 +587,66 @@
 .cloudy-pet[data-home-play="highfive"] .cloudy-body {
   --cloudy-home-body-motion: cloudy-home-highfive-squish 1650ms ease-in-out 2 both;
   animation: var(--cloudy-home-body-motion);
-  transform-origin: 50% 65%;
 }
 .cloudy-pet[data-home-play="peekaboo"] .cloudy-body {
   --cloudy-home-body-motion: cloudy-home-peekaboo 1650ms ease-in-out 2 both;
   animation: var(--cloudy-home-body-motion);
-  transform-origin: 50% 65%;
 }
 @keyframes cloudy-home-greet {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  22% {
-    transform: rotate(-7deg) scale(1.03, 0.98);
-  }
-  48% {
-    transform: rotate(7deg);
-  }
-  72% {
-    transform: rotate(-4deg);
-  }
+  0%, 100% { transform: rotate(0); }
+  22% { transform: rotate(-7deg) scale(1.03, .98); }
+  48% { transform: rotate(7deg); }
+  72% { transform: rotate(-4deg); }
 }
-@keyframes cloudy-home-dance-lift {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
+@keyframes cloudy-home-dance-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes cloudy-home-dance-turn {
-  0%,
-  100% {
-    transform: rotate(-6deg) scale(1.015, 0.985);
-  }
-  50% {
-    transform: rotate(6deg) scale(0.985, 1.015);
-  }
+  0%, 100% { transform: rotate(-7deg) scale(1.04, .96); }
+  50% { transform: rotate(7deg) scale(.97, 1.04); }
 }
-@keyframes cloudy-home-highfive-lift {
-  0%,
-  65%,
-  100% {
-    transform: translateY(0);
-  }
-  32% {
-    transform: translateY(-9px);
-  }
-}
+@keyframes cloudy-home-highfive-lift { 0%, 65%, 100% { transform: translateY(0); } 32% { transform: translateY(-11px); } }
 @keyframes cloudy-home-highfive-squish {
-  0%,
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-  16% {
-    transform: rotate(-6deg) scale(1.06, 0.95);
-  }
-  32% {
-    transform: rotate(7deg) scale(0.98, 1.04);
-  }
-  48% {
-    transform: rotate(0deg) scale(1.07, 0.94);
-  }
-  70% {
-    transform: scale(1);
-  }
+  0%, 70%, 100% { transform: scale(1); }
+  16% { transform: rotate(-6deg) scale(1.1, .9); }
+  32% { transform: rotate(7deg) scale(.96, 1.07); }
+  48% { transform: scale(1.1, .9); }
 }
 @keyframes cloudy-home-peekaboo {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  28%,
-  48% {
-    transform: translateY(5px) scale(0.87);
-    opacity: 0.16;
-  }
-  65% {
-    transform: translateY(-3px) scale(1.035);
-    opacity: 1;
-  }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  28%, 48% { transform: translateY(5px) scale(.87); opacity: .16; }
+  65% { transform: translateY(-3px) scale(1.05); opacity: 1; }
 }
-.is-paused .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
-  animation-play-state: paused;
+
+/* A hidden or blocked Cloudy costs nothing. */
+.is-paused .cloudy-pet, .is-paused .cloudy-pet * { animation-play-state: paused; }
+
+/* Reduced motion: expressions stay, travel through space and spinning go. */
+.is-reduced .cloudy-pet .cloudy-float,
+.is-reduced .cloudy-pet :is(
+  .cloudy-puff, .cloudy-hand, .cloudy-wing-left, .cloudy-wing-right, .cloudy-outfit-cape,
+  .cloudy-sprout, .cloudy-halo, .cloudy-features, .cloudy-accessories, .cloudy-shine,
+  .cloudy-perch-shadow, .cloudy-raindrop, .cloudy-storm-bolt, .cloudy-storm-brows, .cloudy-yawn-mouth
+),
+.is-reduced .cloudy-pet .cloudy-trail i,
+.is-reduced .cloudy-pet.is-sleepy::before {
+  animation: none !important;
 }
-.is-reduced .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
-  animation: none;
-  transform: none;
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
-    animation: none;
-    transform: none;
-    opacity: 1;
-  }
-  .cloudy-face .cloudy-outline {
-    transition: none;
-  }
-  .cloudy-pet.is-backflipping .cloudy-float,
-  .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
-    animation: none;
-    transform: none;
-  }
-  .cloudy-pet.is-backflipping .cloudy-body {
-    animation: cloudy-flip-gentle var(--cloudy-action-duration, 1550ms)
-      ease-in-out both;
-  }
-  .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body,
-  :is(.cloudy-storm-brows, .cloudy-raindrop, .cloudy-storm-bolt),
-  .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
-    animation: none;
-  }
-}
+.is-reduced .cloudy-pet.is-sleepy::before { opacity: .75; }
+.is-reduced .cloudy-pet .cloudy-body { animation: cloudy-gentle 5s ease-in-out infinite !important; }
+.is-reduced .cloudy-pet[data-home-play] .cloudy-body { animation: none !important; }
+.is-reduced .cloudy-pet:is(.is-waving, .is-proud, .is-stretch) .cloudy-hand-right { transform: translate(4px, -18px) rotate(-20deg); }
+.is-reduced .cloudy-pet .cloudy-rainbow path { animation: cloudy-fade var(--cloudy-action-duration, 3400ms) ease both; stroke-dashoffset: 0; }
+.is-reduced .cloudy-pet :is(.cloudy-note, .cloudy-sneeze-puff, .cloudy-heart, .cloudy-sparkle) { animation: cloudy-fade 1.3s ease both; }
+@keyframes cloudy-gentle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }
+@keyframes cloudy-fade { 0%, 100% { opacity: 0; } 25%, 70% { opacity: .9; } }
 
 /* Explicit homepage desktop override. Only the duet is forced; paused pets,
    touch devices and the companion on other pages retain their normal policy. */
 @media (min-width: 768px) and (pointer: fine) {
-  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused)
-    .cloudy-pet[data-home-play] .cloudy-body {
+  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused) .cloudy-pet[data-home-play] .cloudy-body {
     animation: var(--cloudy-home-body-motion, none);
     animation-play-state: running;
   }
-  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused)
-    .cloudy-pet[data-home-play] .cloudy-float {
+  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused) .cloudy-pet[data-home-play] .cloudy-float {
     animation: var(--cloudy-home-float-motion, none);
     animation-play-state: running;
   }
