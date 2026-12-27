@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ed47e59f85f79e3f911b44c3cba373dfc84122ad",
+   "at": "1798407788",
+   "subject": "Automatisch erzeugte Next.js-Dateien wieder entfernen",
+   "body": "Der lokale Testserver hatte dashboard/AGENTS.md angelegt und next-env.d.ts\ngeändert. Beides gehörte nicht zur vorherigen Änderung. Keine Auswirkung auf\nWebsite oder Bot. TypeScript-Prüfung ohne Fehler.\n\n```diff\n- dashboard/AGENTS.md vom Testserver lag im Projekt\n- next-env.d.ts verwies auf Dateien des Testservers\n+ dashboard/AGENTS.md entfernt\n+ next-env.d.ts auf den vorherigen Stand gesetzt\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgErDRU32ZBbCTXrjhm"
+  },
+  {
    "commit": "5002a4fe751dedd13515dc4cffeb6cc623f52d6d",
    "at": "1798407756",
    "subject": "KI verbinden beschleunigen und Firewall-Regeln kurz zwischenspeichern",

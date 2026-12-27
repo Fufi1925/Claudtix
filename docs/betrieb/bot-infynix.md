@@ -29,6 +29,8 @@ Nur bei einer neuen Installation oder einem neuen Zertifikat brauchst du eine pe
 
 - Der Starter vergleicht jede Datei mit den bekannten Versionen. Bei unbekannten Änderungen bricht er ab, statt sie zu überschreiben.
 - Die bisherigen Dateien liegen danach unter `.cpu-source-backups/<Commit>/`.
+- Die Meldung „Quelldatei weicht vom vorgesehenen Stand ab“ nennt alle betroffenen Dateien mit einer Kennung. Schick sie vollständig an die Entwicklung und starte bis dahin mit der vorherigen `start.py`.
+- Die bekannte Voice-Fassung mit eigenen Logins bleibt unverändert liegen.
 - `.env`, Datenbanken, Schlüssel und Zertifikate bleiben unangetastet.
 
 Diese Ordner nicht löschen: `.security-start`, `.infynix-https`, `.lavalink-runtime` und das Datenverzeichnis.

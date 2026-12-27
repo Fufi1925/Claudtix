@@ -43,6 +43,26 @@ class UpdateTests(unittest.TestCase):
         for name,data in self.before.items():
             if data is not None:self.assertEqual((self.root/'.cpu-source-backups'/('a'*40)/name).read_bytes(),data)
         m.cpu_apply_bytes(self.root,payload,sha);self.intact()
+    def test_known_kept_source_stays_while_the_rest_updates(self):
+        voice='bot/api/routes/personal_voice.py'
+        payload,_=self.payload()
+        source=zipfile.ZipFile(io.BytesIO(payload));manifest=json.loads(source.read('manifest.json'))
+        own=b'known voice login source';(self.root/voice).write_bytes(own)
+        manifest['files'][voice]['keep']=[hashlib.sha256(own).hexdigest()]
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w') as z:
+            for name in self.after:z.writestr(name,source.read(name))
+            z.writestr('manifest.json',json.dumps(manifest))
+        data=out.getvalue();m.cpu_apply_bytes(self.root,data,hashlib.sha256(data).hexdigest())
+        self.assertEqual((self.root/voice).read_bytes(),own)
+        self.assertEqual((self.root/'bot/utils/firewall.py').read_bytes(),self.after['bot/utils/firewall.py'])
+    def test_every_unknown_source_is_reported_and_nothing_changes(self):
+        payload,sha=self.payload();names=['bot/api/routes/personal_voice.py','bot/utils/firewall.py']
+        for name in names:(self.root/name).write_bytes(b'unknown edit')
+        with self.assertRaises(ValueError) as error:m.cpu_apply_bytes(self.root,payload,sha)
+        for name in names:
+            self.assertIn(name,str(error.exception));self.assertEqual((self.root/name).read_bytes(),b'unknown edit')
+        self.assertEqual((self.root/'bot/api/server.py').read_bytes(),self.before['bot/api/server.py'])
     def test_security_runtime_is_complete_and_updates_before_dependency_install(self):
         spec=importlib.util.spec_from_file_location('cpu_packager',ROOT/'hosting/cpu_fix/prepare_release.py')
         packager=importlib.util.module_from_spec(spec);spec.loader.exec_module(packager)

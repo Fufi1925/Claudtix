@@ -266,7 +266,7 @@ def cpu_apply_bytes(project, payload, expected):
         if hashlib.sha256(data).hexdigest()!=manifest['files'][name]['after']:raise ValueError('CPU-Quelldatei nicht verifiziert.')
     import re
     if not re.fullmatch(r'[a-f0-9]{40}',manifest['commit']):raise ValueError('Ungueltige CPU-Update-Version.')
-    changed=[]
+    changed=[];unknown=[]
     for name in sorted(CPU_FILES):
         target=project/name
         for parent in [target,*target.parents]:
@@ -276,10 +276,15 @@ def cpu_apply_bytes(project, payload, expected):
         digest=hashlib.sha256(current).hexdigest() if current is not None else None
         if digest==manifest['files'][name]['after']:continue
         meta=manifest['files'][name]
+        if digest in meta.get('keep',[]):
+            print('[CloudTIX CPU] Bekannte eigene Fassung bleibt erhalten: '+name,flush=True)
+            continue
         allowed=meta['accepted_before'] if 'accepted_before' in meta else [meta['before']]
         if digest not in allowed:
-            raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert. Aktuelle gepruefte start.py verwenden; eigene Quellaenderungen vorher sichern.')
+            unknown.append(name+' ('+(digest[:12] if digest else 'fehlt')+')');continue
         changed.append((name,current))
+    if unknown:
+        raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+', '.join(unknown)+'; keine Dateien geaendert. Aktuelle gepruefte start.py verwenden; eigene Quellaenderungen vorher sichern.')
     if not changed:return manifest
     backup=project/'.cpu-source-backups'/manifest['commit']
     if backup.is_symlink() or backup.parent.is_symlink():raise ValueError('Verknuepfter Sicherungsordner.')

@@ -355,6 +355,34 @@ BASES += ['30ed8937d2b6f01b7dc66bbdbe8fc0eaff0456e6',
           '6ccf448bc1caebd4f4c6b0c6e899521d51b88b97',
           'c678c87bdbeae709ca566cfa8b2f642bbf3e03f6']
 
+# Alle seit dem ersten Infynix-Paket auf main veroeffentlichten Quellstaende.
+BASES += ['1583db4be90a62d4848ae0f6f8820e6693954b11',
+          '3e7b297decc3729bcc0ab6c97b1feb7741f308ee',
+          '821ccda845ffd26da7535ed706235694e6d0eb04',
+          '24ff86a7e90d767b1baffaf80b26e9a1eb2a3a38',
+          '53d9d45291a2b109412fb07f0ea0ac528eb6137a',
+          'a868c018e2296e7d0b924cc3489f04286b26fc05',
+          '09768fb65127a773650413b730af984ff3a6ed76',
+          '78df5cc95ffc974c6270d109afd33b9ebed52dff',
+          '9f0958524ef14fa04073faca9ffdb6f7de13b560',
+          'b0f4c4ee3cec3711a1dfd6f8f7e726216bc5af03',
+          '62aebbc757f2e55e03b147d52b6e2444f00901b5',
+          'abf49d6738db32d48b99986ba59536f25e3cffec',
+          'e035dfe4f2df77a6715f2e3d268bb489deb74136',
+          'bb3517b4e4263caa14b6b779977edace3c1c3a74',
+          'cfaf5da241410110973787958cecdf2bb86b98e6',
+          'b87832a2ed90150d0e4512bd2fc74d34cc6246be',
+          '3d2a344f966e37e1b3a53bb31c63a582c44976c8',
+          '233202fc39184a6f0596f1e9f11c57f9ed9e18f4',
+          '67168e69fa49eb98753cbbd5ea87b06f56c614f6',
+          'e67f6ae827a7880aac6b1460d07f04465efdbc7f',
+          '5002a4fe751dedd13515dc4cffeb6cc623f52d6d']
+
+# Voice-Anmeldung aus feature/voice-oauth-storage (46dbcce8). Diese Datei
+# enthaelt den Stand von main plus eigene Logins und Freigaben. Exakt dieser
+# gepruefte Stand bleibt auf dem Server liegen und wird nicht ersetzt.
+KEEP = {'bot/api/routes/personal_voice.py': ['ee159560de9bcf9f9cd27ab3721669dfeccc7cd2e5f51230b82744ecbc1f090d']}
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
@@ -372,6 +400,7 @@ def prepare(output):
                 digest=history[base].get(name)
                 if digest != after and digest not in accepted:accepted.append(digest)
             manifest['files'][name]={'accepted_before':accepted,'after':after}
+            if name in KEEP:manifest['files'][name]['keep']=KEEP[name]
             zipped.writestr(name,data)
         zipped.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False,separators=(',',':')))
     sha=hashlib.sha256(archive.read_bytes()).hexdigest()
