@@ -33,7 +33,7 @@ FIELDS = {
               "auto_delete_after":[0,86400],**booleans("enabled ignore_bots ignore_commands")},
     "discord-control":{"enabled":"bool","channel":"channel","team_role_ids":"roles","sticky_title":80,
                        "sticky_text":500,"review_title":80,"review_text":500},
-    "verification":{"channel":"channel","panel_title":256,"panel_text":1900,"panel_footer":500,
+    "verification":{"channel":"channel","verified_role_ids":"roles","panel_title":256,"panel_text":1900,"panel_footer":500,
                     "button_label":80,"success_text":1000,"dm_success_text":1000,"blacklist_title":256,
                     "blacklist_text":1900,"min_account_age_days":[0,3650],"verify_timeout_minutes":[0,1440],
                     "captcha_choices":[2,10],**booleans("enabled dm_on_success dm_on_delete delete_messages "
@@ -374,6 +374,13 @@ async def apply(bot, device, op):
         if "channel_id" in data:
             channel_for(guild,member,data["channel_id"],send=True)
             data["verification_channel_id"] = data.pop("channel_id")
+        if "verified_role_ids" in data:
+            check(member.guild_permissions.manage_roles and guild.me.guild_permissions.manage_roles,"Manage roles required",403)
+            for rid in data["verified_role_ids"]:
+                r=guild.get_role(int(rid))
+                check(r and not r.managed and not r.is_default() and r<guild.me.top_role and
+                      (member.id==guild.owner_id or r<member.top_role) and r.permissions<=member.guild_permissions
+                      and not r.permissions.administrator,"Unsafe verification role",403)
         await verify.patch_verification(gid,dict(data,actor=actor),bot)
     elif module=="discord-control":
         from api.routes import discord_control
@@ -562,7 +569,7 @@ async def workflow(bot,d,args,execute=False):
     op=dict(type="dashboard",module="assistant",action=action,changes=changes)
     if action=="save_style":
         import re
-        check(changes and not changes.keys()-{"language","tone","color","emoji"} and
+        check(changes and not changes.keys()-{"language","tone","color","emoji","naming","team","policy"} and
               re.fullmatch(r"none|#[0-9a-fA-F]{6}",changes.get("color","none")),"Invalid style")
         if "emoji" in changes:
             from utils.application_emojis import catalog
@@ -681,15 +688,48 @@ async def manage_role(bot,d,args,approved=None):
     me=guild.me
     check(member.guild_permissions.manage_guild and d.expires>time.monotonic(),"Session or permission expired",403)
     action=args.get("operation")
-    allowed={"create","edit","delete","assign","remove","inspect","permissions","unverified"}
+    from utils import ai_role_tools as tools
+    allowed={"create","edit","delete","assign","remove","inspect","permissions","unverified",
+             "bulk_assign","bulk_remove","rule","stop_rule","copy_access","birthday","temporary","cancel_schedule"} | tools.READS
     check(isinstance(action,str) and action in allowed,"Unknown role operation")
     if action=="permissions":
         return {"permissions":sorted(discord.Permissions.VALID_FLAGS)}
+    if action=="templates":
+        return {"templates":tools.PRESETS}
+    if action=="audit":
+        return tools.report(guild,member)
+    if action=="report":
+        summary=await inspect_server(bot,d,{"action":"overview"})
+        summary["audit"]=tools.report(guild,member)
+        if guild.member_count is not None:
+            today=discord.utils.utcnow().date().isoformat()
+            samples=workspace(("0",gid),"growth")
+            samples[today]=guild.member_count
+            summary["member_counts_by_report_date"]=workspace(("0",gid),"growth",dict(sorted(samples.items())[-90:]))
+        summary["voice"]=[dict(name=c.name,count=len(c.members)) for c in tools.visible(guild,member)
+                          if isinstance(c,(discord.VoiceChannel,discord.StageChannel))]
+        summary["diagnostics"]={}
+        for module in FIELDS:
+            check(d.expires>time.monotonic(),"Session expired",403)
+            try:
+                info=await inspect_server(bot,d,dict(action="diagnose",module=module))
+                summary["diagnostics"][module]={k:v for k,v in info.items() if k in ("issues","panels")}
+            except HTTPException as error:
+                summary["diagnostics"][module]={"unavailable":error.status_code}
+        return summary
+    if action=="rules":
+        return workspace(("0",gid),"rules")
     creating=action=="create" or (action=="unverified" and "role" not in args)
     role=None
+    args=args.copy()
+    if args.get("role")=="$last":
+        args["role"]=getattr(d,"last_role",None)
     def resolve(items,name):
         check(isinstance(name,str) and name.strip(),"Choose a name")
         return int(name if name.isdecimal() and len(name)>=17 else _unique(items,name))
+    if action=="access" and "member" in args:
+        subject=await guild.fetch_member(resolve(guild.members,args["member"]))
+        return tools.report(guild,member,subject)
     if not creating:
         role=guild.get_role(resolve(guild.roles,args.get("role")))
         check(role,"Role missing",404)
@@ -697,14 +737,38 @@ async def manage_role(bot,d,args,approved=None):
         return dict(role_id=str(r.id),name=r.name,position=r.position,permissions=[k for k,v in r.permissions if v],
                     color=str(r.colour),mentionable=r.mentionable,hoist=r.hoist,managed=r.managed)
     if action=="inspect":return describe(role)
+    if action=="access":return tools.report(guild,member,role)
+    if action=="references":return {"references":await tools.references(guild,member,role)}
+    if action=="delete":
+        refs=await tools.references(guild,member,role)
+        check(not refs,"Role in use. Check references first",409)
+    if action=="create" and "template" in args:
+        key=args.pop("template")
+        check(isinstance(key,str) and key in tools.PRESETS and "allow" not in args,"Invalid template")
+        args["allow"]=tools.PRESETS[key]
+    if action=="create" and "source" in args:
+        src=guild.get_role(resolve(guild.roles,args.pop("source")))
+        check(src and not src.managed and not src.is_default() and src<me.top_role and
+              (member.id==guild.owner_id or src<member.top_role),"Protected source",403)
+        check("allow" not in args,"Use deny to remove copied rights")
+        args.update(allow=[k for k,v in src.permissions if v])
+        for k,v in (("color",str(src.colour)),("hoist",src.hoist),("mentionable",src.mentionable)):
+            args.setdefault(k,v)
     check(member.guild_permissions.manage_roles and me.guild_permissions.manage_roles,"Manage Roles required",403)
     def below(r):
         return r<me.top_role and (member.id==guild.owner_id or r<member.top_role)
     if role:
         check(not role.is_default() and not role.managed and below(role),"Protected role or role too high",403)
+    if action in ("birthday","temporary","cancel_schedule"):
+        return await tools.schedule(guild,member,role,args,approved,resolve,d)
+    if action=="copy_access":
+        return await tools.copy_access(guild,member,role,args,approved,resolve,d)
+    if action in ("bulk_assign","bulk_remove","rule","stop_rule"):
+        return await tools.group_action(bot,d,args,approved,guild,member,role,describe(role),resolve)
     fields={"action","operation","role"}
     if creating or action=="edit":fields.update(("name","allow","deny","color","mentionable","hoist"))
     if creating:fields.remove("role")
+    if action=="edit":fields.add("position")
     if action in ("assign","remove"):fields.add("member")
     check(not args.keys()-fields,"Unexpected role fields")
     changes={}
@@ -733,6 +797,11 @@ async def manage_role(bot,d,args,approved=None):
         if k in args:
             check(type(args[k]) is bool,"Invalid display setting")
             kwargs[k]=changes[k]=args[k]
+    if "position" in args:
+        ceiling=min(me.top_role.position,member.top_role.position if member.id!=guild.owner_id else me.top_role.position)
+        check(type(args["position"]) is int and 0<args["position"]<ceiling,"Position outside hierarchy",403)
+        check(not kwargs,"Move roles separately")
+        kwargs["position"]=changes["position"]=args["position"]
     check(action!="edit" or kwargs,"Choose role changes")
     target=None
     if action in ("assign","remove"):
@@ -743,6 +812,8 @@ async def manage_role(bot,d,args,approved=None):
         target=await guild.fetch_member(resolve(guild.members,args.get("member")))
         check(target.id not in (guild.owner_id,me.id,member.id) and below(target.top_role),"Protected member or role too high",403)
         changes["member"]=str(target)
+        if hasattr(target,"roles"):
+            changes["previously_assigned"]=role in target.roles
     if action=="unverified":
         check(not any(v for k,v in perms if k not in ("view_channel","read_messages","read_message_history","send_messages","add_reactions")),"Unsafe join role",403)
         config=await verify.store.get_settings(await verify.db_manager.get_connection(verify.store.DB_PATH),gid)
@@ -773,4 +844,31 @@ async def manage_role(bot,d,args,approved=None):
         await verify.patch_verification(gid,{"unverified_role_id":str(role.id),"remove_unverified_role":True},bot)
         await guilds.patch_guild_autorole(gid,guilds.AutoRoleUpdate(humans=humans))
     await feature_audit.log_action("ai_role",actor=actor,guild_id=gid,detail=f"{action} {role.id}")
-    return {"operation":action,"role":describe(role),"member_id":op["member_id"]}
+    rid=str(role.id)
+    previous=op["original"]
+    current=describe(role) if action!="delete" else None
+    verified=False
+    inverse=None
+    if target and "previously_assigned" in changes:
+        assigned=role in (await guild.fetch_member(target.id)).roles
+        verified=assigned==(action=="assign")
+        if verified and assigned!=changes["previously_assigned"]:
+            inverse=dict(operation="remove" if assigned else "assign",role=rid,member=str(target.id))
+        previous={"assigned":changes["previously_assigned"]}
+        current={"assigned":assigned}
+    elif action in ("edit","create","delete") and hasattr(guild,"fetch_roles"):
+        actual=next((r for r in await guild.fetch_roles() if r.id==role.id),None)
+        verified=actual is None if action=="delete" else bool(actual and all(getattr(actual,k)==v for k,v in kwargs.items()))
+        current=describe(actual) if actual else None
+        if verified and action=="edit":
+            inverse=dict(operation="edit",role=rid,name=previous["name"],color=previous["color"],
+                         hoist=previous["hoist"],mentionable=previous["mentionable"],
+                         allow=previous["permissions"],deny=sorted(set(current["permissions"])-set(previous["permissions"])))
+    if inverse and "position" in kwargs:
+        inverse=dict(operation="edit",role=rid,position=previous["position"])
+    if inverse and not approved.get("undo_id"):
+        approved.update(restore=inverse,after=dict(role=current if not target else describe(role),
+                                                  assigned=current.get("assigned")))
+    approved.update(verified=verified,before_role=previous,after_role=current,role_id=rid,role_name=role.name)
+    if action!="delete":d.last_role=rid
+    return {"operation":action,"role":describe(role),"member_id":op["member_id"],"verified":verified}

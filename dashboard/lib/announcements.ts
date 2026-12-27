@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"ai-server-plans",label:"Channel Log · Server plans and role automation",
+    summary:"Set up channels, manage role rules and restore saved settings.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Server plans and role automation"},
+      {type:"text",text:"{{emoji:check}} Ask your connected assistant to set up categories, channels, roles and modules together. Review permissions, schedule temporary roles and use activity rules."},
+      {type:"text",text:"{{emoji:check}} Compare saved settings with your server, repair differences and review supported undo actions in your account."},
+    ],
+  },
+  {
     id: "2026-12-ai-roles",
     label: "Channel Log · Role management",
     summary: "Manage Discord roles with a connected assistant.",

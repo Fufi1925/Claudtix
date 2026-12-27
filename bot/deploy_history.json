@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a68a6f3e6234b9265fdd096963a1a3300cb4251d",
+   "at": "1798339794",
+   "subject": "Discord-Rollen per MCP verwalten und Unverified einrichten",
+   "body": "manage_roles zeigt Rechte und Rolleninformationen, erstellt und bearbeitet Rollen mit Farbe, Sichtbarkeit in der Mitgliederliste und Erwähnbarkeit, vergibt oder entzieht Rollen und löscht sie auf Auftrag. Die optionale Einrichtung für Unverified ergänzt bestehende Beitrittsrollen und konfiguriert die Entfernung nach erfolgreicher Verifizierung. Der Bot prüft Serverbindung, Rollenhierarchie und Berechtigungen bei der Freigabe erneut. Anleitung, Freigabe und Channel Log ergänzt. TypeScript und 49 Tests bestanden. Discord-Aktionen simuliert.\n\n```diff\n- Über MCP ließen sich Rollen nur abfragen und für Kanalrechte auswählen.\n+ Die KI kann Rollen erstellen, bearbeiten, vergeben, entziehen und löschen.\n+ Unverified kann beim Beitritt vergeben und nach der Verifizierung entfernt werden.\n```"
+  },
+  {
    "commit": "95fa86e864d967175e1393d9a8778f3a83489982",
    "at": "1798339131",
    "subject": "Verifizierungspanel per MCP senden und Zielkanal wählen",

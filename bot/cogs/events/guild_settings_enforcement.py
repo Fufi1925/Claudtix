@@ -25,7 +25,7 @@ from __future__ import annotations
 import time
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from core import Cog
 from utils import guild_settings
@@ -41,10 +41,28 @@ class GuildSettingsEnforcement(Cog):
     def __init__(self, client):
         self.client = client
 
+    def cog_unload(self):
+        self.role_rules.cancel()
+
+    @tasks.loop(minutes=15)
+    async def role_rules(self):
+        import logging
+        from utils.ai_role_tools import apply_rules
+        for guild in self.client.guilds:
+            try:
+                await apply_rules(guild)
+            except Exception:
+                logging.getLogger(__name__).exception("Role rule failed for guild %s",guild.id)
+
+
     # ── warm the cache ────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_ready(self):
+        if not self.role_rules.is_running():
+            self.role_rules.start()
+            from utils.ai_server_plan import test_guild_readiness
+            await test_guild_readiness(self.client)
         for guild in list(self.client.guilds)[:200]:
             try:
                 await guild_settings.load(guild.id)

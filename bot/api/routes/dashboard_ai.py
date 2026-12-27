@@ -214,6 +214,7 @@ class Device:
     last_write: float = 0
     history: list = field(default_factory=list)
     restores: dict = field(default_factory=dict)
+    last_role: str | None = None
 
 
 def _record(d, ops, result):
@@ -228,7 +229,8 @@ def _record(d, ops, result):
                 if item.get("undo")==op["undo_id"]:item.pop("undo")
         d.history.insert(0, {"undo":key if saved else None,"module":op.get("module"),
             "fields":list(op.get("changes",{})),"verified":op.get("verified"),
-            "name":op.get("panel") or op.get("name") or op.get("username"),
+            "beforeRole":op.get("before_role"),"afterRole":op.get("after_role"),
+            "name":op.get("role_name") or op.get("panel") or op.get("name") or op.get("username"),
             "at":int(time.time()),"action":op.get("action",op["type"]),
             "target":str(op.get("member_id") or op.get("channel_id") or op.get("module") or op.get("rule") or ""),
             "result":op.get("outcome",result)})
@@ -827,7 +829,7 @@ async def _apply_connected(bot, d, ops):
         reports=[]
         d.output={"steps":reports}
         for step in ops:step["outcome"]="skipped"
-        batch=len(ops)>1 or bool(ops[0].get("resume"))
+        batch=(len(ops)>1 or bool(ops[0].get("resume"))) and not ops[0].get("undo_id")
         for index,step in enumerate(ops):
             if batch:
                 ai_dashboard.workspace(d.owner,"job",{"remaining":ops[index:],"uncertain":True,"at":int(time.time())})
@@ -835,7 +837,10 @@ async def _apply_connected(bot, d, ops):
             report={"module":step["module"],"status":"failed"}
             reports.append(report)
             try:
-                if step["module"]=="roles":
+                if step["module"]=="server_plan":
+                    from utils import ai_server_plan
+                    result=await run_on_bot_loop(ai_server_plan.execute(bot,d,step))
+                elif step["module"]=="roles":
                     result=await run_on_bot_loop(ai_dashboard.manage_role(bot,d,step["request"],step))
                 elif step["module"]=="assistant":
                     args=dict(step["changes"],action=step["action"])
@@ -986,9 +991,19 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
             return await run_on_bot_loop(ai_dashboard.inspect_server(bot,d,data.args))
         if action in ("preferences","example","checkpoint"):
             return await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))
-        if action=="manage_role":
+        if action in ("run_plan","repair_plan","preview_plan"):
+            from utils import ai_server_plan
+            args=data.args
+            if action=="repair_plan":
+                args=await run_on_bot_loop(ai_server_plan.repair(bot,d))
+                if not args["steps"]:return {"steps":[],"status":"no_saved_drift"}
+            plan=await run_on_bot_loop(ai_server_plan.prepare(bot,d,args))
+            if action=="preview_plan":return {"steps":plan["steps"]}
+            prepared=[plan]
+        elif action=="manage_role":
             result=await run_on_bot_loop(ai_dashboard.manage_role(bot,d,data.args))
-            if data.args.get("operation") in ("inspect","permissions"):return result
+            from utils.ai_role_tools import READS as ROLE_READS
+            if data.args.get("operation") in ROLE_READS | {"inspect","permissions"}:return result
             prepared=[result]
         elif action in ("save_style","setup_support","clone_tickets","repair_tickets","event"):
             prepared=[await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))]
@@ -1006,7 +1021,13 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
             for step in prepared:
                 step["resume"]=True
         elif action=="undo":
-            prepared=[await _restore(bot,d,data.args.get("id"))]
+            ids=data.args.get("ids",[data.args.get("id")])
+            if not isinstance(ids,list) or not 1<=len(ids)<=8 or not all(isinstance(i,str) for i in ids):
+                raise HTTPException(400,"Choose one to eight undo IDs")
+            prepared=[await _restore(bot,d,key) for key in ids]
+            targets=[(x["module"],x.get("role_id") or x.get("panel_id")) for x in prepared]
+            if len(set(targets))!=len(targets):
+                raise HTTPException(409,"Restore the same target one step at a time")
         elif action=="steps":
             steps=data.args.get("steps")
             if not isinstance(steps,list) or not 1<=len(steps)<=8 or not all(isinstance(x,dict) and x.get("action") in ("update","send_panel","send_rules","copy_panel") for x in steps):
@@ -1082,6 +1103,11 @@ async def _restore(bot,d,key):
     if not isinstance(key,str) or key not in d.restores:
         raise HTTPException(409,"Undo unavailable")
     args,expected=d.restores[key]
+    if "operation" in args:
+        op=await run_on_bot_loop(ai_dashboard.manage_role(bot,d,args))
+        if op["original"]!=expected["role"] or op["changes"].get("previously_assigned")!=expected["assigned"]:
+            raise HTTPException(409,"Role or membership changed since action")
+        return dict(op,undo_id=key)
     op=await run_on_bot_loop(ai_dashboard.prepare(bot,d,args))
     return dict(op,expected=expected,undo_id=key)
 

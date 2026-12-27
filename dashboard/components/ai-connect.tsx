@@ -8,7 +8,7 @@ type Guild = { name: string; id: string };
 type Connection = {
   connected: boolean;
   ended?: string;
-  history?: { undo?:string; verified?:boolean; module?:string; name?:string; fields?:string[]; at: number; action: string; target: string; result: string }[];
+  history?: { beforeRole?:Record<string,unknown>; afterRole?:Record<string,unknown>; undo?:string; verified?:boolean; module?:string; name?:string; fields?:string[]; at: number; action: string; target: string; result: string }[];
   mode?: string;
   binding?: string;
   tested?: boolean;
@@ -397,6 +397,14 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                         {item.result==="skipped" ? t("Übersprungen","Skipped") : results[item.result] || item.result}
                         {item.verified && <strong> · {t("Überprüft","Verified")}</strong>}
                         {item.fields?.length ? <span style={{display:"block",overflowWrap:"anywhere"}}>{item.fields.map(k=>labels[k] || k.replaceAll("_"," ")).join(", ")}</span> : null}
+                        {(item.beforeRole || item.afterRole) && <span style={{display:"block",overflowWrap:"anywhere"}}>
+                          {Array.from(new Set([...Object.keys(item.beforeRole ?? {}), ...Object.keys(item.afterRole ?? {})])).map(key => {
+                            const a=item.beforeRole?.[key], b=item.afterRole?.[key];
+                            if (JSON.stringify(a)===JSON.stringify(b)) return null;
+                            const display=(v:unknown)=>Array.isArray(v)?v.join(", ")||"—":typeof v==="boolean"?(v?t("Ja","Yes"):t("Nein","No")):String(v??"—");
+                            return <span key={key} style={{display:"block"}}>{labels[key] || key.replaceAll("_"," ")} · {display(a)} → {display(b)}</span>;
+                          })}
+                        </span>}
                         {item.undo && <button type="button" style={{minHeight:44}} disabled={busy || !!state.pending?.length} onClick={()=>run("undo",guild,undefined,item.undo)}>{t("Rücknahme prüfen","Review undo")}</button>}
                       </p>
                     ))
@@ -451,7 +459,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                                     : t("Aus", "Off")
                                   : value === null
                                     ? t("Standard", "Default")
-                                    : String(value)}
+                                    : typeof value === "object" ? JSON.stringify(value) : String(value)}
                               </bdi>
                             </span>
                           ))}

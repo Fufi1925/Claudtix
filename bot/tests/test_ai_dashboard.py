@@ -28,6 +28,10 @@ def client(monkeypatch):
                send=AsyncMock(return_value=NS(jump_url="link")))
     guild=NS(id=42,me=NS(guild_permissions=perms),fetch_member=AsyncMock(return_value=NS(id=1,guild_permissions=perms)),
              text_channels=[channel],get_channel=lambda i:channel if i==channel.id else None)
+    guild.roles=[]
+    guild.channels=[channel]
+    channel.category_id=None
+    channel.type="text"
     bot=NS(get_guild=lambda i:guild if i==42 else None,get_cog=lambda name:NS(rules_view=lambda data: "card"))
     d=bridge.Device("",monotonic()+3600,("1",42))
     monkeypatch.setattr(bridge,"_devices",{"a"*64:d})
@@ -350,6 +354,11 @@ async def test_manage_roles_lifecycle(monkeypatch):
     await perform("unverified",role=role.name)
     assert guilds.patch_guild_autorole.await_args.args[1].humans==["123",str(role.id)]
     assert verify.patch_verification.await_args.args[1]["remove_unverified_role"]
+    from utils import ai_role_tools
+    refs=AsyncMock(return_value=["autorole.humans"])
+    monkeypatch.setattr(ai_role_tools,"references",refs)
+    with pytest.raises(HTTPException):await perform("delete",role=role.name)
+    refs.return_value=[]
     args=dict(operation="delete",role=role.name)
     pending=await dashboard.manage_role(bot,d,args)
     role.position=3
@@ -360,3 +369,169 @@ async def test_manage_roles_lifecycle(monkeypatch):
     role.position=2
     await perform("delete",role=role.name)
     role.delete.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_role_templates_and_private_access(client):
+    from utils.ai_role_tools import report
+    data=await client.call("manage_role","assistant",operation="templates")
+    assert "ban_members" not in data["templates"]["moderator"]
+    assert client.d.pending is None
+    import discord
+    actor, subject, me = object(), NS(id=5), object()
+    def channel(i,hidden):
+        return NS(name=str(i),id=i,type="text",permissions_for=lambda m:
+                  discord.Permissions(view_channel=m is not hidden))
+    guild=NS(me=me,channels=[channel(1,actor),channel(2,me),channel(3,subject),channel(4,None)])
+    assert [c["id"] for c in report(guild,actor,subject)["channels"]]==["4"]
+
+
+@pytest.mark.asyncio
+async def test_role_bulk_undo_and_rule(monkeypatch,tmp_path):
+    import discord
+    from datetime import timedelta
+    from utils import ai_role_tools
+    from unittest.mock import Mock
+    monkeypatch.setenv("DATA_DIR",str(tmp_path))
+    monkeypatch.setattr(dashboard.feature_audit,"log_action",AsyncMock())
+    async def direct(coro):
+        return await coro
+    monkeypatch.setattr(bridge,"run_on_bot_loop",direct)
+    actor=NS(name="Owner",id=1,guild_permissions=discord.Permissions.all(),top_role=10,bot=False)
+    me=NS(name="CloudTIX",id=2,guild_permissions=discord.Permissions.all(),top_role=8,bot=True)
+    role=Mock(id=123456789012345678,position=2,managed=False,hoist=False,mentionable=False,
+              colour=discord.Colour.default(),permissions=discord.Permissions.none())
+    role.name="Community"
+    role.is_default.return_value=False
+    role.__lt__=lambda self,other:self.position<other
+    target=NS(id=323456789012345678,name="Test",top_role=1,roles=[],bot=False,
+              joined_at=discord.utils.utcnow()-timedelta(days=8))
+    target.add_roles=AsyncMock(side_effect=lambda r,**kw: target.roles.append(r))
+    target.remove_roles=AsyncMock(side_effect=lambda r,**kw: target.roles.remove(r))
+    members={m.id:m for m in [actor,me,target]}
+    guild=NS(id=42,owner_id=1,me=me,roles=[role],channels=[],members=list(members.values()),
+             chunked=True,get_role=lambda i:role if i==role.id else None,
+             fetch_member=AsyncMock(side_effect=members.get),get_member=members.get)
+    role.guild=guild
+    bot=NS(get_guild=lambda i:guild)
+    d=bridge.Device("",monotonic()+3600,("1",42))
+    async def run(operation,**kw):
+        args=dict(operation=operation,role=role.name,**kw)
+        return await dashboard.manage_role(bot,d,args)
+    bulk=await run("bulk_assign",days=7)
+    assert bulk["changes"]["targets"]==[str(target.id)]
+    target.bot=True
+    with pytest.raises(HTTPException):await dashboard.manage_role(bot,d,bulk["request"],bulk)
+    target.bot=False
+    step=await run("assign",member=str(target.id))
+    await dashboard.manage_role(bot,d,step["request"],step)
+    bridge._record(d,[step],"applied")
+    assert d.history[0]["verified"] and target.roles==[role]
+    undo=await bridge._restore(bot,d,"latest")
+    await dashboard.manage_role(bot,d,undo["request"],undo)
+    assert target.roles==[]
+    with pytest.raises(HTTPException):await bridge._restore(bot,d,"latest")
+    with pytest.raises(HTTPException):
+        await run("birthday",member="Test",month_day="02-31")
+    step=await run("birthday",member="Test",month_day=discord.utils.utcnow().strftime("%m-%d"))
+    await dashboard.manage_role(bot,d,step["request"],step)
+    await ai_role_tools.apply_rules(guild)
+    assert target.roles==[role]
+    schedules=dashboard.workspace(("0",42),"schedules")
+    schedules[f"{role.id}-{target.id}"]["month_day"]=(discord.utils.utcnow()+timedelta(days=1)).strftime("%m-%d")
+    dashboard.workspace(("0",42),"schedules",schedules)
+    await ai_role_tools.apply_rules(guild)
+    assert target.roles==[]
+    step=await run("cancel_schedule",member="Test")
+    await dashboard.manage_role(bot,d,step["request"],step)
+    step=await run("temporary",member="Test",minutes=60)
+    await dashboard.manage_role(bot,d,step["request"],step)
+    assert target.roles==[role]
+    schedules=dashboard.workspace(("0",42),"schedules")
+    schedules[f"{role.id}-{target.id}"]["until"]=1
+    dashboard.workspace(("0",42),"schedules",schedules)
+    await ai_role_tools.apply_rules(guild)
+    assert not target.roles and not dashboard.workspace(("0",42),"schedules")
+    step=await run("rule",days=7)
+    await dashboard.manage_role(bot,d,step["request"],step)
+    role.permissions.administrator=True
+    await ai_role_tools.apply_rules(guild)
+    assert not target.roles
+    role.permissions.administrator=False
+    await ai_role_tools.apply_rules(guild)
+    assert target.roles==[role]
+
+
+def test_voice_rule_clips_sessions(tmp_path,monkeypatch):
+    from utils import ai_role_tools,voice_stats_store as store
+    monkeypatch.setattr(store,"DB_PATH",str(tmp_path/"voice.db"))
+    store.initialize()
+    now=35*store.DAY
+    start=now-30*store.DAY
+    store.checkpoint([(42,store.Session(3,1,start-900000,start+60000)),
+                      (43,store.Session(3,1,now-900000,now))],None)
+    assert ai_role_tools.voice_matches(42,1,now)=={"3"}
+    assert ai_role_tools.voice_matches(42,2,now)==set()
+
+
+@pytest.mark.asyncio
+async def test_copy_access_rechecks_source_before_write(monkeypatch):
+    import discord
+    from unittest.mock import Mock
+    from utils import ai_role_tools as tools
+    monkeypatch.setattr(tools.feature_audit,"log_action",AsyncMock())
+    src=Mock(id=9,managed=False)
+    src.is_default.return_value=False
+    src.__lt__=lambda self,other:True
+    dst=Mock(id=8)
+    dst.name="Support"
+    overwrite=discord.PermissionOverwrite(send_messages=False)
+    ch=NS(id=7,name="tickets",permissions_synced=False,overwrites={src:overwrite},
+          permissions_for=lambda _:discord.Permissions.all(),overwrites_for=lambda _:overwrite,
+          set_permissions=AsyncMock())
+    guild=NS(id=42,owner_id=1,roles=[src,dst],get_role=lambda _:src,channels=[ch],
+             me=NS(top_role=10),fetch_channel=AsyncMock(return_value=ch))
+    async def call(step=None):
+        return await tools.copy_access(guild,NS(id=1),dst,dict(source="9",channel="7"),step,
+                                       lambda items,key:int(key),NS(expires=monotonic()+60))
+    pending=await call()
+    overwrite.send_messages=True
+    with pytest.raises(HTTPException):await call(pending)
+    ch.set_permissions.assert_not_awaited()
+    result=await call(await call())
+    assert result["verified"]
+    ch.set_permissions.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_server_plan_repair_and_no_republish(client,monkeypatch,tmp_path):
+    monkeypatch.setenv("DATA_DIR",str(tmp_path))
+    data={"42":{"current":76,"high_score":90}}
+    monkeypatch.setattr(extras.store,"counting_load",lambda:data)
+    monkeypatch.setattr(extras.store,"counting_save_all",lambda updated:None)
+    steps=[dict(kind="settings",module="counting",changes=dict(channel="counting",enabled=True,require_alternate=True)),
+           dict(kind="publish",module="counting")]
+    assert (await client.call("preview_plan","assistant",steps=steps))["steps"]==steps
+    assert not client.d.pending
+    assert (await client.call("run_plan","assistant",steps=steps))["status"]=="pending"
+    await client.approve()
+    client.channel.send.assert_awaited_once()
+    data["42"]["current"]=83
+    assert (await client.call("repair_plan","assistant"))["status"]=="no_saved_drift"
+    data["42"]["require_alternate"]=False
+    assert (await client.call("repair_plan","assistant"))["status"]=="pending"
+    await client.approve()
+    assert data["42"]["require_alternate"] and data["42"]["current"]==83
+    client.channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_server_plan_invalid_and_stale(client):
+    with pytest.raises(HTTPException):
+        await client.call("run_plan","assistant",steps=[dict(kind="text",name="demo"),dict(kind="delete")])
+    assert not client.d.pending
+    await client.call("run_plan","assistant",steps=[dict(kind="text",name="demo")])
+    client.channel.name="changed"
+    with pytest.raises(HTTPException) as error:
+        await client.approve()
+    assert error.value.status_code==409
