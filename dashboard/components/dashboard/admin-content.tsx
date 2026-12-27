@@ -376,6 +376,8 @@ export function AdminContent({
     owner_privileges?: Record<string, boolean>;
     permissions: string[];
     highest_rank: number;
+    /** null: Rolle ohne Serverbegrenzung */
+    accessible_guilds: string[] | null;
     roles: Array<{ key: string; label: string }>;
   } | null>(null);
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -627,6 +629,9 @@ export function AdminContent({
       // Zeile stuende der Reiter trotzdem in der Leiste und gaebe beim
       // Klick nur eine Fehlermeldung.
       if (tab.id === "templates") return false;
+      // Premium gilt serverübergreifend: Proxy und Bot lehnen eine auf
+      // einzelne Server begrenzte Rolle ab, also auch keinen Reiter zeigen.
+      if (tab.id === "premium" && access.accessible_guilds !== null) return false;
       const required = TAB_PERMISSION[tab.id];
       // Fail closed: adding a new tab without assigning a permission must not
       // expose it to every team role by accident.

@@ -52,13 +52,14 @@ const admin=[['accounts'],['accounts-v2'],['keys'],['codes'],['trials'],['admin'
 const writes=[['accounts','grant'],['accounts','revoke'],['codes'],['codes','revoke'],['keys'],['revoke'],['delete'],['purge'],['trials','reset'],['requests','1','decide']];
 test('Premium administration needs premium.manage, not just any team role',async()=>{
   calls=[];
-  for(const value of [null,{is_owner:false,roles:[{key:'tester'}],permissions:['dashboard.access','tester.access']}]){
+  for(const value of [null,{is_owner:false,roles:[{key:'tester'}],permissions:['dashboard.access','tester.access'],accessible_guilds:null},
+    {is_owner:false,roles:[{key:'premium_manager'}],permissions:['premium.manage'],accessible_guilds:['77']}]){
     team=value;
     for(const parts of admin)assert.equal(await status(['premium',...parts]),403,parts.join('/'));
     for(const parts of writes)assert.equal(await status(['premium',...parts],'POST',{}),403,parts.join('/'));
   }
   assert.equal(calls.length,0);
-  team={is_owner:false,roles:[{key:'premium_manager'}],permissions:['premium.manage']};
+  team={is_owner:false,roles:[{key:'premium_manager'}],permissions:['premium.manage'],accessible_guilds:null};
   for(const parts of admin)assert.equal(await status(['premium',...parts]),200,parts.join('/'));
   for(const parts of writes)assert.equal(await status(['premium',...parts],'POST',{}),200,parts.join('/'));
 });

@@ -1613,8 +1613,14 @@ async function authorize(
     if (["keys", "revoke", "delete", "purge", "trials", "accounts", "accounts-v2", "requests", "admin"].includes(rest[0] ?? "") || (rest[0] === "codes" && !publicCodeAction)) {
       // `premium.manage`, nicht „irgendeine Team-Rolle": sonst könnte schon
       // ein Tester Premium vergeben, entziehen und Codes erzeugen.
-      if (!isGlobalAdmin(session.user.id) && !await hasTeamPermission(session.user.id, "premium.manage"))
+      if (isGlobalAdmin(session.user.id)) return { ok: true };
+      if (!await hasTeamPermission(session.user.id, "premium.manage"))
         return { ok: false, response: deny(403, "This requires the 'premium.manage' permission.") };
+      // Wie im Bot: Premium gilt serverübergreifend, eine auf einzelne Server
+      // begrenzte Rolle reicht nicht. `null` heißt „ohne Begrenzung".
+      const team = await fetchTeamAccess(session.user.id);
+      if (!team?.is_owner && team?.accessible_guilds !== null)
+        return { ok: false, response: deny(403, "Premium administration requires a role without a server restriction.") };
       return { ok: true };
     }
 
