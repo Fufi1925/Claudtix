@@ -4,7 +4,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_preferences (guild_id INTEGER NOT NULL, scope TEXT NOT NULL, object_id INTEGER NOT NULL, settings TEXT NOT NULL DEFAULT '{}', PRIMARY KEY(guild_id, scope, object_id))"
-STATE_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_workflow (channel_id INTEGER PRIMARY KEY, last_activity REAL NOT NULL, alerted REAL, team_alerted REAL, priority TEXT NOT NULL DEFAULT 'normal', close_requested_by INTEGER)"
+STATE_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_workflow (channel_id INTEGER PRIMARY KEY, last_activity REAL NOT NULL, alerted REAL, team_alerted REAL, priority TEXT NOT NULL DEFAULT 'normal', close_requested_by INTEGER, last_author TEXT)"
 FEEDBACK_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_feedback_requests (channel_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, creator_id INTEGER NOT NULL, snapshot TEXT NOT NULL)"
 RATING_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_ratings (channel_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, creator_id INTEGER NOT NULL, score INTEGER NOT NULL, comment TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)"
 DEFAULTS = dict(active=True, prefix='ticket', description='', capacity=50, priority='normal',

@@ -318,8 +318,12 @@ async def activity(cog,message):
     ticket=(await asyncio.to_thread(cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=? AND closed_at IS NULL',(message.channel.id,)))
     if not ticket:return
     settings=(await asyncio.to_thread(cog.preferences, message.guild.id,ticket['category_db_id']))
-    (await asyncio.to_thread(cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET last_activity=excluded.last_activity,alerted=NULL,team_alerted=NULL', (message.channel.id,time.time(),settings['priority'])))
-    if settings['auto_claim'] and not ticket['is_claimed'] and (await asyncio.to_thread(is_staff, cog,message.author,ticket['category_db_id'])):
+    # Webhook and departed authors carry no guild permissions.
+    staff=hasattr(message.author,'guild_permissions') and await asyncio.to_thread(is_staff, cog,message.author,ticket['category_db_id'])
+    # Team members who open a ticket for themselves are waiting for an answer too.
+    side='staff' if staff and message.author.id!=ticket['creator_id'] else 'member'
+    (await asyncio.to_thread(cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,priority,last_author) VALUES(?,?,?,?) ON CONFLICT(channel_id) DO UPDATE SET last_activity=excluded.last_activity,last_author=excluded.last_author,alerted=NULL,team_alerted=NULL', (message.channel.id,time.time(),settings['priority'],side)))
+    if settings['auto_claim'] and not ticket['is_claimed'] and staff:
         try:await claim(cog,message.channel,ticket['category_db_id'],message.author)
         except discord.HTTPException:pass
 
@@ -353,14 +357,19 @@ async def tick(cog):
         ranking={'low':0,'normal':1,'high':2,'urgent':3}
         protect=settings['no_auto_close_priority']!='off' and ranking[priority]>=ranking[settings['no_auto_close_priority']]
         try:
-            if (settings['auto_alert'] or settings['close_after_alert']) and not state['alerted'] and elapsed>=settings['auto_alert_seconds']:
+            # Only remind the side that has to answer. Tickets from before this
+            # column existed have no known side and keep both reminders.
+            waiting=state['last_author']
+            if waiting!='member' and (settings['auto_alert'] or settings['close_after_alert']) and not state['alerted'] and elapsed>=settings['auto_alert_seconds']:
                 await channel.send(f"<@{ticket['creator_id']}>",allowed_mentions=discord.AllowedMentions(everyone=False,users=True,roles=False))
                 await channel.send(view=Panel(f'{WARNING} Waiting for your reply','Please respond to the support team so we can continue helping you.'))
                 (await asyncio.to_thread(cog.db.execute, 'UPDATE ticket_workflow SET alerted=? WHERE channel_id=?',(now,channel.id)))
             team_delay=settings['high_priority_seconds'] if priority in ('high','urgent') and settings['high_priority_seconds'] else settings['auto_team_alert_seconds']
-            if ticket_settings.is_open(settings) and settings['auto_team_alert'] and not state['team_alerted'] and elapsed>=team_delay:
+            if waiting!='staff' and ticket_settings.is_open(settings) and settings['auto_team_alert'] and not state['team_alerted'] and elapsed>=team_delay:
                 ids=(await asyncio.to_thread(staff_ids, cog,guild.id,ticket['category_db_id']))
-                if ids:await channel.send(' '.join(f'<@&{x}>' for x in ids),allowed_mentions=discord.AllowedMentions(everyone=False,users=False,roles=[guild.get_role(x) for x in ids if guild.get_role(x)]))
+                claimer=guild.get_member(ticket['claimed_by_id']) if ticket['is_claimed'] and ticket['claimed_by_id'] else None
+                if claimer:await channel.send(claimer.mention,allowed_mentions=discord.AllowedMentions(everyone=False,users=[claimer],roles=False))
+                elif ids:await channel.send(' '.join(f'<@&{x}>' for x in ids),allowed_mentions=discord.AllowedMentions(everyone=False,users=False,roles=[guild.get_role(x) for x in ids if guild.get_role(x)]))
                 await channel.send(view=Panel(f'{WARNING} Support reminder','This ticket is waiting for a response from the team.'))
                 (await asyncio.to_thread(cog.db.execute, 'UPDATE ticket_workflow SET team_alerted=? WHERE channel_id=?',(now,channel.id)))
             if ticket_settings.is_open(settings) and settings['auto_unclaim'] and ticket['is_claimed'] and elapsed>=settings['auto_unclaim_seconds']:

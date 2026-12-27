@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"ticket-reminders-categories",label:"Channel Log · Smarter ticket reminders",
+    summary:"Reminders for the side that has to answer, and ticket categories through the AI connection.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:ticket}} Smarter ticket reminders"},
+      {type:"text",text:"{{emoji:bell}} Automatic reminders now go to the side that has to answer. If a member is waiting, the team is reminded. If the team is waiting, the member is reminded."},
+      {type:"text",text:"{{emoji:staff}} In a claimed ticket, only the responsible team member is mentioned."},
+      {type:"text",text:"{{emoji:ai}} Connected AI assistants can now edit ticket categories, opening questions, images and reminder times. Categories with open tickets cannot be deleted this way."},
+      {type:"buttons",buttons:[{label:"Read the guides",url:"https://cloudtix.vercel.app/docs"}]},
+    ],
+  },
+  {
     id:"cloudy-random-look",label:"Channel Log · Random looks for Cloudy",
     summary:"Slimmer Cloudy, random looks, new extras and a sneeze you can hear.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

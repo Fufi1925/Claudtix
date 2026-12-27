@@ -1,7 +1,7 @@
 """Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
 import time
 from fastapi import HTTPException
-from utils import guild_modules, guild_settings, feature_audit
+from utils import guild_modules, guild_settings, feature_audit, ticket_settings
 
 
 def booleans(keys):
@@ -20,7 +20,9 @@ FIELDS = {
                 "author_name": 256, "welcome_type": ["simple", "embed"], "auto_delete_duration": [0, 86400]},
     "tickets": {"channel": "channel", "name": 100, "panel_type": ["button", "dropdown"],
                 "embed_title": 256, "embed_description": 4000, "select_placeholder": 150,
-                "ticket_welcome_title": 256, "ticket_welcome_message": 1900, "ticket_created_message": 1900},
+                "ticket_welcome_title": 256, "ticket_welcome_message": 1900, "ticket_created_message": 1900,
+                "embed_image_url": "url", "embed_thumbnail_url": "url",
+                "settings": "ticket_settings", "categories": "ticket_categories"},
     "leveling": {"channel": "channel", "min_xp": [1, 1000], "max_xp": [1, 1000],
                  "cooldown_seconds": [1, 86400], "announce_mode": ["channel", "dm", "off"],
                  "level_message": 1000, "delete_after": [0, 86400], "command_delete_after": [0, 86400],
@@ -50,10 +52,16 @@ FIELDS = {
 ACTIONS = {"send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
 
 
+TICKET_CATEGORY_FIELDS = {"category": "current name", "name": 80, "emoji": 128, "button_style": [1, 4],
+    "staff_roles": "roles", "ticket_welcome_title": 256, "ticket_welcome_message": 1900,
+    "settings": "ticket_settings", "remove": "true deletes a category without open tickets"}
+
+
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
-    return {"fields":FIELDS, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+    return {"fields":FIELDS, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
+            "note":"Send categories alone as a list of patches. null in settings restores the default or inherits"},"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -69,6 +77,12 @@ def validate(module, changes):
             valid = type(v) is bool
         elif spec in ("channels","roles"):
             valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
+        elif spec == "url":
+            valid = isinstance(v,str) and len(v)<=500 and (not v or v.startswith("https://"))
+        elif spec == "ticket_settings":
+            valid = isinstance(v,dict) and bool(v) and "@" not in str(v)
+        elif spec == "ticket_categories":
+            valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(x,dict) for x in v)
         elif spec == "channel":
             valid = isinstance(v,str) and 0 < len(v.strip()) <= 100
         elif isinstance(spec, int):
@@ -102,6 +116,90 @@ def panel_for(panels, selector):
             _normal(p["name"])==_normal(selector)]
     check(len(hits)==1, "Select a unique ticket panel by name",422)
     return hits[0]
+
+
+def merge_ticket_settings(current, patch, category=False):
+    """Patch only the sent keys. None drops the key: default or inherited."""
+    try:
+        return ticket_settings.validate({k:v for k,v in {**(current or {}),**patch}.items() if v is not None}, category=category)
+    except (ValueError, TypeError, AttributeError):
+        check(False,"Invalid ticket settings")
+
+
+def ticket_category_ops(guild, panel, patches):
+    """Resolve category names to IDs and complete rows before anything is written."""
+    from api.routes.dashboard_ai import _normal, _unique
+    result = []
+    for patch in patches:
+        check(not patch.keys()-TICKET_CATEGORY_FIELDS.keys(),"Check category fields against catalog")
+        selector = patch.get("category")
+        check(isinstance(selector,str) and bool(selector.strip()),"Provide the current category name")
+        hits = [c for c in panel["categories"] if c["name"]==selector] or \
+               [c for c in panel["categories"] if _normal(c["name"])==_normal(selector)]
+        check(len(hits)==1,"Select a unique ticket category by name",422)
+        current = hits[0]
+        check(all(o["category_id"]!=current["category_id"] for o in result),"Use one patch per category")
+        op = {"category_id":current["category_id"],"before":current["name"]}
+        if "remove" in patch:
+            check(patch["remove"] is True and patch.keys()=={"category","remove"},"Send remove alone")
+            check(not current.get("open_tickets"),"Category still has open tickets",409)
+            result.append(dict(op,remove=True))
+            continue
+        check(len(patch)>1,"No category changes")
+        data = {k:v for k,v in current.items() if k!="open_tickets"}
+        for key, value in patch.items():
+            if key=="category":
+                continue
+            if key=="button_style":
+                check(type(value) is int and 1<=value<=4,"Invalid button_style")
+            elif key=="staff_roles":
+                check(isinstance(value,list) and 1<=len(value)<=25 and all(isinstance(n,str) and n.strip() for n in value),"Invalid staff_roles")
+                value = [n if n.isdecimal() and len(n)>=17 else _unique(guild.roles,n) for n in value]
+                for rid in value:
+                    role = guild.get_role(int(rid))
+                    check(role and not role.is_default(),"Unknown team role",422)
+            elif key=="settings":
+                check(isinstance(value,dict) and value and "@" not in str(value),"Invalid ticket settings")
+                value = merge_ticket_settings(current.get("settings"),value,True)
+            else:
+                check(isinstance(value,str) and len(value)<=TICKET_CATEGORY_FIELDS[key] and "@" not in value
+                      and "\x00" not in value and (key!="name" or bool(value.strip())),"Invalid "+key)
+                value = value.strip()
+            data[key] = value
+        result.append(dict(op,data=data))
+    removed = sum(bool(o.get("remove")) for o in result)
+    check(removed<len(panel["categories"]),"Keep at least one category")
+    return result
+
+
+async def ticket_panel(guild, member, panel_id):
+    from api.routes import tickets
+    data = await tickets.get_panels(guild.id,str(member.id))
+    panel = next((p for p in data["panels"] if str(p["panel_id"])==str(panel_id)),None)
+    check(panel is not None,"Panel changed. Refresh first",409)
+    return panel, data
+
+
+async def apply_ticket_categories(guild, member, op):
+    from api.routes import tickets
+    gid, pid = guild.id, int(op["panel_id"])
+    panel,_ = await ticket_panel(guild,member,pid)
+    # Resolve again: names, rows and open tickets may have changed since approval.
+    steps = ticket_category_ops(guild,panel,op["changes"]["categories"])
+    check(steps==op["category_ops"],"Categories changed. Refresh first",409)
+    for step in steps:
+        if step.get("remove"):
+            await tickets.delete_category(gid,step["category_id"])
+        else:
+            await tickets.upsert_category(gid,pid,dict(step["data"],actor=str(member.id)))
+    panel,_ = await ticket_panel(guild,member,pid)
+    saved = {c["category_id"]:c for c in panel["categories"]}
+    for step in steps:
+        row = saved.get(step["category_id"])
+        done = row is None if step.get("remove") else bool(row) and all(row.get(k)==v for k,v in step["data"].items())
+        check(done,"Category save not verified. Check Premium",409)
+    op["verified"] = True
+    return {"categories":[c["name"] for c in panel["categories"]],"verified":True}
 
 
 def channel_key(module):
@@ -196,7 +294,8 @@ async def prepare(bot, device, args):
         panels = (await snapshot(module,guild,member,bot))["panels"]
         source,target = (panel_for(panels,args[k]) for k in ("source","panel"))
         check(source!=target,"Choose different panels")
-        copied = {k:source[k] for k in FIELDS["tickets"] if k not in ("name","channel")
+        copied = {k:source[k] for k in FIELDS["tickets"]
+                  if k not in ("name","channel","embed_image_url","embed_thumbnail_url","settings","categories")
                   and source.get(k) and target.get(k)!=source[k]}
         check(copied,"No populated settings differ")
         args = dict(module=module,action="update",panel=target["panel_id"],changes=copied)
@@ -227,6 +326,12 @@ async def prepare(bot, device, args):
         check(isinstance(selector,str),"Invalid panel")
         panel = panel_for((await snapshot(module,guild,member,bot))["panels"],selector)
         op.update(panel=panel["name"], panel_id=panel["panel_id"], previous_channel=panel["channel_id"])
+        if "settings" in changes:
+            op["changes"]["settings"] = merge_ticket_settings(panel.get("settings"),changes["settings"])
+        if "categories" in changes:
+            check(set(changes)=={"categories"},"Send categories separately")
+            row,_ = await ticket_panel(guild,member,panel["panel_id"])
+            op["category_ops"] = ticket_category_ops(guild,row,changes["categories"])
     if module=="sticky":
         check("channel" in changes and "message" in changes,"Provide channel and sticky message")
     if action=="create_panel":
@@ -312,7 +417,9 @@ async def apply(bot, device, op):
             panel = next((p for p in panels if p["panel_id"]==str(pid)),None)
             check(panel and panel["channel_id"]==op["previous_channel"] and panel["name"]==op["panel"],
                   "Panel changed. Refresh first",409)
-            if action=="send_panel":
+            if "categories" in data:
+                result = await apply_ticket_categories(guild,member,op)
+            elif action=="send_panel":
                 target=channel_for(guild,member,op["channel_id"],send=True)
                 if op["channel_id"]!=panel["channel_id"]:
                     result=await tickets.publish_panel(gid,pid,{"actor":actor},bot,target)
@@ -506,7 +613,7 @@ def selected(op, state):
 
 
 async def checked_apply(bot, d, op):
-    if op["action"]!="update" or op["module"]=="sticky":
+    if op["action"]!="update" or op["module"]=="sticky" or "categories" in op["changes"]:
         return await apply(bot,d,op)
     module=op["module"]
     before=selected(op,await prepare(bot,d,{"action":"read","module":module}))
@@ -518,7 +625,7 @@ async def checked_apply(bot, d, op):
     op["verified"]=after==expected
     result["verified"]=op["verified"]
     check(op["verified"],"Save could not be verified",409)
-    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled"}):
+    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled","settings"}):
         try:
             validate(module,before)
         except HTTPException:

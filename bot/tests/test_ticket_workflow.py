@@ -94,6 +94,42 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('no longer on the server',str(interaction.response.send_message.call_args.kwargs['view'].to_components()))
         self.channel.send.assert_not_awaited()
 
+    async def test_reminders_go_to_the_side_that_has_to_answer(self):
+        from cogs.commands import ticket_workflow as workflow
+        from utils import guild_modules
+        self.db.execute("INSERT INTO ticket_preferences VALUES(42,'category',1,?)",(json.dumps({'auto_alert':True,'auto_alert_seconds':300,'auto_team_alert':True,'auto_team_alert_seconds':300}),))
+        def person(uid,*roles):return SimpleNamespace(id=uid,bot=False,mention=f'<@{uid}>',guild=self.guild,roles=[SimpleNamespace(id=r) for r in roles],guild_permissions=SimpleNamespace(administrator=False))
+        member,staff=person(99),person(55,13)
+        self.guild.get_member=lambda i:staff if i==55 else None
+        async def said(author,wait):
+            self.channel.send.reset_mock()
+            await workflow.activity(self.cog,SimpleNamespace(guild=self.guild,author=author,channel=self.channel))
+            now=workflow.time.time()
+            for _ in range(2):  # The second pass must not repeat the reminder.
+                with patch.object(workflow.time,'time',return_value=now+wait),patch.object(guild_modules,'is_enabled',return_value=True),patch.object(workflow,'refresh_panels',AsyncMock()):
+                    await workflow.tick(self.cog)
+            return [c.args[0] for c in self.channel.send.call_args_list if c.args]
+        self.assertEqual(await said(member,290),[])
+        self.assertEqual(set((await said(member,301))[0].split()),{'<@&12>','<@&13>'})
+        self.assertEqual(await said(staff,301),['<@99>'])
+        self.assertEqual(self.channel.send.await_count,2)
+        # The creator waits for an answer even when holding a team role.
+        self.assertEqual(set((await said(person(99,13),301))[0].split()),{'<@&12>','<@&13>'})
+        self.db.execute('UPDATE open_tickets SET is_claimed=1,claimed_by_id=55')
+        self.assertEqual(await said(member,301),['<@55>'])
+
+    async def test_existing_workflow_table_gains_last_author(self):
+        import sqlite3
+        from cogs.commands.ticket import TicketDatabase
+        path=os.path.join(self.temp.name,'old.db')
+        with sqlite3.connect(path) as old:
+            old.execute("CREATE TABLE ticket_workflow (channel_id INTEGER PRIMARY KEY, last_activity REAL NOT NULL, alerted REAL, team_alerted REAL, priority TEXT NOT NULL DEFAULT 'normal', close_requested_by INTEGER)")
+            old.execute("INSERT INTO ticket_workflow(channel_id,last_activity) VALUES(5,1)")
+        old.close()
+        for _ in range(2):
+            db=TicketDatabase(path)
+            self.assertIsNone(db.fetchone('SELECT * FROM ticket_workflow WHERE channel_id=5')['last_author']);db.conn.close()
+
     async def test_forms_build_all_discord_field_types_and_limit_five(self):
         from cogs.commands.ticket import TicketQuestionsModal
         fields=[{'label':'Text','type':'short'},{'label':'Long','type':'paragraph','max_length':3900},{'label':'Choice','type':'radio','options':['A','B']},{'label':'Confirm','type':'checkbox'},{'label':'Upload','type':'file'},{'label':'ignored'}]

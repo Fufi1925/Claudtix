@@ -34,6 +34,15 @@ Mitglieder öffnen über ein Panel ein Ticket, dein Team bearbeitet es in einem 
 
 Kategorien übernehmen die Vorgaben ihres Panels, bis du dort etwas anderes einstellst. Eigene Eröffnungsformulare je Kategorie benötigen Premium.
 
+## Automatische Erinnerungen
+
+Unter **Automationen** erinnert der Bot die Seite, die als Nächstes antworten muss:
+
+- **Mitglied hat zuletzt geschrieben:** Nach der eingestellten Zeit wird das Team erinnert. Ist das Ticket übernommen, nur die zuständige Person.
+- **Team hat zuletzt geschrieben:** Nach der eingestellten Zeit wird das Mitglied erinnert.
+
+Jede neue Nachricht startet die Zeit neu. Pro Wartezeit kommt eine Erinnerung, geprüft wird einmal pro Minute. Außerhalb der Öffnungszeiten wird das Team nicht erinnert.
+
 ## Bewertungen
 
 Nach dem Schließen kann die Person Sterne vergeben. Eine Karte mit Kategorie, Dauer und Sternen erscheint im eingestellten Kanal. Private Formularantworten bleiben im internen Kanal.

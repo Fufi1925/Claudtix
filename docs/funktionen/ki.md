@@ -40,6 +40,8 @@ Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein
 2. Der Assistent zeigt einen Code, der fünf Minuten gilt.
 3. Den Code unter [Mein Konto → KI verbinden](https://cloudtix.vercel.app/konto#ki-verbinden) bestätigen und den Server auswählen.
 
+Bei Tickets kann der Assistent Panel, Kategorien, Eröffnungsfragen, Bilder und Erinnerungen bearbeiten. Eine Kategorie mit offenen Tickets lässt sich so nicht löschen. Gelöschte Kategorien kommen nicht zurück.
+
 Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst darf, bestimmst nur du im Konto. Gib Zugangsdaten nie in einen Chat ein.
 
 Den CloudTIX-Supportserver können nur Owner aus `OWNER_IDS` mit dem Recht „Server verwalten“ auswählen.

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "4843af1a0f02feecd7976084b0b2c9c3178474a8",
+   "at": "1798409086",
+   "subject": "Infynix-Start mit bestehender Voice-Fassung wieder ermöglichen",
+   "body": "Der Starter brach mit „Quelldatei weicht vom vorgesehenen Stand ab:\nbot/api/routes/personal_voice.py“ ab. Mehrere veröffentlichte Quellstände\nfehlten in seiner Liste, darunter die Voice-Fassung mit eigenen Logins.\n\n- Die Voice-Fassung aus feature/voice-oauth-storage (46dbcce8) wird erkannt\n  und bleibt unverändert liegen. Logins und Freigaben gehen nicht verloren.\n- Alle seit dem ersten Infynix-Paket auf main veröffentlichten Stände der\n  Paketdateien werden als Vorgänger angenommen.\n- Unbekannte Änderungen stoppen den Start weiterhin. Die Meldung nennt jetzt\n  alle betroffenen Dateien mit Kennung statt nur der ersten.\n- Der Voice-Code selbst wurde nicht geändert.\n\nBenutzung: start.py aus diesem Release hochladen und den Bot starten.\n\nPrüfungen: test_cpu_update.py mit zwei neuen Fällen (10 bestanden),\nPaketprüfung über alle Basisstände, 16 Kombinationen aus Bot- und Voice-Stand\neingespielt. Voice-Login-Tests mit der behaltenen Fassung (6 bestanden).\ntest_cpu_command_release.py und lokal test_voice_soundboard_runtime.py\nschlagen wie vor der Änderung fehl. Nicht auf dem Infynix-Server geprüft.\n\n```diff\n- Start brach bei mehreren veröffentlichten Quellständen ab\n- Voice-Fassung mit eigenen Logins war dem Starter unbekannt\n- Fehlermeldung nannte nur die erste abweichende Datei\n+ Alle auf main veröffentlichten Stände seit dem ersten Paket werden angenommen\n+ Voice-Fassung mit eigenen Logins bleibt erhalten\n+ Fehlermeldung nennt alle abweichenden Dateien mit Kennung\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgErDRU32ZBbCTXrjhm"
+  },
+  {
    "commit": "ed47e59f85f79e3f911b44c3cba373dfc84122ad",
    "at": "1798407788",
    "subject": "Automatisch erzeugte Next.js-Dateien wieder entfernen",

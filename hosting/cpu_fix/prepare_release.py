@@ -378,6 +378,9 @@ BASES += ['1583db4be90a62d4848ae0f6f8820e6693954b11',
           'e67f6ae827a7880aac6b1460d07f04465efdbc7f',
           '5002a4fe751dedd13515dc4cffeb6cc623f52d6d']
 
+# Ticket-Erinnerungen und Kategorien per KI-Verbindung: letzter Stand davor.
+BASES += ['4843af1a0f02feecd7976084b0b2c9c3178474a8']
+
 # Voice-Anmeldung aus feature/voice-oauth-storage (46dbcce8). Diese Datei
 # enthaelt den Stand von main plus eigene Logins und Freigaben. Exakt dieser
 # gepruefte Stand bleibt auf dem Server liegen und wird nicht ersetzt.

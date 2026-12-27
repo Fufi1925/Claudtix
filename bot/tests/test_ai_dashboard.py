@@ -548,3 +548,70 @@ async def test_server_plan_invalid_and_stale(client):
     with pytest.raises(HTTPException) as error:
         await client.approve()
     assert error.value.status_code==409
+
+
+@pytest.fixture
+def ticket_store(client,monkeypatch):
+    rows=[dict(category_id=i,name=n,emoji="",staff_roles=["9"],button_style=2,discord_category_id="5",
+               ticket_welcome_title="",ticket_welcome_message="",settings={"prefix":"old"},open_tickets=o)
+          for i,n,o in ((1,"Frage",1),(2,"Tester",0))]
+    panel=dict(name="Support",panel_id=3,channel_id=str(client.channel.id),categories=rows,settings={"ticket_limit":2},ticket_questions=[])
+    async def upsert(gid,pid,data):
+        row=next(r for r in rows if r["category_id"]==data["category_id"])
+        row.update({k:v for k,v in data.items() if k!="actor"})
+    async def delete(gid,cid):
+        rows[:]=[r for r in rows if r["category_id"]!=cid]
+    async def update(gid,pid,data):
+        panel.update({k:v for k,v in data.items() if k!="actor"})
+        return {}
+    async def read(gid,actor=""):
+        import copy
+        return copy.deepcopy(dict(open_tickets=1,panels=[panel]))
+    for name,value in dict(get_panels=read,upsert_category=upsert,delete_category=delete,update_panel=update).items():
+        monkeypatch.setattr(tickets,name,value)
+    client.d.mode="full"
+    return panel
+
+
+@pytest.mark.asyncio
+async def test_ticket_categories_patch_keeps_unsent_values(client,ticket_store):
+    form=[dict(label="Why?",type="paragraph",max_length=500)]
+    result=await client.call("update","tickets",changes={"categories":[
+        {"category":"Frage","name":"Question","ticket_welcome_message":"Hi {user}","settings":{"opening_questions":form}},
+        {"category":"Tester","remove":True}]})
+    assert result["status"]=="applied" and result["output"]["result"]["categories"]==["Question"]
+    row=ticket_store["categories"][0]
+    assert row["staff_roles"]==["9"] and row["settings"]["prefix"]=="old" and row["ticket_welcome_message"]=="Hi {user}"
+    assert row["settings"]["opening_questions"][0]["label"]=="Why?"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("patches",[
+    [{"category":"Tester","name":"X"},{"category":"Frage","remove":True}],
+    [{"category":"Tester","name":"X"},{"category":"Missing","name":"Y"}],
+    [{"category":"Tester","name":"X"},{"category":"Frage","settings":{"unknown":1}}],
+    [{"category":"Tester","name":"@everyone"}],[{"category":"Tester","panel_id":4}],[{"category":"Tester"}],
+])
+async def test_ticket_categories_reject_whole_batch(client,ticket_store,patches):
+    with pytest.raises(HTTPException):
+        await client.call("update","tickets",changes={"categories":patches})
+    assert [r["name"] for r in ticket_store["categories"]]==["Frage","Tester"]
+
+
+@pytest.mark.asyncio
+async def test_ticket_category_save_without_premium_is_not_reported_as_saved(client,ticket_store,monkeypatch):
+    monkeypatch.setattr(tickets,"upsert_category",AsyncMock())
+    with pytest.raises(HTTPException,match="Check Premium"):
+        await client.call("update","tickets",changes={"categories":[{"category":"Frage","ticket_welcome_title":"New"}]})
+    assert client.d.result=="failed"
+
+
+@pytest.mark.asyncio
+async def test_ticket_panel_settings_merge_and_image(client,ticket_store):
+    result=await client.call("update","tickets",changes={"embed_image_url":"https://example.org/a.gif",
+        "settings":{"auto_team_alert":True,"auto_team_alert_seconds":300,"ticket_limit":None}})
+    assert result["output"]["verified"]
+    assert ticket_store["settings"]=={"auto_team_alert":True,"auto_team_alert_seconds":300}
+    for bad in ({"embed_image_url":"http://example.org/a.gif"},{"settings":{"auto_alert_seconds":5}}):
+        with pytest.raises(HTTPException):
+            await client.call("update","tickets",changes=bad)

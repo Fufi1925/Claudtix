@@ -127,6 +127,9 @@ class TicketDatabase:
         with self.conn:
             self.conn.execute(ticket_settings.SCHEMA)
             self.conn.execute(ticket_settings.STATE_SCHEMA)
+            workflow_columns = {row[1] for row in self.conn.execute("PRAGMA table_info(ticket_workflow)")}
+            if "last_author" not in workflow_columns:
+                self.conn.execute("ALTER TABLE ticket_workflow ADD COLUMN last_author TEXT")
             self.conn.execute(ticket_settings.RATING_SCHEMA)
             self.conn.execute(ticket_settings.FEEDBACK_SCHEMA)
         ticket_ai.ensure_sync_schema(self.conn)
@@ -1303,7 +1306,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         except: return await inter.followup.send(view=notice("I lack permissions to create a channel."), ephemeral=True)
 
         (await asyncio.to_thread(self.db.execute, 'INSERT INTO open_tickets VALUES (?,?,?,?,?,?,?,?,?,?,?)', (ch.id,t_num,guild.id,user.id,cat_id,datetime.now().isoformat(),None,None,False,False,None)))
-        (await asyncio.to_thread(self.db.execute, 'INSERT OR REPLACE INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?)', (ch.id,time.time(),preferences['priority'])))
+        (await asyncio.to_thread(self.db.execute, 'INSERT OR REPLACE INTO ticket_workflow(channel_id,last_activity,priority,last_author) VALUES(?,?,?,?)', (ch.id,time.time(),preferences['priority'],'member')))
         (await asyncio.to_thread(self.db.execute, 'INSERT INTO user_ticket_counts VALUES (?,?,1) ON CONFLICT(guild_id,user_id) DO UPDATE SET ticket_count=ticket_count+1', (guild.id,user.id)))
         await log_ticket_action(self.db, guild, user, "Ticket Created", f"Ticket {ch.mention} by {user.mention} (Category: {cat_info['name']}).")
 
