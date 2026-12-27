@@ -359,6 +359,10 @@ async function authorize(
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    if (rest[1] === "connection" && guildId === "1530378233579704370"
+        && (await fetchTeamAccess(session.user.id, true))?.is_owner !== true) {
+      return { ok: false, response: deny(403, "CloudTIX owner access required for the support server.") };
+    }
     if (rest[1] === "connection" && !await managesGuildOnDiscord(guildId, session)) {
       return { ok: false, response: deny(403, "Manage Server required.") };
     }

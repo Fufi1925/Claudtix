@@ -898,6 +898,16 @@ async def _auto_apply(bot, digest, d, ops):
 
 
 SUPPORT_GUILD = 1530378233579704370
+
+
+def _check_support_owner(actor: str, guild_id: int) -> None:
+    if guild_id != SUPPORT_GUILD:
+        return
+    from utils import dashboard_roles
+
+    if not dashboard_roles.is_owner(actor):
+        raise HTTPException(403, "CloudTIX owner access required for the support server")
+
 PUBLIC_FEEDS = {
     "news": {"news","announcements","ankündigungen","updates","cloudtixnews","announcement"},
     "changes": {"changelog","changelogs","channellog","channellogs","änderungen","patchnotes","cloudtixchangelog"},
@@ -961,6 +971,8 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         raise HTTPException(403)
     _expire()
     d = _devices.get(data.digest)
+    if d and d.owner and data.action not in ("close", "public_info"):
+        _check_support_owner(*d.owner)
     if data.action == "bot_emojis" and d:
         from utils.application_emojis import catalog
         return {e["key"]: e["discord_code"] for e in catalog(bot.application_id)["emojis"]
@@ -981,8 +993,6 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     if data.action == "close":
         _end(data.digest,d,"client")
         return {"ok": True}
-    if d.owner and d.owner[1] == SUPPORT_GUILD:
-        raise HTTPException(403,"Support server is read-only")
     if data.action=="dashboard" and data.args.get("action")=="catalog":
         from utils import ai_dashboard
         return ai_dashboard.catalog()
@@ -1135,8 +1145,7 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         if d:
             _end(key,d,"account")
         return {"connected": False}
-    if guild_id == SUPPORT_GUILD:
-        raise HTTPException(403,"Support server is read-only")
+    _check_support_owner(actor, guild_id)
     if action == "pair":
         if d:
             raise HTTPException(409, "Already connected")

@@ -12,6 +12,7 @@ import { AccountSupportPanel } from "@/components/account-support-panel";
 import { AccountWorkspace } from "@/components/account-workspace";
 import { CloudySettings } from "@/components/cloudy/cloudy-settings";
 import { api } from "@/lib/api";
+import { fetchTeamAccess } from "@/lib/guild-auth";
 import { authOptions } from "@/lib/auth";
 import { getDiscordAccessToken } from "@/lib/server-discord-token";
 
@@ -94,7 +95,13 @@ export default async function AccountPage() {
         manageableGuilds = manageable;
         if (!botGuilds) return;
         const installed = new Set((botGuilds as any[]).map(guild => String(guild.id)));
-        aiGuilds = manageable.filter(g => String(g.id)!=="1530378233579704370" && installed.has(String(g.id))).map(g => ({id:String(g.id),name:String(g.name)}));
+        const supportId = "1530378233579704370";
+        const candidates = manageable.filter(g => installed.has(String(g.id)));
+        const supportOwner = candidates.some(g => String(g.id) === supportId)
+          && (await fetchTeamAccess(userId, true))?.is_owner === true;
+        aiGuilds = candidates
+          .filter(g => String(g.id) !== supportId || supportOwner)
+          .map(g => ({id:String(g.id),name:String(g.name)}));
         connectedGuilds = manageable.filter(guild => installed.has(String(guild.id))).length;
       } catch { /* real values remain unavailable rather than being invented */ }
     })(),
