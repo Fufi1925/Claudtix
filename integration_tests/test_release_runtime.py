@@ -1,4 +1,4 @@
-"""Regressions reproduced from bounded Railway logs; synthetic data only."""
+"""Regressions reproduced from bounded host logs; synthetic data only."""
 import asyncio
 import importlib
 from pathlib import Path

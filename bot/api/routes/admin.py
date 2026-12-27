@@ -7,8 +7,8 @@
 # ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 # ║                                                                  ║
 # ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
+# ║   website  ──  https://cloudtix.vercel.app                              ║
+# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
@@ -1151,7 +1151,7 @@ async def report_oauth_error(data: dict):
 @router.get("/backups", summary="List database backups")
 async def list_backups():
     """
-    Backups live on Railway's ephemeral filesystem and are lost on redeploy.
+    Backups live on the host's ephemeral filesystem and are lost on redeploy.
     Downloading them is the only way to keep a copy.
     """
     import glob
@@ -1195,7 +1195,7 @@ async def list_backups():
             "last_backup_at": int(runtime.last_backup_at or 0),
         },
         "warning": (
-            "Railway's filesystem is ephemeral: every redeploy wipes these "
+            "The host's filesystem is ephemeral: every redeploy wipes these "
             "snapshots. Download anything you want to keep."
         ),
     }

@@ -175,7 +175,7 @@ FEATURE_FLAGS: tuple[FeatureFlag, ...] = (
     FeatureFlag(
         "auto_restart_on_deadlock", "Auto Restart On Deadlock", CATEGORY_HEALTH,
         "Restarts the process when the event loop stops responding.",
-        True, "Exits with code 1 after 90 s without a heartbeat so Railway restarts it.",
+        True, "Exits with code 1 after 90 s without a heartbeat so the host restarts it.",
     ),
 
     # ── Modules & Recovery ────────────────────────────────────────────────
@@ -326,7 +326,7 @@ FEATURE_FLAGS: tuple[FeatureFlag, ...] = (
         True, "/health returns 503 until the bot is connected.",
     ),
     FeatureFlag(
-        "railway_log_watch", "Railway Log Watch", CATEGORY_DEPLOY,
+        "railway_log_watch", "Host Log Watch", CATEGORY_DEPLOY,
         "Captures warnings and errors into a ring buffer for the dashboard.",
         True, "Keeps the last 200 warning/error log records.",
     ),

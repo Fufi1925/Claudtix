@@ -1,0 +1,69 @@
+<p align="center"><img src="../assets/banner/bot-hosting.svg" alt="Bot auf Infynix" width="100%"></p>
+
+# Bot auf Infynix
+
+[Infynix](https://infynix.de) ist unser Hosting-Partner. Dort laufen der Hauptbot, der Musikserver und der Statusbot.
+
+## Einstellungen im Panel
+
+| Einstellung | Wert |
+|---|---|
+| Docker-Image | Python 3.11 |
+| MAIN FILE | `start.py` |
+| REQUIREMENTS FILE | `requirements-host-unused.txt` (diese Datei gibt es absichtlich nicht) |
+
+Node.js, FFmpeg und Opus bringt der Starter selbst mit. Auf dem Server muss nichts installiert werden.
+
+## Aktualisieren
+
+1. Das neueste Release `infynix-cpu-…` unter [Releases](https://github.com/Fufi1925/Claudtix/releases) öffnen.
+2. Die Startdatei besorgen:
+   - **Mit eigenem HTTPS-Zertifikat** (so läuft CloudTIX): die persönliche `start.py` mit `hosting/cpu_fix/prepare_tls_entry.py` erstellen. Nimm dabei dasselbe Ausgabeverzeichnis wie bisher, damit das Zertifikat gleich bleibt.
+   - **Ohne eigenes Zertifikat:** die `start.py` aus dem Release verwenden.
+3. Bot stoppen, die Datei als `/home/container/start.py` hochladen und wieder starten.
+
+> [!CAUTION]
+> Die persönliche `start.py` enthält einen privaten Schlüssel. Sie gehört weder in GitHub noch in einen Chat.
+
+### Was beim Start passiert
+
+- Der Starter vergleicht jede Datei mit den bekannten Versionen. Bei unbekannten Änderungen bricht er ab, statt sie zu überschreiben.
+- Die bisherigen Dateien liegen danach unter `.cpu-source-backups/<Commit>/`.
+- `.env`, Datenbanken, Schlüssel und Zertifikate bleiben unangetastet.
+
+Diese Ordner nicht löschen: `.security-start`, `.infynix-https`, `.lavalink-runtime` und das Datenverzeichnis.
+
+## HTTPS zur Website
+
+Die private Startdatei richtet das Zertifikat unter `.infynix-https` ein. Vercel bekommt nur den öffentlichen Teil als `BACKEND_TLS_CA_CERT`. Adresse, Name und Gültigkeit werden bei jeder Verbindung geprüft.
+
+Das Zertifikat ist zwei Jahre gültig. Plane die Verlängerung rechtzeitig ein.
+
+## Wichtige Variablen
+
+Eine Vorlage liegt in [`hosting/wispbyte/.env.example`](../../hosting/wispbyte/.env.example).
+
+| Variable | Zweck |
+|---|---|
+| `TOKEN` | Token des Hauptbots |
+| `OWNER_IDS` | Discord-IDs der Owner |
+| `AIVEN_DATABASE_URL`, `AIVEN_CA_CERT` | Verbindung zur [Datenbank](datenbank.md) |
+| `CLOUDTIX_STORAGE_SCOPE` | Kennung des Datenbestands, niemals ändern |
+| `DASHBOARD_API_KEY`, `INTERNAL_ACTOR_SECRET` | Gleich wie auf Vercel |
+| `NEXTAUTH_URL` | Adresse der Website |
+| `PORT` | Der von Infynix zugewiesene Port |
+
+## Wenn etwas ausfällt
+
+- **Aiven nicht erreichbar:** Der Bot schließt defekte Verbindungen und versucht es mit wachsenden Pausen erneut. Er schreibt in der Zeit nicht heimlich lokal weiter.
+- **Musikserver fehlt:** Alle anderen Funktionen laufen weiter.
+- **Ein fehlerhafter eigener Befehl:** Er wird übersprungen und protokolliert, der Rest startet normal.
+
+## Lastmessung
+
+Kurz nach dem Start misst der Bot einmal 60 Sekunden lang seine Auslastung. Der Bericht liegt unter `.cpu-reports/`. Mit `CLOUDTIX_CPU_REPORT_SECONDS=0` schaltest du das ab.
+
+## Musikserver und Statusbot
+
+- [Eigenen Musikserver einrichten](../INFYNIX_LAVALINK_SETUP.md)
+- [Statusbot auf einem zweiten Server](../../hosting/infynix-status/README.md)

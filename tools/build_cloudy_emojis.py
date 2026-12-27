@@ -334,8 +334,6 @@ def main() -> None:
     (PACK / "emojis.json").write_text(serialized, encoding="utf-8")
     (PUBLIC / "emojis.json").write_text(serialized, encoding="utf-8")
     shutil.copytree(PACK / "sources", PUBLIC / "sources", dirs_exist_ok=True)
-    if (PACK / "README.md").exists():
-        shutil.copy2(PACK / "README.md", PUBLIC / "README.md")
     gallery_path = PUBLIC.parent / "emojis.json"
     gallery = json.loads(gallery_path.read_text(encoding="utf-8"))
     gallery["emojis"] = [e for e in gallery["emojis"] if not e["key"].startswith("cloudy_")] + entries

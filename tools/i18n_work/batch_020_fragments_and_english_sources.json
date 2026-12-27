@@ -246,7 +246,7 @@
   "· alle": "· every",
   "h,": "h,",
   "Letzte automatische Sicherung:": "Last automatic backup:",
-  "Das Dateisystem des Containers ist flüchtig. Bei jeder Bereitstellung, jedem Neustart oder Absturz wird es ersetzt — einschließlich der aktiven Datenbanken und aller hier gelisteten Sicherungen. Lade alles herunter, was du behalten möchtest, oder verbinde ein Railway-Volume unter": "The container filesystem is ephemeral. Every deploy, restart or crash recycles it — including the live databases and every snapshot listed here. Download anything you want to keep, or attach a Railway volume mounted at",
+  "Das Dateisystem des Containers ist flüchtig. Bei jeder Bereitstellung, jedem Neustart oder Absturz wird es ersetzt — einschließlich der aktiven Datenbanken und aller hier gelisteten Sicherungen. Lade alles herunter, was du behalten möchtest, oder verbinde einen dauerhaften Speicher unter": "The container filesystem is ephemeral. Every deploy, restart or crash recycles it — including the live databases and every snapshot listed here. Download anything you want to keep, or attach persistent storage mounted at",
   ", um Daten dauerhaft zu speichern.": "to make storage persistent.",
   "Brauchst du nur einen Server? Exportiere seine Einstellungen separat, um sie auf einen anderen Server zu übertragen. Für eine vollständige Sicherung verwende": "Only need one server? Export its settings on their own — handy for copying a setup onto another server. For a full backup use",
   "Dateien ·": "files ·",

@@ -762,7 +762,7 @@ async def update_ticket_ai(guild_id: int, data: dict):
             if not await cursor.fetchone():
                 raise HTTPException(status_code=400, detail="Hinterlege zuerst Serverwissen im Chat oder lade eine Wissensdatei hoch.")
         if not ticket_ai.api_key_configured():
-            raise HTTPException(status_code=503, detail=f"Railway-Variable {ticket_ai.API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.")
+            raise HTTPException(status_code=503, detail=f"Host-Variable {ticket_ai.API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.")
     categories = data.get("categories") or []
     if not isinstance(categories, list): raise HTTPException(400, "invalid_categories")
     async with db.execute("SELECT category_id FROM ticket_categories WHERE guild_id = ?", (guild_id,)) as cursor:

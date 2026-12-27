@@ -172,7 +172,7 @@ def test_versions_match_the_container(data):
     CI has to test what actually ships.
 
     A different Python or Node major version here means a green build
-    that says nothing about the image Railway runs.
+    that says nothing about the image the host runs.
     """
     print("\nVersions match the Dockerfile")
 

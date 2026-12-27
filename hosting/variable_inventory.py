@@ -75,18 +75,18 @@ def main():
     for name, locations in sorted(scan().items()):
         row = previous.get(name, {"name":name,"classification":"optional/Featurekonfiguration", "example":"EXISTING_CONFIGURATION", "redeploy":"Vercel: ja; Python: kontrollierter Neustart nach Freigabe", "shared":"identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen"})
         platforms = []
-        if any(p.startswith(("bot/", "louckup/", "hosting/wispbyte/")) for p in locations): platforms.append("Wispbyte")
+        if any(p.startswith(("bot/", "louckup/", "hosting/wispbyte/")) for p in locations): platforms.append("Infynix")
         if any(p.startswith("dashboard/") or "dashboard/scripts/" in p for p in locations): platforms.append("Vercel")
-        if any(p.startswith("statusbot/") for p in locations): platforms.append("separater Statushost")
+        if any(p.startswith("statusbot/") for p in locations): platforms.append("Statusbot")
         secret = bool(re.search(r"TOKEN|SECRET|PASSWORD|API_KEY|_KEY$|DATABASE_URL|WEBHOOK_URL|CA_CERT", name)) and not name.startswith("NEXT_PUBLIC_")
         row.update(source=sorted(locations), platforms=platforms, secret=secret, example="EXISTING_PRIVATE_VALUE" if secret else "EXISTING_CONFIGURATION")
         rows.append(row)
     destination.write_text(json.dumps({"meaning":"Statisches Quellinventar von Namen/Fundstellen, KEINE Werte. Einfache dynamische Listen/Konstanten/Reader sowie Pydantic enthalten. Beliebig dynamische Namen können zusätzlich existieren. Nicht pauschal alle Runtime-/Featurewerte importieren.","variables":rows}, indent=2)+"\n")
-    doc = ROOT / "FREE_HOSTING_VARIABLES.md"
-    prefix = doc.read_text().split("## Vollständiges statisches Namensinventar")[0]
-    table = "## Vollständiges statisches Namensinventar\n\nAutomatisch mit `python hosting/variable_inventory.py` erzeugt. Zweck und\nHerkunft jeder zusätzlichen Variable ergeben sich aus ihrer bestehenden Komponente;\nFundstellen, Klassifikation, Geheimhaltung, Gleichheit und Neustartregel sind\nzusätzlich im JSON erfasst. Optionale Werte weglassen, wenn das Feature unbenutzt ist.\n\n| Variable | Plattform / Zweck-Komponente | Art | Geheim? | Beispiel |\n|---|---|---|---|---|\n"
+    doc = ROOT / "docs/variablen.md"
+    prefix = doc.read_text().split("## Alle Namen")[0]
+    table = "## Alle Namen\n\nDiese Tabelle entsteht aus dem Quellcode:\n\n```bash\npython hosting/variable_inventory.py\n```\n\n🔒 markiert Geheimnisse. Weitere Fundstellen stehen in [`hosting/variables.json`](../hosting/variables.json).\n\n| Variable | Läuft auf | | Verwendet in |\n|---|---|:-:|---|\n"
     for row in rows:
-        table += f"| `{row['name']}` | {', '.join(row['platforms'])}: `{row['source'][0].split(':')[0]}` | {row['classification']} | {'ja' if row['secret'] else 'kein Secret; IDs intern halten'} | `{row['example']}` |\n"
+        table += f"| `{row['name']}` | {', '.join(row['platforms'])} | {'🔒' if row['secret'] else ''} | `{row['source'][0].split(':')[0]}` |\n"
     doc.write_text(prefix + table)
     print(json.dumps({"variables":len(rows),"environment_values_read":False}))
 

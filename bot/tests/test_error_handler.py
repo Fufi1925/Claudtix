@@ -6,7 +6,7 @@ Three real problems lived here:
 
   1. Unknown errors vanished. The handler tested twelve error types and
      then the function simply ended. A KeyError inside a command meant:
-     nothing for the user, nothing in the Railway log, no stack trace.
+     nothing for the user, nothing in the host log, no stack trace.
      With 540 prefix commands that is flying blind.
 
   2. `NoPrivateMessage` and `MissingPermissions` are *subclasses* of

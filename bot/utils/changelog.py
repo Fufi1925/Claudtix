@@ -226,7 +226,7 @@ def sync() -> None:
                 body=CASE WHEN length(excluded.body) >= length(change_archive.body)
                           THEN excluded.body ELSE change_archive.body END""",
                 (sha, at, str(item.get("subject") or "Änderung"), str(item.get("body") or "")))
-        # Railway source snapshots may omit .git. Record every observed deployed
+        # Host source snapshots may omit .git. Record every observed deployed
         # revision as well, retaining earlier revisions in the persistent DB.
         if re.fullmatch(r"[0-9a-f]{40}", runtime_sha):
             lines = runtime_message.split("\n", 1)

@@ -74,7 +74,7 @@ func (a *App) launch(c Config, skipped int) (err error) {
 	a.needsRestart = false
 	a.mu.Unlock()
 	if skipped > 0 {
-		a.log("Lokale Ports und Prozessvorgaben wurden automatisch übernommen; passende Railway-Prozessvariablen wurden übersprungen.")
+		a.log("Lokale Ports und Prozessvorgaben wurden automatisch übernommen; passende Host-Prozessvariablen wurden übersprungen.")
 	}
 	pending := filepath.Join(a.root, "start.pending")
 	if err = atomicWrite(pending, []byte("resume setup only\n")); err != nil {

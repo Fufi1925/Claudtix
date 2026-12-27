@@ -1,118 +1,105 @@
-<div align="center">
+<p align="center"><img src="docs/assets/banner/cloudtix.svg" alt="CloudTIX" width="100%"></p>
 
-# CloudTIX
+<p align="center">
+  <a href="https://cloudtix.vercel.app"><b>Website</b></a> ·
+  <a href="https://cloudtix.vercel.app/commands"><b>Befehle</b></a> ·
+  <a href="https://cloudtix.vercel.app/status"><b>Status</b></a> ·
+  <a href="https://discord.gg/F3TedBAVZT"><b>Support-Server</b></a> ·
+  <a href="docs/README.md"><b>Dokumentation</b></a>
+</p>
 
-**Discord-Bot und Web-Dashboard in einem Railway-Deployment.**
+CloudTIX verbindet einen Discord-Bot mit einem Web-Dashboard. Tickets, Moderation, Musik und Team-Verwaltung stellst du im Browser ein, der Bot setzt sie auf deinem Server um. Bot und Dashboard gibt es auf Deutsch und Englisch.
 
-Website: **https://cloudtix.vercel.app**
+<p align="center"><img src="docs/assets/screens/start.webp" alt="Startseite von CloudTIX mit der Überschrift „Dein Discord-Bot“" width="100%"></p>
 
-</div>
+## Was CloudTIX kann
 
----
+| Bereich | Funktionen | Anleitung |
+|---|---|---|
+| 🎫 **Support** | Ticket-Panels, Formulare, Bewertungen, Sprach-Warteraum | [Tickets](docs/funktionen/tickets.md) · [Warteraum](docs/funktionen/support-warteraum.md) |
+| 🛡️ **Sicherheit** | Anti-Nuke, Automod, Honeypot, Verifizierung, Protokolle | [Schutz](docs/funktionen/moderation.md) · [Verifizierung](docs/funktionen/verifizierung.md) |
+| 👥 **Team** | Teamliste, Schichten, Abmeldungen, Aktivitäts-Checks | [Team-Alltag](docs/funktionen/team.md) |
+| 💬 **Nachrichten** | Editor mit Live-Vorschau, Stickys, eigene Befehle | [Nachrichten](docs/funktionen/nachrichten.md) |
+| 🎉 **Community** | Statistiken, Partnerschaften, Spiele, Level, Gewinnspiele | [Community](docs/funktionen/community.md) |
+| 🎭 **Roleplay** | RP-Assistent, Roblox-Zuordnungen, Case-Menü | [Roleplay](docs/funktionen/roleplay.md) |
+| 🎵 **Musik** | YouTube, SoundCloud, Spotify-Links, Zusatzbots | [Musik](docs/funktionen/musik.md) |
+| ✨ **KI** | Ticket-KI, Claudex, KI-Chat, Steuerung per KI-Assistent | [KI](docs/funktionen/ki.md) |
+| 📦 **Vorlagen** | Backups, Community-Vorlagen, Export und Import | [Backups & Vorlagen](docs/funktionen/backups-vorlagen.md) |
+| 💎 **Premium** | Drei Serverplätze durch Boosts des Support-Servers | [Premium](docs/funktionen/premium.md) |
 
-**Rechte.** Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Der Hinweis
-**steht hier im Fließtext und nicht in einem Zitatblock** — ein Test liest
-diese Datei und überspringt Zeilen, die mit `>` beginnen. Stand er im Zitat,
-meldete der Test die Korrektur einer früheren falschen Lizenzangabe als
-neuen Fehler.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/befehle.webp" alt="Befehlsübersicht mit Suche und Kategorien"></td>
+    <td width="50%"><img src="docs/assets/screens/status.webp" alt="Statusseite mit Server, Website, API und Bot"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Alle Befehle durchsuchen</sub></td>
+    <td align="center"><sub>Systemstatus in Echtzeit</sub></td>
+  </tr>
+</table>
 
-**Keine Pull-Requests.** An diesem Projekt arbeitet ein kleines Team. Auch bei
-kleinen Korrekturen nehmen wir keine an; der Weg ist der Support-Server. Für
-Sicherheitsmeldungen gilt [.github/SECURITY.md](.github/SECURITY.md).
+## Wo CloudTIX läuft
 
----
+<p align="center"><img src="docs/assets/grafik/architektur.svg" alt="Website auf Vercel, Bot auf Infynix, Datenbank bei Aiven" width="100%"></p>
 
-## Was hier läuft
+| Teil | Anbieter | Aufgabe |
+|---|---|---|
+| Website und Dashboard | [Vercel](https://vercel.com) | Next.js, Anmeldung und Rechteprüfung |
+| Bot und Schnittstelle | [Infynix](https://infynix.de), unser Hosting-Partner | discord.py, FastAPI, Musik |
+| Datenbank | [Aiven](https://aiven.io) | PostgreSQL, der verbindliche Speicher |
 
-Ein Container, zwei Prozesse. FastAPI lauscht auf `$PORT` (Standard 8080) und
-ist der öffentliche Eingang; jede Anfrage, die dort nicht bekannt ist, geht
-an das Dashboard weiter.
-
-```
-Railway-Container  ·  ein Port
-├─ university_bot.py      Discord-Bot + FastAPI auf $PORT
-│   ├─ /api/v1/*          Bot-Schnittstelle, die das Dashboard anspricht
-│   ├─ /louckup           eigener, abgetrennter Bereich (pausiert)
-│   └─ /…                 Rest  →  Proxy auf das Dashboard
-└─ node server.js         Next.js-Dashboard, 127.0.0.1:3000 (intern)
-```
-
-Der Status-Bot unter `statusbot/` läuft als **eigener Railway-Service** — nur
-so kann er den Hauptbot überwachen, wenn der nicht mehr antwortet.
-
-## Der Name
-
-Das Produkt heißt **CloudTIX**. Der Ordner im Host heißt `Oskar-Bot`,
-und das ist auch so gemeint: Repo-Name und Produktname sind zwei
-verschiedene Dinge.
-
-Der Name lautet in allen Sprachen **CloudTIX**. `bot/utils/config.py` und
-`dashboard/lib/brand.ts` normalisieren alte Namen und Kürzel aus der
-Konfiguration automatisch auf CloudTIX. Beim nächsten Start gleicht der
-Hauptbot auch seinen Discord-Benutzernamen ab. Die bestehenden Prüfungen
-in `bot/tests/test_marke.py` verwenden denselben Produktnamen.
-
-## Der Kern in einem Absatz
-
-Der Bot verwaltet Server: Moderation, Automod, Anti-Nuke, Tickets,
-Bewerbungen, Begrüßung und Abschied, Level, Musik, Gewinnspiele, Zählen,
-Verifizierung, Sprachkanäle und eigene Befehle. Das Dashboard ist die
-einzige Stelle, an der das eingestellt wird — für Einstellungen gibt es
-keine Chat-Befehle. Jede Änderung läuft über den Proxy des Dashboards, und
-**der prüft die Rechte, nicht der Browser**: eine Sperre, die nur als
-Blendung im Frontend sitzt, ist keine Sperre.
-
-**Premium** hängt am Discord-Konto und gibt **drei feste Serverplätze**
-(`bot/utils/premium_membership.py`). Angeboten werden 30 Tage, 365 Tage und Lifetime.
-Jede Premium-Anfrage bestätigt das Team von Hand.
-Einzelheiten in [docs/premium-membership.md](docs/premium-membership.md).
-
-## Verzeichnis
-
-| Ordner | Inhalt |
-|---|---|
-| `bot/` | Discord-Bot, FastAPI-Schnittstelle, SQLite-Speicher und Prüfskripte |
-| `dashboard/` | Next.js 14 (App Router): öffentliche Seiten, Server-Dashboard, Admin-Bereich |
-| `statusbot/` | Status-Dienst, eigener Railway-Service |
-| `lavalink/` | Konfiguration für einen eigenen Musik-Server |
-| `louckup/` | abgetrennter Nachschlage-Bereich — **pausiert, nicht anfassen** |
-| `tools/` | Helfer für Übersetzungen, Deploy-Verlauf und Prüfläufe |
+Wie die Teile zusammenarbeiten, steht in der [Architektur](docs/architektur.md). Zum Ausrollen gibt es den [Betriebsleitfaden](docs/betrieb/README.md).
 
 ## Lokal starten
 
+Du brauchst Python 3.11, Node.js 24 und eine eigene Discord-Anwendung.
+
 ```bash
 cd bot
-pip install -r requirements.txt
-python university_bot.py                     # Bot und API auf 8080
-
-cd ../dashboard
-npm install
-NEXTAUTH_SECRET=dev npm run dev              # Dashboard auf 3000
+pip install -c ../requirements-release.lock -r requirements.txt
+python university_bot.py
 ```
 
-Nötig sind `TOKEN` und `OWNER_IDS` für den Bot, `NEXTAUTH_SECRET` und
-`NEXTAUTH_URL` für das Dashboard. Ohne echten Discord-Bot geht das nicht;
-die Prüfung unten schon.
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+Der Bot braucht mindestens `TOKEN`, `OWNER_IDS` und `DASHBOARD_API_KEY`, das Dashboard zusätzlich die Discord-OAuth-Daten. Kopiere dafür [.env.example](.env.example) nach `.env`. Die Bedeutung aller Werte steht unter [Umgebungsvariablen](docs/variablen.md).
 
 ## Prüfen
 
 ```bash
-cd bot
-python3 tests/run_all.py                   # alle Testskripte, ohne pytest
-python3 ../.github/scripts/boot_test.py    # lädt jedes Cog ohne Discord
+cd bot && python tests/run_all.py
 ```
 
-Beide laufen ohne Netzwerk und ohne Token. Der Boot-Lauf ist der
-wertvollere: Er importiert jedes Cog, jede Routendatei und jede
-Übersetzungstabelle. Was dort fehlt, fällt sonst erst im Betrieb auf —
-meist als 500.
+```bash
+cd dashboard && node --test tests/*.test.cjs
+```
 
-Die Workflow-Datei unter `.github/workflows/` ruft dasselbe auf, aber
-**nur von Hand ausgelöst**. Es gibt bewusst keinen Auslöser bei jedem Push:
-Der Bot läuft dauerhaft, und eine halb geprüfte Änderung im Hauptzweig ist
-teurer als eine, die noch liegt.
+Beides läuft ohne Token und ohne Verbindung zu Discord. Bei Pull Requests auf `main` prüft GitHub Python, Dashboard und Container automatisch.
 
-## Deployment und Sicherheit
+## Aufbau des Repositorys
 
-- Railway, Umgebungsvariablen und das Volume: [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md)
-- Anmeldung, Rechteprüfung, offene Punkte: [SECURITY.md](SECURITY.md)
+| Ordner | Inhalt |
+|---|---|
+| [`bot/`](bot/README.md) | Discord-Bot, FastAPI-Schnittstelle und Tests |
+| [`dashboard/`](dashboard/README.md) | Website, Dashboard und Rechteprüfung |
+| [`statusbot/`](statusbot/README.md) | Unabhängiger Wächter für Ausfälle |
+| [`lavalink/`](lavalink/README.md) | Konfiguration des Musikservers |
+| [`hosting/`](docs/betrieb/bot-infynix.md) | Starter und Updates für Infynix |
+| [`desktop/`](desktop/README.md) | Lokaler Betrieb unter Windows |
+| [`louckup/`](louckup/README.md) | Abgetrennter Bereich, derzeit pausiert |
+| [`docs/`](docs/README.md) | Anleitungen und Grafiken |
+| `tools/`, `scripts/` | Übersetzungen, Emojis, Banner und Wartung |
+
+## Mitmachen und melden
+
+**Keine Pull-Requests von außen.** An CloudTIX arbeitet ein kleines Team. Ideen und Fehler gehören auf den [Support-Server](https://discord.gg/F3TedBAVZT).
+
+**Sicherheitslücke gefunden?** Bitte nicht öffentlich posten, sondern dem Weg in der [Sicherheitsrichtlinie](.github/SECURITY.md) folgen.
+
+## Rechte
+
+© 2026 CloudTIX. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE).

@@ -1,7 +1,7 @@
 """Integration tests require a disposable PostgreSQL server with verified TLS.
 
 Set CLOUDTIX_TEST_POSTGRES_URL and CLOUDTIX_TEST_CA (PEM file path). Production
-Railway scopes are never used. No Discord login is performed.
+Production scopes are never used. No Discord login is performed.
 """
 from __future__ import annotations
 

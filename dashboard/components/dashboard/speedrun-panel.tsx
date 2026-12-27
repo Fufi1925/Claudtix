@@ -1332,7 +1332,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                   <p className="text-[11px] text-red-200/70 mt-2 leading-relaxed">
                     Häufigste Ursache: <code>TEMPLATE_BOT_URL</code> fehlt oder
                     zeigt woandershin, oder der Template-Bot lauscht nicht auf
-                    IPv6 — Railways internes Netz läuft nur darüber.
+                    IPv6 — das interne Netz des Hosts läuft nur darüber.
                   </p>
                 </div>
               </div>

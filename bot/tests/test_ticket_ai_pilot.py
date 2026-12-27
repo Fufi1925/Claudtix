@@ -41,7 +41,7 @@ check('AI switch persists immediately', "onCheckedChange={value => saveSettings(
 check('missing prerequisites explain instead of silently disabling', "Hinterlege zuerst Wissen im Chat" in PANEL and "ai_not_configured" in PANEL)
 check("dashboard loader always settles", "finally" in PANEL and "setLoading(false)" in PANEL and "loadError" in PANEL and "Erneut versuchen" in PANEL and "12000" in PANEL)
 check('other servers see no feature flash', "getTicketAiAvailability" in HUB and "available &&" in HUB and "if (unavailable || (loading && !data && !loadError)) return null" in PANEL and "<TicketHub" in PAGE)
-check("Railway secret uses a valid environment name", 'API_KEY_ENV = "GROQ_TICKET_AI_KEY"' in AI)
+check("The secret uses a valid environment name", 'API_KEY_ENV = "GROQ_TICKET_AI_KEY"' in AI)
 check("Groq uses production models with fallbacks", 'DEFAULT_MODEL = "openai/gpt-oss-120b"' in AI and '"llama-3.1-8b-instant"' in AI and "model_candidates()" in AI and "response.status_code == 404" in AI)
 check("Groq key never appears in request URLs or errors", '"Authorization": f"Bearer {key}"' in AI and 'params={"key": key}' not in AI and "GROQ_CHAT_URL" in AI)
 check('non-Groq keys are rejected before answering',  'key.startswith("gsk_")' in AI and "ai_not_configured" in API)

@@ -45,7 +45,7 @@ def main() -> int:
         print(f"[storage] Start/Sicherung abgebrochen: {error}", file=sys.stderr)
         return 1
     except Exception as error:
-        # libpq, paths and file contents must not leak into Railway logs.
+        # libpq, paths and file contents must not leak into the host logs.
         print(f"[storage] Start/Sicherung abgebrochen ({type(error).__name__}). Live-Daten nicht ersetzt.", file=sys.stderr)
         return 1
     return 0

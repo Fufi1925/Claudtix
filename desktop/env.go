@@ -126,7 +126,7 @@ func normalizeConfig(values map[string]string, previous Config) (Config, error) 
 	}
 	c.Values["TOKEN"] = strings.TrimSpace(strings.TrimPrefix(c.Values["TOKEN"], "Bot "))
 	if strings.Contains(c.Values["TOKEN"], "${{") {
-		return c, errors.New("TOKEN enthält eine Railway-Referenz statt des tatsächlichen Werts. Den vollständigen ENV-Block mit aufgelösten Werten kopieren")
+		return c, errors.New("TOKEN enthält eine Variablen-Referenz statt des tatsächlichen Werts. Den vollständigen ENV-Block mit aufgelösten Werten kopieren")
 	}
 	if firstValue(values, "AIVEN_DATABASE_URL", "AIVEN_CA_CERT") != "" {
 		c.Mode = "aiven"

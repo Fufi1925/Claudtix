@@ -21,7 +21,7 @@ Dashboard -- und drei Kopien derselben Bedingung laufen frueher oder
 spaeter auseinander.
 
 Warum ein Hintergrundlauf und kein ``asyncio.sleep(300)`` pro
-Nachricht: der Bot startet auf Railway staendig neu. Ein wartender
+Nachricht: der Bot startet beim Host staendig neu. Ein wartender
 Task waere danach weg, ein Eintrag in der Datenbank nicht.
 """
 

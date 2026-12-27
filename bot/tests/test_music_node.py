@@ -2,7 +2,7 @@
 """
 Music commands when Lavalink is down.
 
-From the Railway log:
+From the host log:
 
     [ERROR] Unhandled error in 'play' (guild ..., user ...):
     InvalidNodeException: No nodes are currently assigned to the
@@ -169,7 +169,7 @@ def test_retry_spam_is_quietened():
     """
     wavelink retries a 429 host forever, three log lines per attempt.
 
-    In one 2.5-minute Railway log that was 33 lines of the same thing.
+    In one 2.5-minute host log that was 33 lines of the same thing.
     The info line among them only shows up because three cogs call
     `logging.basicConfig(level=logging.INFO)`, and basicConfig
     configures the *root* logger -- so one cog turns on INFO for every

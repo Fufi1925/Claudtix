@@ -18,7 +18,7 @@ def check(label, condition):
 
 check("eigene CloudTIX Client-ID", "UNIVERSITY_DISCORD_CLIENT_ID" in auth)
 check("eigener CloudTIX Client-Secret", "UNIVERSITY_DISCORD_CLIENT_SECRET" in auth)
-check("alte Railway-Variablen bleiben kompatibel", "process.env.DISCORD_CLIENT_ID" in auth and "process.env.DISCORD_CLIENT_SECRET" in auth)
+check("alte Host-Variablen bleiben kompatibel", "process.env.DISCORD_CLIENT_ID" in auth and "process.env.DISCORD_CLIENT_SECRET" in auth)
 scopes = (ROOT / "dashboard/lib/discord-oauth.ts").read_text()
 check("OAuth fordert die vom Owner gewaehlten Scopes", 'scope: oauthScopes' in auth and 'oauthScopes = DISCORD_USER_SCOPES' in auth and 'DISCORD_EXTENDED_SCOPES' in scopes and 'identify guilds' in scopes)
 check("eigene Fehlerseite ist aktiv", 'error: "/auth/error"' in auth and error_page.is_file())

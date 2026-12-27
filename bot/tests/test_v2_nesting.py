@@ -2,7 +2,7 @@
 """
 A panel must never end up inside another panel.
 
-From the Railway log, on >help:
+From the host log, on >help:
 
     400 Bad Request (error code: 50035): Invalid Form Body
     In components.0.components.1.components.0:

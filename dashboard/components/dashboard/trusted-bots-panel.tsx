@@ -43,7 +43,7 @@ interface TrustedBot {
   name: string;
   avatar: string | null;
   known: boolean;
-  /** builtin = fest eingebaut, env = Railway-Variable, manual = hier */
+  /** builtin = fest eingebaut, env = Host-Variable, manual = hier */
   source: "builtin" | "env" | "manual";
   label: string;
   note: string;

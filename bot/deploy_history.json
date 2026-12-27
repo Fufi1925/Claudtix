@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "0ac7a8bc4d77ea1b12011922c7a4a404e034a9a8",
+   "at": "1798388658",
+   "subject": "pypdf auf 7.2.0 anheben und Pillow-Ausnahme dokumentieren",
+   "body": "- pypdf 7.2.0 behebt die letzte bekannte Schwachstelle beim Lesen von PDFs in\n  Tickets und Claudex. Erlaubt ist jetzt der Bereich ab 7.2.0 und unter 8.\n- Für CVE-2026-137940 in Pillow gibt es noch keine korrigierte Version.\n  Betroffen ist ImageMath, das im Projekt nicht verwendet wird. Die Prüfung\n  übergeht nur diese eine Meldung und schlägt fehl, sobald ImageMath im\n  Python-Code auftaucht. Die Ausnahme entfernen, sobald ein Fix verfügbar ist.\n\nFür die Benutzung ändert sich nichts.\n\n```diff\n- pypdf 6.21.4 mit einer bekannten Schwachstelle\n- Die Paketprüfung schlug wegen pypdf und Pillow fehl\n+ pypdf 7.2.0 ohne bekannte Schwachstelle\n+ Die Paketprüfung übergeht nur CVE-2026-137940 und sperrt dafür ImageMath\n```\n\nDurchgeführte Prüfungen (lokal, Python 3.11, kein Live-Test): Paketprüfung\nohne weitere Funde, Installation aller Bot-Pakete ohne Konflikte, PDF-Text für\nTickets und Claudex mit einer Test-PDF ausgelesen, Claudex-, Workflow-,\nTicket-KI- und Infynix-Update-Tests bestanden.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgKBd6Mr9b2jqxiUJ9h"
+  },
+  {
    "commit": "67168e69fa49eb98753cbbd5ea87b06f56c614f6",
    "at": "1798388504",
    "subject": "Verwundbare Pakete aktualisieren und Fixes in das Infynix-Update aufnehmen",

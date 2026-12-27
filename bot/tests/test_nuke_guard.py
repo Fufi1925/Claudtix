@@ -394,7 +394,7 @@ def test_trusted_ist_global():
           "sonst wirkt ein ungestraft handelnder Bot wie ein Fehler")
     check("aber ohne Eingabefeld dafuer",
           not re.search(r"trustedBots[^\n]*onChange", panel),
-          "sie wird in Railway gesetzt, nicht hier")
+          "sie wird auf Infynix gesetzt, nicht hier")
     check("und sagt das auch",
           "auf allen Servern" in panel and "vom Betreiber verwaltet" in panel, "")
 

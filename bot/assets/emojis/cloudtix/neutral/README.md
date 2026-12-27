@@ -1,68 +1,29 @@
-# CloudTIX · Grauer Hintergrund
+<p align="center"><img src="../../../../../docs/assets/banner/emojis.svg" alt="Emoji-Sammlung" width="100%"></p>
 
-89 einmalige Motive: 80 aus den hochgeladenen emoji.gg-Packs, einschließlich der
-nachgereichten Mitglieder-, Welt-, WWW- und Bewertungsdateien.
-Neun eigene mit imagegen erzeugte Motive ergänzen KI, Ticket, Counting,
-Begrüßung, anonymen Chat, Join to Create, eigene Rollen, CloudTIX und Neu.
-Bestehende Grafiken werden für Logging, Giveaway, Verifizierung und Navigation
-weiterverwendet; dafür sind keine zusätzlichen Uploads nötig.
+# Neutrale Emojis
 
-- Graue, abgerundete Hintergründe; neutrale Symbolteile in Hellgrau.
-- Vorhandene Farbfamilien bleiben erhalten: Grün, Gelb/Orange, Rot und Blau.
-- Verbindung gut/mittel/schlecht, Stummschaltung, rote/gelbe Warnung und die
-  fünf Bewertungsstufen bleiben unterschiedliche Motive.
-- Doppelte Varianten für Mikrofon, Link, Krone, Mitglieder usw. sind einer
-  gemeinsamen Datei zugeordnet. `design.json` dokumentiert jede Zuordnung.
-- 128 × 128 Pixel, transparente Außenbereiche, unter Discords 256-KB-Grenze.
-- Der gelieferte Discord-GIF hatte nur ein Bild und wird als PNG angeboten.
+90 Motive mit grauem Hintergrund und hellen Symbolen. Das ist die Standardsammlung von CloudTIX.
 
-## Quellen und Gestaltung
+## Inhalt
 
-`originals/` enthält die 107 verschiedenen ursprünglichen Dateinamen aus den
-vom Nutzer gelieferten ZIPs. Die Originalmotive stammen aus emoji.gg-Packs;
-die Bereitstellung hier macht keine Aussage über deren Lizenzbedingungen.
-`sheets/` enthält die mit imagegen bearbeiteten Motive vor dem Dateiexport.
-Die Bildbearbeitung erfolgte mit imagegen; der Export zerlegt die Bögen in
-einzelne Dateien und erzeugt die Discord-Thumbnails.
+- 80 Motive aus hochgeladenen emoji.gg-Paketen, einheitlich bearbeitet
+- 9 eigene Motive für KI, Ticket, Zählen, Begrüßung, anonymen Chat, Join to Create, eigene Rollen, CloudTIX und Neu
+- 1 unverändertes GitHub-Motiv
+
+Signalfarben wie Grün, Gelb und Rot bleiben erhalten. `design.json` zeigt, welches Motiv wofür steht.
+
+## Neu erzeugen
 
 ```bash
 python scripts/package_cloudtix_neutral_emojis.py
 ```
 
-Die Ergänzung lässt sich separat aus dem gespeicherten 3×3-Quellbogen exportieren:
-
 ```bash
 python scripts/package_cloudtix_help_emojis.py
 ```
 
-`help-completion.json` hält die neun Motive und die zusätzlichen Zuordnungen
-fest. Auch der normale Export übernimmt diese Ergänzung, statt sie zu entfernen.
+Beides braucht Pillow und ImageMagick. Erzeugt werden Manifest, Vorschauen und das Download-Paket.
 
-Der Export erzeugt Manifest, Hash-Namen, Dashboard-Vorschauen und Download-ZIP.
-Er erfordert Pillow und ImageMagick; zur Bot-Laufzeit werden nur die fertigen
-Dateien benötigt.
+## Herkunft
 
-## Discord-Upload
-
-Der Bot lädt die neue Sammlung beim Start mit seinem `TOKEN` hoch, sofern
-`CLOUDTIX_EMOJI_SYNC=true` gesetzt ist (Standard). Frühere deaktivierte Packs
-bleiben durch `retirement.json` gesperrt. Die neuen `neutral_*`-Schlüssel und
-Hash-Namen sind davon unabhängig.
-
-Für einen direkten Upload aus dieser Umgebung, nachdem `TOKEN` sicher in den
-Umgebungseinstellungen hinterlegt wurde:
-
-```bash
-/workspace/.toolchains/oskar-bot/bot-venv/bin/python scripts/sync_cloudtix_application_emojis.py
-```
-
-Der Uploader prüft zuerst die zum Token gehörende Application und bestätigt
-die fertigen Uploads mit einer neuen Discord-Abfrage. Zugangsdaten werden weder
-als Argumente übergeben noch ausgegeben. IDs stammen ausschließlich von Discord;
-bis zum Upload benutzen Bot-Nachrichten Unicode-Fallbacks und das Dashboard
-zeigt die Vorschauen mit dem Hinweis auf den noch fehlenden Upload.
-
-Unterbrechungen beim Upload werden nach dem Start im Hintergrund wiederholt.
-Der Panel-Abgleich aktualisiert anschließend registrierte und in den
-Feature-Datenbanken gespeicherte Bot-Panels. Details und Grenzen stehen in
-`docs/panel-emoji-updates.md` im Repository.
+`originals/` enthält die gelieferten Dateien, `sheets/` die bearbeiteten Bögen. Die Vorlagen stammen aus emoji.gg-Paketen. Eine Aussage über deren Lizenz trifft dieses Repository nicht.

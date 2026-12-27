@@ -217,7 +217,7 @@ def create_app() -> FastAPI:
     def adresse(request: Request) -> str:
         """Die Adresse, von der die Anfrage kam.
 
-        Der Bereich haengt hinter einem Proxy (Railway, nginx, ...). Von
+        Der Bereich haengt hinter einem Proxy (Host-Proxy, nginx, ...). Von
         dort kommt `X-Forwarded-For`, und dessen linker Eintrag ist die
         Adresse, von der die Anfrage urspruenglich losging. Fehlt die
         Zeile, gilt die Adresse, mit der sich der Proxy gemeldet hat.

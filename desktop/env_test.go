@@ -10,7 +10,7 @@ import (
 )
 
 func TestCompleteENVExportAndAutomaticConfiguration(t *testing.T) {
-	raw := "\ufeff# Railway export\r\nTOKEN=valid-test-token\r\nADMIN_IDS=1303627964734246944\r\nPORT=8080\r\nNODE_OPTIONS=ignored\r\nAIVEN_DATABASE_URL=postgres://fixture\r\nDASHBOARD_API_KEY=original-key\r\nNEXTAUTH_SECRET=original-session\r\nAIVEN_CA_CERT=\"-----BEGIN CERTIFICATE-----\r\nfixture-body\r\n-----END CERTIFICATE-----\"\r\n"
+	raw := "\ufeff# host export\r\nTOKEN=valid-test-token\r\nADMIN_IDS=1303627964734246944\r\nPORT=8080\r\nNODE_OPTIONS=ignored\r\nAIVEN_DATABASE_URL=postgres://fixture\r\nDASHBOARD_API_KEY=original-key\r\nNEXTAUTH_SECRET=original-session\r\nAIVEN_CA_CERT=\"-----BEGIN CERTIFICATE-----\r\nfixture-body\r\n-----END CERTIFICATE-----\"\r\n"
 	for i := 0; i < 100; i++ {
 		raw += fmt.Sprintf("EXTRA_%d=value-%d\n", i, i)
 	}
@@ -31,7 +31,7 @@ func TestCompleteENVExportAndAutomaticConfiguration(t *testing.T) {
 	if c.Mode != "aiven" || !c.Dashboard || c.Values["OWNER_IDS"] != "1303627964734246944" {
 		t.Fatal("automatic setup failed")
 	}
-	// Railway's automatically injected metadata is absent in a raw export; the
+	// the host's automatically injected metadata is absent in a raw export; the
 	// PC must discover its actual existing scope instead of requiring typed IDs.
 	c.Values["DISCORD_CLIENT_ID"], c.Values["DISCORD_CLIENT_SECRET"] = "123456789012345678", "oauth-fixture"
 	if err := validateStart(c); err != nil {

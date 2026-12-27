@@ -72,7 +72,7 @@ def environment(values):
         raise SetupError("PORT muss die im Wispbyte-Panel zugewiesene Portnummer sein (1024–65535).") from None
     origin = https_origin(values["NEXTAUTH_URL"], "NEXTAUTH_URL")
     # The original IDs may be used offline to calculate the scope, but must not
-    # make the backup command mistake /home/container for a Railway mount.
+    # make the backup command mistake /home/container for a host mount.
     for name in tuple(values):
         if name.startswith("RAILWAY_") or name in {"NEXT_PUBLIC_DASHBOARD_API_KEY", "CUSTOM_BOT_WORKER", "CUSTOM_BOT_SOCKET"}:
             values.pop(name)

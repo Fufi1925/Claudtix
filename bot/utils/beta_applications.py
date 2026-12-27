@@ -25,7 +25,7 @@ Sperre. Angenommene brauchen keinen zweiten.
 
 Speicher
 --------
-`db/beta_applications.db`. Braucht ein Railway-Volume.
+`db/beta_applications.db`. Braucht einen dauerhaften Speicher.
 """
 
 from __future__ import annotations

@@ -329,6 +329,11 @@ BASES += ['c5cb4b608a05047ba6e78b034fe874648f2dbb12',
 FILES += ['bot/cogs/events/custom_commands_service.py']
 BASES += ['28e90903db2e166e3679b78458ffe46f6f8c60ca']
 
+# Umbenennung auf CloudTIX/Infynix: sichtbare Texte und Übersetzungen.
+# Vorgänger ist das zuletzt veröffentlichte Startpaket.
+FILES += ['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py']
+BASES += ['0ac7a8bc4d77ea1b12011922c7a4a404e034a9a8']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
@@ -372,7 +377,7 @@ def prepare(output):
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
     (output/'Release-notes.md').write_text(
         'Infynix: geprueftes Quellupdate.\n\n'
-        'Bei bestehenden Installationen die bisherigen Sicherheitsvariablen und das TLS-Zertifikat behalten. Fuer bisher unvollstaendige Sicherheitskonfigurationen gilt docs/SECURITY_MIGRATION.md. Die persoenliche start.py gehoert direkt nach /home/container/start.py. MAIN FILE bleibt start.py; '
+        'Bei bestehenden Installationen die bisherigen Sicherheitsvariablen und das TLS-Zertifikat behalten. Fuer bisher unvollstaendige Sicherheitskonfigurationen gilt docs/betrieb/schluessel.md. Die persoenliche start.py gehoert direkt nach /home/container/start.py. MAIN FILE bleibt start.py; '
         'Python 3.11 und die vorhandene native Laufzeit behalten. Das eingebettete, gepruefte Quellupdate '
         'sichert bekannte Originalquellen unter .cpu-source-backups; ENV und Datenbanken bleiben erhalten. '
         'Bereits eingeschriebene Schluessel aus .security-start/active.json werden ohne Rotation geladen; '
@@ -380,7 +385,7 @@ def prepare(output):
         'Fuer Vercel-HTTPS wird daraus ausserhalb von Git eine private Startdatei mit '
         'hosting/cpu_fix/prepare_tls_entry.py erstellt. Diese private Datei niemals veroeffentlichen. '
         'Vercel erhaelt nur API_BASE_URL und das oeffentliche BACKEND_TLS_CA_CERT. '
-        'Anleitung und Testgrenzen: docs/infynix-vercel-website.md.\n\n'
+        'Anleitung und Testgrenzen: docs/betrieb/bot-infynix.md.\n\n'
         + message + '\n')
     return metadata
 

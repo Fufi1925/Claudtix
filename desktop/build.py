@@ -14,7 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / 'desktop'
 BLOCKED = {'.git', '.venv', '__pycache__', 'node_modules', '.next', 'standalone', 'jsondb', 'instructions', 'backups', 'data', 'db'}
-TOP_FILES = {'.env.example', 'LICENSE', 'Dockerfile', 'docker-compose.yml', 'railway.toml', 'requirements-release.lock', 'start.sh', 'README.md', 'SECURITY.md', 'ARCHITECTURE.md', 'RAILWAY_DEPLOYMENT.md'}
+TOP_FILES = {'.env.example', 'LICENSE', 'Dockerfile', 'docker-compose.yml', 'requirements-release.lock', 'start.sh', 'README.md', 'SECURITY.md', 'ARCHITECTURE.md'}
 
 
 def allowed(name):

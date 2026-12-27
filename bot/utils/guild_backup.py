@@ -32,7 +32,7 @@ serveruebergreifend mehrdeutig, eine UUID zu lang zum Vorlesen.
 
 Speicher
 --------
-`db/guild_backup.db`. Braucht ein Railway-Volume, sonst sind alle
+`db/guild_backup.db`. Braucht einen dauerhaften Speicher, sonst sind alle
 Sicherungen nach dem naechsten Deploy weg -- und zwar lautlos.
 """
 

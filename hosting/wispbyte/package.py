@@ -35,7 +35,7 @@ def allowed(name):
     # The bot renders its animated Discord banners from these exact files.
     if name.startswith("dashboard/public/"):
         return True
-    return name in {"requirements-release.lock", "tools/aiven_deploy_backup.py", "tools/freeze_history.py", "WISPBYTE_SETUP.md", "FREE_HOSTING_VARIABLES.md", "FREE_HOSTING_LIMITATIONS.md"}
+    return name in {"requirements-release.lock", "tools/aiven_deploy_backup.py", "tools/freeze_history.py"}
 
 
 def build(output):

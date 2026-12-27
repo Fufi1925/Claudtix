@@ -210,7 +210,7 @@ async def check(guild_id: int, data: dict):
 # The support server, and the second bot that also lives there.
 #
 # Sending "the bot is down" through the bot that is down does not work,
-# so the status bot can post too. It runs as its own Railway service and
+# so the status bot can post too. It runs as its own service and
 # is reached over HTTP; when STATUS_BOT_URL is unset the option simply
 # does not appear.
 HOME_GUILD_ID = int(os.getenv("HOME_GUILD_ID") or 1530378233579704370)

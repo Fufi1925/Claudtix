@@ -28,7 +28,7 @@ if [ -z "${NEXTAUTH_URL:-}" ]; then
 fi
 
 # OAuth is extremely strict about redirect_uri. A trailing callback path,
-# whitespace, localhost on Railway or a trailing slash can make Discord accept
+# whitespace, localhost in production or a trailing slash can make Discord accept
 # the consent and then reject the token exchange. Normalize to one public
 # origin before Next.js starts, while keeping intentional custom domains.
 NORMALIZED_NEXTAUTH_URL="$(python - "$NEXTAUTH_URL" "${RAILWAY_PUBLIC_DOMAIN:-}" "$(dirname "$0")/bot" <<'PY'
@@ -166,7 +166,7 @@ fi
 #
 # The bot reads OWNER_IDS *and* ADMIN_IDS (utils/dashboard_roles.py), the
 # dashboard proxy only ever read ADMIN_IDS. On a deployment that sets just
-# OWNER_IDS — which is what the Railway setup does — the two disagreed:
+# OWNER_IDS — which is what the container setup does — the two disagreed:
 # the bot considered the deployer an owner, the proxy did not, and every
 # admin request was rejected before it ever reached the bot. Filling the
 # gap here keeps both halves on the same list.

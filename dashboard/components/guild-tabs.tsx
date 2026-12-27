@@ -9,7 +9,7 @@ import { Youtube } from "@/components/ui/youtube-icon";
  * ║           © 2026 CloudTIX Devs — All Rights Reserved               ║
  * ║                                                                  ║
  * ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
- * ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
+ * ║   website  ──  https://cloudtix.vercel.app                              ║
  * ║                                                                  ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */

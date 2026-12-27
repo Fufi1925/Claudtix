@@ -35,7 +35,7 @@ ACTOR = "Synthetic-actor-Y1b8R3w4D5k6V7m2P9x0ZsCd"
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/dashboard.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "probe-results/dashboard.json")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
     parser.add_argument("--browser-admin", action="store_true", help="Also verify admin partial data and declined-consent UI in local Chromium")

@@ -242,6 +242,7 @@ CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/
 CPU_FILES.add('bot/utils/config_exports.py')
 CPU_FILES.add('bot/api/routes/personal_voice.py')
 CPU_FILES.add('bot/cogs/events/custom_commands_service.py')
+CPU_FILES.update(['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py'])
 
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
@@ -331,7 +332,7 @@ def cpu_apply_update(project):
         if len(payload)>2*1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
         saved.write_bytes(payload)
     manifest=cpu_apply_bytes(project,payload,CPU_PATCH_SHA256)
-    # Hosting filters remove Railway metadata before backup. Carry neutral
+    # Hosting filters remove host metadata before backup. Carry neutral
     # names until the bot-only hook restores the existing changelog interface.
     os.environ['CLOUDTIX_CPU_SOURCE_COMMIT']=manifest['commit']
     os.environ['CLOUDTIX_CPU_SOURCE_MESSAGE']=manifest.get('message','Infynix CPU-Update')

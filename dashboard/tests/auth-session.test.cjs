@@ -109,7 +109,7 @@ test('all pre-cutover cookies lose dashboard, API and server-session access; new
   assert.equal(incomplete.sessionRevoked, true); assert.equal(incomplete.accessToken, undefined);
 });
 
-test('Railway auth logs retain the reason and omit credentials, tokens and state values', () => {
+test('Auth logs retain the reason and omit credentials, tokens and state values', () => {
   const { options } = load(crypto.randomBytes(32).toString('hex'), 'https://dashboard.example.test', true);
   const entries = [];
   const original = console.error;

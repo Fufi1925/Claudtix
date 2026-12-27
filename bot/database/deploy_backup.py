@@ -45,7 +45,7 @@ def _mounted(root: Path) -> bool:
 def source_directory() -> Path:
     raw = os.environ.get("DATA_DIR", "").strip()
     if not raw:
-        raise BackupError("DATA_DIR fehlt. Bestehendes Railway-Volume zuerst prüfen.")
+        raise BackupError("DATA_DIR fehlt. Bestehenden dauerhaften Speicher zuerst prüfen.")
     root = Path(raw).resolve()
     if not root.is_dir() or root == Path("/"):
         raise BackupError("Das konfigurierte Datenverzeichnis fehlt oder ist ungültig.")
@@ -276,7 +276,7 @@ def download_latest(output: Path) -> int:
             (source,),
         ).fetchone()
     if row is None:
-        raise BackupError("Keine Sicherung für diesen Railway-Service und diese Umgebung vorhanden.")
+        raise BackupError("Keine Sicherung für diesen Dienst und diese Umgebung vorhanden.")
     payload = bytes(row[2])
     if hashlib.sha256(payload).hexdigest() != row[1]:
         raise BackupError("Die Prüfsumme der heruntergeladenen Sicherung stimmt nicht.")

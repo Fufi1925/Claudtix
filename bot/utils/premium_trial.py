@@ -38,7 +38,7 @@ dieselbe Frage beantworten, laufen auseinander.
 
 Speicher
 --------
-``db/premium_trial.db``. Braucht ein Railway-Volume — ohne das ist
+``db/premium_trial.db``. Braucht einen dauerhaften Speicher — ohne das ist
 nach jedem Deploy jede Probewoche vergessen, und dann kann sich jeder
 beliebig oft eine neue holen.
 """

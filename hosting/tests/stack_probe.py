@@ -22,7 +22,7 @@ DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "probe-results/stack.json")
     parser.add_argument("--native-root", type=Path, help="Disposable musl test project with installed venv/native tools; no production ENV")
     parser.add_argument("--dashboard-load", action="store_true", help="Include module overview and personal shift server list under load")
     parser.add_argument("--api-https", action="store_true", help="Exercise the hosted API over hostname-verified TLS")
@@ -61,7 +61,7 @@ def main():
     result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "startup_cpus":args.startup_cpus,"steady_cpus":args.steady_cpus,"members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild, "memory_mib":args.memory_mib, "musl_fixture":bool(args.native_root)}
     with tempfile.TemporaryDirectory(prefix="cloudtix-free-stack-", dir="/workspace/scratch") as temporary:
         folder = Path(temporary); source = folder / "source"; source.mkdir()
-        spec = importlib.util.spec_from_file_location("copy_source", ROOT / "tools/optimization/verify.py")
+        spec = importlib.util.spec_from_file_location("copy_source", ROOT / "tools/source_copy.py")
         copier = importlib.util.module_from_spec(spec); spec.loader.exec_module(copier); copier.copy_source(source)
         # Docker does not need the outer node_modules symlink.
         (source / "dashboard/node_modules").unlink()

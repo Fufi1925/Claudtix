@@ -20,7 +20,7 @@ Fuer einen Kontowechsel ist es der falsche Weg. Nachgemessen in
 Der Import meldete dabei **keinen Fehler**. Er sagt "fertig", und der
 Server ist leer. Der Grund steht in config_transfer.py Zeile 507 und
 520: fehlt die Datei oder die Tabelle, wird die Zeile still
-uebersprungen. Auf einem neuen Railway-Konto fehlt aber genau alles,
+uebersprungen. Auf einem neuen Host-Konto fehlt aber genau alles,
 was noch kein Cog angelegt hat.
 
 Dazu kommt: `db/template_secret.key` ist ueberhaupt keine Datenbank.
@@ -114,7 +114,7 @@ def _daten_wurzel() -> str:
     """
     Der Ordner, in dem der Bot seine Daten haelt.
 
-    Auf Railway zeigt DATA_DIR auf das gemountete Volume; lokal ist es
+    Beim Host zeigt DATA_DIR auf das gemountete Volume; lokal ist es
     das Arbeitsverzeichnis des Bots.
     """
     return os.getcwd()

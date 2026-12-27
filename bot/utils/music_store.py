@@ -32,7 +32,7 @@ Discords oder YouTubes CDN und aendern sich nicht.
 
 Speicher
 --------
-`db/music.db`. Braucht ein Railway-Volume, sonst sind Stammkanal und
+`db/music.db`. Braucht einen dauerhaften Speicher, sonst sind Stammkanal und
 Playlists nach jedem Deploy weg.
 """
 

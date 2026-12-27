@@ -25,7 +25,7 @@ Ist VT-x/AMD-V/SVM deaktiviert, muss es im BIOS/UEFI eingeschaltet werden.
 
 Gespeicherte Daten unter %LOCALAPPDATA%\CloudTIX-PC-Host nicht loeschen.
 PC und Internet muessen eingeschaltet bleiben; Schlafmodus vermeiden.
-Nur eine Bot-Instanz betreiben: Railway-Bot waehrenddessen ausgeschaltet lassen.
+Nur eine Bot-Instanz betreiben: Bot auf Infynix waehrenddessen ausgeschaltet lassen.
 Keine Secrets, Passwoerter oder Bot-Tokens im Chat veroeffentlichen.
 
 Website: http://localhost:3000 (nur auf deinem PC)

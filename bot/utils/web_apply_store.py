@@ -34,7 +34,7 @@ am naechsten Tag wieder.
 
 Speicher
 --------
-``db/web_apply.db``. Braucht ein Railway-Volume, sonst sind alle
+``db/web_apply.db``. Braucht einen dauerhaften Speicher, sonst sind alle
 Bewerbungen nach dem naechsten Deploy weg -- mitten im Verfahren.
 """
 

@@ -1,6 +1,6 @@
 # Lavalink audio node for CloudTIX.
 #
-# Deployed as its own Railway service, pointed at this Dockerfile under
+# Deployed as its own service, pointed at this Dockerfile under
 # Settings -> Build -> Dockerfile Path: lavalink/Dockerfile
 #
 # The image is the official one. Pinned to the 4 series rather than
@@ -16,6 +16,6 @@ FROM ghcr.io/lavalink-devs/lavalink:4
 # failure looks like "everything is fine but nothing plays".
 COPY --chown=lavalink:lavalink application.yml /opt/Lavalink/application.yml
 
-# Documentation only; Railway routes by its own $PORT. The value in
+# Documentation only; the host routes by its own $PORT. The value in
 # application.yml is what actually binds.
 EXPOSE 2333

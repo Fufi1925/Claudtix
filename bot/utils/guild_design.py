@@ -29,7 +29,7 @@ ist.
 
 Speicher
 --------
-`db/guild_design.db`. Braucht ein Railway-Volume, sonst sind die
+`db/guild_design.db`. Braucht einen dauerhaften Speicher, sonst sind die
 Einstellungen und die Freischaltungen nach jedem Deploy weg.
 """
 

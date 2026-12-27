@@ -1,28 +1,14 @@
-# CloudTIX Utility Emojis
+<p align="center"><img src="../../../../../docs/assets/banner/emojis.svg" alt="Emoji-Sammlung" width="100%"></p>
 
-84 neue Utility-Emojis im Stil farbiger Discord-Badges: stark gerundete
-Kacheln, kräftige Farben, glänzende Lichtreflexe, dezenter Glow und große weiße
-Symbole. Transparent,
-128 × 128 Pixel und unter Discords 256-KB-Grenze. Eigene Vektorkacheln mit
-Lucide-Glyphen; die Lizenz steht in [LICENSE.lucide.txt](LICENSE.lucide.txt).
+# Utility-Emojis
 
-Für Bot-Nachrichten in Discord, automatisch beim Start als Application Emojis
-hochgeladen. Die Dashboard-Auswahl bietet ausschließlich die grauen Kacheln.
-Die Kacheln werden über `utility_*` ausdrücklich gewählt. Die ursprünglichen
-Bot-Konstanten verwenden das separate graue Set mit Hinweisfarben.
+84 farbige Kacheln im Stil von Discord-Badges. Diese Sammlung ist archiviert.
 
-```python
-from utils.emoji import EMOJIS, CT_UTILITY_VERIFIED, CT_UTILITY_SUPPORTER
+Neu erzeugen: `python scripts/export_cloudtix_utility_emojis.py`
 
-await ctx.send(f"{CT_UTILITY_VERIFIED} Verifiziert!")
-await ctx.send(f"{CT_UTILITY_SUPPORTER} Danke für deinen Support!")
-await ctx.send(f"{EMOJIS['utility_premium']} Premium ist aktiv.")
-```
+Eigene Kacheln mit Symbolen von [Lucide](LICENSE.lucide.txt).
 
-Die echten Discord-Codes entstehen beim Upload. Ohne verfügbare ID wird ein
-passendes Unicode-Symbol verwendet. Vorhandene Application Emojis werden nicht
-gelöscht. Vektorquellen stehen unter `sources/`, regenerierbar mit
-`python scripts/export_cloudtix_utility_emojis.py`.
+## Alle Motive
 
 | Name | Farbe | Kategorie | Vorschau | Bot-Code |
 | --- | --- | --- | --- | --- |

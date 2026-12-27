@@ -58,7 +58,7 @@ def main():
                 if not args.volume_recovery:
                     db.execute("INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES (%s,%s,%s)", (store.scope(), hashlib.sha256(payload).hexdigest(), payload))
             if args.volume_recovery:
-                # Model the actual failed Railway deploy, not only a handoff
+                # Model the actual failed host deploy, not only a handoff
                 # into an empty volume. This includes old non-JSON .json files.
                 with zipfile.ZipFile(args.archive) as archive:
                     for entry in archive.infolist():

@@ -18,7 +18,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Ein neuer Fall erscheint als vollständige Karte mit Ping und Übernehmen-Button. Für die Übernahme in einem eigenen Support-Sprachkanal sein.",en:"A new case appears as a complete card with its ping and Claim button. Join your own support voice channel before claiming."},
     ],
     note:{de:"Spätere Änderungen bearbeiten dieselbe Fallkarte ohne erneuten Ping. Die Voice-Ansage allein bestätigt nicht, dass ein Benachrichtigungskanal eingerichtet ist. Standardspuren sind kostenlos, eigene Audiodateien und Audiolinks benötigen Premium.",en:"Later changes edit the same case card without pinging again. Hearing the voice announcement alone does not confirm that a notification channel is configured. Default tracks are free; custom audio files and links require Premium."},
-    source:"docs/support-waiting-room.md",
+    source:"docs/funktionen/support-warteraum.md",
   },
   {
     id:"abmeldung",title:{de:"Abmeldung & Rückkehr",en:"Absence & return"},
@@ -30,7 +30,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Abmeldungen, Audit-Log und Live-Stats zeigen Verlauf und aktuelle Abwesenheiten. Ohne Dauer endet eine Abmeldung erst bei der Rückmeldung.",en:"Absences, Audit Log and Live Stats show history and current absences. Without a duration, an absence lasts until the member returns."},
     ],
     note:{de:"Freigegebener Zugang zum jeweiligen Server-Dashboard reicht; zusätzliche Discord-Verwaltungsrechte sind nicht nötig. Gründe werden standardmäßig privat abgefragt. Der öffentliche Chat-Log ist eine gesonderte Premium-Option.",en:"Granted access to that server's dashboard is sufficient; additional Discord management permissions are unnecessary. Reasons are collected privately by default. Public chat logging is a separate Premium option."},
-    source:"docs/absence-dashboard.md",
+    source:"docs/funktionen/team.md",
   },
   {
     id:"schichten",title:{de:"Schichten & Team-Alltag",en:"Shifts & team operations"},
@@ -42,7 +42,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Auswertungen und Protokolle im Server-Dashboard öffnen. Eigene berechtigte Dienste sind auch in der persönlichen Schichtübersicht erreichbar.",en:"Open reports and logs in the server dashboard. Your authorized shifts are also available in the personal shift overview."},
     ],
     note:{de:"Schichten, genehmigungspflichtige Abwesenheitsanträge und die sofortige Selbstabmeldung sind getrennte Funktionen. Ein Vorschau-Entwurf sendet noch kein Discord-Panel.",en:"Shifts, absence requests requiring approval and immediate self-reported absences are separate features. A preview does not publish a Discord panel."},
-    source:"docs/team-tools-dashboard.md",
+    source:"docs/funktionen/team.md",
   },
   {
     id:"aktivitaets-check",title:{de:"Aktivitäts-Check",en:"Activity check"},
@@ -54,7 +54,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Check starten und nach Abschluss reagierende und nicht reagierende Mitglieder getrennt ansehen. Fehlgeschlagene Statusrollen gezielt erneut versuchen.",en:"Start the check and review responding and non-responding members separately after it ends. Retry failed status-role changes specifically."},
     ],
     note:{de:"Statusrollen sind optional und standardmäßig aus. Für Rollenänderungen gelten weiterhin die Rollen-Hierarchie und die passenden Dashboard-Berechtigungen.",en:"Status roles are optional and off by default. Role changes still require the appropriate dashboard permissions and obey Discord role hierarchy."},
-    source:"docs/activity-status-roles-and-ticket-reports.md",
+    source:"docs/funktionen/team.md",
   },
   {
     id:"ticket-ki",title:{de:"Tickets & Ticket-KI",en:"Tickets & Ticket AI"},
@@ -66,7 +66,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Für Ticket-KI auf einem Premiumserver eigenes Serverwissen hinterlegen, eine Antwort testen und KI-Antworten für die gewünschte Kategorie einschalten.",en:"For Ticket AI on a Premium server, add server knowledge, test a reply and enable AI replies for the chosen category."},
     ],
     note:{de:"KI-Antworten benötigen einen eingerichteten Anbieter und können falsch liegen. Ein Wissensentwurf oder ein Test schaltet nicht automatisch alle Ticketkategorien um. Keine Zugangsdaten im Serverwissen hinterlegen.",en:"AI replies need a configured provider and can be wrong. A knowledge draft or test does not automatically enable every ticket category. Never put credentials in server knowledge."},
-    source:"docs/ticket-workspace-overview.md",
+    source:"docs/funktionen/tickets.md",
   },
   {
     id:"cloudy",title:{de:"Cloudy einstellen",en:"Customize Cloudy"},
@@ -78,7 +78,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Zurücksetzen stellt das bisherige Standardtempo von 225 wieder her. Dieselbe Einstellung findest du unter Konto → Cloudy.",en:"Reset restores the original default speed of 225. The same setting is available under Account → Cloudy."},
     ],
     note:{de:"Angemeldete Konten speichern ihr Tempo getrennt. Ein Tempo-Reset ändert weder Accessoires noch Sichtbarkeit. Cloudy kennt öffentliche Anleitungen, nicht automatisch deine privaten Serverdaten.",en:"Signed-in accounts save their speed separately. Resetting speed changes neither accessories nor visibility. Cloudy knows public guides, not automatically your private server data."},
-    source:"docs/CLOUDY.md",
+    source:"docs/dashboard/cloudy.md",
   },
   {
     id:"premium",title:{de:"Premium über Boosts",en:"Premium through boosts"},
@@ -90,7 +90,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Bis zu drei Serverplätze zuweisen. Nach dem Entfernen eines Servers hat dieser Platz 30 Tage Cooldown.",en:"Assign up to three server slots. Removing a server gives that slot a 30-day cooldown."},
     ],
     note:{de:"Einlösungen benötigen die Freigabe des Betreibers und werden nicht automatisch verlängert. Eine Booster-Phase zählt nur einmal. Boost-Prämien enden zum vereinbarten Datum auch bei der alten Option Einfrieren. Discord-Kosten bleiben davon getrennt.",en:"Redemptions require operator activation and do not renew automatically. A booster phase can be redeemed only once. Boost rewards end on the agreed date even with the old Freeze option. Discord costs remain separate."},
-    source:"docs/premium-membership.md",
+    source:"docs/funktionen/premium.md",
   },
   {
     id:"backups-vorlagen",title:{de:"Backups & Community-Vorlagen",en:"Backups & community templates"},
@@ -102,7 +102,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Öffentliche Vorlagen nur über die dafür vorgesehene Freigabe veröffentlichen. Ein privates Backup bleibt eine private Sicherung.",en:"Publish public templates only through their dedicated release flow. A private backup remains private."},
     ],
     note:{de:"Wiederherstellen kann bestehende Einstellungen und Serverstrukturen verändern. Umfang und Berechtigungen vor der Bestätigung lesen; Premium erweitert Backup-Möglichkeiten.",en:"Restoring can change existing settings and server structures. Read the scope and permissions before confirming; Premium extends backup capabilities."},
-    source:"docs/community-templates.md",
+    source:"docs/funktionen/backups-vorlagen.md",
   },
   {
     id:"partnerschaften",title:{de:"Server-Partnerschaften",en:"Server partnerships"},
@@ -114,7 +114,7 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Anfragen senden, annehmen oder ablehnen und den Status in der Übersicht verfolgen.",en:"Send, accept or reject requests and follow their status in the overview."},
     ],
     note:{de:"Partnerschaften behalten ihre zusätzliche Prüfung der tatsächlichen Discord-Verwaltungsrechte. Ein Dashboard-Zugang ersetzt diese Freigabe nicht.",en:"Partnerships retain their additional check for actual Discord management rights. Dashboard access does not replace that permission."},
-    source:"docs/partnership-dashboard.md",
+    source:"docs/funktionen/community.md",
   },
   {
     id:"rp-assistent",title:{de:"RP-Assistent",en:"RP assistant"},
@@ -126,34 +126,34 @@ export const PUBLIC_GUIDES: PublicGuide[] = [
       {de:"Profile und Ergebnisse kontrollieren und erforderliche Korrekturen im vorgesehenen Editor speichern.",en:"Review profiles and results, then save any necessary corrections in the dedicated editor."},
     ],
     note:{de:"Der Zugriff und Premium werden serverseitig geprüft. Ein KI-Ergebnis ist keine bestätigte Tatsache und sollte vor Übernahme kontrolliert werden.",en:"Access and Premium are checked server-side. An AI result is not a confirmed fact and should be reviewed before use."},
-    source:"docs/rp-assistant.md",
+    source:"docs/funktionen/roleplay.md",
   },
   {
     id:"teamlisten",title:{de:"Teamlisten & eigene Bilder",en:"Team lists & custom images"},
     summary:{de:"Rollenbasierte Teamübersichten mit eigenen Überschriften, Emojis und optionalen Bildern.",en:"Role-based staff directories with custom headings, emojis and optional images."},
     keywords:"teamliste team list bild gif emoji rollen mitglieder zähler status",
     steps:[{de:"Teamliste öffnen, Textkanal und die anzuzeigenden Teamrollen auswählen.",en:"Open Team List and choose the text channel and staff roles to display."},{de:"Eigene Texte, Emojis und bei Bedarf öffentlich erreichbare Bild- oder GIF-Links einstellen und die Vorschau prüfen.",en:"Set custom text, emojis and optional publicly accessible image or GIF links, then check the preview."},{de:"Speichern und die Liste über den vorgesehenen Veröffentlichungsbutton senden beziehungsweise aktualisieren.",en:"Save, then publish or update the directory using its dedicated button."}],
-    note:{de:"Ein fehlender oder gelöschter Textkanal muss neu ausgewählt werden. Eigene Bilder ersetzen keine Kanalrechte; vorhandene Custom-Emojis bleiben frei wählbar.",en:"Select another text channel if the configured one is missing or deleted. Custom images do not replace channel permissions; existing custom emojis remain selectable."},source:"docs/teamlist-custom-images.md",
+    note:{de:"Ein fehlender oder gelöschter Textkanal muss neu ausgewählt werden. Eigene Bilder ersetzen keine Kanalrechte; vorhandene Custom-Emojis bleiben frei wählbar.",en:"Select another text channel if the configured one is missing or deleted. Custom images do not replace channel permissions; existing custom emojis remain selectable."},source:"docs/funktionen/team.md",
   },
   {
     id:"nickname-rollen",title:{de:"Nickname-Regeln & Rollen",en:"Nickname rules & roles"},
     summary:{de:"Namensregeln einrichten und die tatsächliche Übernahme durch Discord nachvollziehen.",en:"Configure naming rules and follow their actual application on Discord."},
     keywords:"nickname spitzname name regeln rollen hierarchie owner inhaber abgleich",
     steps:[{de:"Unter Nickname-Regeln die gewünschte Vorlage und betroffene Rollen festlegen.",en:"Set the desired template and target roles in Nickname Rules."},{de:"Speichern und den angebotenen Abgleich beziehungsweise Übernahmestatus prüfen.",en:"Save and review the available reconciliation or application status."},{de:"Nicht geänderte Mitglieder auf Inhaberschaft und Rollen-Hierarchie prüfen, statt die gleiche Änderung wiederholt auszulösen.",en:"Check unchanged members for ownership and role hierarchy restrictions instead of repeatedly requesting the same change."}],
-    note:{de:"Administrator hebt Discords Rollen-Hierarchie nicht auf. Den tatsächlichen Serverinhaber kann der Bot nicht umbenennen; verwaltete oder höhere Rollen können weitere Änderungen verhindern.",en:"Administrator does not override Discord role hierarchy. The bot cannot rename the actual server owner; managed or higher roles may prevent other changes."},source:"docs/nickname-rules.md",
+    note:{de:"Administrator hebt Discords Rollen-Hierarchie nicht auf. Den tatsächlichen Serverinhaber kann der Bot nicht umbenennen; verwaltete oder höhere Rollen können weitere Änderungen verhindern.",en:"Administrator does not override Discord role hierarchy. The bot cannot rename the actual server owner; managed or higher roles may prevent other changes."},source:"docs/funktionen/team.md",
   },
   {
     id:"sticky",title:{de:"Sticky-Nachrichten",en:"Sticky messages"},
     summary:{de:"Eine eingerichtete Nachricht nach neuen Kanalbeiträgen erneut unten veröffentlichen.",en:"Republish a configured message below new channel posts."},
     keywords:"sticky nachricht kanal panel text emoji erneut senden pause",
     steps:[{de:"Im Bereich Sticky-Nachrichten den Kanal und Nachrichtentext einrichten.",en:"Configure the channel and message text in Sticky Messages."},{de:"Vorschau und verfügbare Optionen prüfen, dann speichern und die Funktion aktivieren.",en:"Review the preview and available options, then save and enable the feature."},{de:"Zum Pausieren die eingerichtete Funktion ausschalten; den Inhalt für eine spätere Verwendung aufbewahren.",en:"Turn the configured feature off to pause it while retaining the content for later."}],
-    note:{de:"Das ist eine Kanalfunktion, kein Ersatz für die Support-Fallkarte. Verwende für Support-Pings den Benachrichtigungskanal des Warteraums.",en:"This is a channel feature, not a replacement for a support case card. Use the waiting room's notification channel for support pings."},source:"docs/sticky-messages.md",
+    note:{de:"Das ist eine Kanalfunktion, kein Ersatz für die Support-Fallkarte. Verwende für Support-Pings den Benachrichtigungskanal des Warteraums.",en:"This is a channel feature, not a replacement for a support case card. Use the waiting room's notification channel for support pings."},source:"docs/funktionen/nachrichten.md",
   },
   {
     id:"verifizierung",title:{de:"Verifizierung & Sicherheit",en:"Verification & security"},
     summary:{de:"Zugriff auf den Server mit konfigurierten Rollen, Discord-Anmeldung und optionalen Prüfungen verbinden.",en:"Combine server access with configured roles, Discord sign-in and optional checks."},
     keywords:"verify verifizierung captcha oauth sicherheit blockliste nachprüfung user pull",
     steps:[{de:"Verifizierung öffnen und Kanal, Zielrolle sowie gewünschte Prüfungen einrichten.",en:"Open Verification and configure the channel, target role and desired checks."},{de:"Beim Veröffentlichen die Vorschau und die Discord-Berechtigungen der Rolle prüfen.",en:"Check the preview and the role's Discord permissions when publishing."},{de:"Bei einer Discord-Anmeldung die angefragten Berechtigungen lesen. Abbrechen beendet die Anmeldung; späteres erneutes Versuchen bleibt möglich.",en:"Read requested permissions when signing in with Discord. Cancel ends that sign-in attempt; you can retry later."}],
-    note:{de:"User Pull und laufende Nachprüfungen sind getrennte Funktionen mit eigener Freigabe. Administrator ersetzt keine Rollen-Hierarchie und erteilt keine Zustimmung zu zusätzlichen OAuth-Berechtigungen.",en:"User Pull and ongoing verification checks are separate features with their own authorization. Administrator does not override role hierarchy or grant consent to additional OAuth scopes."},source:"docs/verification-security.md",
+    note:{de:"User Pull und laufende Nachprüfungen sind getrennte Funktionen mit eigener Freigabe. Administrator ersetzt keine Rollen-Hierarchie und erteilt keine Zustimmung zu zusätzlichen OAuth-Berechtigungen.",en:"User Pull and ongoing verification checks are separate features with their own authorization. Administrator does not override role hierarchy or grant consent to additional OAuth scopes."},source:"docs/funktionen/verifizierung.md",
   },
 ];

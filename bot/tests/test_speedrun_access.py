@@ -96,6 +96,7 @@ def test_the_code_is_forgiving_about_typing():
     from utils import speedrun_access as sa
 
     for good in (
+        "CloudTIX beta v1",
         "University beta v1",
         "university beta v1",
         "UNIVERSITY BETA V1",

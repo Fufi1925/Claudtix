@@ -53,7 +53,7 @@ abmeldet und die Seite neu lädt.
 Speicher
 --------
 ``db/cookie_consent.db``. Liegt unter ``db/`` und damit auf dem
-Railway-Volume; ohne Volume ist der Nachweis nach jedem Deploy weg.
+dauerhaften Speicher; ohne ihn ist der Nachweis nach jedem Deploy weg.
 """
 
 from __future__ import annotations

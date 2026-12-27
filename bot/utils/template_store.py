@@ -34,7 +34,7 @@ Was dabei ersetzt wird
 
 Speicher
 --------
-`db/templates.db`. Braucht ein Railway-Volume, sonst sind alle
+`db/templates.db`. Braucht einen dauerhaften Speicher, sonst sind alle
 hochgeladenen Vorlagen nach dem naechsten Deploy weg.
 """
 
@@ -54,7 +54,7 @@ import aiosqlite
 DB_PATH = "db/templates.db"
 
 # Wo der Schluessel liegt, mit dem die Zugangscodes verschluesselt
-# werden. Liegt neben der Datenbank, damit dasselbe Railway-Volume
+# werden. Liegt neben der Datenbank, damit derselbe dauerhafte Speicher
 # beides traegt -- ein Code, dessen Schluessel beim naechsten Deploy
 # weg ist, waere nicht wiederherstellbar.
 SECRET_FILE = "db/template_secret.key"
@@ -316,7 +316,7 @@ def _secret() -> bytes:
         folder = os.path.dirname(SECRET_FILE)
         if folder:
             os.makedirs(folder, exist_ok=True)
-        # 0600: nur der Bot selbst. Auf Railway laeuft ohnehin nur ein
+        # 0600: nur der Bot selbst. Beim Host laeuft ohnehin nur ein
         # Prozess, aber ein weltlesbarer Schluessel neben der Datenbank
         # waere schlicht schlampig.
         from database.runtime import write_file_before_local
@@ -626,7 +626,7 @@ def _row_to_template(row, *, with_payload: bool, unlocked: bool) -> dict:
 #
 # 2. Die Formel braucht eine Quadratwurzel. `sqrt()` ist in SQLite ein
 #    OPTIONALES Modul (SQLITE_ENABLE_MATH_FUNCTIONS, erst ab 3.35). Hier
-#    ist es vorhanden, im Railway-Container vielleicht nicht -- und dann
+#    ist es vorhanden, im Container vielleicht nicht -- und dann
 #    faellt die Liste mit "no such function: sqrt" aus, statt nur falsch
 #    sortiert zu sein.
 #

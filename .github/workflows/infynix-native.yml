@@ -6,7 +6,6 @@ on:
       - .github/workflows/infynix-native.yml
       - hosting/infynix/**
       - hosting/tests/test_infynix_native.py
-      - INFYNIX_SETUP.md
 permissions:
   contents: write
 concurrency:

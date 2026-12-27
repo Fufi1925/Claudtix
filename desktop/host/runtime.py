@@ -84,7 +84,7 @@ def check_health(dashboard=False):
 
 def configure_environment(values, dashboard):
     # The Go side supplies only validated application keys. Do not inherit a
-    # stale Railway / public URL from an old installation into this local run.
+    # stale host / public URL from an old installation into this local run.
     os.environ.update(values)
     os.environ.update({
         'API_ENABLED': 'true', 'API_HOST': '127.0.0.1', 'API_PORT': '8081', 'PORT': '8081',

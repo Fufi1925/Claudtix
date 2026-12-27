@@ -1,0 +1,53 @@
+<p align="center"><img src="../assets/banner/ki.svg" alt="Künstliche Intelligenz" width="100%"></p>
+
+# Künstliche Intelligenz
+
+CloudTIX nutzt KI an mehreren Stellen. Jede Funktion ist einzeln einschaltbar.
+
+| Funktion | Wofür | Premium |
+|---|---|---|
+| **Ticket-KI** | Antwortet in Tickets mit eurem Wissen | ja |
+| **Claudex** | KI-Kanal für deinen Server | ja |
+| **KI-Chat** | Unterhaltung mit `/chat` | nein |
+| **Cloudy** | Hilfe auf der Website | nein |
+| **KI verbinden** | Server per KI-Assistent einrichten | nein |
+
+Die Ticket-KI ist unter [Tickets](tickets.md#ticket-ki) beschrieben, Cloudy unter [Cloudy](../dashboard/cloudy.md).
+
+## Claudex
+
+Claudex antwortet in einem eigenen Kanal und kennt auf Wunsch deine Quellen. Du richtest ihn unter **Befehle & KI → KI-Chat** ein.
+
+- Kontingent: **400 Antworten pro Tag** und **12.000 pro Monat** je Premium-Server. Fehler und Ablehnungen kosten nichts.
+- Mehr Kontingent beantragst du direkt im Dashboard.
+- Bis zu fünf Quellen: öffentliche HTTPS-Seiten, TXT, MD, CSV oder PDF bis 20 Seiten.
+
+## KI-Chat
+
+```text
+/chat text:Hallo, ich heiße Alex.
+/chat-clear
+/chat-channel channel:#ki-chat enabled:True
+```
+
+Jede Unterhaltung gehört zu einer Person, einem Server und einem Kanal. Der Bot merkt sich die letzten zehn Frage-Antwort-Paare, höchstens 30 Tage lang. Zwischen zwei Fragen liegen zehn Sekunden.
+
+## KI verbinden
+
+Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein.
+
+1. Beim Assistenten die Adresse als Connector eintragen: `https://cloudtix.vercel.app/api/mcp`
+2. Der Assistent zeigt einen Code, der fünf Minuten gilt.
+3. Den Code unter [Mein Konto → KI verbinden](https://cloudtix.vercel.app/konto#ki-verbinden) bestätigen und den Server auswählen.
+
+Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst darf, bestimmst nur du im Konto. Gib Zugangsdaten nie in einen Chat ein.
+
+## Für Betreiber
+
+| Variable | Verwendung |
+|---|---|
+| `GROQ_TICKET_AI_KEY` | Ticket-KI, Claudex und RP-Assistent |
+| `GROQ_API_KEY` oder `GOOGLE_API_KEY` | KI-Chat, Groq hat Vorrang |
+| `AI_CHAT_MODEL`, `AI_CHAT_GEMINI_MODEL` | Modellauswahl im KI-Chat |
+
+Alle Schlüssel gehören nur auf den Bot-Server.

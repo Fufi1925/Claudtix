@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"clearer-names",label:"Channel Log · Clearer names and texts",
+    summary:"Clearer names and texts across the bot and the dashboard.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Clearer names and texts"},
+      {type:"text",text:"{{emoji:check}} The bot, the dashboard and all messages now use the name CloudTIX. Leftovers from older project names are gone."},
+      {type:"text",text:"{{emoji:check}} Setup hints for custom bots and AI features now name the right place to look, so you can fix a missing setting faster."},
+      {type:"text",text:"{{emoji:check}} Your settings, panels and saved messages stay exactly as they are."},
+      {type:"buttons",buttons:[{label:"Read the guides",url:"https://cloudtix.vercel.app/docs"}]},
+    ],
+  },
+  {
     id:"premium-access-command-options",label:"Channel Log · Premium access and command options",
     summary:"Stricter access checks for Premium and more reliable custom slash commands.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

@@ -47,7 +47,7 @@ class Settings:
             valid = False
         if not valid:
             raise ConfigurationError("Ungültige Aiven Service URI; vollständig aus Connection information kopieren.")
-        # Supports Railway editors containing literal \\n as well as multiline PEM.
+        # Supports host editors containing literal \\n as well as multiline PEM.
         ca = ca.replace("\\n", "\n") + "\n"
         try:
             ssl.create_default_context(cadata=ca)

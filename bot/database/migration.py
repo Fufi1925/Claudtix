@@ -69,7 +69,7 @@ def validate_legacy(payload: bytes) -> dict:
 
 
 def capture_legacy(url: str, token: str) -> dict:
-    """Runs as Railway pre-deploy while the previous application is reachable."""
+    """Runs as pre-deploy while the previous application is reachable."""
     from urllib.parse import urlsplit
     import httpx
 

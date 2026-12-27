@@ -41,7 +41,7 @@ Reihen, die um einen Tag gegeneinander verschoben sind.
 
 Speicher
 --------
-``db/guild_history.db``. Braucht ein Railway-Volume -- ohne das ist
+``db/guild_history.db``. Braucht einen dauerhaften Speicher -- ohne das ist
 der Verlauf nach jedem Deploy leer, und dann zeigt das Diagramm
 wieder nur den heutigen Tag.
 """

@@ -1,315 +1,83 @@
-# bot/ — Discord-Bot und API
+<p align="center"><img src="../docs/assets/banner/bot.svg" alt="Discord-Bot" width="100%"></p>
 
-**CloudTIX** · Python, `discord.py` 2.x, FastAPI. 155 Cogs, eine
-Schnittstelle unter `/api/v1/*`, die das Dashboard anspricht.
+# Discord-Bot
 
----
+Der Bot verbindet Discord mit der Schnittstelle, die das Dashboard nutzt. Beides startet mit einer Datei.
 
-## ✦ Overview
+## Aufbau
 
-This folder contains the CloudTIX Discord bot built on `discord.py v2` alongside a `FastAPI` backend that powers the web dashboard. Everything runs from a single `python university_bot.py` command.
-
-```
+```text
 bot/
-├── api/                   FastAPI backend (routes, schemas, db manager)
-│   └── routes/            /bot  /guilds  /admin
+├── university_bot.py    Start von Bot und Schnittstelle
+├── api/                 FastAPI unter /api/v1
+│   └── routes/          eine Datei je Bereich
 ├── cogs/
-│   ├── antinuke/          Antinuke protection event listeners
-│   ├── automod/           Automod enforcement event listeners
-│   ├── commands/          All slash & prefix command modules
-│   ├── events/            General Discord event listeners
-│   ├── moderation/        Moderation action modules
-│   └── CloudTIX/             Core CloudTIX feature cogs
-├── core/                  Bot client, context, cog base classes
-├── games/                 Standalone game logic + button views
-├── utils/                 Emoji, tools, sync, Cloudflare tunnel
-├── assets/                Fonts, backgrounds, GIFs
-└── university_bot.py              Einstiegspunkt
+│   ├── commands/        Befehle und Funktionen
+│   ├── events/          Reaktionen auf Discord-Ereignisse
+│   ├── moderation/      Moderationsbefehle
+│   ├── antinuke/        Schutz vor Übernahmen
+│   └── automod/         Filter
+├── core/                Bot-Klasse und Grundlagen
+├── database/            Anbindung an Aiven PostgreSQL
+├── utils/               Speicher, Karten, Emojis, Übersetzungen
+├── games/               Minispiele
+├── assets/              Banner und Emojis
+└── tests/               Prüfungen ohne Netzwerk
 ```
 
----
+Warum einige Dateien noch alte Namen tragen, erklärt die [Architektur](../docs/architektur.md#warum-manche-dateien-noch-alte-namen-tragen).
 
-## ✦ Features
-
-<table>
-<tr>
-<td width="50%">
-
-**🛡️ Antinuke**
-- Mass ban, kick, channel & role flood detection
-- Webhook abuse, bot add, prune protection
-- Anti-member update
-- Whitelist / unwhitelist system
-- Emergency lockdown mode
-
-</td>
-<td width="50%">
-
-**🤖 Automod**
-- Anti-spam, anti-caps, anti-links
-- Anti-invites, mass mention, emoji spam
-- Fully configurable per server
-- Works alongside Discord's native automod
-
-</td>
-</tr>
-<tr>
-<td>
-
-**🎵 Music**
-- Lavalink v4 powered playback
-- YouTube, SoundCloud, JioSaavn support
-- Queue, loop, shuffle, autoplay
-- Seek, rewind, forward controls
-
-</td>
-<td>
-
-**⚙️ Moderation**
-- Ban, kick, mute, warn, lock, jail
-- Snipe, message management
-- Full logging system
-- Reaction roles, vanity roles, invite tracker
-
-</td>
-</tr>
-<tr>
-<td>
-
-**🎉 Engagement**
-- Leveling & XP with leaderboard
-- Birthday tracker
-- Counting, AFK, autorole, autoresponder
-- Sticky messages, booster perks, giveaways
-
-</td>
-<td>
-
-**🎮 Games**
-- Chess, Battleship, Connect Four
-- Wordle, Typeracer, 2048, Memory
-- Reaction test, RPS, Tic-tac-toe
-- Country guess, Number slider, Lights out
-
-</td>
-</tr>
-<tr>
-<td>
-
-**🌐 API Backend**
-- FastAPI with API key auth
-- SlowAPI rate limiting
-- Structured JSON request logging
-- CORS configured for your dashboard domain
-- `CORS_ORIGINS` env var for extra domains
-
-</td>
-<td>
-
-**🔧 Developer**
-- Jishaku eval support
-- Application emoji auto-sync
-- Slash + prefix commands
-- Cloudflare Tunnel via pycloudflared — zero system installs, unlimited traffic
-- Single `OWNER_IDS` env var controls all permission checks
-- CloudTIX Devs watermark on every source file
-
-</td>
-</tr>
-</table>
-
----
-
-## ✦ Prerequisites
-
-| Requirement | Notes |
-|---|---|
-| Python 3.10+ | — |
-| Lavalink v4 node | for music features |
-| Discord bot token | from Developer Portal |
-| Cloudflare account (free) | for HTTPS tunnel — browser setup only |
-
----
-
-## ✦ Setup
-
-### 1 — Install dependencies
+## Lokal starten
 
 ```bash
-python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
-# Linux / macOS
+python3.11 -m venv .venv
 source .venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-### 2 — Configure environment
-
-Create a `.env` file (copy from `.env.example`):
-
-```env
-# ── Core ──────────────────────────────────────────────────────────
-TOKEN              = your_discord_bot_token
-brand_name         = 'CloudTIX'
-
-# ── Owner IDs (comma-separated — no code changes needed) ──────────
-OWNER_IDS          = 870179991462236170,767979794411028491
-
-# ── Lavalink ──────────────────────────────────────────────────────
-LAVALINK_HOST      = "your-lavalink-host"
-LAVALINK_PASSWORD  = "your_password"
-LAVALINK_SECURE    = "true"
-LAVALINK_PORT      = ""
-
-# ── Emoji Sync ────────────────────────────────────────────────────
-EMOJI_SYNC         = "true"
-
-# ── API / Dashboard Backend ───────────────────────────────────────
-API_ENABLED        = "true"
-API_PORT           = "8000"
-DASHBOARD_API_KEY  = "change_this_to_a_strong_secret"
-CORS_ORIGINS       = ""
-
-# ── Cloudflare Tunnel ─────────────────────────────────────────────
-TUNNEL_ENABLED     = "true"
-CF_TUNNEL_TOKEN    = "your_tunnel_token"
-CF_TUNNEL_URL      = "https://api.yourdomain.com"
-
-# ── Webhooks ──────────────────────────────────────────────────────
-WEBHOOK_URL        = "https://discord.com/api/webhooks/..."
-```
-
-### 3 — Run
-
-```bash
+pip install -c ../requirements-release.lock -r requirements.txt
 python university_bot.py
 ```
 
----
+Lege vorher eine `.env` an. Diese Werte genügen für den Anfang:
 
-## ✦ Environment Reference
-
-| Variable | Default | Description |
-|---|---|---|
-| `TOKEN` | — | Discord bot token |
-| `OWNER_IDS` | — | Comma-separated owner Discord user IDs |
-| `LAVALINK_HOST` | — | Lavalink server hostname (no protocol) |
-| `LAVALINK_PASSWORD` | — | Lavalink password |
-| `LAVALINK_SECURE` | `true` | `true` = HTTPS, `false` = HTTP |
-| `LAVALINK_PORT` | _(empty)_ | Port — only when `LAVALINK_SECURE=false` |
-| `EMOJI_SYNC` | `true` | Auto-sync application emojis on startup |
-| `API_ENABLED` | `true` | Start the FastAPI dashboard backend |
-| `API_PORT` | `8000` | Port the backend listens on |
-| `DASHBOARD_API_KEY` | — | Shared secret between bot API and dashboard |
-| `CORS_ORIGINS` | _(empty)_ | Extra CORS-allowed origins, comma-separated |
-| `WEBHOOK_URL` | — | Discord webhook for command logs |
-| `TUNNEL_ENABLED` | `true` | Expose API over HTTPS via Cloudflare Tunnel |
-| `CF_TUNNEL_TOKEN` | — | Token from Cloudflare Zero Trust dashboard |
-| `CF_TUNNEL_URL` | — | Your permanent public URL |
-
----
-
-## ✦ HTTPS Tunnel (Cloudflare)
-
-Uses **pycloudflared** — downloads the `cloudflared` binary automatically on first run. No system installs, no CLI, works on Pterodactyl and any Python host.
-
-**Why Cloudflare over ngrok:**
-
-| | Cloudflare Tunnel | ngrok free |
-|---|---|---|
-| Bandwidth | Unlimited | 1 GB/month |
-| Requests | Unlimited | 10k/month |
-| URL stability | Permanent | Permanent (1 domain) |
-| System install | ❌ Not needed | ❌ Not needed |
-| Cost | Free | Free |
-
-**Setup (browser only — no CLI needed):**
-
-1. Go to [one.dash.cloudflare.com](https://one.dash.cloudflare.com) → **Networks → Tunnels → Create a tunnel**
-2. Choose **Cloudflared**, name it (e.g. `CloudTIX-api`), save
-3. On **Install connector**, copy the token from the command shown:
-   ```
-   cloudflared tunnel run --token <COPY_THIS_TOKEN>
-   ```
-4. On **Public Hostname** tab → add a hostname:
-   - Subdomain: `api` · Domain: `yourdomain.com` · Service: `http://localhost:8000`
-5. Add to `.env`:
-   ```env
-   CF_TUNNEL_TOKEN = "eyJhIjoiXXXX..."
-   CF_TUNNEL_URL   = "https://api.yourdomain.com"
-   ```
-
-On every startup the console prints:
-```
-◈ Tunnel: cloudflared binary ready — starting tunnel on port 8000…
-◈ Tunnel: API is live at  https://api.yourdomain.com
-  ↳ NEXT_PUBLIC_API_URL = https://api.yourdomain.com/api/v1
-```
-
-Set `TUNNEL_ENABLED=false` to disable.
-
----
-
-## ✦ Emoji Sync
-
-When `EMOJI_SYNC=true`, the bot syncs application emojis on every startup:
-
-| Event | Action |
+| Variable | Bedeutung |
 |---|---|
-| New emoji found | Uploaded to application, ID written to `emoji.py` |
-| Stale ID detected | `emoji.py` patched automatically |
-| No changes | Sync completes instantly, no restart |
-| After any patch | Bot restarts so fresh IDs are live |
+| `TOKEN` | Token deiner Test-Anwendung, nie der des laufenden Bots |
+| `OWNER_IDS` | Deine Discord-ID |
+| `DASHBOARD_API_KEY` | Zufälliger Schlüssel ab 32 Zeichen |
+| `INTERNAL_ACTOR_SECRET` | Zweiter, eigener Schlüssel |
 
----
+Ohne Aiven-Zugang speichert der Bot lokal unter `db/`. Alle weiteren Namen stehen unter [Umgebungsvariablen](../docs/variablen.md).
 
-## ✦ Deployment
+Im [Discord Developer Portal](https://discord.com/developers/applications) müssen **Presence**, **Server Members** und **Message Content** eingeschaltet sein.
 
-Upload the entire `bot/` folder to your host and set the start command to:
+## Prüfen
 
 ```bash
-python university_bot.py
+python tests/run_all.py
 ```
 
-`pycloudflared` downloads the binary on first run — no extra steps on any host.
+```bash
+python ../.github/scripts/boot_test.py
+```
 
-> Recommended free hosts: Render · Railway · Fly.io · Pterodactyl
->
+Der zweite Befehl lädt jedes Modul ohne Discord. Er findet Fehler, die sonst erst beim Start auffallen. Mehr dazu unter [Tests](tests/README.md).
 
----
+## Eine Funktion hinzufügen
 
-## ✦ Troubleshooting
+1. Speicher unter `utils/` anlegen, Daten in eine Datei unter `db/`.
+2. Verhalten als Modul unter `cogs/` schreiben und in `cogs/__init__.py` eintragen.
+3. Route unter `api/routes/` anlegen und in `api/server.py` einbinden.
+4. Bereich und Berechtigung im Proxy der Website freigeben.
+5. Texte auf Deutsch und Englisch ergänzen.
+6. Tests und [Anleitung](../docs/README.md) schreiben.
+7. Neue Dateien in `hosting/cpu_fix/prepare_release.py` **und** `hosting/cpu_fix/updater.py` eintragen. Sonst erreicht die Änderung den laufenden Bot nicht.
 
-| Problem | Fix |
+## Häufige Probleme
+
+| Problem | Lösung |
 |---|---|
-| Bot fails to start | Check `TOKEN` and gateway intents in Developer Portal |
-| Music not working | Verify `LAVALINK_HOST`, `LAVALINK_SECURE`, `LAVALINK_PORT` |
-| Dashboard can't reach API | Check `API_ENABLED=true` and the server-side `API_BASE_URL` in the dashboard |
-| CORS errors | Use `https://cloudtix.vercel.app` in `CORS_ORIGINS` |
-| Emojis showing as plain text | Run once with `EMOJI_SYNC=true` to upload and patch IDs |
-| Tunnel not starting | Check `CF_TUNNEL_TOKEN` is valid and `pycloudflared` is installed |
-| Want to add an owner | Add their ID to `OWNER_IDS` in `.env` — no code changes needed |
+| Bot startet nicht | Token und die drei Schalter im Developer Portal prüfen |
+| Dashboard erreicht den Bot nicht | `DASHBOARD_API_KEY` und `INTERNAL_ACTOR_SECRET` auf beiden Seiten vergleichen |
+| Musik fehlt | [Musikserver](../docs/INFYNIX_LAVALINK_SETUP.md) prüfen |
+| Emojis erscheinen als Text | Upload abwarten, `CLOUDTIX_EMOJI_SYNC` darf nicht `false` sein |
 
----
-
-<div align="center">
-
-## ✦ CloudTIX Devs
-
-*Built for protection. Designed for style.*
-
-<a href="https://discord.gg/F3TedBAVZT"><img src="https://discord.com/api/guilds/1301573144817045524/widget.png?style=banner2" alt="CloudTIX Development Discord Server" width="480"/></a>
-
-<p>
-  <a href="https://discord.gg/F3TedBAVZT"><img src="https://img.shields.io/badge/Discord-Join_Server-5865F2?style=for-the-badge&logo=discord&logoColor=white"/></a>
-  <a href="https://youtube.com/@UniversityBotDevs"><img src="https://img.shields.io/badge/YouTube-University%20Bot%20Devs-FF0000?style=for-the-badge&logo=youtube&logoColor=white"/></a>
-  <a href="https://github.com/Fufi1925/Oskar-Bot"><img src="https://img.shields.io/badge/GitHub-University%20Bot-181717?style=for-the-badge&logo=github&logoColor=white"/></a>
-</p>
-
-© 2026 CloudTIX Devs — alle Rechte vorbehalten, siehe [LICENSE](../LICENSE)
-
-</div>
+Betrieb auf dem echten Server: [Bot auf Infynix](../docs/betrieb/bot-infynix.md).

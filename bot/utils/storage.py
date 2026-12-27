@@ -3,7 +3,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-Keep every database and JSON file on one directory, so a Railway volume
+Keep every database and JSON file on one directory, so persistent storage
 mounted there survives a deploy.
 
 The problem this solves: the bot writes 61 SQLite files and a handful of

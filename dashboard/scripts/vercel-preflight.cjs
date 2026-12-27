@@ -1,4 +1,4 @@
-// This check runs only on Vercel. Existing Railway/local builds stay unchanged.
+// This check runs only on Vercel. Existing container/local builds stay unchanged.
 const { URL } = require('node:url');
 
 function validate(env) {

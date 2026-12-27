@@ -74,7 +74,7 @@ def test_switch():
     lib = strip_comments(read("lib", "maintenance.ts"))
 
     check("it reads WARTUNG", 'process.env.WARTUNG' in lib)
-    # NEXT_PUBLIC_* is baked in at build time, so flipping the Railway
+    # NEXT_PUBLIC_* is baked in at build time, so flipping the host
     # variable afterwards would change nothing at all.
     check("it is not a NEXT_PUBLIC name",
           "NEXT_PUBLIC_WARTUNG" not in lib,

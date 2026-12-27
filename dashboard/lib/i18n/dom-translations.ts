@@ -132,9 +132,9 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // Auth diagnostics
   ["Diagnose", "Diagnostics"],
   ["• Discord Developer Portal: Prüfe OAuth2 Redirect URI", "• Discord Developer Portal: Check OAuth2 Redirect URI"],
-  ["• Railway: Prüfe DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET", "• Railway: Check DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET"],
-  ["• Railway: Prüfe NEXTAUTH_URL (ohne /api/auth/ Pfad)", "• Railway: Check NEXTAUTH_URL (without /api/auth/ path)"],
-  ["• Railway: Prüfe NEXTAUTH_SECRET (mindestens 32 Zeichen)", "• Railway: Check NEXTAUTH_SECRET (at least 32 characters)"],
+  ["• Vercel: Prüfe DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET", "• Vercel: Check DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET"],
+  ["• Vercel: Prüfe NEXTAUTH_URL (ohne /api/auth/ Pfad)", "• Vercel: Check NEXTAUTH_URL (without /api/auth/ path)"],
+  ["• Vercel: Prüfe NEXTAUTH_SECRET (mindestens 32 Zeichen)", "• Vercel: Check NEXTAUTH_SECRET (at least 32 characters)"],
 
   // Dashboard shell
   ["Authentifizierung...", "Authenticating..."],
@@ -382,7 +382,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Aktuelle Datenbanken", "Current databases"],
   ["Herunterladen", "Download"],
   ["Als ZIP herunterladen", "Download as zip"],
-  ["Railway löscht diese beim Neu-Deployen", "Railway wipes these on redeploy"],
+  ["Der Host löscht diese beim Neu-Deployen", "The host wipes these on redeploy"],
   ["Serverkonfiguration", "Server configuration"],
   ["Noch keine Sicherungen. Der Planer läuft alle 6 Stunden, oder erstelle jetzt eine.", "No snapshots yet. The scheduler runs every 6 hours, or create one now."],
   ["Sicherung & Wiederherstellung", "Backup & Restore"],
@@ -1570,7 +1570,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Jemand schreibt eine Zahl, die nicht an der Reihe ist.", "Someone writes a number that isn't next in line."],
   ["Jemand vergibt eine Rolle, legt einen Webhook an, bannt jemanden", "Someone grants a role, creates a webhook, bans someone"],
   ["Jetzt an alle senden", "Send to everyone now"],
-  ["Jetzt den Bot in Railway neu starten.", "Now restart the bot in Railway."],
+  ["Jetzt den Bot auf Infynix neu starten.", "Now restart the bot on Infynix."],
   ["Jetzt hinzufügen", "Add now"],
   ["Jetzt schließen", "Close now"],
   ["Jetzt öffnen", "Open now"],
@@ -2506,7 +2506,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["eine Direktnachricht, ob du aufgenommen wirst. Bei einer Zusage bekommst du Premium automatisch — du musst nichts weiter tun.", "a direct message about whether you're accepted. On acceptance you get premium automatically — you don't have to do anything else."],
   ["endgültig löschen", "delete permanently"],
   ["erscheint dort trotzdem nicht wieder: das Cookie liegt im", "still doesn't reappear there: the cookie lives in the"],
-  ["fehlt oder zeigt woandershin, oder der Template-Bot lauscht nicht auf IPv6 — Railways internes Netz läuft nur darüber.", "is missing or points elsewhere, or the Template Bot doesn't listen on IPv6 — Railway's internal network only runs on it."],
+  ["fehlt oder zeigt woandershin, oder der Template-Bot lauscht nicht auf IPv6 — das interne Netz des Hosts läuft nur darüber.", "is missing or points elsewhere, or the Template Bot doesn't listen on IPv6 — The host's internal network only runs on it."],
   ["fertig, mit Hinweisen", "done, with notices"],
   ["fängt die Zählung nach jedem Deploy von vorn an.", "starts counting over after every deploy."],
   ["für beide Bots, das eigene Aussehen, der Speedrun, die", "for both bots, the custom look, the speedrun, the"],
@@ -4638,7 +4638,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Die Knopfbeschriftung darf höchstens 80 Zeichen haben.", "The button label can have a maximum of 80 characters."],
   ["Die Laufzeit muss mindestens einen ganzen Tag betragen.", "The duration must be at least a full day."],
   ["Die Liste ist noch leer", "The list is still empty"],
-  ["Die Railway-Variable GROQ_TICKET_AI_KEY fehlt oder enthält keinen gültigen Groq-Key.", "The Railway variable GROQ_TICKET_AI_KEY is missing or does not contain a valid Groq key."],
+  ["Die Host-Variable GROQ_TICKET_AI_KEY fehlt oder enthält keinen gültigen Groq-Key.", "The host variable GROQ_TICKET_AI_KEY is missing or does not contain a valid Groq key."],
   ["Die Server-Auswertung läuft bereits.", "The server evaluation is already running."],
   ["Die Server-Blacklist ist ausgeschaltet. OAuth2 bleibt aktiv.", "The server blacklist is turned off. OAuth2 remains active."],
   ["Die Serverauswahl konnte nicht geladen werden.", "The server selection could not be loaded."],
@@ -5042,7 +5042,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Quelle sperren", "Block source"],
   ["Quelle wirklich sperren?", "Really block source?"],
   ["Quellen · 24h", "Sources · 24h"],
-  ["Railway-Variable", "Railway variable"],
+  ["Host-Variable", "host variable"],
   ["Rankings und Qualitätsanalyse", "Rankings and quality analysis"],
   ["Rate-Zähler zurücksetzen", "Reset rate counter"],
   ["Reagiert automatisch auf festgelegte Nachrichten.", "Automatically responds to specified messages."],
@@ -6265,7 +6265,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["· alle", "· every"],
   ["h,", "h,"],
   ["Letzte automatische Sicherung:", "Last automatic backup:"],
-  ["Das Dateisystem des Containers ist flüchtig. Bei jeder Bereitstellung, jedem Neustart oder Absturz wird es ersetzt — einschließlich der aktiven Datenbanken und aller hier gelisteten Sicherungen. Lade alles herunter, was du behalten möchtest, oder verbinde ein Railway-Volume unter", "The container filesystem is ephemeral. Every deploy, restart or crash recycles it — including the live databases and every snapshot listed here. Download anything you want to keep, or attach a Railway volume mounted at"],
+  ["Das Dateisystem des Containers ist flüchtig. Bei jeder Bereitstellung, jedem Neustart oder Absturz wird es ersetzt — einschließlich der aktiven Datenbanken und aller hier gelisteten Sicherungen. Lade alles herunter, was du behalten möchtest, oder verbinde einen dauerhaften Speicher unter", "The container filesystem is ephemeral. Every deploy, restart or crash recycles it — including the live databases and every snapshot listed here. Download anything you want to keep, or attach persistent storage mounted at"],
   [", um Daten dauerhaft zu speichern.", "to make storage persistent."],
   ["Brauchst du nur einen Server? Exportiere seine Einstellungen separat, um sie auf einen anderen Server zu übertragen. Für eine vollständige Sicherung verwende", "Only need one server? Export its settings on their own — handy for copying a setup onto another server. For a full backup use"],
   ["Dateien ·", "files ·"],
@@ -10272,6 +10272,14 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // ════════════════════════════════════════════════════════════════
   ["Musikbots", "Music bots"],
   ["Verwalte bis zu zehn zusätzliche Musikbots, ihre Einladungen und Verbindungen.", "Manage up to ten additional music bots, their invitations and connections."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Information", "Information"],
 ];
 
 /**

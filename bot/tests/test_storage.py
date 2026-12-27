@@ -2,7 +2,7 @@
 """
 Where the data lives, and whether it survives a deploy.
 
-Until now it did not. Railway rebuilds the container on every deploy, so
+Until now it did not. The host rebuilds the container on every deploy, so
 all 61 SQLite files went with it -- every server lost every setting,
 every time. The fix is a mounted volume, but a volume on ``bot/db``
 alone would have been a trap:
@@ -345,13 +345,13 @@ def test_startup_and_docker():
     docker = open(os.path.join(os.path.dirname(BOT), "Dockerfile"),
                   encoding="utf-8").read()
     check("the Dockerfile sets DATA_DIR", "ENV DATA_DIR=/data" in docker)
-    # Railway refuses to build at all when a VOLUME instruction is
-    # present: "docker VOLUME at Line 76 is not supported, use Railway
+    # The host refuses to build at all when a VOLUME instruction is
+    # present: "docker VOLUME at Line 76 is not supported, use the host
     # Volumes". It manages mounts from its own dashboard, so declaring
     # one here is not just redundant, it is fatal.
     check("and does not declare a docker VOLUME",
           "\nVOLUME " not in docker and not docker.startswith("VOLUME "),
-          "Railway rejects the build outright")
+          "The host rejects the build outright")
 
     admin = open(os.path.join(BOT, "api/routes/admin.py"), encoding="utf-8").read()
     check("the health endpoint reports it", '"storage": {' in admin,

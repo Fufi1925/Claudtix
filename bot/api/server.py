@@ -217,12 +217,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
     detail = f"{type(exc).__name__}: {exc}".strip()
 
-    # SQLite trouble is the common case on Railway, where db/ is wiped on
+    # SQLite trouble is the common case on the host, where db/ is wiped on
     # every redeploy unless a volume is mounted. Say what to do about it.
     text = str(exc).lower()
     if "unable to open database file" in text:
         detail = (
-            "The database directory is missing. This happens after a Railway "
+            "The database directory is missing. This happens after a host "
             "redeploy when no volume is mounted at /app/bot/db. It is being "
             "recreated \u2014 please retry in a moment."
         )
@@ -282,7 +282,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(Exception, unhandled_exception_handler)
     app.add_exception_handler(PoolTimeout, unhandled_exception_handler)
     if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
-        # nginx remains in the Railway stack. The Python-only stack needs its
+        # nginx remains in the host stack. The Python-only stack needs its
         # own equivalent filter; compressed media and SSE are left untouched.
         from starlette.middleware.gzip import GZipMiddleware
         app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3,

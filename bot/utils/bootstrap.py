@@ -20,7 +20,7 @@ import os
 #
 # Three cogs call `logging.basicConfig(level=logging.INFO)`, and
 # basicConfig configures the *root* logger -- so one cog turns on INFO
-# for every library in the process. The Railway log was mostly two
+# for every library in the process. The host log was mostly two
 # things nobody reads:
 #
 #   * wavelink retrying a Lavalink node that answers 429. Three lines

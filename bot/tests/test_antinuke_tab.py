@@ -20,7 +20,7 @@ Three faults, each reproduced before it was fixed:
   * **A silent no-op on a fresh deploy.** The insert only ran when
     `whitelisted_users` already existed, and the table is created by a
     cog at its own pace. Adding somebody before that returned success
-    and wrote nothing -- which on Railway, where the database is empty
+    and wrote nothing -- which on the host, where the database is empty
     after every deploy, is the normal case.
 
 Run:  python3 tests/test_antinuke_tab.py

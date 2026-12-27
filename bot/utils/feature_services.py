@@ -282,7 +282,7 @@ class FeatureServices:
         Liveness marker for auto_restart_on_deadlock.
 
         A separate watchdog thread measures elapsed time on a monotonic clock;
-        if the event loop stalls the process exits so Railway restarts it.
+        if the event loop stalls the process exits so the host restarts it.
         """
         _record_heartbeat()
 
@@ -622,7 +622,7 @@ def start_deadlock_watchdog(threshold_seconds: int = 90) -> None:
     Exit the process when the event loop stops updating the heartbeat.
 
     Runs in a plain OS thread so a blocked event loop cannot stall it.
-    Railway's restart policy brings the container back up.
+    The host's restart policy brings the container back up.
     """
     import threading
 

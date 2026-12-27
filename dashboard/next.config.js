@@ -12,7 +12,7 @@ const assetRoutes = Object.entries(brandAssets).map(([filename, asset]) => {
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
-  // Bound build-time workers on small Railway builders; runtime stays intact.
+  // Bound build-time workers on small builders; runtime stays intact.
   experimental: { cpus: 2 },
   async rewrites() {
     // Louckup keeps its own OAuth/session implementation on Python. Next.js

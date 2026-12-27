@@ -5,10 +5,10 @@ The status bot.
 A second, small bot whose job is to still be running when the main one
 is not, and to say so.
 
-The design decision worth defending: it is a **separate Railway
+The design decision worth defending: it is a **separate
 service**, not another process in the main container. A watcher sharing
 a container with what it watches cannot report the failure that matters
--- when Railway restarts the container, the deploy fails, or
+-- when the host restarts the container, the deploy fails, or
 `restartPolicyMaxRetries = 5` is used up, both processes die together
 and the outage goes unannounced. That is the exact case a status bot
 exists for, so the whole thing would have been decoration.
@@ -360,13 +360,13 @@ def test_rate_limited_login():
 
     This happened in production. Discord rate limited the login, the bot
     raised, main() let it through, the process exited non-zero, and
-    Railway restarted it -- roughly once a second. Every attempt while
+    The host restarted it -- roughly once a second. Every attempt while
     blocked extends the block, so the service burned its five retries in
     about six seconds and the limit lasted longer than it had to.
 
     The fix is counter-intuitive and worth stating: the right response
     to "you are being rate limited" is to wait in the same process, not
-    to hand another immediate attempt to Railway. The public API remains
+    to hand another immediate attempt to the host. The public API remains
     alive during that wait, then the Discord login is retried in-process.
     """
     print("\nA rate-limited login")
@@ -420,7 +420,7 @@ def test_rate_limited_login():
 
         try:
             # Ohne Token muss der Webserver gestartet sein und der Prozess
-            # weiterleben, statt Railway wieder einen 502 zu überlassen.
+            # weiterleben, statt dem Host wieder einen 502 zu überlassen.
             no_token_web = asyncio.Event()
 
             class NoTokenBot:
@@ -783,7 +783,7 @@ def test_deployment():
 
     check("it starts the status bot",
           "statusbot/status_bot.py" in src)
-    # Railway rejects the build outright with this instruction.
+    # The host rejects the build outright with this instruction.
     check("no docker VOLUME instruction", "\nVOLUME " not in src)
     check("the message builder is shared, not copied into the repo twice",
           "bot/utils/message_builder.py" in src,
@@ -797,25 +797,9 @@ def test_deployment():
         if line.strip() and not line.startswith("#")
     ]) <= 4, "the service that must stay up should carry little")
 
-    # railway.toml applies to every service built from this repo. If it
-    # pins dockerfilePath, the status service silently builds the main
-    # bot's image instead -- two copies of the main bot, both logging in
-    # with the same token, kicking each other off Discord. Nothing in
-    # the logs would say "wrong Dockerfile".
-    toml_path = os.path.join(ROOT, "railway.toml")
-    if os.path.exists(toml_path):
-        toml = open(toml_path, encoding="utf-8").read()
-        active = [
-            line for line in toml.splitlines()
-            if line.strip().startswith("dockerfilePath")
-        ]
-        check("railway.toml does not pin one Dockerfile for every service",
-              not active,
-              "each service must set its own path in Settings -> Build")
-
     source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
     check("it explains why it is a separate service",
-          "separate Railway service" in source or "separate service" in source,
+          "separate service" in source,
           "the next person will otherwise merge it into the main container")
     check("an unconfigured service keeps the public API online without crash-looping",
           "await asyncio.Event().wait()" in

@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
         cache: "no-store",
       });
     let completion = await complete();
-    // A Railway deploy can briefly restart the bot between Discord's callback
+    // A host deploy can briefly restart the bot between Discord's callback
     // and role assignment. Retry one transient server error, never an OAuth or
     // validation error, and keep the whole callback bounded.
     if (completion.status >= 500) {

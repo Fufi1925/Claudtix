@@ -5,7 +5,7 @@ Der Timer-Befehl lief vorher komplett im Arbeitsspeicher: eine
 ``while True``-Schleife, die alle sechs Sekunden dieselbe Nachricht neu
 schrieb. Zwei Dinge folgten daraus.
 
-**Der Neustart.** Railway startet den Container bei jedem Deploy neu.
+**Der Neustart.** Der Host startet den Container bei jedem Deploy neu.
 Die Schleife war dann weg, die Nachricht blieb mit einem eingefrorenen
 Zwischenstand stehen und niemand erfuhr, dass da nichts mehr kommt.
 

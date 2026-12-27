@@ -7,8 +7,8 @@
 # ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 # ║                                                                  ║
 # ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
+# ║   website  ──  https://cloudtix.vercel.app                              ║
+# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
@@ -441,7 +441,7 @@ class universitybot(commands.AutoShardedBot):
         A Cog listener named ``on_error`` is never dispatched when another
         listener crashes; discord.py calls ``Bot.on_error`` directly. Wrapping
         that method is therefore the only reliable interception point, while
-        calling the original preserves Railway's full traceback output.
+        calling the original preserves the host's full traceback output.
         """
         if getattr(self, "_support_event_error_installed", False):
             return

@@ -10,7 +10,7 @@ place looks exactly like the others until the day it is empty.
 
 How it works: a throwaway directory plays the container, another plays
 the volume. Each module writes through the API or its store, then the
-"container" is deleted and rebuilt from scratch -- which is what Railway
+"container" is deleted and rebuilt from scratch -- which is what the host
 does on a deploy -- and the data is read back.
 
 Two things this is built to catch:
@@ -138,7 +138,7 @@ def build_container(root: str) -> str:
     """
     A fresh 'container': the code, and nothing else.
 
-    Deleting and recreating this is what a Railway deploy does.
+    Deleting and recreating this is what a host deploy does.
     """
     bot = os.path.join(root, "container", "bot")
     os.makedirs(os.path.join(bot, "utils"), exist_ok=True)

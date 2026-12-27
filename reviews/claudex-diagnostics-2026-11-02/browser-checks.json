@@ -1,8 +1,0 @@
-{
-  "checks": [
-    "before PC captured",
-    "Rate-limit details, successful reply, and clear old-main-bot error displayed",
-    "after PC captured"
-  ],
-  "errors": []
-}

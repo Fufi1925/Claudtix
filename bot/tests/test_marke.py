@@ -63,7 +63,7 @@ def test_bot_normalisiert():
     # Vergangenheit tatsaechlich in den Umgebungen standen.
     for variante in (
         "universitybot X",        # alte Vorgabe in utils/config.py
-        "Universitätsbot",         # der Wert aus Railway
+        "Universitätsbot",         # der Wert aus der Host-Umgebung
         "universitaetsbot",
         "University-Bot",
         "UNIVERSITY BOT",
@@ -111,7 +111,7 @@ def test_dashboard_eine_quelle():
         eintraege = re.findall(r'"([^"]+)"', roh.group(1))
         pruefe("die gelebte Variante ist dabei",
                any("universitätsbot" in e.lower() for e in eintraege),
-               "genau der Wert stand in Railway")
+               "genau der Wert stand auf Infynix")
         pruefe("der Name selbst ist dabei", any(e == DER_NAME for e in eintraege))
 
     # Kein Baustein darf den Namen weiter selbst lesen.

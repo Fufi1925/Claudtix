@@ -7,8 +7,8 @@
 # ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 # ║                                                                  ║
 # ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
+# ║   website  ──  https://cloudtix.vercel.app                              ║
+# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
@@ -98,7 +98,7 @@ class Errors(Cog):
     Last line of defence for errors that are nobody's fault but ours.
 
     Writes a full stack trace to the log so the problem is visible in
-    Railway, and tells the user the command failed instead of leaving
+    The host, and tells the user the command failed instead of leaving
     them staring at nothing.
     """
     # CommandInvokeError wraps the exception the command actually raised.

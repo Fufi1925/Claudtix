@@ -7,8 +7,8 @@
 # ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 # ║                                                                  ║
 # ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
+# ║   website  ──  https://cloudtix.vercel.app                              ║
+# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
@@ -26,7 +26,7 @@ class Fun(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         # Read from the environment — never hardcode credentials in the source.
-        # Set GIPHY_API_KEY in .env / Railway variables.
+        # Set GIPHY_API_KEY in .env / host variables.
         self.giphy_api_key = os.getenv("GIPHY_API_KEY", "").strip()
 
     async def fetch_giphy(self, query):

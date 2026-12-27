@@ -39,7 +39,7 @@ stillen Falle eine Ankuendigung machen.
 
 Speicher
 --------
-`db/honeypot.db`. Braucht ein Railway-Volume, sonst sind nach jedem
+`db/honeypot.db`. Braucht einen dauerhaften Speicher, sonst sind nach jedem
 Deploy die Einstellungen **und der Zaehler** weg.
 """
 

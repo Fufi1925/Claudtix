@@ -199,7 +199,7 @@ def test_storage_is_reported_at_boot():
     """
     The bot must say at start-up whether the history will survive.
 
-    Railway logs the *host* path of a mounted volume, which says nothing
+    The host logs the *host* path of a mounted volume, which says nothing
     about where it landed inside the container. If the mount point is
     not exactly STATUS_DATA_DIR, the bot writes into the container, the
     record is wiped on every deploy, and nothing mentions it -- the
@@ -236,7 +236,7 @@ def test_storage_is_reported_at_boot():
         check("and the path is named",
               workspace in text, text.strip())
         check("and it says what to do",
-              "STATUS_DATA_DIR" in text or "Mount a Railway volume" in text,
+              "STATUS_DATA_DIR" in text or "Mount persistent storage" in text,
               text.strip())
 
         # The positive case too. Only testing the warning let a

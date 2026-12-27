@@ -437,8 +437,8 @@ def test_volume():
     check("die Datenbank liegt unter db/",
           tb.DB_PATH.replace("\\", "/").startswith("db/"), tb.DB_PATH)
 
-    doku = read(ROOT, "RAILWAY_DEPLOYMENT.md")
-    check("die Deploy-Anleitung nennt sie",
+    doku = read(ROOT, "docs", "betrieb", "datenbank.md")
+    check("die Datenbank-Anleitung nennt sie",
           "trusted_bots.db" in doku,
           "sonst ist die Liste nach jedem Deploy leer")
 

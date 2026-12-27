@@ -7,8 +7,8 @@
 # ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 # ║                                                                  ║
 # ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
+# ║   website  ──  https://cloudtix.vercel.app                              ║
+# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
@@ -570,7 +570,7 @@ async def main():
                 if not task.cancelled() and task.exception() else None
             )
 
-        # os.system("clear")  # disabled for Railway container
+        # os.system("clear")  # disabled for container
         if not os.getenv("CUSTOM_BOT_GUILD_ID"):
             if os.getenv("ENABLE_JISHAKU", "false").strip().lower() == "true":
                 if not client.owner_ids:

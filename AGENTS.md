@@ -1,3 +1,35 @@
+# Projektstand
+
+- Das Produkt heißt ausschließlich **CloudTIX**. Frühere Namen (Oskar-Bot,
+  University Bot) nicht mehr in Texten, Oberflächen oder Dokumenten verwenden.
+- Website und Dashboard laufen auf **Vercel** (`cloudtix.vercel.app`).
+- Bot, Schnittstelle, Musikserver und Statusbot laufen auf **Infynix**, dem
+  offiziellen Hosting-Partner. **Railway wird nicht mehr genutzt.**
+- Verbindlicher Speicher ist **Aiven PostgreSQL**. Auf Infynix liegen nur
+  Arbeits- und Rückfallkopien.
+- Technische Namen aus der Anfangszeit nicht umbenennen, laufende
+  Installationen brauchen sie: `bot/university_bot.py`,
+  `bot/core/universitybot.py`, `bot/cogs/universitybot/`,
+  `UNIVERSITY_DISCORD_CLIENT_*`, `RAILWAY_ENVIRONMENT_ID` und
+  `RAILWAY_SERVICE_ID` (Kennung des Datenbestands), `hosting/wispbyte/`.
+  Begründung: `docs/architektur.md`.
+- Neue oder erstmals geänderte Bot-Dateien erreichen Infynix nur, wenn sie in
+  `hosting/cpu_fix/prepare_release.py` **und** `hosting/cpu_fix/updater.py`
+  stehen. Den zuletzt veröffentlichten Stand dort als Basis eintragen.
+
+# Dokumentation
+
+- Einstieg ist `docs/README.md`. Jede Funktion hat genau eine Anleitung unter
+  `docs/funktionen/`, Betrieb steht unter `docs/betrieb/`. Bestehende
+  Anleitungen ergänzen statt Änderungsberichte als neue Dateien anzulegen.
+- Kurz und handlungsbezogen auf Deutsch schreiben. Keine Prüfprotokolle,
+  Commit-Listen oder Auslieferungsberichte in Anleitungen; die gehören in den
+  Commit-Text.
+- Jede Anleitung beginnt mit ihrem animierten Banner. Banner und Ablaufgrafiken
+  stehen in `tools/docs_art.json` und entstehen mit
+  `node tools/build_docs_art.cjs`. Schwarz, Grau und Weiß beibehalten.
+- Noch nicht behobene Schwachstellen nicht in öffentlichen Dokumenten nennen.
+
 # Tester-Changelog pflegen
 
 Der Nutzer möchte jede abgeschlossene Änderung im Tester-Bereich dauerhaft
@@ -122,8 +154,7 @@ Beispiel:
 - Sicherung: `backup/user-dashboard-before-unslop-807cf8b4` auf GitHub. Das alte
   Design nicht löschen oder die Sicherungsbranch auf spätere Stände verschieben.
 - Nach dem freigegebenen Tab-Audit besteht zusätzlich die unveränderte Sicherung
-  `backup/user-dashboard-before-tab-unslop-9d56333d`. Audit und Prüfgrenzen stehen
-  in `docs/user-dashboard-tab-audit.md` und `docs/user-dashboard-design.md`.
+  `backup/user-dashboard-before-tab-unslop-9d56333d`.
 - Neue Gestaltungsregeln unter `ct-user-dashboard` beziehungsweise
   `data-user-dashboard="true"` begrenzen. Auch CSS-Modul-Erweiterungen und
   Portalmenüs müssen diese Grenze respektieren; keine globalen UI-Resets.
@@ -138,8 +169,8 @@ Beispiel:
   Finanzdaten, Kreditkarten oder erfundenen Diagrammreihen übernehmen.
 - Zusätzliche Sicherung vor diesem Referenzdurchgang:
   `backup/user-dashboard-before-reference-57da3a8e`. Vorhandene Backups erhalten.
-- Gestaltung, Quellenangabe für unslop (CC BY 4.0) und Prüfgrenzen stehen in
-  `docs/user-dashboard-design.md`.
+- Gestaltung und Quellenangabe für unslop (CC BY 4.0) stehen in
+  `docs/dashboard/design.md`.
 
 # Optionales Weihnachtsdesign
 
@@ -154,8 +185,8 @@ Beispiel:
   zusätzlicher Schnee und Kartenschnee entstehen durch echte Treffer. Cloudys
   Schnee folgt der SVG-Kontur und fällt beim Fliegen, Kippen und Schütteln unter
   Schwerkraft herunter. Bedienelemente bleiben frei; Kleidung und Extras erhalten.
-- Auf Nutzerwunsch trägt Cloudy in Normal und Weihnachten bis 27.12.2026,
-  00:00 Uhr Europe/Berlin durchgehend eine Weihnachtsmütze. Vorhandene Hüte
+- Auf Nutzerwunsch trug Cloudy in Normal und Weihnachten bis 27.12.2026,
+  00:00 Uhr Europe/Berlin durchgehend eine Weihnachtsmütze (Sperre abgelaufen). Vorhandene Hüte
   werden beim Laden des jeweiligen Kontos auf den API-kompatiblen Wert `none`
   zurückgesetzt. Die Hut-Auswahl bleibt mit erklärendem Hinweis gesperrt und
   unscharf; Kleidung/Extras sind weiterhin nutzbar. Nach dem Datum wieder
@@ -166,7 +197,7 @@ Beispiel:
   Fallgeschwindigkeit nicht mit Flockendichte, Schwerkraft oder Pause koppeln.
 - Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
   respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
-  Einzelheiten und Prüfgrenzen stehen in `docs/christmas-design.md`.
+  Eine Übersicht steht in `docs/dashboard/design.md`.
 
 
 # Infynix-Startpakete

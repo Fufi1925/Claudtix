@@ -34,7 +34,7 @@ test('browser API uses the BFF without reading server-only backend configuration
     fetch:request });
   const result=await module.exports.api.getBotInfo();assert.equal(result.ok,true);assert.equal(calls,1);
 });
-test('Vercel deploy requires explicit activation and main branch; local/Railway builds stay valid', () => {
+test('Vercel deploy requires explicit activation and main branch; local/container builds stay valid', () => {
   validate({}); validate(valid);
   for(const change of [{CLOUDTIX_VERCEL_ACTIVATED:''},{VERCEL_GIT_COMMIT_REF:'kostenlos'},{VERCEL_GIT_COMMIT_REF:'backup/main-safe'}, {NEXT_PUBLIC_DASHBOARD_API_KEY:'synthetic'}]) assert.throws(()=>validate({...valid,...change}));
   assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname,'../vercel.json'))).git.deploymentEnabled,false);

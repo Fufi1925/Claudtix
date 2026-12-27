@@ -1,15 +1,13 @@
-# CloudTIX Partnership
+<p align="center"><img src="../../../../../docs/assets/banner/emojis.svg" alt="Emoji-Sammlung" width="100%"></p>
 
-20 original SVG symbols, rendered at 128×128 on transparency. Their shapes and
-colors follow the supplied partnership-message references. No third-party
-emoji raster was copied. Source SVGs and SHA-256 asset hashes are included.
+# Partnerschafts-Emojis
 
-The unique `partner_*` keys are optional/manual outside the explicitly requested
-partnership cards. Constants and replacement lists are empty, so existing
-defaults and the seven optional Cloudy emojis remain unchanged.
+20 eigene SVG-Symbole für die Partnerschaftskarten, gerendert mit 128 × 128 Pixeln.
 
-Rebuild from the repository root with:
+Außerhalb dieser Karten erscheinen sie nur, wenn jemand sie auswählt. Die Schlüssel beginnen mit `partner_`.
 
-```sh
-.venv/bin/python tools/build_partnership_emojis.py
+## Neu erzeugen
+
+```bash
+python tools/build_partnership_emojis.py
 ```

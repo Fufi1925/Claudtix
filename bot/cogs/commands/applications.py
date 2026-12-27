@@ -17,7 +17,7 @@ Der Ablauf:
   4. Die Person bekommt die Entscheidung per DM.
 
 **Warum der Fortschritt in der Datenbank liegt und nicht in einem
-``wait_for``:** Railway startet den Container bei jedem Deploy neu. Ein
+``wait_for``:** Der Host startet den Container bei jedem Deploy neu. Ein
 wartender Task waere danach weg, und die halbe Bewerbung haette
 niemand mehr -- der Bewerber sitzt vor einer Frage, die nie beantwortet
 wird. So wird nach dem Neustart einfach weitergemacht.

@@ -1,69 +1,34 @@
-# Sicherheit
+<p align="center"><img src="../docs/assets/banner/sicherheit.svg" alt="Sicherheit" width="100%"></p>
 
-## Eine Lücke melden
+# Sicherheitslücke melden
 
-**Bitte nicht als öffentliches Issue.** Ein offenes Issue beschreibt
-Fremden genau, wie sie den laufenden Bot angreifen können, bevor die
-Lücke geschlossen ist.
+**Bitte nicht als öffentliches Issue.** Sonst können Fremde die Lücke ausnutzen, bevor sie geschlossen ist.
 
-Stattdessen:
+## So erreichst du uns
 
-1. **Direktnachricht** an einen der Entwickler im
-   [Support-Server](https://discord.gg/F3TedBAVZT), oder
-2. **E-Mail** an die Adresse im Impressum der Website.
+1. **Direktnachricht** an das Team auf dem [Support-Server](https://discord.gg/F3TedBAVZT), oder
+2. **E-Mail** an die Adresse im [Impressum](https://cloudtix.vercel.app/imprint).
 
-Hilfreich in der Meldung: was passiert, wie man es auslöst, und was
-dadurch möglich wird. Ein Screenshot reicht oft.
+Hilfreich sind drei Angaben: was passiert, wie man es auslöst und was dadurch möglich wird. Ein Screenshot reicht oft.
 
-Wir antworten, sobald wir es sehen. Das Projekt wird nebenbei
-betrieben — rechne mit ein paar Tagen, nicht mit Minuten.
+CloudTIX entsteht nebenbei. Rechne mit ein paar Tagen bis zur Antwort.
 
-## Was in diesen Rahmen fällt
+## Was dazugehört
 
-* Umgehen der Rechteprüfung im Dashboard (fremde Server sehen oder
-  ändern)
-* Zugriff auf die API ohne gültige Sitzung
-* Ausführen von Befehlen ohne die nötigen Discord-Berechtigungen
-* Auslesen von Daten anderer Server
-* Alles, womit sich der Bot lahmlegen lässt
+- Einstellungen fremder Server sehen oder ändern
+- Zugriff auf die Schnittstelle ohne gültige Anmeldung
+- Befehle ohne die nötigen Discord-Rechte ausführen
+- Daten anderer Personen oder Server auslesen
+- Den Bot gezielt lahmlegen
 
-## Was nicht
+## Was nicht dazugehört
 
-* Fehlende Rate-Limits bei Discord selbst
-* Probleme in Discord oder beim Hoster
-* „Der Bot antwortet nicht" — das ist ein normaler Fehlerbericht
-* Berichte aus automatischen Scannern ohne nachvollziehbaren Weg
+- Fehler bei Discord, Vercel, Infynix oder Aiven selbst
+- „Der Bot antwortet nicht“, das ist ein normaler Fehlerbericht
+- Ergebnisse automatischer Scanner ohne nachvollziehbaren Weg
 
-## Wie das Projekt aufgebaut ist
+## Ein Schlüssel ist im Repository gelandet?
 
-Wer wissen will, wie Anmeldung, Rechteprüfung und die Feature-Flags
-zusammenspielen: das steht in [SECURITY.md im Wurzelverzeichnis](../SECURITY.md).
-Diese Datei hier regelt nur, **wie man eine Lücke meldet**.
+Löschen reicht nicht, er bleibt im Git-Verlauf. Deshalb zuerst **widerrufen und neu erstellen**, danach aufräumen.
 
-## Was wir selbst tun
-
-**Zugangsdaten stehen nie im Code.** Alles Geheime kommt aus
-Umgebungsvariablen. `.gitignore` deckt `.env` in allen Varianten ab, und
-der Verlauf wurde daraufhin durchsucht.
-
-**Der API-Schlüssel erreicht den Browser nicht.** Anfragen aus dem
-Dashboard laufen über einen Proxy (`/api/bot`), der den Schlüssel
-serverseitig anhängt. `NEXT_PUBLIC_*` wird in die Seite eingebacken und
-ist für jeden Besucher lesbar — deshalb entfernt `start.sh` beim Start
-ausdrücklich `NEXT_PUBLIC_DASHBOARD_API_KEY`, falls jemand ihn setzt.
-
-**Jede Anfrage wird gegen Discord geprüft.** Die Middleware verlangt
-eine gültige Sitzung, der Proxy prüft zusätzlich pro Server, ob die
-Person dort wirklich Rechte hat.
-
-**Tests laufen bei jedem Push.** Siehe `.github/workflows/tests.yml`.
-
-## Wenn doch etwas durchgerutscht ist
-
-Steht ein Zugangsdatum versehentlich im Repo, reicht Löschen **nicht** —
-es bleibt im Git-Verlauf. Dann gilt:
-
-1. **Sofort widerrufen und neu erstellen** (Discord-Token, Client
-   Secret, API-Schlüssel, GitHub-Token).
-2. Erst danach aufräumen. Ein widerrufener Schlüssel im Verlauf ist
-   harmlos, ein gültiger nicht.
+Wie die Schutzschichten aufgebaut sind, steht in der [SECURITY.md im Hauptverzeichnis](../SECURITY.md).

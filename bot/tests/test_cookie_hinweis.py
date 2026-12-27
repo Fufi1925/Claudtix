@@ -768,8 +768,8 @@ def test_liegt_auf_dem_volume():
 
     # Und die Anleitung muss sie nennen -- ein Volume, das niemand
     # anlegt, ist kein Volume.
-    doku = read(ROOT, "RAILWAY_DEPLOYMENT.md")
-    check("die Deploy-Anleitung nennt sie",
+    doku = read(ROOT, "docs", "betrieb", "datenbank.md")
+    check("die Datenbank-Anleitung nennt sie",
           "cookie_consent.db" in doku,
           "sonst weiss niemand, dass der Nachweis ein Volume braucht")
 

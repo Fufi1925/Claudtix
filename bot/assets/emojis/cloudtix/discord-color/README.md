@@ -1,33 +1,16 @@
-# CloudTIX – farbige Discord-Emojis
+<p align="center"><img src="../../../../../docs/assets/banner/emojis.svg" alt="Emoji-Sammlung" width="100%"></p>
 
-75 zusätzliche Twemoji-Grafiken für **Bot-Nachrichten in Discord**.
-Originale transparente PNGs, 72 × 72 Pixel, unverändert und unter 256 KB.
-Diese Sammlung wird beim Bot-Start mit den Application Emojis synchronisiert.
-Sie wird weder in die Dashboard-Auswahl noch in deren öffentliche Galerie übernommen.
-Die bestehenden Bot-Konstanten für Erfolg, Fehler, Warnungen, Tickets, Musik und
-einige Community-Symbole verwenden die farbigen Varianten automatisch. Die
-zugeordneten Konstanten stehen je Eintrag unter `constants` in `emojis.json`.
+# Farbige Discord-Emojis
 
-```python
-from utils.emoji import EMOJIS, CT_COLOR_GIFT
+75 unveränderte Twemoji-Grafiken mit 72 × 72 Pixeln. Diese Sammlung ist archiviert.
 
-await ctx.send(f"{EMOJIS['color_party']} Herzlichen Glückwunsch!")
-await ctx.send(f"{CT_COLOR_GIFT} Ein Geschenk für deine Community.")
-```
+Neu laden: `python scripts/download_cloudtix_color_emojis.py`
 
-Nach dem Upload enthalten die Werte echte `<:ct_color_name_hash:emoji_id>`-Codes.
-Wenn Discord nicht erreichbar ist, gibt es für jeden Eintrag ein Unicode-Fallback.
-Application Emojis gehören zum Bot und erscheinen nicht als Server-Emojis im
-normalen Emoji-Menü von Mitgliedern.
+## Lizenz
 
-## Lizenz und Quelle
+Twemoji 15.1.0 von Twitter, Inc. und weiteren Mitwirkenden, gepflegt von jdecked/twemoji. **CC BY 4.0**, siehe [LICENSE-GRAPHICS.txt](LICENSE-GRAPHICS.txt). Die Original-Adressen stehen in `emojis.json`.
 
-Twemoji 15.1.0: Grafiken von Twitter, Inc. und weiteren Mitwirkenden;
-gepflegt von jdecked/twemoji. **CC BY 4.0**, vollständiger Lizenztext in
-[LICENSE-GRAPHICS.txt](LICENSE-GRAPHICS.txt). Die PNGs sind unverändert.
-Die jeweilige Original-URL steht in `emojis.json`.
-
-## Übersicht
+## Alle Motive
 
 | Name | Kategorie | Vorschau | Bot-Code |
 | --- | --- | --- | --- |
@@ -106,5 +89,3 @@ Die jeweilige Original-URL steht in `emojis.json`.
 | color_up | UI | [PNG](color_up.png) | `EMOJIS["color_up"]` |
 | color_down | UI | [PNG](color_down.png) | `EMOJIS["color_down"]` |
 | color_refresh | UI | [PNG](color_refresh.png) | `EMOJIS["color_refresh"]` |
-
-Reproduzierbar mit `python scripts/download_cloudtix_color_emojis.py`.

@@ -1,7 +1,7 @@
 """
 Safe SQLite access.
 
-Railway's filesystem is ephemeral: `db/` disappears on every redeploy, and it
+The host's filesystem is ephemeral: `db/` disappears on every redeploy, and it
 is recreated by `utils/bootstrap.py` at startup. But anything that opens a
 database *after* that point — or in a container where the directory was wiped
 while the process was running — hit:

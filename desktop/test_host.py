@@ -152,7 +152,6 @@ class PackageSafety(unittest.TestCase):
         self.assertTrue(builder.allowed('bot/university_bot.py'))
         self.assertTrue(builder.allowed('dashboard/app/page.tsx'))
         self.assertTrue(builder.allowed('requirements-release.lock'))
-        self.assertTrue(builder.allowed('railway.toml'))
         archive = HERE / 'payload/app.zip'
         if archive.exists():
             with zipfile.ZipFile(archive) as source:
@@ -163,7 +162,6 @@ class PackageSafety(unittest.TestCase):
                 self.assertTrue('bot/assets/emojis/cloudtix/emojis.json' in names, 'Emoji-Manifest fehlt')
                 self.assertTrue('desktop/host/runtime.py' in names, 'Host-Laufzeit fehlt')
                 self.assertIn('requirements-release.lock', names, 'Geprüfte Paketversionen fehlen')
-                self.assertIn('railway.toml', names, 'Paket enthält eine unvollständige Deploymentquelle')
 
 
 class StorageSafety(unittest.TestCase):

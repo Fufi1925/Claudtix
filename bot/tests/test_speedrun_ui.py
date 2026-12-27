@@ -383,7 +383,7 @@ def test_one_failed_call_does_not_blank_the_others():
           "TEMPLATE_BOT_URL" in panel)
     check("und weist auf IPv6 hin",
           "IPv6" in panel,
-          "Railways internes Netz ist IPv6-only — das ist die häufigste Ursache")
+          "Das interne Netz des Hosts ist IPv6-only — das ist die häufigste Ursache")
 
 
 def test_the_server_says_why_it_cannot_reach_the_template_bot():

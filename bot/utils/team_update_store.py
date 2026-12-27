@@ -47,7 +47,7 @@ einstellbar, sonst summiert sich ueber zwei Jahre alles auf.
 
 Speicher
 --------
-``db/team_update.db``. Braucht ein Railway-Volume, sonst ist die
+``db/team_update.db``. Braucht einen dauerhaften Speicher, sonst ist die
 Team-Akte nach dem naechsten Deploy leer -- und die Verwarnungs-
 Automatik zaehlt wieder bei null.
 """

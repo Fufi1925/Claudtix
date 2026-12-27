@@ -85,7 +85,7 @@ def _require_link() -> tuple[str, str]:
             status_code=503,
             detail=(
                 "Die Verbindung zum Template-Bot ist nicht eingerichtet. "
-                f"Fehlt in Railway: {', '.join(missing)}."
+                f"Fehlt auf Infynix: {', '.join(missing)}."
             ),
         )
     return base, token
@@ -138,7 +138,7 @@ def _why_unreachable(exc: Exception, url: str) -> str:
 
     "Template-Bot nicht erreichbar" war die alte Meldung, und die ist
     wertlos: sie nennt drei voellig verschiedene Ursachen beim selben
-    Namen. Auf Railway sind es praktisch immer diese hier, und sie
+    Namen. Beim Host sind es praktisch immer diese hier, und sie
     lassen sich am Fehler unterscheiden.
     """
 
@@ -148,7 +148,7 @@ def _why_unreachable(exc: Exception, url: str) -> str:
     if isinstance(exc, aiohttp.ClientConnectorDNSError) or errno in (-2, -5):
         return (
             f"Die Adresse »{url}« gibt es nicht. Prüfe TEMPLATE_BOT_URL in "
-            "Railway: sie muss auf den Template-Bot zeigen, also etwa "
+            "sie muss auf den Template-Bot zeigen, also etwa "
             "http://<dienstname>.railway.internal:8080 — mit Port, denn ohne "
             "ihn versucht http Port 80."
         )
@@ -158,7 +158,7 @@ def _why_unreachable(exc: Exception, url: str) -> str:
         return (
             f"Unter »{url}« nimmt niemand die Verbindung an. Zwei häufige "
             "Gründe: der Template-Bot läuft nicht — oder er lauscht nur auf "
-            "IPv4. Railways internes Netz ist IPv6-only, der Dienst muss "
+            "IPv4. Das interne Netz des Hosts ist IPv6-only, der Dienst muss "
             "deshalb auf :: (bzw. auf beiden Familien) horchen."
         )
 

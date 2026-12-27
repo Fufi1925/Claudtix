@@ -6,9 +6,9 @@
 """
 A second, deliberately tiny bot that watches the main one.
 
-Why it is a separate Railway service and not another thread in the main
+Why it is a separate service and not another thread in the main
 container: a watcher that shares a container with the thing it watches
-cannot report the failure that matters. When Railway restarts the
+cannot report the failure that matters. When the host restarts the
 container, the deploy fails, or `restartPolicyMaxRetries = 5` is used
 up, both processes die together -- and the outage goes unannounced,
 which is precisely the case anybody builds a status bot for.
@@ -75,7 +75,7 @@ except ModuleNotFoundError:
 
 TOKEN = os.getenv("STATUS_BOT_TOKEN", "").strip()
 
-# The main bot's public URL. Railway gives every service its own domain;
+# The main bot's public URL. The host gives every service its own domain;
 # this must be the *main* one, not this service's.
 MAIN_URL = normalize_public_url(os.getenv("MAIN_BOT_URL"))
 
@@ -90,7 +90,7 @@ def _ids(rohwert: str) -> tuple[int, ...]:
     """Eine Liste von Server-IDs aus einer Variablen lesen.
 
     Getrennt wird an Komma, Leerzeichen oder Zeilenumbruch -- wer eine
-    Liste in ein Railway-Feld tippt, benutzt irgendeins davon, und an
+    Liste in ein Host-Feld tippt, benutzt irgendeins davon, und an
     einem einzelnen erlaubten Trennzeichen zu scheitern waere eine
     Fehlerquelle ohne Gegenwert.
 
@@ -425,7 +425,7 @@ class StatusBot(discord.Client):
         Say at start-up where the history is going, and whether it will
         survive.
 
-        Railway's own log line reports the *host* path of a mounted
+        The host's own log line reports the *host* path of a mounted
         volume, which says nothing about where it landed inside the
         container. If the mount point is not exactly STATUS_DATA_DIR the
         bot writes into the container instead, the record is wiped on
@@ -447,7 +447,7 @@ class StatusBot(discord.Client):
         print(
             f"[status] history is NOT on a volume ({path}"
             + ("" if exists else ", which does not exist yet")
-            + "). It will be wiped on the next deploy. Mount a Railway "
+            + "). It will be wiped on the next deploy. Attach a "
             f"volume at {path}, or set STATUS_DATA_DIR to where yours is."
         )
 
@@ -1489,7 +1489,7 @@ async def run_service() -> int:
 
     Früher wurde der HTTP-Server erst in ``setup_hook`` gestartet. Fehlte der
     Token oder blockierte Discord den Login mit 429, beendete sich der Prozess
-    mit Code 0. Railway zeigte dann dauerhaft 502 und die Website konnte auch
+    mit Code 0. Der Host zeigte dann dauerhaft 502 und die Website konnte auch
     den bereits gespeicherten History nicht mehr lesen.
 
     Der öffentliche Server startet jetzt zuerst. Ein Discord-Problem darf die

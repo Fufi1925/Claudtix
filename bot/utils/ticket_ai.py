@@ -229,7 +229,7 @@ async def generate_text(
     """Call Groq's stateless Chat Completions API without exposing the key."""
     key = os.getenv(API_KEY_ENV, "").strip()
     if not api_key_configured():
-        raise ProviderError(f"Railway-Variable {API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.",
+        raise ProviderError(f"Host-Variable {API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.",
             'key_missing' if not key else 'key_format')
     if chat_messages is not None and (image_urls or not isinstance(chat_messages,list) or not 1<=len(chat_messages)<=50
             or any(not isinstance(item,dict) or item.get('role') not in {'system','user','assistant'} or not isinstance(item.get('content'),str) for item in chat_messages)

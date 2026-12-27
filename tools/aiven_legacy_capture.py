@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Railway pre-deploy: capture the running old bot before its container exits."""
+"""Pre-deploy: capture the running old bot before its container exits."""
 import os
 from pathlib import Path
 import sys
@@ -20,7 +20,7 @@ def main():
         return 0
     except Exception as error:
         # A failed deployment may already have stopped the old HTTP exporter.
-        # Railway pre-deploy has no volume: only the guarded startup importer
+        # The host pre-deploy has no volume: only the guarded startup importer
         # can decide whether the complete existing volume is sufficient.
         print(f"[migration] HTTP-Übergabe nicht verfügbar ({type(error).__name__}). "
               "Start prüft den vollständigen Altbestand auf dem Volume; "

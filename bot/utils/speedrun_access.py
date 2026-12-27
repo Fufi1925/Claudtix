@@ -38,7 +38,7 @@ from typing import Any
 DB_PATH = os.path.join("db", "speedrun_access.db")
 
 # Der Code, wie er dem Nutzer angezeigt wird.
-DISPLAY_CODE = "University beta v1"
+DISPLAY_CODE = "CloudTIX beta v1"
 
 # Was als richtig durchgeht.
 #
@@ -51,6 +51,8 @@ DISPLAY_CODE = "University beta v1"
 # Verglichen wird kleingeschrieben und mit zusammengezogenen
 # Leerzeichen, damit "UNIVERSITY  BETA V1" ebenfalls durchgeht.
 _ACCEPTED = {
+    "cloudtix beta v1",
+    # Bereits verteilte Codes aus der Zeit vor der Umbenennung.
     "university beta v1",
     "univertiy beta v1",
 }

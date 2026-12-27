@@ -15,7 +15,7 @@ if (process.env.NEXTAUTH_URL || process.env.RAILWAY_PUBLIC_DOMAIN || process.env
 
 // Keep the CloudTIX OAuth application isolated from other applications.
 // Dedicated names win; the old variables remain supported so
-// existing Railway deployments keep working without a migration.
+// existing deployments keep working without a migration.
 const DISCORD_CLIENT_ID = (
   process.env.UNIVERSITY_DISCORD_CLIENT_ID ||
   process.env.MAIN_BOT_CLIENT_ID ||

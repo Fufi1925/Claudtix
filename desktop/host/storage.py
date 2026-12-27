@@ -10,7 +10,7 @@ class StorageSetupError(Exception):
 
 
 def resolve_scope(db):
-    """Resolve the existing bot scope when Railway's injected IDs are absent."""
+    """Resolve the existing bot scope when the host's injected IDs are absent."""
     from database import store
     if os.getenv('CLOUDTIX_STORAGE_SCOPE') or (os.getenv('RAILWAY_ENVIRONMENT_ID') and os.getenv('RAILWAY_SERVICE_ID')):
         if not store.ready(db):

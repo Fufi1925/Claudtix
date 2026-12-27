@@ -33,7 +33,7 @@ Liste, ändern können sie nur Admins.
 
 Speicher
 --------
-``db/trusted_bots.db``. Braucht ein Railway-Volume -- ohne das ist die
+``db/trusted_bots.db``. Braucht einen dauerhaften Speicher -- ohne das ist die
 Liste nach jedem Deploy leer, und dann bannt der Anti-Nuke beim
 nächsten Mal wieder jeden fremden Bot.
 """
@@ -59,7 +59,7 @@ TRUSTED_ENV = "TRUSTED_BOTS"
 #: Statusbot, weil er auf Partner-Servern Panels pflegt.
 ALWAYS: dict[int, str] = {
     1530349205372145715: "CloudTIX (Hauptbot)",
-    partner_bot.BOT_ID: "University Template (Vorlagen-Bot)",
+    partner_bot.BOT_ID: "CloudTIX Template (Vorlagen-Bot)",
     1530378233579704370: "Statusbot",
 }
 
@@ -204,7 +204,7 @@ def remove(bot_id: int | str) -> dict[str, Any]:
             return {"ok": True, "bot_id": str(zahl)}
 
     # Aus der Umgebungsvariablen lässt sich hier nichts löschen -- das
-    # geht nur in Railway. Das muss die Oberfläche sagen können.
+    # geht nur auf Infynix. Das muss die Oberfläche sagen können.
     if zahl in from_env():
         return {"ok": False, "error": "from_env"}
     return {"ok": False, "error": "unknown"}

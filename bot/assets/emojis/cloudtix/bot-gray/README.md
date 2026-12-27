@@ -1,31 +1,19 @@
-# CloudTIX Bot-Emojis: Grau
+<p align="center"><img src="../../../../../docs/assets/banner/emojis.svg" alt="Emoji-Sammlung" width="100%"></p>
 
-249 Symbole auf abgerundeten grauen Kacheln.
-Enthält alle ursprünglichen Bot-Symbole sowie Moderation, Server, Tickets,
-Regelwerk, Medien, Wirtschaft und Statusmeldungen. Deutsche Namen und Suchbegriffe
-stehen im Manifest. Verwandte Aktionen werden durch kleine Statuszeichen unterschieden.
-Außerhalb der Kacheln bleibt der Hintergrund transparent.
-128 × 128 Pixel, maximal 256 KB. Der Ladeindikator bleibt animiert.
-Ausgefüllte Motive: Font Awesome Free 6.7.2 (CC BY 4.0),
-[Lizenz](LICENSE.fontawesome.txt). Statuszeichen und ältere Quellen:
-[Lucide-Lizenz](LICENSE.lucide.txt). Leuchtende Kacheln im Stil der Referenzbilder.
+# Bot-Emojis in Grau
 
-Beide Sets werden beim Bot-Start automatisch als Application Emojis hochgeladen.
-Die zentralen Bot-Konstanten verwenden die farbige Variante. Im Dashboard kann
-zwischen Farbe und Grau gewählt werden. Alte IDs werden nicht gelöscht.
+249 Symbole auf grauen Kacheln. Diese Sammlung ist archiviert, Standard ist [neutral](../neutral/README.md).
 
 ```python
-from utils.emoji import TICKET, WARNING, ERROR, EMOJIS
-await ctx.send(f"{TICKET} Dein Ticket")
-await ctx.send(f"{WARNING} Bitte beachten")
-# Direkter Zugriff auf die graue Variante:
+from utils.emoji import EMOJIS
 await ctx.send(EMOJIS["gray_ticket"])
-# Direkter Zugriff auf die farbige Variante:
-await ctx.send(EMOJIS["vivid_ticket"])
 ```
 
-Ohne verfügbare Discord-ID greift der Unicode-Fallback. Export:
-`python scripts/export_cloudtix_gray_emojis.py --style all`.
+Neu erzeugen: `python scripts/export_cloudtix_gray_emojis.py --style all`
+
+Lizenzen: [Font Awesome Free 6.7.2, CC BY 4.0](LICENSE.fontawesome.txt) · [Lucide](LICENSE.lucide.txt)
+
+## Alle Motive
 
 | Name | Farbe | Vorschau | Bot-Konstanten |
 | --- | --- | --- | --- |

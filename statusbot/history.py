@@ -15,7 +15,7 @@ Not one row per poll. At a 30 second interval that would be 2,880 rows
 a day to say "still fine"; a change is written only when the state
 actually changes, which on a healthy month is a handful of rows.
 
-**This needs a volume.** Railway's filesystem is wiped on every deploy,
+**This needs a volume.** The host's filesystem is wiped on every deploy,
 so without one mounted at ``STATUS_DATA_DIR`` the history restarts each
 time the service is redeployed. That is not fatal -- the panel falls
 back to "not enough data yet" -- but it makes the figure meaningless,

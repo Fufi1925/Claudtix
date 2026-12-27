@@ -27,7 +27,7 @@ ist billiger als die Abfrage.
 
 Speicher
 --------
-`db/support_notice.db`. Braucht ein Railway-Volume, sonst sieht jeder
+`db/support_notice.db`. Braucht einen dauerhaften Speicher, sonst sieht jeder
 das Fenster nach jedem Deploy erneut.
 """
 

@@ -27,7 +27,7 @@ def main():
     result={'boundary':'current sanitized source, isolated container, no network; cached base with patched PyNaCl; NOT the complete Dockerfile build', 'image':args.image}
     with tempfile.TemporaryDirectory(prefix='cloudtix-security-runtime-',dir='/tmp') as folder:
         source=Path(folder)/'source';source.mkdir()
-        spec=importlib.util.spec_from_file_location('sanitized_source',ROOT/'tools/optimization/verify.py')
+        spec=importlib.util.spec_from_file_location('sanitized_source',ROOT/'tools/source_copy.py')
         copier=importlib.util.module_from_spec(spec);spec.loader.exec_module(copier);copier.copy_source(source)
         # node_modules symlink is not needed by the Python permission probe.
         (source/'dashboard/node_modules').unlink()

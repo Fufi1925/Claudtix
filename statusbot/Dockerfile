@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# The status bot runs as its own Railway service.
+# The status bot runs as its own service.
 #
-# Not a second process in the main container: when Railway restarts that
+# Not a second process in the main container: when the host restarts that
 # container, the deploy fails, or restartPolicyMaxRetries is used up,
 # every process in it dies together -- including the watcher, exactly
 # when it is supposed to report. Two containers die separately, which is
@@ -35,13 +35,13 @@ COPY --chown=10001:10001 bot/utils/message_colors.py ./statusbot/message_colors.
 
 ENV PYTHONUNBUFFERED=1
 
-# Where the uptime record goes. Attach a Railway volume mounted here,
-# or the history restarts on every deploy -- Railway's filesystem is
+# Where the uptime record goes. Attach persistent storage mounted here,
+# or the history restarts on every deploy -- the host's filesystem is
 # wiped each time. Without one the panel simply omits the uptime line
 # rather than printing a figure built from the last twenty minutes.
 #
-# No VOLUME instruction: Railway rejects the build outright with
-# "docker VOLUME at Line N is not supported, use Railway Volumes".
+# No VOLUME instruction: The host rejects the build outright with
+# "docker VOLUME at Line N is not supported, use platform volumes".
 ENV STATUS_DATA_DIR=/data
 
 USER 10001:10001

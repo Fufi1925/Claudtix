@@ -1,22 +1,22 @@
 ####################################################################
 #  Lavalink for CloudTIX
 #
-#  Deploy this folder as its own Railway service. The bot then talks
-#  to it over Railway's private network, so the audio node is not
+#  Deploy this folder as its own service. The bot then talks
+#  to it over the host's private network, so the audio node is not
 #  shared with anyone and there is no rate limit but your own.
 #
 #  Setup is in lavalink/README.md.
 ####################################################################
 
 server:
-  # Railway hands the port in as $PORT. Fixed to 2333 here and set in
-  # railway.toml, because Lavalink reads this file, not the variable.
+  # The host hands the port in as $PORT. Fixed to 2333 here and set by
+  # the host, because Lavalink reads this file, not the variable.
   port: 2333
   address: 0.0.0.0
 
 lavalink:
   # PASSWORD is read from the environment so the real one is never in
-  # git. Set it in Railway -> Variables.
+  # git. Set it in the host's variables.
   server:
     password: "${LAVALINK_SERVER_PASSWORD}"
 
@@ -106,7 +106,7 @@ logging:
   level:
     root: INFO
     lavalink: INFO
-  # Off: it logs a line per request, and Railway charges for log volume.
+  # Off: it logs a line per request, and the host charges for log volume.
   request:
     enabled: false
   logback:

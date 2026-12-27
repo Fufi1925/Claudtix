@@ -157,7 +157,7 @@
   "eine Direktnachricht, ob du aufgenommen wirst. Bei einer Zusage bekommst du Premium automatisch — du musst nichts weiter tun.": "a direct message about whether you're accepted. On acceptance you get premium automatically — you don't have to do anything else.",
   "endgültig löschen": "delete permanently",
   "erscheint dort trotzdem nicht wieder: das Cookie liegt im": "still doesn't reappear there: the cookie lives in the",
-  "fehlt oder zeigt woandershin, oder der Template-Bot lauscht nicht auf IPv6 — Railways internes Netz läuft nur darüber.": "is missing or points elsewhere, or the Template Bot doesn't listen on IPv6 — Railway's internal network only runs on it.",
+  "fehlt oder zeigt woandershin, oder der Template-Bot lauscht nicht auf IPv6 — das interne Netz des Hosts läuft nur darüber.": "is missing or points elsewhere, or the Template Bot doesn't listen on IPv6 — The host's internal network only runs on it.",
   "fertig, mit Hinweisen": "done, with notices",
   "fängt die Zählung nach jedem Deploy von vorn an.": "starts counting over after every deploy.",
   "für beide Bots, das eigene Aussehen, der Speedrun, die": "for both bots, the custom look, the speedrun, the",
