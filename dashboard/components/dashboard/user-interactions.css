@@ -118,7 +118,6 @@
   padding-inline: 11px;
 }
 .ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row .cloudtix-workspace-nav-link[aria-current="page"] { font-weight: 580; }
-.ct-user-dashboard[data-user-dashboard="true"] .cloudtix-workspace-nav-search:focus-within { border-color: var(--user-focus); }
 
 /* Forms have a generous target without stretching switches or tiny chart points. */
 .ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)

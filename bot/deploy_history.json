@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ce92bf24f8dab1a286ae169d11f0fd2e85154f8e",
+   "at": "1798368497",
+   "subject": "Eigene Verifizierungsbilder und Kanalrechte für @everyone",
+   "body": "```diff\n- Verifizierungspanels verwendeten das CloudTIX-Banner.\n- Ähnliche Rollennamen konnten die Auswahl von @everyone stören.\n+ Bild oder GIF per Upload bis 2 MB oder HTTPS-Link auswählen und zurücksetzen.\n+ MCP erkennt @everyone eindeutig und kann das Schreiben je Kanal sperren oder wieder vererben.\n```\n\nDas Dashboard zeigt eine Vorschau. Der Bot übernimmt die Originaldatei beim Senden, Aktualisieren und bei der Vorschau. Andere Überschreibungen bleiben bestehen. Englische Channel-Log-Vorlage ergänzt.\n\n64 Tests bestanden, Verifizierungs-Teststarter ohne Fehler, TypeScript und git diff --check erfolgreich. GIF-Anhang lokal sowie Infynix-Paketbau geprüft."
+  },
+  {
    "commit": "30ed8937d2b6f01b7dc66bbdbe8fc0eaff0456e6",
    "at": "1798366705",
    "subject": "MCP-Serverpläne, Reparaturen und Rollenautomatik ergänzen",

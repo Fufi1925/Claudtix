@@ -35,8 +35,15 @@
   border: 1px solid transparent;
   margin-inline: 10px;
 }
-.ct-user-dashboard #cloudtix-workspace-navigation .cloudtix-workspace-nav-search:focus-within {
-  border-color: var(--user-focus);
+/* Keep the search surface unchanged while typing. The caret shows input focus. */
+.ct-user-dashboard #cloudtix-workspace-navigation .cloudtix-workspace-nav-search input:focus {
+  outline: none;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .ct-user-dashboard #cloudtix-workspace-navigation .cloudtix-workspace-nav-search input:focus-visible {
+    outline: 1px solid Highlight;
+  }
 }
 .ct-user-dashboard #cloudtix-workspace-navigation .ct-workspace-nav-row {
   border: 0;
