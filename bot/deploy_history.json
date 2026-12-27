@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a6ace5b3a235a0bd2376eab63847068f11ff6ee8",
+   "at": "1798410781",
+   "subject": "Ticket-Erinnerungen an die wartende Seite richten und Kategorien per KI bearbeiten",
+   "body": "Automatische Ticket-Erinnerungen gehen jetzt an die Seite, die antworten muss. Schreibt ein Mitglied und niemand antwortet, wird das Team erinnert, in übernommenen Tickets nur die zuständige Person. Schreibt das Team zuletzt, wird das Mitglied erinnert. Die Zeiten stehen wie bisher unter Tickets → Automationen. Bestehende Ticketdaten erhalten die neue Spalte last_author beim Bot-Start.\n\nÜber „KI verbinden“ lassen sich im Ticketmodul zusätzlich Panelbild, Panel-Einstellungen und Kategorien ändern: Name, Emoji, Teamrollen, Eröffnungsnachricht, Fragen und Bild. Nicht gesendete Werte bleiben erhalten. Kategorien mit offenen Tickets und die letzte Kategorie können so nicht gelöscht werden. Gelöschte Kategorien und Panel-Einstellungen lassen sich nicht über das Aktionsprotokoll zurücknehmen.\n\nFünf animierte Ticketbanner in Schwarz, Grau und Weiß ergänzt: Support, Ban Appeal, Question, Problem / Bug und Report a Player. Sie entstehen mit node tools/build_ticket_banners.cjs. Anleitungen, Channel Log und Infynix-Basis ergänzt.\n\nPrüfungen: Tests für Ticketablauf, KI-Dashboard und KI-Kopplung, Infynix-Paket und TypeScript bestanden. In der gesamten Bot- und Dashboard-Testsuite schlagen in dieser Umgebung weitere Testdateien fehl, dieselben auch auf dem unveränderten main. Kein Test auf dem Live-Server.\n\n```diff\n- Nach Ablauf der Zeit wurden Mitglied und Team unabhängig vom letzten Absender erinnert.\n- In übernommenen Tickets wurden alle Teamrollen erwähnt.\n- Kategorien, Eröffnungsfragen und Bilder waren über die KI-Verbindung nur lesbar.\n+ Erinnert wird nur die Seite, die als Nächstes antworten muss.\n+ In übernommenen Tickets wird nur die zuständige Person erwähnt.\n+ Kategorien, Eröffnungsfragen, Bilder und Erinnerungen sind über die KI-Verbindung änderbar.\n+ Fünf animierte Ticketbanner stehen bereit.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJviefBDGHHBDE88Tr"
+  },
+  {
    "commit": "4843af1a0f02feecd7976084b0b2c9c3178474a8",
    "at": "1798409086",
    "subject": "Infynix-Start mit bestehender Voice-Fassung wieder ermöglichen",
