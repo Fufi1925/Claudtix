@@ -1376,6 +1376,19 @@ async def patch_verification(
     guild = _guild_or_404(bot, guild_id)
     db = await db_manager.get_connection(store.DB_PATH)
     current = await store.get_settings(db, guild_id)
+    if "panel_image_url" in data:
+        import asyncio
+        from utils.teamlist_media import decode_upload, image_url
+        value = data["panel_image_url"]
+        try:
+            if isinstance(value,str) and value.startswith("data:image/"):
+                if len(value)>2796250:
+                    raise ValueError("Das Bild darf höchstens 2 MB groß sein.")
+                await asyncio.to_thread(decode_upload, {"data_url":value})
+            else:
+                data["panel_image_url"]=image_url(value)
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
 
     capabilities = web_security.capabilities()
     for key, capability, explanation in (
@@ -1538,7 +1551,7 @@ async def post_panel(
         if old is not None:
             try:
                 message = await run_on_bot_loop(old.fetch_message(int(settings["panel_message_id"])))
-                await run_on_bot_loop(message.edit(content=None, embeds=[], view=view, allowed_mentions=discord.AllowedMentions.none()))
+                await run_on_bot_loop(message.edit(content=None, embeds=[], view=view, **store.panel_files(settings, True), allowed_mentions=discord.AllowedMentions.none()))
             except discord.NotFound:
                 message = None
             except discord.Forbidden:
@@ -1548,7 +1561,7 @@ async def post_panel(
 
     if message is None:
         try:
-            message = await run_on_bot_loop(channel.send(view=view, allowed_mentions=discord.AllowedMentions.none()))
+            message = await run_on_bot_loop(channel.send(view=view, **store.panel_files(settings), allowed_mentions=discord.AllowedMentions.none()))
         except discord.Forbidden:
             raise HTTPException(
                 status_code=403,
@@ -1601,7 +1614,7 @@ async def preview_panel(
     )
     settings["verified_count"] = await store.count_verified(db, guild_id)
     try:
-        await channel.send(view=cog.build_panel(guild, settings, role, preview=True))
+        await channel.send(view=cog.build_panel(guild, settings, role, preview=True), **store.panel_files(settings))
     except discord.Forbidden:
         raise HTTPException(
             status_code=403,

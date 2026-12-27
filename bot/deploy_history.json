@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "30ed8937d2b6f01b7dc66bbdbe8fc0eaff0456e6",
+   "at": "1798366705",
+   "subject": "MCP-Serverpläne, Reparaturen und Rollenautomatik ergänzen",
+   "body": "```diff\n- Serverressourcen und Module mussten getrennt eingerichtet werden.\n- Für Rollen fehlten Zeitpläne, Gruppenfilter und Rücknahmen.\n+ Serverpläne erstellen Ressourcen und stellen gespeicherte Einstellungen wieder her.\n+ Rollen lassen sich prüfen, zeitlich vergeben und für Gruppen ändern.\n```\n\nIm verbundenen Chat server_plan mit preview_plan, run_plan oder repair_plan verwenden. Bis zu 24 Schritte koordinieren Kategorien, Text- und Sprachkanäle, Rollen, Modulschalter, Einstellungen und Panelversand. Reparaturen nutzen je Betreiber und Server erfolgreich gespeicherte Vorgaben. Veröffentlichungen und laufende Zählerstände werden nicht wiederholt. Bei Fehlern den letzten Schritt prüfen, bereits ausgeführte Aktionen bleiben bestehen.\n\nmanage_roles ergänzt Vorlagen, Positionen, Berechtigungsansichten und Konfliktprüfung, kopiert Kanalrechte und verarbeitet bis zu 50 Personen pro Aufruf. Regeln prüfen alle 15 Minuten Mitgliedsdauer, Leveling-Nachrichten und Sprachzeit. Temporäre Rollen und Geburtstage verwenden einfache Rollen und UTC. Berichte ergänzen Serverdaten und Diagnosen. Stilvorgaben speichern Teamstruktur und Namensregeln. Der Verlauf zeigt Rollenunterschiede und unterstützt die Rücknahme geeigneter Änderungen. Englische Channel-Log-Vorlage ergänzt.\n\n60 lokale Tests in test_ai_dashboard, test_ai_connect und test_dashboard_ai bestanden. TypeScript ohne Ausgabe geprüft, Git-Diff kontrolliert und Infynix-Paket probeweise gebaut. Discord-Schreibzugriffe wurden simuliert."
+  },
+  {
    "commit": "a68a6f3e6234b9265fdd096963a1a3300cb4251d",
    "at": "1798339794",
    "subject": "Discord-Rollen per MCP verwalten und Unverified einrichten",

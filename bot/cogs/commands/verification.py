@@ -1360,7 +1360,7 @@ class Verification (commands .Cog ):
                         message = await channel.fetch_message(int(settings["panel_message_id"]))
                         from utils.discord_updates import message_update
                         async with message_update(int(settings["panel_channel_id"])):
-                            await message.edit(content=None, embeds=[], view=view, allowed_mentions=discord.AllowedMentions.none())
+                            await message.edit(content=None, embeds=[], view=view, **verify_store.panel_files(settings, True), allowed_mentions=discord.AllowedMentions.none())
                         self._panel_revisions[reference] = revision
                     except discord.NotFound:
                         # Deleted posts cannot be edited; do not recreate or spam.
@@ -1440,7 +1440,7 @@ class Verification (commands .Cog ):
             title=fill("panel_title"),
             sections=sections,
             buttons=buttons,
-            image_url=verify_store.panel_banner_url(guild.id),
+            image_url=verify_store.panel_art(settings, guild.id),
             footer=footer,
         )
         from utils.dm_i18n import preserve_values

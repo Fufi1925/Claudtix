@@ -112,6 +112,7 @@ DEFAULTS: dict[str, Any] = {
     "log_channel_id": None,
     "unverified_role_id": None,
     "verification_method": "oauth",
+    "panel_image_url": "",
     "panel_message_id": None,
     "panel_channel_id": None,
 
@@ -299,6 +300,7 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
     wanted = {
         "verified_role_ids": "TEXT DEFAULT '[]'",
         "unverified_role_id": "INTEGER",
+        "panel_image_url": "TEXT",
         "panel_message_id": "INTEGER",
         "panel_channel_id": "INTEGER",
         "panel_title": "TEXT",
@@ -735,3 +737,21 @@ async def count_verified(db: aiosqlite.Connection, guild_id: int) -> int:
     ) as cursor:
         row = await cursor.fetchone()
     return int(row[0]) if row else 0
+
+def panel_art(settings, guild_id):
+    import hashlib
+    value=settings.get("panel_image_url") or ""
+    if value.startswith("data:image/"):
+        ext=value.split(";",1)[0].split("/")[1]
+        return "attachment://verify-"+hashlib.sha256(value.encode()).hexdigest()[:16]+"."+ext
+    return value or panel_banner_url(guild_id)
+
+
+def panel_files(settings, edit=False):
+    import base64, io, discord
+    value=settings.get("panel_image_url") or ""
+    if not value.startswith("data:image/"):
+        return {"attachments":[]} if edit else {}
+    name=panel_art(settings,None).split("//")[1]
+    image=discord.File(io.BytesIO(base64.b64decode(value.split(",",1)[1])),filename=name)
+    return {"attachments":[image]} if edit else {"file":image}

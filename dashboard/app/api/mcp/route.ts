@@ -80,7 +80,7 @@ const tools = [
   },
   {
     name: "manage_channels",
-    description: "Manage Discord text and voice channels by name. Create with name. For private support use create_private with name and role. This grants access to the role, requester, bot and administrators immediately. Wait for applied before configuring tickets in the new channel. Use channel_access before deletion or changing access. For effective permissions include member. set_access needs channel, exactly one role (including @everyone) or member, permission and access. inherit clears only that override. Delete only on explicit request. Wait for applied.",
+    description: "Manage Discord text and voice channels by name. To stop everyone writing use set_access with role @everyone, permission send_messages and access deny. Restore with inherit. Explicit member or role allows and administrators can still write. Create with name. For private support use create_private with name and role. This grants access to the role, requester, bot and administrators immediately. Wait for applied before configuring tickets in the new channel. Use channel_access before deletion or changing access. For effective permissions include member. set_access needs channel, exactly one role (including @everyone) or member, permission and access. inherit clears only that override. Delete only on explicit request. Wait for applied.",
     inputSchema: {type:"object",additionalProperties:false,required:["action"],properties:{
       action:{type:"string",enum:["channels","create_channel","create_private","create_voice","create_category","rename","delete_channel","channel_access","set_access"]},
       channel:{type:"string"},channel_id:{type:"string"},name:{type:"string"},member:{type:"string"},role:{type:"string"},

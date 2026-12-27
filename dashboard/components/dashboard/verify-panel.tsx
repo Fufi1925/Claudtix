@@ -250,6 +250,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
   const en = useWebsiteLocale() === "en-GB";
   const load = useCallback(() => api.getVerify(guildId), [guildId]);
   const p = usePanel(load);
+  const [imageError,setImageError] = useState("");
+  const artwork = String(p.value("panel_image_url") || "");
+  const uploaded = artwork.startsWith("data:image/");
   const [tab, setTab] = useState<TabId>("setup");
   const [blacklistId, setBlacklistId] = useState("");
   const [openMember, setOpenMember] = useState<string | null>(null);
@@ -743,6 +746,30 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     ),
                   )}
                 </div>
+                <Field label={de ? "Eigenes Bild oder GIF" : "Custom image or GIF"} hint={de ? "Direkten HTTPS-Link einfügen. Leer lassen für das CloudTIX-Banner." : "Paste a direct HTTPS link. Leave empty for the CloudTIX banner."}>
+                  <input type="url" maxLength={2048} aria-label={de ? "Bildlink" : "Image URL"} value={uploaded ? "" : artwork} onChange={(event) => { setImageError(""); p.set("panel_image_url", event.target.value.trim()); }} placeholder="https://example.com/image.gif" className="w-full rounded-xl border border-white/10 bg-[#111] px-4 py-3 text-white" />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label className="relative cursor-pointer rounded-xl bg-white/10 px-4 py-3 transition hover:bg-white/15 focus-within:ring-2">
+                      {de ? "Datei auswählen" : "Choose file"}
+                      <input type="file" className="absolute inset-0 w-full cursor-pointer opacity-0" accept="image/png,image/jpeg,image/gif,image/webp" onChange={event=>{
+                        const file=event.target.files?.[0];
+                        event.target.value="";
+                        if(!file) return;
+                        if(file.size>2097152 || !["image/png","image/jpeg","image/gif","image/webp"].includes(file.type)){
+                          setImageError(de ? "Bitte PNG, JPG, GIF oder WebP bis 2 MB auswählen." : "Choose a PNG, JPG, GIF or WebP up to 2 MB.");
+                          return;
+                        }
+                        const reader=new FileReader();
+                        reader.onerror=()=>setImageError(de?"Datei nicht lesbar.":"Cannot read file.");
+                        reader.onload=()=>{setImageError("");p.set("panel_image_url",String(reader.result));};
+                        reader.readAsDataURL(file);
+                      }}/>
+                    </label>
+                    {artwork && <button type="button" className="rounded-xl px-3 py-3 underline" onClick={()=>{setImageError("");p.set("panel_image_url","");}}>{de?"Standardbild verwenden":"Use default image"}</button>}
+                    <small>PNG · JPG · GIF · WebP · 2 MB</small>
+                  </div>
+                  {imageError && <p role="alert">{imageError}</p>}
+                </Field>
                 <TextField
                   label="Überschrift"
                   rows={1}
@@ -1117,7 +1144,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 )}
                 {/* Use the same public artwork as the Discord Components-V2 panel. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.data?.panel_banner_url || (de ? "/verify-cloudtix-de-v2.gif" : "/verify-cloudtix-v2.gif")} alt={de ? "Bitte verifiziere dich, um Zugang zu erhalten — CloudTIX" : "Please verify yourself to gain access — CloudTIX"} className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
+                <img referrerPolicy="no-referrer" src={(uploaded || /^https:\/\//i.test(artwork) ? artwork : "") || p.data?.panel_banner_url || (de ? "/verify-cloudtix-de-v2.gif" : "/verify-cloudtix-v2.gif")} alt={de ? "Bitte verifiziere dich, um Zugang zu erhalten — CloudTIX" : "Please verify yourself to gain access — CloudTIX"} className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-white/15 pt-3">
                   <div className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#202124] px-4 py-2.5 text-sm font-semibold text-white">
                     <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />

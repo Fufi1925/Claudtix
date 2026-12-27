@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"verification-artwork-access",label:"Channel Log · Verification artwork and channel access",
+    summary:"Choose a custom verification banner and manage channel permissions by chat.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Your verification panel"},
+      {type:"text",text:"{{emoji:check}} Upload an image or animated GIF, paste an HTTPS link or restore the CloudTIX banner."},
+      {type:"text",text:"{{emoji:check}} Ask your connected assistant to restrict writing for the default role in a channel or restore inherited permissions."},
+    ],
+  },
+  {
     id:"ai-server-plans",label:"Channel Log · Server plans and role automation",
     summary:"Set up channels, manage role rules and restore saved settings.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

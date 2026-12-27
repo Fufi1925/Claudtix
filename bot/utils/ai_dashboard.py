@@ -291,11 +291,11 @@ async def apply(bot, device, op):
         if primary and settings.get("panel_message_id") and str(settings.get("panel_channel_id"))==str(channel.id):
             try:
                 old=await channel.fetch_message(int(settings["panel_message_id"]))
-                message=await old.edit(content=None,embeds=[],view=view,allowed_mentions=discord.AllowedMentions.none())
+                message=await old.edit(content=None,embeds=[],view=view,**verify.store.panel_files(settings,True),allowed_mentions=discord.AllowedMentions.none())
             except discord.NotFound:
                 pass
         if message is None:
-            message=await channel.send(view=view,allowed_mentions=discord.AllowedMentions.none())
+            message=await channel.send(view=view,**verify.store.panel_files(settings),allowed_mentions=discord.AllowedMentions.none())
             if primary:
                 await verify.store.save_settings(db,gid,{"panel_message_id":message.id,"panel_channel_id":channel.id})
         await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"verification/send_panel {channel.id}")

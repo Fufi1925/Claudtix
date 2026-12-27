@@ -161,6 +161,19 @@ async def test_channel_permissions_preserved_and_delete_denied():
     with pytest.raises(HTTPException):
         await bridge._discord_action(bot,d,dict(action="delete_channel",channel_id=str(ch.id)))
     ch.delete.assert_not_awaited()
+    guild.id=role.id
+    guild.default_role=role
+    role.name="@everyone"
+    guild.roles=[role,NS(name="Everyone",id=123)]
+    perms.send_messages=True
+    rid=bridge._access_role(guild,"@everyone")
+    assert rid==str(guild.id)
+    ch.overwrites_for=lambda t:discord.PermissionOverwrite(add_reactions=False)
+    for access,expected in [("deny",False),("inherit",None)]:
+        await bridge._discord_action(bot,d,dict(action="set_access",channel_id=str(ch.id),role=rid,
+                                               permission="send_messages",access=access))
+        overwrite=ch.set_permissions.await_args.kwargs["overwrite"]
+        assert overwrite.send_messages is expected and overwrite.add_reactions is False
 
 
 @pytest.mark.asyncio

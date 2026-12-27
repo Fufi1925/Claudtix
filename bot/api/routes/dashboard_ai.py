@@ -455,6 +455,13 @@ async def _directory(bot, guild, member, args):
     return dict(_page(members,args,lambda m:_profile(m,presence)), complete=guild.chunked)
 
 
+def _access_role(guild, selector):
+    selector=selector.strip()
+    if selector.casefold() in ("@everyone","everyone",str(guild.id)):
+        return str(guild.default_role.id)
+    return _unique([r for r in guild.roles if r.id!=guild.id],selector)
+
+
 async def _resolve(bot, d, args):
     values = {k:args[k] for k in ("member","channel") if k in args}
     if not values:
@@ -679,7 +686,9 @@ async def _discord_action(bot, d, args):
             top = target.top_role
         require((member.id==guild.owner_id or member.top_role>top) and me.top_role>top)
         key = args["permission"]
-        require(all(getattr(ch.permissions_for(m),key) for m in (member,me)))
+        require(all(getattr(ch.permissions_for(m),key) or
+                    (args["access"]=="inherit" and getattr(m.guild_permissions,key,False))
+                    for m in (member,me)))
         overwrite = ch.overwrites_for(target)
         setattr(overwrite,key,{"allow":True,"deny":False,"inherit":None}[args["access"]])
         await ch.set_permissions(target,overwrite=None if overwrite.is_empty() else overwrite,reason=reason)
@@ -1063,7 +1072,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
                     raise HTTPException(404)
                 ops[0]["name"] = channel.name
                 if "role" in ops[0]:
-                    rid = _unique(guild.roles,ops[0]["role"])
+                    rid = _access_role(guild,ops[0]["role"])
                     ops[0].update(role=rid,role_name=guild.get_role(int(rid)).name)
         if d.busy or d.pending or _devices.get(data.digest) is not d or d.expires <= time.monotonic():
             raise HTTPException(409)

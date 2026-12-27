@@ -157,3 +157,21 @@ def test_web_receipt_separates_member_actions_from_staff_audit():
         assert len(text_of(Receipt("cross", "Blocked", "x" * 5000))) < 4000
 
     asyncio.run(scenario())
+
+
+def test_verify_gif_attachment_roundtrip():
+    import base64, io
+    from PIL import Image
+    from utils import verify_store
+    from utils.teamlist_media import decode_upload
+    data=io.BytesIO()
+    Image.new("RGB",(32,32),"red").save(data,format="GIF",save_all=True,
+        append_images=[Image.new("RGB",(32,32),"blue")],duration=100,loop=0)
+    value="data:image/gif;base64,"+base64.b64encode(data.getvalue()).decode()
+    assert decode_upload({"data_url":value})["animated"]
+    settings=verify_store.normalise({"panel_image_url":value},123)
+    file=verify_store.panel_files(settings)["file"]
+    assert verify_store.panel_art(settings,123)=="attachment://"+file.filename
+    assert file.fp.read()==data.getvalue()
+    assert verify_store.panel_files(settings,True)["attachments"][0].filename==file.filename
+    assert verify_store.panel_files({},True)=={"attachments":[]}
