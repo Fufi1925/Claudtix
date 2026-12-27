@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5002a4fe751dedd13515dc4cffeb6cc623f52d6d",
+   "at": "1798407756",
+   "subject": "KI verbinden beschleunigen und Firewall-Regeln kurz zwischenspeichern",
+   "body": "Beim Auswählen eines Servers blieb die Karte leer, bis alle Prüfungen fertig\nwaren. Der Bot las außerdem bei jeder API-Anfrage die Firewall-Regeln neu aus\nder Datenbank, über eine einzige Leseverbindung. Kontoabfragen endeten dadurch\nnach 8 bis 16 Sekunden mit „database busy“.\n\n- Das Code-Feld erscheint sofort. Der Status wird im Hintergrund geprüft,\n  höchstens 12 Sekunden je Versuch. Ein bereits getippter Code bleibt stehen.\n- Server- und Owner-Prüfung laufen auf der Website gleichzeitig. Der Bot prüft\n  OWNER_IDS weiterhin selbst bei jeder Anfrage.\n- Der Bot teilt Firewall-Regeln höchstens drei Sekunden zwischen Anfragen.\n  Änderungen gelten sofort, abgelaufene Regeln enden pünktlich. Schlägt das\n  Lesen fehl, wird die Anfrage wie bisher abgewiesen.\n- Der Hinweis zur Sperre des Supportservers nennt jetzt den nötigen Schritt.\n- Anleitung vereinfacht: Bei bestehendem Zertifikat reicht die start.py aus\n  dem Release. Englischer Channel Log ergänzt.\n\nBenutzung: start.py aus diesem Release auf Infynix hochladen, Bot neu starten.\n\nPrüfungen: vier neue Firewall-Tests, test_ai_connect.py, test_firewall.py,\nLoop-Bridge-, Sicherheits-, Snapshot- und Update-Tests bestanden. TypeScript\nohne Fehler, Paketprüfung über alle Basisstände bestanden. Browserprüfung mit\nsimulierten Antworten: Code-Feld nach 0,1 s bei 3 s Statusdauer.\ntest_announcements.py meldet weiter Fehler bei älteren Vorlagen. Nicht auf dem\nlaufenden Infynix-Server geprüft.\n\n```diff\n- Serverauswahl wartete auf den Status, bevor das Code-Feld erschien\n- Server- und Owner-Prüfung liefen nacheinander\n- Jede API-Anfrage las die Firewall-Regeln neu aus der Datenbank\n- Anleitung verlangte bei jedem Update eine persönliche Startdatei\n+ Code-Feld erscheint sofort, Status läuft im Hintergrund\n+ Server- und Owner-Prüfung laufen gleichzeitig\n+ Firewall-Regeln werden bis zu drei Sekunden gemeinsam genutzt\n+ Bei bestehendem Zertifikat reicht die start.py aus dem Release\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgErDRU32ZBbCTXrjhm"
+  },
+  {
    "commit": "63f7d12c43b388847a8d5ef7307e89fd02bdc8da",
    "at": "1798406275",
    "subject": "Infynix-Update für die KI-Freigabe des Supportservers vervollständigen",
