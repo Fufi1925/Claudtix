@@ -244,6 +244,8 @@ CPU_FILES.add('bot/api/routes/personal_voice.py')
 CPU_FILES.add('bot/cogs/events/custom_commands_service.py')
 CPU_FILES.update(['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py'])
 
+CPU_FILES.update(['bot/api/routes/dashboard_ai.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}
