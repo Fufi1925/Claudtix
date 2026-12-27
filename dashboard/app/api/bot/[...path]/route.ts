@@ -1,3 +1,4 @@
+import { proxyPath, validProxySegments } from "@/lib/bff-path";
 import { trustedIngress } from "@/lib/trusted-ingress";
 import { boundedStream, MAX_ARCHIVE_BYTES } from "@/lib/bounded-stream";
 import { signedActorHeader } from "@/lib/internal-claims";
@@ -1610,10 +1611,10 @@ async function authorize(
 
     const publicCodeAction = rest[0] === "codes" && ["check", "servers", "redeem"].includes(rest[1] ?? "");
     if (["keys", "revoke", "delete", "purge", "trials", "accounts", "accounts-v2", "requests", "admin"].includes(rest[0] ?? "") || (rest[0] === "codes" && !publicCodeAction)) {
-      if (isGlobalAdmin(session.user.id)) return { ok: true };
-      const team = await fetchTeamAccess(session.user.id);
-      const staff = Boolean(team && (team.is_owner || team.roles.length > 0));
-      if (!staff) return { ok: false, response: deny(403, "Admins only.") };
+      // `premium.manage`, nicht „irgendeine Team-Rolle": sonst könnte schon
+      // ein Tester Premium vergeben, entziehen und Codes erzeugen.
+      if (!isGlobalAdmin(session.user.id) && !await hasTeamPermission(session.user.id, "premium.manage"))
+        return { ok: false, response: deny(403, "This requires the 'premium.manage' permission.") };
       return { ok: true };
     }
 
@@ -1624,9 +1625,21 @@ async function authorize(
       return { ok: false, response: deny(403, "Not available through the dashboard.") };
     }
 
-    // Everything else (reading your own status, redeeming a key) is for
-    // the signed-in user and is pinned to their own id below.
-    return { ok: true };
+    // Der eigene Status. Die ID steht in der Adresse und kommt damit aus
+    // dem Browser: nur die der angemeldeten Sitzung ist erlaubt.
+    if (rest[0] === "me") {
+      if (request.method !== "GET" || rest.length !== 2) return { ok: false, response: deny(404, "Unknown Premium action.") };
+      if (rest[1] !== session.user.id) return { ok: false, response: deny(403, "You can only read your own Premium status.") };
+      return { ok: true };
+    }
+
+    // Aktionen des angemeldeten Kontos; der Bot bindet sie an den Actor.
+    // Abgeschlossene Liste: neue Routen sind erst nach Eintrag erreichbar.
+    const own = `${request.method} ${rest.join("/")}`;
+    if (publicCodeAction && rest.length === 2 ||
+        ["POST redeem", "POST purchase-request", "POST notice/dismiss", "GET server-notice"].includes(own) ||
+        /^POST server-notice\/[0-9]{1,15}\/dismiss$/.test(own)) return { ok: true };
+    return { ok: false, response: deny(404, "Unknown Premium action.") };
   }
 
   if (scope === "compose") {
@@ -2146,6 +2159,8 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
   }
   const segments = (await context.params).path ?? [];
   if (segments.length === 0) return deny(404, "Not found.");
+  // Vor jeder Rechteprüfung: geprüfter und aufgerufener Pfad müssen gleich sein.
+  if (!validProxySegments(segments)) return deny(404, "Not found.");
 
   let auth;
   try { auth = await authorize(segments, request); }
@@ -2157,7 +2172,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
 
   // Preserve the trailing slash the FastAPI router expects on collection routes.
   const trailing = request.nextUrl.pathname.endsWith("/") ? "/" : "";
-  const url = new URL(`${API_BASE_URL}/${segments.join("/")}${trailing}`);
+  const url = new URL(`${API_BASE_URL}/${proxyPath(segments)}${trailing}`);
   request.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value));
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };

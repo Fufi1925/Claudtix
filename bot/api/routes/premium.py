@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Optional
 
 import aiohttp
 import discord
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 
 from api.dependencies import get_bot
 from discord.ui import Separator, TextDisplay
@@ -49,6 +49,31 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 PARTNER_TOKEN_ENV = "PREMIUM_PARTNER_TOKEN"
+
+
+def _require_premium_staff(request: Request) -> None:
+    """Verwaltung von Premium: zweite, vom Proxy unabhängige Prüfung.
+
+    Der Actor stammt aus der signierten Zusicherung des Dashboards, nie aus
+    Rumpf oder Adresse. Eine auf einzelne Server begrenzte Rolle genügt nicht,
+    denn Konten, Schlüssel und Codes gelten für alle Server.
+    """
+    claim = getattr(request.state, "trusted_actor", None) or {}
+    actor = str(claim.get("actor") or "") if claim.get("service") == "bff" else ""
+    if not actor:
+        raise HTTPException(status_code=401, detail="Not signed in.")
+    if dashboard_roles.is_owner(actor):
+        return
+    for assignment in dashboard_roles.get_assignments(actor):
+        role = dashboard_roles.ROLES_BY_KEY.get(assignment.role_key)
+        if role and not assignment.guild_ids and "premium.manage" in role.permissions:
+            return
+    raise HTTPException(status_code=403, detail="Global premium.manage permission required.")
+
+
+# Als Abhängigkeit an der Route, damit eine neue Verwaltungsroute die Prüfung
+# sichtbar trägt; tests/test_premium_staff_routes.py gleicht die Liste ab.
+PREMIUM_STAFF = [Depends(_require_premium_staff)]
 
 
 def _require_partner_token(token: Optional[str]) -> None:
@@ -330,7 +355,7 @@ async def dismiss_server_premium_notice(notice_id: int, data: dict):
     return {"status": "ok"}
 
 
-@router.get("/admin/server-grants", summary="All direct server Premium grants")
+@router.get("/admin/server-grants", dependencies=PREMIUM_STAFF, summary="All direct server Premium grants")
 async def admin_server_grants(bot: "universitybot" = Depends(get_bot)):
     grants = {int(row["guild_id"]): row for row in premium_membership.list_server_grants()}
     rows = []
@@ -346,7 +371,7 @@ async def admin_server_grants(bot: "universitybot" = Depends(get_bot)):
     return {"guilds": rows}
 
 
-@router.post("/admin/server-grants/{guild_id}", summary="Directly grant one server Premium")
+@router.post("/admin/server-grants/{guild_id}", dependencies=PREMIUM_STAFF, summary="Directly grant one server Premium")
 async def admin_grant_server(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     guild = bot.get_guild(guild_id)
     if not guild:
@@ -363,7 +388,7 @@ async def admin_grant_server(guild_id: int, data: dict, bot: "universitybot" = D
     return result
 
 
-@router.post("/admin/server-grants/{guild_id}/revoke", summary="Revoke direct server Premium")
+@router.post("/admin/server-grants/{guild_id}/revoke", dependencies=PREMIUM_STAFF, summary="Revoke direct server Premium")
 async def admin_revoke_server(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     guild = bot.get_guild(guild_id)
     try:
@@ -376,7 +401,7 @@ async def admin_revoke_server(guild_id: int, data: dict, bot: "universitybot" = 
     return result
 
 
-@router.get("/accounts-v2", summary="Premium v2 accounts and fixed slots")
+@router.get("/accounts-v2", dependencies=PREMIUM_STAFF, summary="Premium v2 accounts and fixed slots")
 async def premium_v2_accounts(bot: "universitybot" = Depends(get_bot)):
     rows = premium_membership.list_accounts()
     for row in rows:
@@ -408,7 +433,7 @@ async def premium_v2_accounts(bot: "universitybot" = Depends(get_bot)):
     return {"accounts": rows, "requests": requests}
 
 
-@router.post("/requests/{request_id}/decide", summary="Approve or deny a Premium purchase request")
+@router.post("/requests/{request_id}/decide", dependencies=PREMIUM_STAFF, summary="Approve or deny a Premium purchase request")
 async def decide_purchase_request(request_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     # Keep the old URL as an explicit tombstone for stale browser tabs.
     # Historical requests never activate new access or send an approval DM.
@@ -544,7 +569,7 @@ async def redeem_premium_code(data: dict, bot: "universitybot" = Depends(get_bot
     return {**result, "guild_id": guild_id, "guild_name": guild.name}
 
 
-@router.get("/codes", summary="List giveaway Premium codes")
+@router.get("/codes", dependencies=PREMIUM_STAFF, summary="List giveaway Premium codes")
 async def list_premium_codes(limit: int = 200, bot: "universitybot" = Depends(get_bot)):
     codes = code_store.list_codes(limit)
     for code in codes:
@@ -556,7 +581,7 @@ async def list_premium_codes(limit: int = 200, bot: "universitybot" = Depends(ge
     return {"codes": codes}
 
 
-@router.post("/codes", summary="Create a six-digit giveaway Premium code")
+@router.post("/codes", dependencies=PREMIUM_STAFF, summary="Create a six-digit giveaway Premium code")
 async def create_premium_code(data: dict):
     try:
         premium_days = int(data.get("premium_days", 7))
@@ -576,7 +601,7 @@ async def create_premium_code(data: dict):
     return {"code": created}
 
 
-@router.post("/codes/revoke", summary="Deactivate a Premium code")
+@router.post("/codes/revoke", dependencies=PREMIUM_STAFF, summary="Deactivate a Premium code")
 async def revoke_premium_code(data: dict):
     code = str(data.get("code") or "").strip()
     if not code_store.revoke_code(code):
@@ -585,7 +610,7 @@ async def revoke_premium_code(data: dict):
     return {"status": "revoked"}
 
 
-@router.post("/codes/revoke-redemption", summary="Revoke Premium granted by a code")
+@router.post("/codes/revoke-redemption", dependencies=PREMIUM_STAFF, summary="Revoke Premium granted by a code")
 async def revoke_code_redemption(data: dict):
     try:
         redemption_id = int(data.get("redemption_id"))
@@ -605,7 +630,7 @@ async def revoke_code_redemption(data: dict):
 # ══════════════════════════════════════════════════════════════════════
 
 
-@router.get("/accounts", summary="Alle Konten mit Premium")
+@router.get("/accounts", dependencies=PREMIUM_STAFF, summary="Alle Konten mit Premium")
 async def list_accounts(limit: int = 300,
                         bot: "universitybot" = Depends(get_bot)):
     """Die Uebersicht des Admin-Bereichs -- eine Zeile je Konto.
@@ -657,7 +682,7 @@ async def list_accounts(limit: int = 300,
     }
 
 
-@router.post("/accounts/grant", summary="Premium direkt vergeben")
+@router.post("/accounts/grant", dependencies=PREMIUM_STAFF, summary="Premium direkt vergeben")
 async def grant_account(data: dict, bot: "universitybot" = Depends(get_bot)):
     """Einem Konto Premium geben, ohne Umweg ueber einen Key.
 
@@ -698,7 +723,7 @@ async def grant_account(data: dict, bot: "universitybot" = Depends(get_bot)):
     return {"status": "ok", **ergebnis}
 
 
-@router.post("/accounts/revoke", summary="Premium eines Kontos entziehen")
+@router.post("/accounts/revoke", dependencies=PREMIUM_STAFF, summary="Premium eines Kontos entziehen")
 async def revoke_account(data: dict):
     """Jede Lizenz dieses Kontos sperren -- und die Probewoche beenden.
 
@@ -739,7 +764,7 @@ async def revoke_account(data: dict):
     }
 
 
-@router.get("/keys", summary="List issued keys")
+@router.get("/keys", dependencies=PREMIUM_STAFF, summary="List issued keys")
 async def list_keys(limit: int = 100, bot: "universitybot" = Depends(get_bot)):
     """
     Recent keys, with the names behind the ids.
@@ -872,7 +897,7 @@ def _key_dm(key: str, laufzeit: str) -> discord.ui.LayoutView:
     return view
 
 
-@router.post("/keys", summary="Mint a new key")
+@router.post("/keys", dependencies=PREMIUM_STAFF, summary="Mint a new key")
 async def create_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     """
     Create a licence key and optionally DM it to the buyer.
@@ -970,7 +995,7 @@ async def create_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     }
 
 
-@router.post("/revoke", summary="Revoke a key")
+@router.post("/revoke", dependencies=PREMIUM_STAFF, summary="Revoke a key")
 async def revoke_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     key = str(data.get("key") or "").strip()
     key_hash = str(data.get("key_hash") or "").strip()
@@ -1032,7 +1057,7 @@ async def revoke_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     return {"status": "success", "result": result, "notified": notified}
 
 
-@router.post("/delete", summary="Delete a key for good")
+@router.post("/delete", dependencies=PREMIUM_STAFF, summary="Delete a key for good")
 async def delete_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     """
     Remove a key row entirely.
@@ -1068,7 +1093,7 @@ async def delete_key(data: dict, bot: "universitybot" = Depends(get_bot)):
     return {"status": "success", "result": result, "notified": notified}
 
 
-@router.post("/purge", summary="Delete a whole group of keys")
+@router.post("/purge", dependencies=PREMIUM_STAFF, summary="Delete a whole group of keys")
 async def purge_keys(data: dict, bot: "universitybot" = Depends(get_bot)):
     """
     Bulk cleanup: revoked, expired or never-redeemed keys.
@@ -1138,7 +1163,7 @@ async def _tell_partner(endpoint: str, user_id: str) -> Optional[bool]:
 # ══════════════════════════════════════════════════════════════════════
 
 
-@router.get("/trials", summary="Alle Probewochen")
+@router.get("/trials", dependencies=PREMIUM_STAFF, summary="Alle Probewochen")
 async def list_trials(limit: int = 200, bot: "universitybot" = Depends(get_bot)):
     """
     Wer hat eine 7-Tage-Probewoche -- laufend und abgelaufen.
@@ -1178,7 +1203,7 @@ async def list_trials(limit: int = 200, bot: "universitybot" = Depends(get_bot))
     }
 
 
-@router.post("/trials/reset", summary="Probewoche freigeben")
+@router.post("/trials/reset", dependencies=PREMIUM_STAFF, summary="Probewoche freigeben")
 async def reset_trial(data: dict):
     """
     Das Konto darf noch einmal sieben Tage.
@@ -1209,7 +1234,7 @@ async def reset_trial(data: dict):
     return {"status": "success", "result": "Die Probewoche ist wieder frei."}
 
 
-@router.post("/trials/revoke", summary="Probewoche sofort beenden")
+@router.post("/trials/revoke", dependencies=PREMIUM_STAFF, summary="Probewoche sofort beenden")
 async def revoke_trial(data: dict):
     """
     Beendet eine laufende Probewoche auf der Stelle.

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "28e90903db2e166e3679b78458ffe46f6f8c60ca",
+   "at": "1798369523",
+   "subject": "Fokusrahmen der Modulsuche anpassen",
+   "body": "```diff\n- Beim Fokussieren der Modulsuche änderte sich der Rahmen und ein zusätzlicher Fokusrahmen erschien.\n+ Die Suche behält beim Anklicken ihre Farben und zeigt den Schreibcursor.\n+ Im Modus für erzwungene Farben bleibt eine Fokusmarkierung sichtbar.\n```\n\nCSS-Änderungen mit git diff --check geprüft. Ein visueller Browsertest steht aus."
+  },
+  {
    "commit": "ce92bf24f8dab1a286ae169d11f0fd2e85154f8e",
    "at": "1798368497",
    "subject": "Eigene Verifizierungsbilder und Kanalrechte für @everyone",

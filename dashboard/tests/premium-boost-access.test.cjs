@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{test}=require('node:test'),fs=requir
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,originalFetch=global.fetch;
 let session={user:{id:'100'}},calls=[];
 Module._resolveFilename=function(name,...args){return resolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args)};
-Module._load=function(name,...args){if(name==='next-auth/next')return {getServerSession:async()=>session};if(name==='@/lib/auth')return {authOptions:{}};if(name==='@/lib/website')return {websiteOrigin:()=> 'https://example.test'};if(name==='@/lib/guild-auth')return {fetchBanState:async()=>({banned:false}),isGlobalAdmin:id=>id==='999',isOwnerId:()=>false,fetchTeamAccess:async()=>null};return load.call(this,name,...args)};
+Module._load=function(name,...args){if(name==='next-auth/next')return {getServerSession:async()=>session};if(name==='@/lib/auth')return {authOptions:{}};if(name==='@/lib/website')return {websiteOrigin:()=> 'https://example.test'};if(name==='@/lib/guild-auth')return {fetchBanState:async()=>({banned:false}),isGlobalAdmin:id=>id==='999',isOwnerId:()=>false,fetchTeamAccess:async()=>null,hasTeamPermission:async()=>false};return load.call(this,name,...args)};
 Module._extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
 const route=require('../app/api/bot/[...path]/route.ts');
 global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response('{}',{headers:{'content-type':'application/json'}})};

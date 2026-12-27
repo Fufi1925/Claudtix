@@ -62,5 +62,30 @@ async def main():
  rendered=service._render('{target:UserPing} {role:RolePing} {room:ChannelPing} {count:Number} {enabled:Boolean}',Author(),Guild(),channel,'',{'target':named,'role':role,'room':target_channel,'count':5,'enabled':True})
  assert rendered=='<@9> <@&8> <#7> 5 Ja',rendered
  assert store.valid_name('regeln') and not store.valid_name('bad command')
+ # Python keywords and internal names are ordinary option names; one broken
+ # saved command must not stop the others from loading at startup.
+ import discord
+ from discord import app_commands
+ options=[{'name':'class','type':'string','required':True,'description':'Klasse'},{'name':'interaction','type':'integer'},{'name':'p0','type':'boolean'},{'name':'locals','type':'user'}]
+ db=await store.connect()
+ try:
+  assert await store.save(db,79,'keywords','{class}|{interaction}|{p0:Boolean}','test',use_slash=True,config={'parameters':options})
+  assert await store.save(db,79,'kaputt','x','test',use_slash=True,config={'parameters':['kein Objekt']})
+  assert await store.save(db,80,'heil','x','test',use_slash=True)
+ finally:await db.close()
+ client=discord.Client(intents=discord.Intents.none());tree=app_commands.CommandTree(client);client.tree=tree
+ restarted=CustomCommandsService(client);await restarted.refresh()
+ assert [c.name for c in tree.get_commands(guild=discord.Object(id=79))]==['keywords']
+ assert [c.name for c in tree.get_commands(guild=discord.Object(id=80))]==['heil']
+ command=tree.get_command('keywords',guild=discord.Object(id=79))
+ raw=command.to_dict(tree)['options']
+ assert [(o['name'],o['type'],o['required']) for o in raw]==[('class',3,True),('interaction',4,False),('p0',5,False),('locals',6,False)],raw
+ assert raw[0]['description']=='Klasse' and raw[1]['description']=='interaction'
+ replies=[]
+ async def reply(text,**kw):replies.append(text)
+ fake_interaction=types.SimpleNamespace(user=Author(),guild=Guild(),channel=channel,response=types.SimpleNamespace(send_message=reply,is_done=lambda:bool(replies)))
+ restarted.panels.bind=lambda *a,**k:asyncio.sleep(0)
+ await command.callback(fake_interaction,p0='Magier',p1=3,p2=True)
+ assert replies==['Magier|3|Ja'],replies
  print('custom commands: all checks passed')
 asyncio.run(main())

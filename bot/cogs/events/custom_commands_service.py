@@ -109,9 +109,16 @@ class CustomCommandsService(Cog):
         }
         for old_name in self._slash_names.get(guild_id, set()):
             tree.remove_command(old_name, guild=guild)
+        registered = set()
         for name in desired:
-            tree.add_command(self._make_slash_command(guild_id, name), guild=guild, override=True)
-        self._slash_names[guild_id] = desired
+            # Ein fehlerhafter gespeicherter Command darf weder die übrigen
+            # Commands noch beim Start das Laden aller Module verhindern.
+            try:
+                tree.add_command(self._make_slash_command(guild_id, name), guild=guild, override=True)
+                registered.add(name)
+            except Exception:
+                logger.exception("Custom slash command %r skipped for guild %s", name, guild_id)
+        self._slash_names[guild_id] = registered
         if sync:
             try:
                 await tree.sync(guild=guild)
@@ -140,7 +147,7 @@ class CustomCommandsService(Cog):
                 await interaction.response.send_message("Du darfst diesen Command nicht verwenden.", ephemeral=True); return
             if self._on_cooldown(guild_id, name, interaction.user.id, current):
                 await interaction.response.send_message("Dieser Command hat für dich noch Cooldown.", ephemeral=True); return
-            values = {key: value for key, value in values.items() if key != "interaction" and value is not None}
+            values = {key: value for key, value in values.items() if value is not None}
             arguments = " ".join(getattr(value, "mention", str(value)) for value in values.values())
             sent = False
             async def send(text, action=None):
@@ -163,15 +170,22 @@ class CustomCommandsService(Cog):
                 await interaction.response.send_message("Command ausgeführt.", ephemeral=True)
 
         if valid:
+            # Die Namen im Quelltext sind fest (p0, p1, ...). Der frei gewählte
+            # Name erscheint nur als Discord-Bezeichnung; sonst wären `class`
+            # oder `interaction` ein Syntaxfehler beim Bot-Start.
+            names = {f"p{index}": parameter["name"] for index, parameter in enumerate(valid)}
             declarations = []
-            for parameter in valid:
+            for internal, parameter in zip(names, valid):
                 annotation = type_names.get(parameter.get("type"), "str")
                 suffix = "" if parameter.get("required") else " = None"
-                declarations.append(f"{parameter['name']}: {annotation}{suffix}")
-            source = "async def callback(interaction: discord.Interaction, *, " + ", ".join(declarations) + "):\n    return await runner(interaction, locals())"
-            namespace = {"discord": discord, "runner": runner}
+                declarations.append(f"{internal}: {annotation}{suffix}")
+            source = "async def callback(interaction: discord.Interaction, *, " + ", ".join(declarations) + "):\n    return await runner(interaction, collect(locals()))"
+            namespace = {
+                "discord": discord, "runner": runner,
+                "collect": lambda values: {name: values[internal] for internal, name in names.items()},
+            }
             exec(source, namespace)
-            callback = namespace["callback"]
+            callback = app_commands.rename(**names)(namespace["callback"])
         else:
             async def callback(interaction: discord.Interaction, args: str = ""):
                 await runner(interaction, {"args": args})
@@ -181,11 +195,8 @@ class CustomCommandsService(Cog):
             description=str(entry.get("config", {}).get("description") or f"Custom Command: {name}")[:100],
             callback=callback,
         )
-        descriptions = {p["name"]: str(p.get("description") or p["name"])[:100] for p in valid}
-        if descriptions:
-            command._params.update({key: value for key, value in command._params.items()})
-            for key, description in descriptions.items():
-                command._params[key].description = description
+        for index, parameter in enumerate(valid):
+            command._params[f"p{index}"].description = str(parameter.get("description") or parameter["name"])[:100]
         return command
 
     @staticmethod

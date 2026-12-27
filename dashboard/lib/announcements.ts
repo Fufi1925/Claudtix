@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"premium-access-command-options",label:"Channel Log · Premium access and command options",
+    summary:"Stricter access checks for Premium and more reliable custom slash commands.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Premium access and command options"},
+      {type:"text",text:"{{emoji:check}} Your Premium status is only available to your own account. Managing Premium accounts, keys and codes requires the Premium permission."},
+      {type:"text",text:"{{emoji:check}} Dashboard requests with an ambiguous address are rejected before any data is read or changed."},
+      {type:"text",text:"{{emoji:check}} Custom slash commands accept option names such as `class`. A command that cannot be loaded no longer affects other commands or servers."},
+    ],
+  },
+  {
     id:"verification-artwork-access",label:"Channel Log · Verification artwork and channel access",
     summary:"Choose a custom verification banner and manage channel permissions by chat.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
