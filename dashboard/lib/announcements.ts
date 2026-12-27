@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"cloudy-random-look",label:"Channel Log · Random looks for Cloudy",
+    summary:"Slimmer Cloudy, random looks, new extras and a sneeze you can hear.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:cloud}} Random looks for Cloudy"},
+      {type:"text",text:"{{emoji:star}} Cloudy is slim again and keeps the new 3D look. The new default is sky blue with a little sprout."},
+      {type:"text",text:"{{emoji:gift}} Choose **Random look** in the wardrobe and Cloudy gets a complete new outfit. Turn on **New look on every visit** for a surprise each time."},
+      {type:"text",text:"{{emoji:check}} New extras: a moustache and a balloon. The sneeze trick now has a small sound."},
+      {type:"text",text:"{{emoji:settings}} The winter design with its corner switch and snowfall is gone."},
+      {type:"buttons",buttons:[{label:"Dress Cloudy",url:"https://cloudtix.vercel.app/konto"}]},
+    ],
+  },
+  {
     id:"cloudy-redesign",label:"Channel Log · A brand-new Cloudy",
     summary:"New 3D look, new animations, wardrobe and chat for Cloudy.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

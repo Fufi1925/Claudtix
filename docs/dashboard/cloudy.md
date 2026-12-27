@@ -23,9 +23,15 @@ Wer möchte, blendet Cloudy unter **Einstellungen** aus.
 
 ## Kleiderschrank
 
-Unter **Kleidung** wählst du aus acht Wolkenfarben, 20 Hüten, 17 Outfits und zwei Extras. Alles lässt sich kombinieren. Jede Kachel zeigt die fertige Figur.
+Unter **Kleidung** wählst du aus acht Wolkenfarben, 20 Hüten, 17 Outfits und vier Extras. Alles lässt sich kombinieren. Jede Kachel zeigt die fertige Figur.
+
+**Zufälliger Look** stellt dir einen kompletten Cloudy zusammen. Mit **Bei jedem Besuch ein neuer Look** passiert das automatisch einmal je Besuch; die Einstellung gilt in diesem Browser.
+
+Ohne eigene Auswahl trägt Cloudy Himmelblau mit Keimling. **Zurücksetzen** führt dorthin zurück.
 
 Farbe und Aussehen werden mit deinem Konto gespeichert. Kennt der Bot einen neuen Look noch nicht, bleibt er auf diesem Gerät und wird später nachgetragen.
+
+Beim Trick **Niesen** ist ein kurzer Ton zu hören. Niest Cloudy von selbst, bleibt er still.
 
 ## Chat
 
@@ -48,7 +54,7 @@ Cloudy kennt keine privaten Servereinstellungen, außer du gibst sie im Chat fre
 - Fortschritt und Aussehen gehören zu einem Konto und werden nicht geteilt.
 - Die sieben Cloudy-Emojis sind freiwillige Extras und ersetzen nie andere Symbole.
 
-- Kleidung beginnt unter dem Mund, Hüte sitzen auf der mittleren Wolkenkuppe. Maße stehen in `cloudy-shape.ts`, neue Stücke brauchen keine eigenen Abstände.
+- Cloudy bleibt schlank. Kleidung beginnt unter dem Mund, Hüte sitzen auf dem hohen Bogen. Maße stehen in `cloudy-shape.ts`, neue Stücke brauchen keine eigenen Abstände.
 - Farben für Hell und Dunkel kommen aus den `--cui-*`-Werten in `cloudy.css`.
 - Neue Looks gehören auch in `bot/utils/account_preferences.py`, sonst speichert der Bot sie nicht.
 - Bei reduzierter Bewegung bleibt die Mimik, Flugposen und Drehungen entfallen.
@@ -68,4 +74,4 @@ Das Skript misst jede Animation, speichert alle Looks und prüft Menü und Chat 
 | Tricks | `dashboard/lib/cloudy-tricks.ts` |
 | Fragen verstehen | `dashboard/lib/cloudy-intent.ts`, `bot/utils/cloudy_knowledge.py` |
 | Chat | `bot/utils/cloudy_chat.py` |
-| Hut-Regel | `dashboard/lib/christmas-hat.ts` |
+| Nies-Sound | `dashboard/lib/cloudy-sneeze-sound.ts` |

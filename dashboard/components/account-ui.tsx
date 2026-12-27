@@ -54,7 +54,7 @@ export function Group({ title, note, children, action }: { title?: string; note?
   return (
     <section className="ct-group" aria-labelledby={title ? id : undefined}>
       {(title || action) && <div className="ct-group-head">{title && <h3 id={id}>{title}</h3>}{action}</div>}
-      <div className="ct-card" data-snow-surface="" data-floating-obstacle="">{children}</div>
+      <div className="ct-card">{children}</div>
       {note && <p className="ct-note">{note}</p>}
     </section>
   );

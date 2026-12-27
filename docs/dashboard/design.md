@@ -24,17 +24,6 @@ Der Schalter mit Sonne und Mond gilt für Website und Dashboard. Die Auswahl ble
 
 Discord-Vorschauen bleiben dunkel, damit Farben wie in Discord aussehen.
 
-## Weihnachten
-
-Unten links oder unter **Mein Konto → Einstellungen** wählst du zwischen **Normal** und **Weihnachten**.
-
-- Ruhiger Schneefall, der auf Leiste, Karten und Cloudy liegen bleibt
-- Schwarz- und Grautöne statt Grün
-- Geschwindigkeit von 50 bis 200 Prozent
-- Gespeichert je Konto in diesem Browser
-
-Cloudys Weihnachtsmütze war bis zum 27.12.2026 fest eingestellt. Seitdem ist die Hut-Auswahl wieder frei.
-
 ## Kontoseite
 
 `/konto` folgt den Apple Human Interface Guidelines. Am Handy öffnet eine Liste die einzelnen Bereiche, ab 801 Pixeln stehen Liste und Inhalt nebeneinander. Beide Ansichten haben dieselben Funktionen.

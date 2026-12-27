@@ -1,17 +1,19 @@
 "use client";
-import { useEffect, useId, useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
+import { Check, Dices, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useCloudy } from "./cloudy-provider";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
+  CLOUDY_DEFAULT_LOOK,
+  CLOUDY_EXTRAS,
   CLOUDY_HATS,
   CLOUDY_OUTFITS,
+  CLOUDY_PLAIN_LOOK,
   CLOUDY_SKINS,
+  sameCloudyLook,
 } from "@/lib/cloudy-accessories";
 import { CloudyFace } from "./cloudy-face";
-import { SantaHatDrawing } from "./cloudy-hat";
-import { christmasHatLocked } from "@/lib/christmas-hat";
 import type { CloudyAccessories } from "@/lib/cloudy";
 
 type WardrobeTab = "skins" | "hats" | "outfits" | "extras";
@@ -23,17 +25,17 @@ const TABS: { id: WardrobeTab; label: [string, string] }[] = [
 ];
 
 export function CloudyWardrobe() {
-  const { accessories, ready, saving, saveAccessories, userId } = useCloudy();
+  const { accessories, ready, saving, saveAccessories, userId, shuffle, setShuffle, randomLook } = useCloudy();
   const { language } = useLanguage();
   const [tab, setTab] = useState<WardrobeTab>("skins");
-  const [hatLocked, setHatLocked] = useState(christmasHatLocked);
-  useEffect(() => { const timer = setInterval(() => setHatLocked(christmasHatLocked()), 60000); return () => clearInterval(timer); }, []);
   const id = useId();
   const en = language === "en";
   const label = en ? 1 : 0;
-  const choose = async (patch: Partial<CloudyAccessories>) => {
+  const choose = (patch: Partial<CloudyAccessories>) =>
+    keep(() => saveAccessories({ ...accessories, ...patch }));
+  const keep = async (change: () => Promise<void>) => {
     try {
-      await saveAccessories({ ...accessories, ...patch });
+      await change();
     } catch {
       toast.error(
         en
@@ -46,20 +48,11 @@ export function CloudyWardrobe() {
     list.find((item) => item.id === value)?.label[label] || "";
   const choices = [
     accessories.skin !== "classic" ? named(CLOUDY_SKINS, accessories.skin) : "",
-    hatLocked
-      ? en ? "Christmas hat" : "Weihnachtsmütze"
-      : accessories.hat !== "none" ? named(CLOUDY_HATS, accessories.hat) : "",
+    accessories.hat !== "none" ? named(CLOUDY_HATS, accessories.hat) : "",
     accessories.outfit !== "none" ? named(CLOUDY_OUTFITS, accessories.outfit) : "",
-    accessories.bow ? (en ? "Bow" : "Schleife") : "",
-    accessories.glasses ? (en ? "Sunglasses" : "Sonnenbrille") : "",
+    ...CLOUDY_EXTRAS.map((item) => (accessories[item.id] ? item.label[label] : "")),
   ].filter(Boolean);
-  const plain: CloudyAccessories = {
-    skin: accessories.skin,
-    hat: "none",
-    outfit: "none",
-    bow: false,
-    glasses: false,
-  };
+  const plain: CloudyAccessories = { ...CLOUDY_PLAIN_LOOK, skin: accessories.skin };
   /** Every tile shows the finished figure, so nothing looks different once worn. */
   const tile = (
     key: string,
@@ -67,12 +60,10 @@ export function CloudyWardrobe() {
     pressed: boolean,
     look: Partial<CloudyAccessories>,
     patch: Partial<CloudyAccessories>,
-    disabled = false,
   ) => (
     <button
       key={key}
       type="button"
-      disabled={disabled}
       aria-pressed={pressed}
       data-look={key}
       onClick={() => void choose(patch)}
@@ -103,6 +94,29 @@ export function CloudyWardrobe() {
               : "Dein Look wird gespeichert…"
             : choices.join(" · ") || (en ? "Classic Cloudy" : "Cloudy pur")}
         </p>
+      </div>
+      <div className="cloudy-random">
+        <button
+          type="button"
+          className="cloudy-button is-primary"
+          data-cloudy-random
+          onClick={() => void keep(randomLook)}
+        >
+          <Dices size={18} />
+          {en ? "Random look" : "Zufälliger Look"}
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={shuffle}
+          className="cloudy-switch"
+          onClick={() => setShuffle(!shuffle)}
+        >
+          <span>
+            {en ? "New look on every visit" : "Bei jedem Besuch ein neuer Look"}
+          </span>
+          <i aria-hidden="true" />
+        </button>
       </div>
       <div
         className="cloudy-segments"
@@ -161,30 +175,13 @@ export function CloudyWardrobe() {
           </div>
         )}
         {tab === "hats" && (
-          <div className={hatLocked ? "cloudy-hat-lock" : undefined}>
-            <div
-              className="cloudy-outfit-grid"
-              inert={hatLocked || undefined}
-              aria-hidden={hatLocked || undefined}
-              role="group"
-              aria-label={en ? "Choose a hat" : "Hut auswählen"}
-            >
-              {CLOUDY_HATS.map((item) =>
-                tile(item.id, item.label[label], accessories.hat === item.id, { hat: item.id }, { hat: item.id }, hatLocked),
-              )}
-            </div>
-            {hatLocked && (
-              <div className="cloudy-hat-lock-message" role="status">
-                <svg viewBox="20 -12 75 48" width="76" height="50" aria-hidden="true">
-                  <SantaHatDrawing />
-                </svg>
-                <strong>{en ? "Christmas hat" : "Weihnachtsmütze"}</strong>
-                <span>
-                  {en
-                    ? "You can change hats again after Christmas."
-                    : "Nach Weihnachten wieder änderbar."}
-                </span>
-              </div>
+          <div
+            className="cloudy-outfit-grid"
+            role="group"
+            aria-label={en ? "Choose a hat" : "Hut auswählen"}
+          >
+            {CLOUDY_HATS.map((item) =>
+              tile(item.id, item.label[label], accessories.hat === item.id, { hat: item.id }, { hat: item.id }),
             )}
           </div>
         )}
@@ -205,14 +202,15 @@ export function CloudyWardrobe() {
             role="group"
             aria-label={en ? "Combine extras" : "Extras kombinieren"}
           >
-            {tile("bow", en ? "Bow" : "Schleife", accessories.bow, { bow: true }, { bow: !accessories.bow })}
-            {tile("glasses", en ? "Sunglasses" : "Sonnenbrille", accessories.glasses, { glasses: true }, { glasses: !accessories.glasses })}
+            {CLOUDY_EXTRAS.map((item) =>
+              tile(item.id, item.label[label], accessories[item.id], { [item.id]: true }, { [item.id]: !accessories[item.id] }),
+            )}
           </div>
         )}
       </div>
       <div className="cloudy-wardrobe-footer">
         <p className="cloudy-note">
-          {!hatLocked && accessories.hat === "none" &&
+          {accessories.hat === "none" &&
             (en ? "Nightcap: 8 pm–7 am. " : "Schlafmütze: 20–7 Uhr. ")}
           {userId
             ? en
@@ -225,8 +223,8 @@ export function CloudyWardrobe() {
         <button
           type="button"
           className="cloudy-button"
-          disabled={!choices.length}
-          onClick={() => void choose({ ...plain, skin: "classic" })}
+          disabled={sameCloudyLook(accessories, CLOUDY_DEFAULT_LOOK)}
+          onClick={() => void choose(CLOUDY_DEFAULT_LOOK)}
         >
           <RotateCcw size={14} />
           {en ? "Reset" : "Zurücksetzen"}

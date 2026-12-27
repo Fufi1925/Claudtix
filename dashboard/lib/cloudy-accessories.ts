@@ -74,7 +74,56 @@ export type CloudyLook = {
   outfit: CloudyOutfit;
   bow: boolean;
   glasses: boolean;
+  moustache: boolean;
+  balloon: boolean;
 };
+export const CLOUDY_EXTRAS = [
+  { id: "bow", label: ["Schleife", "Bow"] },
+  { id: "glasses", label: ["Sonnenbrille", "Sunglasses"] },
+  { id: "moustache", label: ["Schnurrbart", "Moustache"] },
+  { id: "balloon", label: ["Luftballon", "Balloon"] },
+] as const;
+export const CLOUDY_PLAIN_LOOK: CloudyLook = {
+  skin: "classic",
+  hat: "none",
+  outfit: "none",
+  bow: false,
+  glasses: false,
+  moustache: false,
+  balloon: false,
+};
+/** What everybody sees until they choose a look of their own. */
+export const CLOUDY_DEFAULT_LOOK: CloudyLook = {
+  ...CLOUDY_PLAIN_LOOK,
+  skin: "sky",
+  hat: "sprout",
+};
+export function sameCloudyLook(a: CloudyLook, b: CloudyLook): boolean {
+  return (Object.keys(CLOUDY_PLAIN_LOOK) as (keyof CloudyLook)[]).every(
+    (part) => a[part] === b[part],
+  );
+}
+/** A complete outfit by chance. Colour and hat always differ from the last one. */
+export function randomCloudyLook(
+  previous: CloudyLook,
+  random: () => number = Math.random,
+): CloudyLook {
+  const pick = <T extends string>(list: readonly { id: T }[], not: T): T => {
+    const choices = list.filter((item) => item.id !== not);
+    return choices[Math.floor(random() * choices.length)].id;
+  };
+  const look: CloudyLook = {
+    ...CLOUDY_PLAIN_LOOK,
+    skin: pick(CLOUDY_SKINS, previous.skin),
+    hat: pick(CLOUDY_HATS.filter((item) => item.id !== "none"), previous.hat),
+    // Now and then Cloudy goes without clothes, so hat and colour stand out.
+    outfit: random() < 0.15 ? "none" : pick(CLOUDY_OUTFITS.filter((item) => item.id !== "none"), previous.outfit),
+  };
+  // One extra at most: more would hide the face.
+  const extra = Math.floor(random() * CLOUDY_EXTRAS.length * 2);
+  if (extra < CLOUDY_EXTRAS.length) look[CLOUDY_EXTRAS[extra].id] = true;
+  return look;
+}
 /** Old caches only contain hat/bow/glasses. Ignore malformed saved values. */
 export function normalizeCloudyAccessories(value: unknown): CloudyLook {
   const look =
@@ -87,6 +136,8 @@ export function normalizeCloudyAccessories(value: unknown): CloudyLook {
     outfit: isCloudyOutfit(look.outfit) ? look.outfit : "none",
     bow: look.bow === true,
     glasses: look.glasses === true,
+    moustache: look.moustache === true,
+    balloon: look.balloon === true,
   };
 }
 
@@ -96,7 +147,7 @@ const RECENT_OUTFITS = ["wings", "robe", "tuxedo", "dino", "swimring"];
  * The website and the bot are released separately. A bot which does not know the
  * newest looks rejects the whole update, so this is the part it always accepts.
  */
-export function legacyCloudyLook(look: CloudyLook): Omit<CloudyLook, "skin"> {
+export function legacyCloudyLook(look: CloudyLook): Omit<CloudyLook, "skin" | "moustache" | "balloon"> {
   return {
     hat: RECENT_HATS.includes(look.hat) ? "none" : look.hat,
     outfit: RECENT_OUTFITS.includes(look.outfit) ? "none" : look.outfit,

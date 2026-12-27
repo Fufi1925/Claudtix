@@ -1,3 +1,4 @@
+import { CLOUDY_DEFAULT_LOOK } from "./cloudy-accessories";
 /** Geometry shared by Cloudy's motion and its accessible dashboard tour. */
 export const CLOUDY_INTRO_VERSION = 1;
 export const CLOUDY_WIDTH = 96;
@@ -47,6 +48,8 @@ export type CloudySettings = {
   movement_ms: number;
   intro_version: number;
   accessories: CloudyAccessories;
+  /** False while the account still has the untouched default. */
+  look_chosen?: boolean;
   intro_step: string | null;
   intro_page: string | null;
 };
@@ -57,7 +60,7 @@ export const CLOUDY_DEFAULTS: CloudySettings = {
   enabled: true,
   movement_ms: 225,
   intro_version: 0,
-  accessories: { skin: "classic", hat: "none", outfit: "none", bow: false, glasses: false },
+  accessories: CLOUDY_DEFAULT_LOOK,
   intro_step: null,
   intro_page: null,
 };

@@ -22,7 +22,6 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    data-snow-surface=""
     className={cn(
       "rounded-3xl border border-slate-800 bg-[#151515] text-white shadow-xl shadow-black/20",
       className

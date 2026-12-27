@@ -57,6 +57,7 @@ import {
   type CloudyTrick,
 } from "@/lib/cloudy-tricks";
 import { CLOUDY_FACE_CENTER } from "@/lib/cloudy-shape";
+import { playSneeze } from "@/lib/cloudy-sneeze-sound";
 import {
   guideControl,
   guideDisclosure,
@@ -854,6 +855,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       if (happyTimer.current) clearTimeout(happyTimer.current);
       setHappy(false);
       setHeartsActive(false);
+      // Only the trick you ask for makes a sound; idle sneezes stay silent.
+      if (trick === "sneeze") playSneeze(CLOUDY_STAGE_TRICKS.sneeze);
       runAction(trick, CLOUDY_STAGE_TRICKS[trick]);
       restingSince.current = performance.now();
     },
@@ -2947,7 +2950,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             <i />
           </span>
           <span className="cloudy-float theme-filter-reset">
-            <span className="cloudy-body" data-snow-cloudy="">
+            <span className="cloudy-body">
               <CloudyFace
                 happy={happy && !storm}
                 action={action}

@@ -1,7 +1,12 @@
 "use client";
 import type { ReactNode } from "react";
 import type { CloudyOutfit } from "@/lib/cloudy-accessories";
-import { CLOUDY_COLLAR, CLOUDY_FABRIC, CLOUDY_OUTLINE } from "@/lib/cloudy-shape";
+import {
+  CLOUDY_COLLAR,
+  CLOUDY_FABRIC,
+  CLOUDY_GARMENT_FIT,
+  CLOUDY_OUTLINE,
+} from "@/lib/cloudy-shape";
 import {
   CloudyMaterialDefs,
   useCloudyPaint,
@@ -56,8 +61,8 @@ const GARMENTS: Record<Exclude<CloudyOutfit, "none">, Garment> = {
     collar: "#dcecff",
     back: (p) => (
       <>
-        <path d={CLOUDY_OUTLINE} fill={p("sky")} stroke="#5c8fd0" strokeWidth="10" strokeLinejoin="round" />
-        <path d="M17 38Q21 17 40 14.5Q48 3 63 3.5" stroke="#c6e0ff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
+        <path d={CLOUDY_OUTLINE} fill={p("sky")} stroke="#5c8fd0" strokeWidth="8" strokeLinejoin="round" />
+        <path d="M20 37Q24 17 42 11.5" stroke="#c6e0ff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
       </>
     ),
     detail: () => (
@@ -280,25 +285,24 @@ const GARMENTS: Record<Exclude<CloudyOutfit, "none">, Garment> = {
     collar: "#c8ecb9",
     back: (p) => (
       <>
-        <path d="M102 74Q122 78 129 60Q135 77 123 87 111 95 96 88Z" fill={p("forest")} />
+        <path d="M102 66Q122 71 129 54Q135 70 123 79 111 86 96 80Z" fill={p("forest")} />
         <g fill={p("gold")} stroke="#b9771c" strokeWidth=".7" strokeLinejoin="round">
-          <path d="M126 66 134 60 132 71Z" />
-          {/* Each spike grows out of its puff; the middle stays free for hats. */}
+          <path d="M126 60 134 54 132 65Z" />
+          {/* Each spike grows out of its puff; the tall lobe stays free for hats. */}
           {[
-            [25, 58, 18, -82],
-            [25, 58, 18, -42],
-            [39, 37, 17.5, -58],
-            [39, 37, 17.5, -14],
-            [86, 38, 16.5, 16],
-            [86, 38, 16.5, 58],
-            [98, 58.5, 17.5, 46],
-            [98, 58.5, 17.5, 84],
+            [26, 57, 20, -88],
+            [26, 57, 20, -56],
+            [49, 39, 25, -64],
+            [49, 39, 25, 42],
+            [85, 48, 22, 12],
+            [85, 48, 22, 46],
+            [85, 48, 22, 78],
           ].map(([x, y, r, angle]) => (
             <path key={`${x}${angle}`} transform={`translate(${x} ${y}) rotate(${angle}) translate(0 ${-r - 2})`} d="M-6 1Q-2-6 0-11Q2-6 6 1Z" />
           ))}
         </g>
-        <path d={CLOUDY_OUTLINE} fill={p("forest")} stroke="#5aa765" strokeWidth="8" strokeLinejoin="round" />
-        <path d="M17 39Q21 18 40 15.5Q48 4.5 62 4.5" stroke="#c8ecb9" strokeWidth="1.8" strokeLinecap="round" opacity=".75" />
+        <path d={CLOUDY_OUTLINE} fill={p("forest")} stroke="#5aa765" strokeWidth="7" strokeLinejoin="round" />
+        <path d="M20 38Q24 18 42 12.5" stroke="#c8ecb9" strokeWidth="1.8" strokeLinecap="round" opacity=".75" />
       </>
     ),
     detail: (p) => (
@@ -346,7 +350,7 @@ export function CloudyClothingArt({
     ) : null;
   if (!garment.fabric && !garment.detail && !garment.over) return null;
   return (
-    <g className="cloudy-outfit-front" data-outfit={outfit} fill="none">
+    <g className="cloudy-outfit-front" data-outfit={outfit} fill="none" transform={CLOUDY_GARMENT_FIT}>
       <defs>
         <CloudyMaterialDefs id={id} use={garment.use} />
         <clipPath id={`${id}-cut`}>

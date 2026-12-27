@@ -49,7 +49,7 @@ export function CloudySettings() {
   return (
     <div className="ct-cloudy" data-no-translate>
       <section className="ct-group" aria-label="Cloudy">
-        <div className="ct-card" data-snow-surface="" data-floating-obstacle="">
+        <div className="ct-card">
           <button
             type="button"
             role="switch"
@@ -88,8 +88,8 @@ export function CloudySettings() {
             : en ? "Saved on this device." : "Auf diesem Gerät gespeichert."}
         </p>
       </section>
-      <div className="ct-card ct-cloudy-part" data-snow-surface="" data-floating-obstacle=""><CloudyWardrobe /></div>
-      <div className="ct-card ct-cloudy-part" data-snow-surface="" data-floating-obstacle=""><CloudyMotionSettings /></div>
+      <div className="ct-card ct-cloudy-part"><CloudyWardrobe /></div>
+      <div className="ct-card ct-cloudy-part"><CloudyMotionSettings /></div>
     </div>
   );
 }

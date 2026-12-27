@@ -74,8 +74,8 @@ export const CLOUDY_TIPS: Record<string, readonly CloudyLine[]> = {
   ],
   account: [
     [
-      "Mein Aussehen gehört dir: Im Kleiderschrank kannst du Hüte mit Schleife und Sonnenbrille kombinieren.",
-      "My look is yours to choose: in the wardrobe you can combine hats with a bow and sunglasses.",
+      "Mein Aussehen gehört dir: Im Kleiderschrank würfelt dir „Zufälliger Look“ jederzeit etwas Neues zusammen.",
+      "My look is yours to choose: in the wardrobe, “Random look” rolls the dice for something new.",
     ],
   ],
   dashboard: [

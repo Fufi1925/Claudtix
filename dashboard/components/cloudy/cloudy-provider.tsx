@@ -10,12 +10,15 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { christmasHatLocked, resetSeasonalHat } from "@/lib/christmas-hat";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import {
+  CLOUDY_DEFAULT_LOOK,
+  CLOUDY_PLAIN_LOOK,
   legacyCloudyLook,
   normalizeCloudyAccessories,
+  randomCloudyLook,
+  sameCloudyLook,
 } from "@/lib/cloudy-accessories";
 import {
   CLOUDY_SUPPORTED_QUERY,
@@ -31,6 +34,8 @@ const Scene = dynamic(() => import("./cloudy-scene"), { ssr: false });
 type Cache = CloudySettings & {
   /** A look the connected bot does not know yet. Kept here until it does. */
   local_look?: CloudyAccessories;
+  /** Set once somebody picked a look, so plain white stays a valid choice. */
+  look_chosen?: boolean;
   pending_preferences?: CloudyPreferencesPatch;
   pending_intro?: boolean;
 };
@@ -58,6 +63,10 @@ type ContextValue = {
   setMovementMs: (milliseconds: number) => Promise<void>;
   saveAccessories: (accessories: CloudyAccessories) => Promise<void>;
   saveTourProgress: (step: string, page: string) => void;
+  /** Dress Cloudy by chance on every visit. */
+  shuffle: boolean;
+  setShuffle: (enabled: boolean) => void;
+  randomLook: () => Promise<void>;
 };
 const Context = createContext<ContextValue | null>(null);
 export function useCloudy() {
@@ -66,13 +75,20 @@ export function useCloudy() {
   return value;
 }
 const key = (id: string) => `cloudtix.cloudy.${id}`;
+/** Nobody chose the plain cloud yet: show the default look instead. */
+function shownLook(value: Partial<Cache>): CloudyAccessories {
+  const look = normalizeCloudyAccessories(value.accessories);
+  return !value.look_chosen && sameCloudyLook(look, CLOUDY_PLAIN_LOOK)
+    ? CLOUDY_DEFAULT_LOOK
+    : look;
+}
 function normalize(value: Partial<Cache>): Cache {
   return {
     ...CLOUDY_DEFAULTS,
     ...value,
     movement_ms: normalizeCloudyMovement(value.movement_ms),
-    accessories: resetSeasonalHat(normalizeCloudyAccessories(value.accessories)),
-    ...(value.pending_preferences?.accessories ? { pending_preferences: { ...value.pending_preferences, accessories: resetSeasonalHat(normalizeCloudyAccessories(value.pending_preferences.accessories)) } } : {}),
+    accessories: shownLook(value),
+    ...(value.pending_preferences?.accessories ? { pending_preferences: { ...value.pending_preferences, accessories: normalizeCloudyAccessories(value.pending_preferences.accessories) } } : {}),
   };
 }
 const sameLook = (a: unknown, b: unknown) => {
@@ -88,12 +104,15 @@ const sameLook = (a: unknown, b: unknown) => {
  * until then it only gets the part every version accepts.
  */
 const knowsNewLooks = (raw: CloudySettings) =>
-  Boolean(raw.accessories && "skin" in raw.accessories);
-async function saveLook(id: string, pending: CloudyPreferencesPatch, modern: boolean): Promise<Cache> {
+  Boolean(raw.accessories && "balloon" in raw.accessories);
+async function saveLook(id: string, pending: CloudyPreferencesPatch, modern: boolean, look_chosen?: boolean): Promise<Cache> {
   const look = pending.accessories;
-  if (!look || modern) return normalize(await api.saveCloudy(id, pending));
+  if (!look || modern) {
+    const saved = await api.saveCloudy(id, pending);
+    return normalize({ ...saved, look_chosen: saved.look_chosen ?? look_chosen });
+  }
   const legacy = legacyCloudyLook(look) as CloudyAccessories;
-  const saved = normalize(await api.saveCloudy(id, { ...pending, accessories: legacy }));
+  const saved = normalize({ ...(await api.saveCloudy(id, { ...pending, accessories: legacy })), look_chosen });
   const complete = normalizeCloudyAccessories(legacy);
   return (Object.keys(complete) as (keyof CloudyAccessories)[]).every((part) => complete[part] === look[part])
     ? saved
@@ -104,7 +123,7 @@ function keepLocalLook(server: Cache, cached?: Cache | null): Cache {
   return cached?.local_look &&
     server.accessories.skin === "classic" &&
     sameLook(server.accessories, cached.local_look)
-    ? { ...server, accessories: resetSeasonalHat(cached.local_look), local_look: cached.local_look }
+    ? { ...server, accessories: cached.local_look, local_look: cached.local_look }
     : server;
 }
 function readCache(id: string): Cache | null {
@@ -150,6 +169,9 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     null,
   );
   const [saving, setSaving] = useState(false);
+  /** The account has answered (or failed), so nothing newer is overwritten. */
+  const [loadedOwner, setLoadedOwner] = useState<string | null>(null);
+  const loaded = loadedOwner === owner;
   const [tourActive, setTourActive] = useState(false);
   const [replay, setReplay] = useState(false);
   const [replayPage, setReplayPage] = useState<string | null>(null);
@@ -181,7 +203,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
           const cached = preferences.current.get(id) || readCache(id);
           const pending = cached?.pending_preferences;
           if (!pending) return;
-          const response = await saveLook(id, pending, modernBot.current);
+          const response = await saveLook(id, pending, modernBot.current, cached?.look_chosen);
           const latest = preferences.current.get(id) || cached;
           if (
             JSON.stringify(latest?.pending_preferences) ===
@@ -210,6 +232,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       const next: Cache = normalize({
         ...current,
         ...patch,
+        ...(patch.accessories ? { look_chosen: true, local_look: undefined } : {}),
         ...(patch.complete_intro
           ? {
               intro_version: CLOUDY_INTRO_VERSION,
@@ -252,14 +275,16 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     const cached = preferences.current.get(owner) || readCache(owner);
     if (cached || owner === "guest") publish(owner, cached || normalize({}));
     const load = async () => {
+      if (owner === "guest") setLoadedOwner(owner);
       if (owner === "guest" || loading) return;
       loading = true;
       const started = revision.current;
       try {
         const raw = await api.getCloudy(owner);
         modernBot.current = knowsNewLooks(raw);
-        const server = normalize(raw);
-        const resetHat = christmasHatLocked() && typeof raw.accessories?.hat === "string" && raw.accessories.hat !== "none";
+        const known = preferences.current.get(owner) || readCache(owner);
+        // The bot tells whether a look was ever saved; older ones leave it to this device.
+        const server = normalize({ ...raw, look_chosen: raw.look_chosen ?? known?.look_chosen ?? Boolean(known?.local_look) });
         if (!active) return;
         const latest = preferences.current.get(owner) || readCache(owner);
         if (latest?.pending_preferences) {
@@ -268,25 +293,25 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
             normalize({
               ...server,
               ...latest,
-              pending_preferences: { ...latest.pending_preferences, ...(resetHat && !latest.pending_preferences.accessories ? { accessories: server.accessories } : {}) },
+              pending_preferences: latest.pending_preferences,
             }),
           );
           await sync(owner);
         } else if (revision.current === started) {
           const shown = keepLocalLook(server, latest);
-          publish(owner, resetHat ? { ...server, pending_preferences: { accessories: server.accessories } } : shown);
+          publish(owner, shown);
           // The bot has learned the look since it was chosen.
           if (shown.local_look && modernBot.current) {
             publish(owner, { ...shown, local_look: undefined, pending_preferences: { accessories: shown.local_look } });
             await sync(owner);
           }
-          if (resetHat) await sync(owner);
         }
       } catch {
         if (active && !preferences.current.has(owner))
           publish(owner, cached || normalize({}));
       } finally {
         loading = false;
+        if (active) setLoadedOwner(owner);
       }
     };
     void load();
@@ -339,9 +364,41 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     [save],
   );
   const saveAccessories = useCallback(
-    (accessories: CloudyAccessories) => save({ accessories: resetSeasonalHat(accessories) }),
+    (accessories: CloudyAccessories) => save({ accessories: accessories }),
     [save],
   );
+  const randomLook = useCallback(
+    () => save({ accessories: randomCloudyLook(value.accessories) }),
+    [save, value.accessories],
+  );
+  const [shuffle, setShuffleState] = useState(false);
+  const shuffleKey = `cloudtix.cloudy.shuffle.${owner}`;
+  useEffect(() => {
+    try {
+      setShuffleState(localStorage.getItem(shuffleKey) === "true");
+    } catch {}
+  }, [shuffleKey]);
+  const setShuffle = useCallback(
+    (next: boolean) => {
+      setShuffleState(next);
+      try {
+        localStorage.setItem(shuffleKey, String(next));
+        // The look just chosen stays for this visit; the next one is a surprise.
+        sessionStorage.setItem(shuffleKey, "done");
+      } catch {}
+    },
+    [shuffleKey],
+  );
+  useEffect(() => {
+    if (!shuffle || !ready || !loaded || saving) return;
+    try {
+      if (sessionStorage.getItem(shuffleKey)) return;
+      sessionStorage.setItem(shuffleKey, "done");
+    } catch {
+      return;
+    }
+    void randomLook().catch(() => {});
+  }, [shuffle, ready, loaded, saving, shuffleKey, randomLook]);
   const setMovementMs = useCallback(
     (movement_ms: number) => save({ movement_ms }),
     [save],
@@ -453,6 +510,9 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
         setMovementMs,
         saveAccessories,
         saveTourProgress,
+        shuffle,
+        setShuffle,
+        randomLook,
         beginTour,
         pauseTour,
         finishTour,

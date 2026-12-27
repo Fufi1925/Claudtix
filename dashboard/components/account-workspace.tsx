@@ -141,7 +141,7 @@ export function AccountWorkspace({ header, panels, values }: {
           {GROUPS.map((group, index) => (
             <div className="ct-nav-group" key={index}>
               {group.title && <h2>{en ? group.title[1] : group.title[0]}</h2>}
-              <ul data-snow-surface="" data-floating-obstacle="">
+              <ul>
                 {group.items.map(([key, de, english, Icon]) => {
                   const value = values[key];
                   return <li key={key}>

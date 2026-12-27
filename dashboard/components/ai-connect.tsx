@@ -225,7 +225,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
     ),
   };
   return (
-    <section className={`${s.root} ct-card`} data-snow-surface="" data-floating-obstacle="">
+    <section className={`${s.root} ct-card`}>
       {!state?.connected && (
         <>
           <p>

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { WebsiteSeasonSettings } from "@/components/season/website-season-settings";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { normalizeAdminAccent, useAccountAccent } from "@/components/account-accent-provider";
 import { Group, LoadError, Loading, Row, SaveStatus, Segmented, useAccountCopy, type SaveState } from "@/components/account-ui";
@@ -165,6 +164,5 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
           {select("start_page", t("Startseite", "Start page"), [["/dashboard", "Dashboard"], ["/dashboard/guilds", t("Serverübersicht", "Server list")], ["/konto", t("Mein Konto", "My account")], ["/status", t("Bot-Status", "Bot status")]])}
         </Group>
       </>}
-    <Group title={t("Jahreszeit", "Season")}><WebsiteSeasonSettings /></Group>
   </>;
 }

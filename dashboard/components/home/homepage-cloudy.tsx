@@ -161,7 +161,7 @@ export function HomepageCloudy({
     >
       <span className={styles.glow} aria-hidden="true" />
       <span className={styles.shadow} aria-hidden="true" />
-      <span className={styles.floating} aria-hidden="true" data-snow-cloudy="">
+      <span className={styles.floating} aria-hidden="true">
         <svg
           className={styles.face}
           viewBox="0 0 120 90"
@@ -191,6 +191,7 @@ export function HomepageCloudy({
           <g className={styles.figure}>
             <CloudyBody />
             <CloudyClothingArt outfit="raincoat" />
+            <g transform="translate(0 1)">
             <g className={styles.eyes}>
               <g className={styles.openEyes}>
                 <ellipse cx="45" cy="47" rx="8.6" ry="9.6" fill={fill("eye")} />
@@ -235,11 +236,12 @@ export function HomepageCloudy({
               <path d="M52.5 57.5Q61 60.5 69.5 57.5Q69 68 61 68T52.5 57.5Z" fill="#3a2440" />
               <path d="M56 64.7Q61 60.8 66 64.7Q64 67.4 61 67.4T56 64.7Z" fill="#ff8fae" />
             </g>
+            </g>
             <g className={styles.crown}>
               <CloudyHatArt hat="crown" />
             </g>
             <g className={styles.glasses}>
-              <CloudyGlassesArt />
+              <g transform="translate(0 1)"><CloudyGlassesArt /></g>
             </g>
             <g className={styles.hand}>
               <ellipse cx="112" cy="54" rx="7.2" ry="6.4" fill={fill("hand")} stroke="#b4c5dd" strokeWidth=".9" />

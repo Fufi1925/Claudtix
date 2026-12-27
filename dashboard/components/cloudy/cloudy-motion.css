@@ -57,6 +57,12 @@
   animation: cloudy-cape 3.2s ease-in-out infinite;
 }
 .cloudy-pet .cloudy-sprout { transform-origin: 0 0; animation: cloudy-sprout 3.4s ease-in-out infinite; }
+.cloudy-pet .cloudy-balloon { transform-origin: 12px 64px; animation: cloudy-balloon 3.8s ease-in-out infinite; }
+.is-flying .cloudy-balloon { animation: cloudy-balloon-flight .9s ease-in-out infinite; }
+@keyframes cloudy-balloon-flight {
+  0%, 100% { transform: rotate(calc(var(--cloudy-dir) * var(--cloudy-speed) * -16deg)); }
+  50% { transform: rotate(calc(var(--cloudy-dir) * var(--cloudy-speed) * -10deg)); }
+}
 .cloudy-pet .cloudy-halo { animation: cloudy-halo 3s ease-in-out infinite; }
 
 @keyframes cloudy-hover {
@@ -84,6 +90,7 @@
   50% { transform: skewX(3deg) scaleY(1.04); }
 }
 @keyframes cloudy-sprout { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+@keyframes cloudy-balloon { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 @keyframes cloudy-halo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
 @keyframes cloudy-blink {
   0%, 47%, 52%, 84%, 89%, 93%, 98%, 100% { transform: scaleY(1); }
@@ -285,7 +292,7 @@
   transform-origin: 61px 50px;
   animation: cloudy-spin-face calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both;
 }
-.is-spin .cloudy-accessories { transform-origin: 62px 20px; animation: cloudy-spin-hat calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
+.is-spin .cloudy-accessories { transform-origin: 49px 23px; animation: cloudy-spin-hat calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
 .is-spin .cloudy-shine { animation: cloudy-spin-shine calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
 .is-spin .cloudy-hand-left { animation: cloudy-spin-hand-left calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
 .is-spin .cloudy-hand-right { animation: cloudy-spin-hand-right calc(var(--cloudy-action-duration, 1700ms) * .4) linear calc(var(--cloudy-action-duration, 1700ms) * .12) 2 both; }
@@ -623,7 +630,7 @@
 .is-reduced .cloudy-pet .cloudy-float,
 .is-reduced .cloudy-pet :is(
   .cloudy-puff, .cloudy-hand, .cloudy-wing-left, .cloudy-wing-right, .cloudy-outfit-cape,
-  .cloudy-sprout, .cloudy-halo, .cloudy-features, .cloudy-accessories, .cloudy-shine,
+  .cloudy-sprout, .cloudy-balloon, .cloudy-halo, .cloudy-features, .cloudy-accessories, .cloudy-shine,
   .cloudy-perch-shadow, .cloudy-raindrop, .cloudy-storm-bolt, .cloudy-storm-brows, .cloudy-yawn-mouth
 ),
 .is-reduced .cloudy-pet .cloudy-trail i,

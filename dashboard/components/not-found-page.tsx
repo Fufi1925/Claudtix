@@ -17,7 +17,7 @@ function DizzyCloudy() {
       <div className="ct-not-found-figure">
         <CloudyFace action="curious" eyes="none" />
         <svg className="ct-not-found-expression" viewBox="0 0 120 90" fill="none">
-          <g transform="translate(.5 -4)">
+          <g transform="translate(.5 -3)">
           <g className="ct-not-found-eyes">
             <ellipse cx="44" cy="51" rx="8.2" ry="9" fill="#fff" />
             <ellipse cx="77" cy="51" rx="8.2" ry="9" fill="#fff" />

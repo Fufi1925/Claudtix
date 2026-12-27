@@ -174,7 +174,7 @@ html[data-theme="light"] .ct-switch { background:#c5c7ce; }
 .ct-field strong { font-weight:600; user-select:all; }
 .ct-field input { width:100%; min-height:48px; padding:10px 14px; border:1px solid var(--edge); border-radius:12px; background:var(--wash); font-size:1rem; }
 
-/* Existing Cloudy and season controls, fitted to this page */
+/* Existing Cloudy controls, fitted to this page */
 .ct-cloudy { display:grid; gap:20px; }
 .ct-cloudy-part { padding:16px; }
 .ct-account .cloudy-speed-settings { margin:0; padding:0; border:0; max-width:none; background:none; }
@@ -182,16 +182,7 @@ html[data-theme="light"] .ct-switch { background:#c5c7ce; }
 .ct-account .cloudy-speed-settings :is(p,small,label) { font-size:.875rem; color:var(--quiet); }
 .ct-account .cloudy-speed-settings button { min-height:44px; font-size:.875rem; color:var(--ink); }
 .ct-account .cloudy-speed-settings input[type=number] { min-height:44px; background:var(--wash); color:var(--ink); border-color:var(--edge); font-size:1rem; }
-.ct-account .cloudy-speed-settings input[type=range], .ct-account .season-snow-speed input[type=range] { min-height:44px; accent-color:var(--ink); }
-.ct-account .season-settings { padding:16px; border:0; }
-.ct-account .season-settings-heading { margin-bottom:14px; }
-.ct-account .season-settings-heading > svg { display:none; }
-.ct-account .season-settings-heading h3 { font-size:1rem; font-weight:600; color:var(--ink); }
-.ct-account .season-settings :is(p,small) { font-size:.875rem; line-height:1.45; color:var(--quiet); }
-.ct-account .season-settings :is(label,output,button) { font-size:.9375rem; color:var(--ink); }
-.ct-account .season-settings button { min-height:44px; }
-.ct-account .season-options > button { background:var(--wash); border-color:transparent; border-radius:12px; padding:12px; }
-.ct-account .season-options > button[aria-pressed=true] { background:var(--raised); border-color:var(--quiet); }
+.ct-account .cloudy-speed-settings input[type=range] { min-height:44px; accent-color:var(--ink); }
 
 .ct-account summary { min-height:44px; padding-block:10px; cursor:pointer; }
 
@@ -234,7 +225,6 @@ html[data-theme="light"] .ct-switch { background:#c5c7ce; }
   .ct-back { position:sticky; z-index:5; top:calc(var(--global-nav-height,76px) + 2px); display:inline-flex; align-items:center; gap:2px; min-height:44px; padding:6px 18px 6px 10px; border-radius:22px; background:color-mix(in srgb,var(--raised) 86%,transparent); backdrop-filter:blur(16px); font-weight:550; }
   .ct-title { margin:16px 4px 20px; font-size:2rem; letter-spacing:-.035em; }
   .ct-dialog { margin:auto auto max(16px,env(safe-area-inset-bottom)); }
-  .ct-account .season-options { grid-template-columns:1fr; }
 }
 /* Large text or narrow phones: let controls wrap under their label. */
 @media (max-width:430px) {

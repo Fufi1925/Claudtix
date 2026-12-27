@@ -19,16 +19,17 @@ export const useSession=()=>session;export const usePathname=()=>'/konto';const 
 export const useLanguage=()=>({language:new URLSearchParams(location.search).get('lang')||'de'});
 export default React.forwardRef(function Link({href,...props}:any,ref:any){return <a ref={ref} href={href} {...props}/>});
 const modern=!new URLSearchParams(location.search).has('oldbot');
-const start={enabled:true,movement_ms:225,intro_version:1,intro_step:null,intro_page:null,accessories:{hat:'none',outfit:'none',bow:false,glasses:false,...(modern?{skin:'classic'}:{})}};
+const start={enabled:true,movement_ms:225,intro_version:1,intro_step:null,intro_page:null,accessories:{hat:'none',outfit:'none',bow:false,glasses:false,...(modern?{skin:'classic',moustache:false,balloon:false}:{})}};
 const w=window as any;w.writes=[];
 const read=()=>JSON.parse(localStorage.getItem('bot')||JSON.stringify(start));
-export const api={getCloudy:async()=>{const value=read();if(!modern)delete value.accessories.skin;else value.accessories.skin||='classic';return value},saveCloudy:async(_:string,patch:any)=>{w.writes.push(patch);
+export const api={getCloudy:async()=>{const value=read();if(!modern)delete value.accessories.skin;else{value.accessories.skin||='classic';value.accessories.balloon||=false;value.look_chosen=!!localStorage.getItem('bot')}return value},saveCloudy:async(_:string,patch:any)=>{w.writes.push(patch);
  if(!modern&&patch.accessories&&('skin' in patch.accessories||['sprout','viking'].includes(patch.accessories.hat)||['dino','robe'].includes(patch.accessories.outfit))){const error:any=new Error('Ungültige Cloudy-Accessoires.');error.status=400;w.rejected=true;throw error}
  const next={...read(),...patch};localStorage.setItem('bot',JSON.stringify(next));return next}};`);
 const cards = Array.from({ length: 6 }, (_, i) => `<article class="rounded-2xl"><h2>Bereich ${i + 1}</h2><p>Kurze Beschreibung dieser Karte.</p></article>`).join('');
 fs.writeFileSync(path.join(work, 'entry.tsx'), `import React from 'react';import {createRoot} from 'react-dom/client';
 ${css.map(name => `import ${file(name)};`).join('')}
 import {CloudyProvider} from ${file('components/cloudy/cloudy-provider.tsx')};
+import {scheduleSneeze} from ${file('lib/cloudy-sneeze-sound.ts')};(window as any).sneezeSchedule=scheduleSneeze;
 createRoot(document.getElementById('root')!).render(<CloudyProvider><main dangerouslySetInnerHTML={{__html:${JSON.stringify(cards)}}}/></CloudyProvider>);`);
 
 const server = http.createServer((request, response) => {
@@ -126,6 +127,16 @@ async function animations() {
   assert(spin.hidden > 5 && spin.back > 5, JSON.stringify(spin));
   await page.context().close();
 }
+/** Render the real sound offline: audible, never clipping, loudest at the burst. */
+async function sound() {
+  const page = await open({ viewport: { width: 1280, height: 900 } });
+  const wave = await page.evaluate(async () => { const context = new OfflineAudioContext(1, 48000 * 2.4, 48000); window.sneezeSchedule(context, 1.9); const data = (await context.startRendering()).getChannelData(0); const peak = (from, to) => { let top = 0; for (let i = Math.floor(from * 48000); i < to * 48000; i++) top = Math.max(top, Math.abs(data[i])); return top; }; return { gasp: peak(.5, .95), burst: peak(1.02, 1.2), end: peak(1.6, 2.4) }; });
+  assert(wave.burst > .08 && wave.burst < .8, JSON.stringify(wave)); assert(wave.gasp > .005 && wave.gasp < wave.burst); assert(wave.end < .002);
+  await page.evaluate(() => { window.sounds = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); }; });
+  await menuPage(page, 'Tricks'); await page.locator('[data-trick="bounce"]').click(); await page.waitForTimeout(200); assert.equal(await page.evaluate(() => window.sounds), 0);
+  await menuPage(page, 'Tricks'); await page.locator('[data-trick="sneeze"]').click(); await page.locator('.cloudy-pet.is-sneeze').waitFor(); assert(await page.evaluate(() => window.sounds) >= 4);
+  proof.sneeze_sound = +wave.burst.toFixed(2); await page.context().close();
+}
 async function flight() {
   const page = await open({ viewport: { width: 1280, height: 900 } });
   const data = await page.evaluate(async () => {
@@ -158,6 +169,7 @@ async function flight() {
 async function wardrobe() {
   const page = await open({ viewport: { width: 1280, height: 900 } });
   await menuPage(page, 'Kleidung');
+  await page.locator('.cloudy-pet [data-hat="sprout"]').waitFor(); assert.equal(await page.locator('.cloudy-pet .cloudy-face').getAttribute('data-skin'), 'sky', 'default look'); assert.equal(await page.evaluate(() => window.writes.length), 0, 'the default is never saved on its own');
   const saved = () => page.evaluate(() => window.writes.at(-1)?.accessories);
   let looks = 0;
   for (const [tab, key] of [['Farbe', 'skin'], ['Hüte', 'hat'], ['Kleidung', 'outfit']]) {
@@ -170,13 +182,26 @@ async function wardrobe() {
     }
   }
   await page.getByRole('tab', { name: 'Extras', exact: true }).click();
-  for (const id of ['bow', 'glasses']) { await page.locator(`[data-look="${id}"]`).click(); await page.waitForFunction(id => window.writes.at(-1)?.accessories?.[id] === true && !document.querySelector('.cloudy-wardrobe').disabled, id); }
-  assert.deepEqual(await saved(), { skin: 'night', hat: 'mushroom', outfit: 'swimring', bow: true, glasses: true });
+  for (const id of ['bow', 'glasses', 'moustache', 'balloon']) { await page.locator(`[data-look="${id}"]`).click(); await page.waitForFunction(id => window.writes.at(-1)?.accessories?.[id] === true && !document.querySelector('.cloudy-wardrobe').disabled, id); }
+  assert.deepEqual(await saved(), { skin: 'night', hat: 'mushroom', outfit: 'swimring', bow: true, glasses: true, moustache: true, balloon: true }); await shot(page, 'wardrobe-extras');
   assert.equal(await page.locator('.cloudy-pet .cloudy-hat-art').getAttribute('data-hat'), 'mushroom'); assert.equal(await page.locator('.cloudy-pet .cloudy-face').getAttribute('data-skin'), 'night');
   // Hats leave the eyes free and clothing starts below the smile, in every combination.
   const fit = await page.evaluate(() => { const face = document.querySelector('.cloudy-pet .cloudy-face'), y = (selector, edge) => face.querySelector(selector).getBBox()[edge]; const outfit = face.querySelector('.cloudy-outfit-front').getBBox(); return { mouth: y('.cloudy-idle-mouth', 'y'), outfit: outfit.y + outfit.height, ids: [...document.querySelectorAll('[id]')].map(item => item.id) }; });
   assert.equal(new Set(fit.ids).size, fit.ids.length, 'gradient ids must stay unique'); assert(fit.outfit <= 98);
-  await page.reload(); await page.locator('.cloudy-pet [data-hat="mushroom"]').waitFor(); proof.looks_saved = looks; await page.context().close();
+  await page.reload(); await page.locator('.cloudy-pet [data-hat="mushroom"]').waitFor(); proof.looks_saved = looks;
+  // The plain white cloud stays a valid choice, reset leads back to the default.
+  await menuPage(page, 'Kleidung'); const idle = () => page.waitForFunction(() => !document.querySelector('.cloudy-wardrobe').disabled);
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click(); await page.locator('.cloudy-pet [data-hat="sprout"]').waitFor(); await idle();
+  await page.locator('[data-look="classic"]').click(); await idle(); await page.getByRole('tab', { name: 'Hüte', exact: true }).click(); await page.locator('[data-look="none"]').click(); await idle();
+  await page.reload(); await page.locator('.cloudy-pet [data-skin="classic"]').first().waitFor(); assert.equal(await page.locator('.cloudy-pet .cloudy-hat-art').count(), 0);
+  // Random looks: always new, saved, and optionally once per visit.
+  await menuPage(page, 'Kleidung'); const seen = new Set();
+  for (let i = 0; i < 8; i++) { const count = await page.evaluate(() => window.writes.length); await page.locator('[data-cloudy-random]').click(); await page.waitForFunction(count => window.writes.length > count, count); await idle(); seen.add(JSON.stringify(await saved())); }
+  assert.equal(seen.size, 8); const look = () => page.evaluate(() => JSON.parse(localStorage.getItem('bot')).accessories);
+  const toggle = page.getByRole('switch', { name: 'Bei jedem Besuch ein neuer Look' }); await toggle.click(); assert.equal(await toggle.getAttribute('aria-checked'), 'true'); const kept = await look();
+  await page.reload(); await page.locator('.cloudy-pet.is-present').waitFor(); await page.waitForTimeout(700); assert.deepEqual(await look(), kept, 'a reload keeps the look');
+  await page.evaluate(() => sessionStorage.clear()); await page.reload(); await page.waitForFunction(kept => localStorage.getItem('bot') && JSON.stringify(JSON.parse(localStorage.getItem('bot')).accessories) !== kept, JSON.stringify(kept)); await page.waitForTimeout(600); assert.equal(await page.evaluate(() => window.writes.length), 1);
+  proof.random_look = true; await page.context().close();
 
   const old = await open({ viewport: { width: 1280, height: 900 } }, 'oldbot');
   await menuPage(old, 'Kleidung'); await old.getByRole('tab', { name: 'Hüte', exact: true }).click(); await old.locator('[data-look="viking"]').click();
@@ -271,7 +296,7 @@ async function contrast() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = 'http://127.0.0.1:' + server.address().port;
   const system = ['/usr/bin/chromium', '/opt/pw-browsers/chromium'].find(file => fs.existsSync(file));
   browser = await tool('playwright').chromium.launch({ ...(system ? { executablePath: system } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const only = process.env.CLOUDY_ONLY?.split(','), jobs = { animations, flight, wardrobe, chat, reduced, contrast, phoneSmall: () => phone([320, 568]), phone: () => phone([390, 844]), phoneLight: () => phone([412, 915], 'light', '-light'), landscape: () => phone([844, 390]), tablet: () => phone([768, 1024]) };
+  const only = process.env.CLOUDY_ONLY?.split(','), jobs = { animations, sound, flight, wardrobe, chat, reduced, contrast, phoneSmall: () => phone([320, 568]), phone: () => phone([390, 844]), phoneLight: () => phone([412, 915], 'light', '-light'), landscape: () => phone([844, 390]), tablet: () => phone([768, 1024]) };
   const list = Object.entries(jobs).filter(([name]) => !only || only.includes(name)), failed = [];
   // A small pool keeps frame timing meaningful on small machines.
   const worker = async () => { for (let job; (job = list.shift());) try { await job[1](); } catch (error) { failed.push(`${job[0]}: ${error.stack}`); } };

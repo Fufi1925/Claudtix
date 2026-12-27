@@ -44,7 +44,6 @@ export function CloudyBody({ skin = "classic" }: { skin?: CloudySkin }) {
       </defs>
       <path
         className="cloudy-outline"
-        data-snow-shape="cloud"
         d={CLOUDY_OUTLINE}
         fill={fill("base")}
       />
@@ -61,35 +60,35 @@ export function CloudyBody({ skin = "classic" }: { skin?: CloudySkin }) {
             />
           ))}
         </g>
-        <ellipse cx="61" cy="53" rx="35" ry="23" fill={fill("belly")} />
+        <ellipse cx="60" cy="55" rx="37" ry="19" fill={fill("belly")} />
         <rect x="4" y="58" width="114" height="24" fill={fill("floor")} />
         <path
           className="cloudy-bounce"
-          d="M20 73C32 78.5 46 79 61 79S90 78 102 73"
+          d="M18 70C22 74.5 27 75.2 33 75.2H97C104 75.2 109 73.5 112 69.5"
           strokeWidth="1.6"
           strokeLinecap="round"
           fill="none"
         />
         <g className="cloudy-shine">
-          <ellipse cx="54" cy="17" rx="12" ry="6.5" fill={fill("gloss")} transform="rotate(-22 54 17)" />
-          <ellipse cx="32" cy="31" rx="8" ry="5" fill={fill("gloss")} transform="rotate(-34 32 31)" />
-          <ellipse cx="16" cy="52" rx="5" ry="7" fill={fill("gloss")} opacity=".8" transform="rotate(18 16 52)" />
+          <ellipse cx="42" cy="22" rx="11" ry="6" fill={fill("gloss")} transform="rotate(-30 42 22)" />
+          <ellipse cx="84" cy="32" rx="9" ry="4.5" fill={fill("gloss")} transform="rotate(-12 84 32)" />
+          <ellipse cx="14" cy="51" rx="4.5" ry="7" fill={fill("gloss")} opacity=".8" transform="rotate(18 16 52)" />
         </g>
         {skin === "night" && (
           <g className="cloudy-skin-stars" fill="#fff6c9">
             <path d="m24 47 1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1Z" />
             <path d="m95 47 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" />
             <circle cx="42" cy="28" r="1" />
-            <circle cx="87" cy="31" r="1.2" />
+            <circle cx="92" cy="36" r="1.2" />
             <circle cx="104" cy="60" r=".9" />
-            <circle cx="62" cy="13" r=".9" />
+            <circle cx="55" cy="20" r=".9" />
           </g>
         )}
         {skin === "candy" && (
           <g className="cloudy-skin-sprinkles" strokeWidth="2.2" strokeLinecap="round">
-            <path d="m46 17 2.4 1.4" stroke="#fff" />
-            <path d="m76 16-1.6 2.4" stroke="#8fd3ff" />
-            <path d="m32 32 1 2.6" stroke="#fff2a6" />
+            <path d="m44 24 2.4 1.4" stroke="#fff" />
+            <path d="m64 23-1.6 2.4" stroke="#8fd3ff" />
+            <path d="m30 38 1 2.6" stroke="#fff2a6" />
             <path d="m92 34 2.4-1.2" stroke="#fff" />
             <path d="m17 55 2 1.6" stroke="#8fd3ff" />
             <path d="m104 55-1.4 2.2" stroke="#fff2a6" />
@@ -112,8 +111,8 @@ export function CloudyHands({ skin = "classic" }: { skin?: CloudySkin }) {
   const { id, fill } = useCloudyPaint();
   const mitt = (side: "left" | "right", x: number): ReactNode => (
     <g className={`cloudy-hand cloudy-hand-${side}`}>
-      <ellipse cx={x} cy="67" rx="7.2" ry="6.4" fill={fill("hand")} className="cloudy-edge" strokeWidth=".9" />
-      <ellipse cx={x - 2} cy="64.4" rx="3" ry="1.8" fill="#fff" opacity=".7" />
+      <ellipse cx={x} cy="66" rx="6" ry="5.2" fill={fill("hand")} className="cloudy-edge" strokeWidth=".9" />
+      <ellipse cx={x - 1.6} cy="63.8" rx="2.4" ry="1.4" fill="#fff" opacity=".7" />
     </g>
   );
   return (
@@ -125,8 +124,8 @@ export function CloudyHands({ skin = "classic" }: { skin?: CloudySkin }) {
           <stop offset="1" className="cloudy-tone-shade" />
         </radialGradient>
       </defs>
-      {mitt("left", 12)}
-      {mitt("right", 110)}
+      {mitt("left", 11)}
+      {mitt("right", 112)}
     </g>
   );
 }

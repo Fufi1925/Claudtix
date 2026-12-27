@@ -13,7 +13,7 @@
     ["bot", "Discord-Bot", "Python, discord.py und FastAPI", "bot"],
     ["tests", "Tests", "Prüfen ohne Netzwerk und ohne Token", "flask-conical"],
     ["dashboard", "Dashboard", "Next.js, TypeScript und der sichere Proxy", "layout-dashboard"],
-    ["design", "Design & Sprache", "Themen, Weihnachten, Deutsch und Englisch", "palette"],
+    ["design", "Design & Sprache", "Themen, Deutsch und Englisch", "palette"],
     ["cloudy", "Cloudy", "Die kleine Begleitwolke der Website", "cloud"],
     ["seo", "SEO & Vorschauen", "Gefunden werden und gut aussehen", "search"],
     ["admin", "Admin-Bereich", "Owner, Tester und Betreiberwerkzeuge", "crown"],

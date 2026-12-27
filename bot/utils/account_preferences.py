@@ -28,6 +28,8 @@ def _cloudy_accessories(value: Any) -> dict[str, Any]:
         "outfit": outfit if isinstance(outfit, str) and outfit in CLOUDY_OUTFITS else "none",
         "bow": look.get("bow") is True,
         "glasses": look.get("glasses") is True,
+        "moustache": look.get("moustache") is True,
+        "balloon": look.get("balloon") is True,
     }
 
 DEFAULTS: dict[str, str] = {
@@ -111,6 +113,8 @@ def get_companion(user_id: str) -> dict[str, Any]:
             "movement_ms": row["cloudy_movement_ms"] if row and type(row["cloudy_movement_ms"]) is int and 50 <= row["cloudy_movement_ms"] <= 1000 else 225,
             "intro_version": int(row["cloudy_intro_version"]) if row else 0,
             "accessories": accessories,
+            # The website shows its default look until one was saved here.
+            "look_chosen": bool(row and row["cloudy_accessories"] not in (None, "", "{}")),
             "intro_step": row["cloudy_intro_step"] if row else None,
             "intro_page": row["cloudy_intro_page"] if row else None}
 
@@ -129,10 +133,11 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     if "accessories" in values:
         if (not isinstance(accessories, dict)
                 or not {"hat", "bow", "glasses"}.issubset(accessories)
-                or set(accessories) - {"hat", "bow", "glasses", "outfit", "skin"}
+                or set(accessories) - {"hat", "bow", "glasses", "moustache", "balloon", "outfit", "skin"}
                 or not isinstance(accessories.get("hat"), str)
                 or accessories.get("hat") not in CLOUDY_HATS
                 or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)
+                or any(not isinstance(accessories[key], bool) for key in ("moustache", "balloon") if key in accessories)
                 or ("outfit" in accessories and (not isinstance(accessories["outfit"], str) or accessories["outfit"] not in CLOUDY_OUTFITS))
                 or ("skin" in accessories and (not isinstance(accessories["skin"], str) or accessories["skin"] not in CLOUDY_SKINS))):
             raise ValueError("Ungültige Cloudy-Accessoires.")

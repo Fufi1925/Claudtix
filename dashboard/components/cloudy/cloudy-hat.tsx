@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { CloudyHat } from "@/lib/cloudy-accessories";
-import { christmasHatLocked } from "@/lib/christmas-hat";
+import { CLOUDY_HAT_SEAT } from "@/lib/cloudy-shape";
 import {
   CloudyMaterialDefs,
   useCloudyPaint,
@@ -9,7 +9,10 @@ import {
 } from "./cloudy-materials";
 
 type Paint = (name: string) => string;
-/** Drawn around (0, 0), the seat on the centre lobe. Up is negative. */
+const SEAT = `translate(${CLOUDY_HAT_SEAT.x} ${CLOUDY_HAT_SEAT.y}) scale(.96)`;
+/** Headphones span both lobes instead of sitting on one. */
+const HEADBAND = "translate(60 25) scale(1.03 .82)";
+/** Drawn around (0, 0), the seat on the tall lobe. Up is negative. */
 const HATS: Record<
   Exclude<CloudyHat, "none">,
   { use: CloudyMaterial[]; seat?: boolean; art: (paint: Paint) => ReactNode }
@@ -303,50 +306,19 @@ const HATS: Record<
 };
 
 /** Accessory art only. The seat keeps every hat on the same lobe. */
-export function CloudyHatArt({
-  hat,
-  preview = false,
-}: {
-  hat: CloudyHat;
-  preview?: boolean;
-}) {
+export function CloudyHatArt({ hat }: { hat: CloudyHat }) {
   const { id, fill } = useCloudyPaint();
-  const santa = !preview && christmasHatLocked();
-  if (santa)
-    return (
-      <g className="cloudy-hat-art" data-christmas-hat="true" transform="translate(62 19) scale(.9) translate(-53 -25)">
-        <SantaHatDrawing />
-      </g>
-    );
   if (hat === "none") return null;
   const drawing = HATS[hat];
   return (
-    <g className="cloudy-hat-art" data-hat={hat} transform="translate(62 18)" fill="none">
+    <g className="cloudy-hat-art" data-hat={hat} transform={hat === "headphones" ? HEADBAND : SEAT} fill="none">
       <defs>
         <CloudyMaterialDefs id={id} use={drawing.use} />
       </defs>
       {drawing.seat !== false && (
-        <ellipse className="cloudy-contact" cy="6.5" rx="18" ry="4" fill="#45618c" opacity=".2" />
+        <ellipse className="cloudy-contact" cy="5" rx="17" ry="3.5" fill="#45618c" opacity=".16" />
       )}
       {drawing.art(fill)}
-    </g>
-  );
-}
-
-/** Coordinates also match the Christmas switch and the locked wardrobe tile. */
-export function SantaHatDrawing() {
-  const { id, fill } = useCloudyPaint();
-  return (
-    <g fill="none">
-      <defs>
-        <CloudyMaterialDefs id={id} use={["red", "white"]} />
-      </defs>
-      <path data-snow-shape="hat" d="M29 23Q29 2 46-4q19-8 31 5 9 9 5 19l-9-3q2-9-7-11l4 18Z" fill={fill("red")} />
-      <path d="M36 17Q38 4 49 0" stroke="#ffb3b6" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-      <path d="M61 2q10 1 12 12l-7 6" stroke="#8c1c33" strokeWidth="2.6" strokeLinecap="round" opacity=".7" />
-      <path d="M29 21q3-4 7-1 4-3 8-1 4-3 8-1 4-2 8 0 5-2 8 1 5-1 6 3l-1 6q-5 2-8 0-4 3-8 1-5 2-8 0-5 3-8 0-6 2-8-1-6 1-5-7Z" fill={fill("white")} />
-      <circle cx="81" cy="21" r="6.2" fill={fill("white")} />
-      <circle cx="79.5" cy="19" r="2" fill="#fff" />
     </g>
   );
 }
@@ -354,7 +326,7 @@ export function SantaHatDrawing() {
 export function CloudyNightcap() {
   const { id, fill } = useCloudyPaint();
   return (
-    <g className="cloudy-nightcap" transform="translate(62 18)" fill="none">
+    <g className="cloudy-nightcap" transform={SEAT} fill="none">
       <defs>
         <CloudyMaterialDefs id={id} use={["sky", "white", "gold"]} />
       </defs>

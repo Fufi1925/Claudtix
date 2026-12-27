@@ -1,6 +1,5 @@
 "use client";
 import type { CloudyAccessories } from "@/lib/cloudy";
-import { christmasHatLocked } from "@/lib/christmas-hat";
 import { CloudyBody, CloudyHands } from "./cloudy-body";
 import { CloudyClothingArt } from "./cloudy-clothing";
 import { CloudyHatArt, CloudyNightcap } from "./cloudy-hat";
@@ -129,8 +128,10 @@ export function CloudyFace({
       <CloudyClothingArt outfit={outfit} layer="back" />
       <CloudyBody skin={skin} />
       <CloudyClothingArt outfit={outfit} />
+      {accessories?.balloon && <CloudyBalloonArt />}
       {hands && <CloudyHands skin={skin} />}
       <g className="cloudy-features">
+      <g transform="translate(0 1)">
         <ellipse className="cloudy-cheek" cx="31" cy="58" rx="8.5" ry="5" fill={fill("blush")} />
         <ellipse className="cloudy-cheek" cx="91" cy="58" rx="8.5" ry="5" fill={fill("blush")} />
         <g className="cloudy-blink">
@@ -179,11 +180,13 @@ export function CloudyFace({
         </g>
         <path className="cloudy-sad-mouth cloudy-ink" d="M55.5 63.5Q61 58 66.5 63.5" strokeWidth="2.7" strokeLinecap="round" />
         {accessories?.glasses && <CloudyGlassesArt />}
+        {accessories?.moustache && <CloudyMoustacheArt />}
         <CloudyWeatherFace storm={storm} />
       </g>
+      </g>
       <g className="cloudy-accessories">
-        <CloudyHatArt hat={hat} preview={still} />
-        {!christmasHatLocked() && hat === "none" && evening && <CloudyNightcap />}
+        <CloudyHatArt hat={hat} />
+        {hat === "none" && evening && <CloudyNightcap />}
         {accessories?.bow && <CloudyBowArt />}
       </g>
       <CloudyWeather storm={storm} />
@@ -225,7 +228,7 @@ export function CloudyGlassesArt() {
 export function CloudyBowArt() {
   const { id, fill } = useCloudyPaint();
   return (
-    <g className="cloudy-bow" transform="translate(93 27) rotate(24)">
+    <g className="cloudy-bow" transform="translate(94 30) rotate(20) scale(.92)">
       <defs>
         <CloudyMaterialDefs id={id} use={["pink"]} />
       </defs>
@@ -233,6 +236,35 @@ export function CloudyBowArt() {
       <path d="M0 0C-5-9-14-10-14-6V5C-14 9-5 7 0 0ZM0 0C5-9 14-10 14-6V5C14 9 5 7 0 0Z" fill={fill("pink")} />
       <path d="M-4-1-10-3M4-1l6-2" stroke="#b34a75" strokeWidth="1.3" strokeLinecap="round" opacity=".7" />
       <rect x="-3.5" y="-4" width="7" height="8" rx="3" fill={fill("pink")} stroke="#cf5b87" strokeWidth=".6" />
+    </g>
+  );
+}
+
+export function CloudyMoustacheArt() {
+  const { id, fill } = useCloudyPaint();
+  return (
+    <g className="cloudy-moustache">
+      <defs>
+        <CloudyMaterialDefs id={id} use={["brown"]} />
+      </defs>
+      <path d="M61 57.5C57 52.5 50 53.5 47 58 45 60.5 42.5 60 41.5 57.5 40 63 47 65.5 52.5 63.5 56.5 62.3 59.5 61.5 61 58.8 62.5 61.5 65.5 62.3 69.5 63.5 75 65.5 82 63 80.5 57.5 79.5 60 77 60.5 75 58 72 53.5 65 52.5 61 57.5Z" fill={fill("brown")} stroke="#4d2e1e" strokeWidth=".6" />
+      <path d="M50 57.5Q54 55.5 58 58M72 57.5Q68 55.5 64 58" stroke="#e3b78c" strokeWidth="1.2" strokeLinecap="round" opacity=".7" />
+    </g>
+  );
+}
+
+/** Tied to the shoulder, so it stays attached while the hands move. */
+export function CloudyBalloonArt() {
+  const { id, fill } = useCloudyPaint();
+  return (
+    <g className="cloudy-balloon">
+      <defs>
+        <CloudyMaterialDefs id={id} use={["red"]} />
+      </defs>
+      <path d="M12 64Q3 48 6 38T0 21" stroke="#aebbd0" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M-3 20.5 0 16.5 3 20.5Z" fill={fill("red")} />
+      <path d="M0 17.5C-9 14-13 6-13-2-13-11-7-17 0-17S13-11 13-2C13 6 9 14 0 17.5Z" fill={fill("red")} />
+      <path d="M-7.5-3Q-7.5-10-2.5-12" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" opacity=".75" />
     </g>
   );
 }

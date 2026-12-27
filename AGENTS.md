@@ -161,8 +161,7 @@ Beispiel:
 - Der zustandsführende `GuildModuleStatus` bleibt außerhalb des mit dem
   Pfad neu aufgebauten `DashboardTabFrame`. Beim Tabwechsel bereits bestätigte
   Modulzustände nicht aus veralteten Layout-Startwerten neu initialisieren.
-- Bestehende Funktionen, Berechtigungen, Premium-Grenzen, Cloudy und die
-  Weihnachtsoption erhalten. Keine Bilder oder HTML-Vorschauen automatisch.
+- Bestehende Funktionen, Berechtigungen, Premium-Grenzen, Cloudy erhalten. Keine Bilder oder HTML-Vorschauen automatisch.
 - Die weitere Bildreferenz gilt für Typografie, Diagramme, Bildbehandlung und
   präzise Abstände im Nutzer-Dashboard: lokal geladene Geist/Geist Mono,
   ruhige Graphitflächen, klare Kennzahlen und echte Serverdaten. Keine fremden
@@ -172,33 +171,19 @@ Beispiel:
 - Gestaltung und Quellenangabe für unslop (CC BY 4.0) stehen in
   `docs/dashboard/design.md`.
 
-# Optionales Weihnachtsdesign
+# Kein saisonales Design
 
-- Normal bleibt unverändert der Standard. Weihnachten ist eine ausdrückliche
-  Auswahl unten links oder unter den persönlichen Nutzereinstellungen und
-  gilt auf Website und Dashboards. Der Eckschalter weicht Sidebar, Speicherleiste
-  und Bedienelementen aus; bei Dialogen oder fehlendem Platz wird er ausgeblendet.
-  Die Auswahl ist pro Nutzer-ID in diesem Browser gespeichert;
-  nicht als geräteübergreifende Synchronisierung darstellen.
-- Schneefall ruhig und begrenzt halten. Weihnachten verwendet neutrale
-  Schwarz-/Grautöne statt Grün. Die Navbar startet mit kleinen Schneehügeln;
-  zusätzlicher Schnee und Kartenschnee entstehen durch echte Treffer. Cloudys
-  Schnee folgt der SVG-Kontur und fällt beim Fliegen, Kippen und Schütteln unter
-  Schwerkraft herunter. Bedienelemente bleiben frei; Kleidung und Extras erhalten.
-- Auf Nutzerwunsch trug Cloudy in Normal und Weihnachten bis 27.12.2026,
-  00:00 Uhr Europe/Berlin durchgehend eine Weihnachtsmütze (Sperre abgelaufen). Vorhandene Hüte
-  werden beim Laden des jeweiligen Kontos auf den API-kompatiblen Wert `none`
-  zurückgesetzt. Die Hut-Auswahl bleibt mit erklärendem Hinweis gesperrt und
-  unscharf; Kleidung/Extras sind weiterhin nutzbar. Nach dem Datum wieder
-  freigeben, alte Hüte nicht automatisch wiederherstellen.
-- Die Fallgeschwindigkeit ist in den persönlichen Nutzereinstellungen zwischen
-  50 und 200 Prozent einstellbar, Standard 100 Prozent. Pro Nutzer in diesem
-  Browser speichern; beim Regeln die Szene und aufliegenden Schnee erhalten.
-  Fallgeschwindigkeit nicht mit Flockendichte, Schwerkraft oder Pause koppeln.
-- Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
-  respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
-  Eine Übersicht steht in `docs/dashboard/design.md`.
+- Das Weihnachts- und Winterdesign samt Eckschalter, Schneefall und
+  Weihnachtsmütze wurde auf Nutzerwunsch vollständig entfernt. Nicht wieder
+  einbauen und keine anderen saisonalen Designs ungefragt ergänzen.
 
+# Cloudys Figur
+
+- Cloudy bleibt schlank: hoher Bogen links, niedriger rechts, flache Basis.
+  Die 3D-Optik ist freigegeben. Silhouette und Maße stehen in
+  `dashboard/lib/cloudy-shape.ts`; Kleidung darf ihn nicht fülliger machen.
+- Standardlook ist Himmelblau mit Keimling. Er wird nicht im Konto gespeichert.
+- Geräusche nur nach einem Klick des Nutzers abspielen.
 
 # Infynix-Startpakete
 
