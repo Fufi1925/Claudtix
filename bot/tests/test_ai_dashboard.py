@@ -309,3 +309,54 @@ async def test_verification_publish(client,monkeypatch,primary):
     assert channel.send.await_args.kwargs["view"] is view
     build.assert_called_once_with(guild,cfg,"verified")
     assert save.await_count==int(primary)
+
+
+@pytest.mark.asyncio
+async def test_manage_roles_lifecycle(monkeypatch):
+    import discord
+    from unittest.mock import Mock
+    from api.routes import verify
+    rights=discord.Permissions.all()
+    actor=NS(id=1,guild_permissions=rights,top_role=7)
+    me=NS(id=2,guild_permissions=rights,top_role=8)
+    role=Mock(id=123456789012345678,position=2,managed=False,hoist=False,mentionable=False,
+              colour=discord.Colour.default(),permissions=discord.Permissions.none(),delete=AsyncMock(),edit=AsyncMock())
+    role.name="Unverified"
+    role.is_default.return_value=False
+    role.__lt__=lambda self,other:self.position<other
+    target=NS(id=3,name="Test",top_role=1,add_roles=AsyncMock(),remove_roles=AsyncMock())
+    guild=NS(id=42,owner_id=1,me=me,roles=[],members=[target],chunked=True,get_role=lambda i:role,
+        create_role=AsyncMock(return_value=role),fetch_member=AsyncMock(side_effect=lambda i:actor if i==1 else target))
+    bot=NS(get_guild=lambda i:guild if i==42 else None)
+    d=bridge.Device("",monotonic()+3600,("1",42))
+    monkeypatch.setattr(dashboard.feature_audit,"log_action",AsyncMock())
+    async def perform(operation,**kw):
+        args=dict(operation=operation,**kw)
+        op=await dashboard.manage_role(bot,d,args)
+        return await dashboard.manage_role(bot,d,args,op)
+    await perform("create",name="Unverified",allow=["read_message_history"],color="#123456")
+    assert guild.create_role.await_args.kwargs["permissions"].read_message_history
+    assert guild.create_role.await_args.kwargs["colour"].value==0x123456
+    guild.roles.append(role)
+    await perform("assign",role=role.name,member="Test")
+    await perform("remove",role=role.name,member="Test")
+    target.add_roles.assert_awaited_once()
+    target.remove_roles.assert_awaited_once()
+    monkeypatch.setattr(verify.db_manager,"get_connection",AsyncMock())
+    monkeypatch.setattr(verify.store,"get_settings",AsyncMock(return_value={}))
+    monkeypatch.setattr(verify,"patch_verification",AsyncMock())
+    monkeypatch.setattr(guilds,"get_guild_autorole",AsyncMock(return_value=NS(humans=["123"])))
+    monkeypatch.setattr(guilds,"patch_guild_autorole",AsyncMock())
+    await perform("unverified",role=role.name)
+    assert guilds.patch_guild_autorole.await_args.args[1].humans==["123",str(role.id)]
+    assert verify.patch_verification.await_args.args[1]["remove_unverified_role"]
+    args=dict(operation="delete",role=role.name)
+    pending=await dashboard.manage_role(bot,d,args)
+    role.position=3
+    with pytest.raises(HTTPException):await dashboard.manage_role(bot,d,args,pending)
+    role.position=9
+    with pytest.raises(HTTPException):await perform("delete",role=role.name)
+    role.delete.assert_not_awaited()
+    role.position=2
+    await perform("delete",role=role.name)
+    role.delete.assert_awaited_once()

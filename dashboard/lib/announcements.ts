@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-roles",
+    label: "Channel Log · Role management",
+    summary: "Manage Discord roles with a connected assistant.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "27.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Manage roles by chat" },
+      { type: "text", text: "{{emoji:check}} Create, edit, assign or delete roles on the connected server. Set up an Unverified role for new members and remove it after verification." },
+    ],
+  },
+  {
     id: "2026-12-ai-publish",
     label: "Channel Log · Publish dashboard panels",
     summary: "Publish verification and ticket panels by chat.",

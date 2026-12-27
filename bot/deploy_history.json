@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "95fa86e864d967175e1393d9a8778f3a83489982",
+   "at": "1798339131",
+   "subject": "Verifizierungspanel per MCP senden und Zielkanal wählen",
+   "body": "publish_dashboard verwendet die konfigurierte Verifizierung mit aktivem Button. Im Hauptkanal wird das bekannte Panel aktualisiert. Ein anderer Kanal erhält eine zusätzliche Nachricht. Tickets und Counting-Regeln unterstützen ebenfalls ein abweichendes Versandziel. Die Freigabe zeigt den Kanal an. Anleitung und englische Logvorlage ergänzt. 48 Tests und TypeScript bestanden. Discord-Versand simuliert.\n\n```diff\n- MCP lehnte den Versand des Verifizierungspanels ab.\n+ Die KI kann das konfigurierte Panel mit Verifizierungsbutton senden.\n+ Verifizierung, Ticketpanels und Counting-Regeln unterstützen weitere Zielkanäle.\n```"
+  },
+  {
    "commit": "d7de6e677389b900a4cd073b74276110a2585af8",
    "at": "1798338634",
    "subject": "Supportbereiche, Ticketkopien und Evententwürfe per MCP einrichten",

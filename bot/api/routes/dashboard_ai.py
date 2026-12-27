@@ -835,7 +835,9 @@ async def _apply_connected(bot, d, ops):
             report={"module":step["module"],"status":"failed"}
             reports.append(report)
             try:
-                if step["module"]=="assistant":
+                if step["module"]=="roles":
+                    result=await run_on_bot_loop(ai_dashboard.manage_role(bot,d,step["request"],step))
+                elif step["module"]=="assistant":
                     args=dict(step["changes"],action=step["action"])
                     fresh=await run_on_bot_loop(ai_dashboard.workflow(bot,d,args))
                     if any(step.get(k)!=fresh.get(k) for k in ("panel_id","channel_id","role_id","source_version","message")):
@@ -984,7 +986,11 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
             return await run_on_bot_loop(ai_dashboard.inspect_server(bot,d,data.args))
         if action in ("preferences","example","checkpoint"):
             return await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))
-        if action in ("save_style","setup_support","clone_tickets","repair_tickets","event"):
+        if action=="manage_role":
+            result=await run_on_bot_loop(ai_dashboard.manage_role(bot,d,data.args))
+            if data.args.get("operation") in ("inspect","permissions"):return result
+            prepared=[result]
+        elif action in ("save_style","setup_support","clone_tickets","repair_tickets","event"):
             prepared=[await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))]
         elif action=="resume":
             job=await run_on_bot_loop(ai_dashboard.workflow(bot,d,{"action":"checkpoint"}))

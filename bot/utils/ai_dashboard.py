@@ -667,3 +667,110 @@ async def workflow(bot,d,args,execute=False):
     await guild_modules.set_enabled(gid,"tickets",True)
     result=await tickets.send_panel(gid,pid,{"actor":actor},bot)
     return {"panel_id":str(pid),"channel_id":str(channel.id),"category_id":str(category.id),"result":result}
+
+
+async def manage_role(bot,d,args,approved=None):
+    """Resolve against the paired guild and repeat checks at execution."""
+    import asyncio, discord, re
+    from api.routes.dashboard_ai import _unique, _normal
+    from api.routes import guilds, verify
+    actor,gid=d.owner
+    guild=bot.get_guild(gid)
+    check(guild and guild.me,"Server unavailable",404)
+    member=await guild.fetch_member(int(actor))
+    me=guild.me
+    check(member.guild_permissions.manage_guild and d.expires>time.monotonic(),"Session or permission expired",403)
+    action=args.get("operation")
+    allowed={"create","edit","delete","assign","remove","inspect","permissions","unverified"}
+    check(isinstance(action,str) and action in allowed,"Unknown role operation")
+    if action=="permissions":
+        return {"permissions":sorted(discord.Permissions.VALID_FLAGS)}
+    creating=action=="create" or (action=="unverified" and "role" not in args)
+    role=None
+    def resolve(items,name):
+        check(isinstance(name,str) and name.strip(),"Choose a name")
+        return int(name if name.isdecimal() and len(name)>=17 else _unique(items,name))
+    if not creating:
+        role=guild.get_role(resolve(guild.roles,args.get("role")))
+        check(role,"Role missing",404)
+    def describe(r):
+        return dict(role_id=str(r.id),name=r.name,position=r.position,permissions=[k for k,v in r.permissions if v],
+                    color=str(r.colour),mentionable=r.mentionable,hoist=r.hoist,managed=r.managed)
+    if action=="inspect":return describe(role)
+    check(member.guild_permissions.manage_roles and me.guild_permissions.manage_roles,"Manage Roles required",403)
+    def below(r):
+        return r<me.top_role and (member.id==guild.owner_id or r<member.top_role)
+    if role:
+        check(not role.is_default() and not role.managed and below(role),"Protected role or role too high",403)
+    fields={"action","operation","role"}
+    if creating or action=="edit":fields.update(("name","allow","deny","color","mentionable","hoist"))
+    if creating:fields.remove("role")
+    if action in ("assign","remove"):fields.add("member")
+    check(not args.keys()-fields,"Unexpected role fields")
+    changes={}
+    perms=discord.Permissions(role.permissions.value if role else 0)
+    for key in ("allow","deny"):
+        flags=args.get(key,[])
+        check(isinstance(flags,list) and all(isinstance(k,str) and k in discord.Permissions.VALID_FLAGS for k in flags),"Invalid permission")
+        for flag in flags:
+            setattr(perms,flag,key=="allow")
+        if flags:changes[key]=", ".join(flags)
+    if action!="delete":
+        check(perms<=member.guild_permissions and perms<=me.guild_permissions,"Insufficient permissions",403)
+        if perms.administrator:check(member.id==guild.owner_id,"Only owner can grant administrator",403)
+    kwargs={}
+    if creating or "name" in args:
+        name=args.get("name","Unverified" if action=="unverified" else "")
+        check(isinstance(name,str) and 0<len(name.strip())<=100 and _normal(name) and _normal(name)!="everyone","Invalid role name")
+        check(not any(r!=role and _normal(r.name)==_normal(name) for r in guild.roles),"Role name already exists",409)
+        kwargs["name"]=changes["name"]=name.strip()
+    if creating or "allow" in changes or "deny" in changes:kwargs["permissions"]=perms
+    if "color" in args:
+        check(isinstance(args["color"],str) and re.fullmatch("#[0-9a-fA-F]{6}",args["color"]),"Invalid color")
+        kwargs["colour"]=discord.Colour(int(args["color"][1:],16))
+        changes["color"]=args["color"]
+    for k in ("mentionable","hoist"):
+        if k in args:
+            check(type(args[k]) is bool,"Invalid display setting")
+            kwargs[k]=changes[k]=args[k]
+    check(action!="edit" or kwargs,"Choose role changes")
+    target=None
+    if action in ("assign","remove"):
+        if not guild.chunked and not str(args.get("member","")).isdecimal():
+            check(bot.intents.members,"Incomplete member cache",422)
+            await asyncio.wait_for(guild.chunk(cache=True),timeout=5)
+            check(guild.chunked,"Incomplete member cache",422)
+        target=await guild.fetch_member(resolve(guild.members,args.get("member")))
+        check(target.id not in (guild.owner_id,me.id,member.id) and below(target.top_role),"Protected member or role too high",403)
+        changes["member"]=str(target)
+    if action=="unverified":
+        check(not any(v for k,v in perms if k not in ("view_channel","read_messages","read_message_history","send_messages","add_reactions")),"Unsafe join role",403)
+        config=await verify.store.get_settings(await verify.db_manager.get_connection(verify.store.DB_PATH),gid)
+        previous=config.get("unverified_role_id")
+        check(not previous or role and str(previous)==str(role.id),"Unverified role already configured",409)
+        check(not role or str(role.id) not in {str(i) for i in [config.get("verified_role_id"),*(config.get("verified_role_ids") or [])]},"Role already used for verified members",409)
+        changes.update(auto_join=True,remove_after_verify=True)
+    op=dict(type="dashboard",module="roles",action="role_"+action,changes=changes,
+            role_name=role.name if role else None,role_id=str(role.id) if role else None,
+            member_id=str(target.id) if target else None,original=describe(role) if role else None,request=args)
+    if approved is None:return op
+    check(all(approved.get(k)==op[k] for k in ("original","member_id","changes")),"Role or member changed",409)
+    check(d.expires>time.monotonic(),"Session expired",403)
+    reason=f"CloudTIX AI · {actor}"
+    if creating:role=await guild.create_role(**kwargs,reason=reason)
+    elif action=="edit":role=await role.edit(**kwargs,reason=reason)
+    elif action=="delete":await role.delete(reason=reason)
+    elif target:
+        method=target.add_roles if action=="assign" else target.remove_roles
+        await method(role,reason=reason)
+    if action=="unverified":
+        for _ in range(20):
+            if guild.get_role(role.id):break
+            await asyncio.sleep(.1)
+        check(guild.get_role(role.id),"Role created. Retry by role name",409)
+        cfg=await guilds.get_guild_autorole(gid)
+        humans=list(dict.fromkeys([str(r) for r in cfg.humans]+[str(role.id)]))
+        await verify.patch_verification(gid,{"unverified_role_id":str(role.id),"remove_unverified_role":True},bot)
+        await guilds.patch_guild_autorole(gid,guilds.AutoRoleUpdate(humans=humans))
+    await feature_audit.log_action("ai_role",actor=actor,guild_id=gid,detail=f"{action} {role.id}")
+    return {"operation":action,"role":describe(role),"member_id":op["member_id"]}
