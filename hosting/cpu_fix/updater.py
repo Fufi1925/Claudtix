@@ -241,6 +241,7 @@ CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/
 
 CPU_FILES.add('bot/utils/config_exports.py')
 CPU_FILES.add('bot/api/routes/personal_voice.py')
+CPU_FILES.add('bot/cogs/events/custom_commands_service.py')
 
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')

@@ -324,6 +324,11 @@ BASES += ['c5cb4b608a05047ba6e78b034fe874648f2dbb12',
           '2d689b3e7b76d63072c5ed0bb50a66fe650681cd',
           '464ee38218b4b4d0b9c07976f4e81af303d863a7']
 
+# Rechteprüfung und Custom Commands: Der Fix muss auch bestehende Infynix-
+# Installationen erreichen. Vorgänger ist der letzte Stand von main davor.
+FILES += ['bot/cogs/events/custom_commands_service.py']
+BASES += ['28e90903db2e166e3679b78458ffe46f6f8c60ca']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

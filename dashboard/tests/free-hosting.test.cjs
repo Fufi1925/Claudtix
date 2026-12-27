@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const http = require('node:http');
 const { validate } = require('../scripts/vercel-preflight.cjs');
-const valid = { VERCEL:'1', VERCEL_GIT_COMMIT_REF:'kostenlos', CLOUDTIX_VERCEL_ACTIVATED:'1', NEXTAUTH_URL:'https://frontend.example.test', API_BASE_URL:'https://backend.example.test/api/v1', NEXTAUTH_SECRET:'x'.repeat(40), DASHBOARD_API_KEY:'y'.repeat(40), DISCORD_CLIENT_ID:'111111111111111111', DISCORD_CLIENT_SECRET:'synthetic' };
+const valid = { VERCEL:'1', VERCEL_GIT_COMMIT_REF:'main', CLOUDTIX_VERCEL_ACTIVATED:'1', NEXTAUTH_URL:'https://frontend.example.test', API_BASE_URL:'https://backend.example.test/api/v1', NEXTAUTH_SECRET:'x'.repeat(40), DASHBOARD_API_KEY:'y'.repeat(40), DISCORD_CLIENT_ID:'111111111111111111', DISCORD_CLIENT_SECRET:'synthetic' };
 function backend(env, fetch) {
   const Module = require('node:module');
   Module._extensions['.ts'] ||= (mod,file) => mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText, file);
@@ -20,21 +20,23 @@ function backend(env, fetch) {
 test('browser API uses the BFF without reading server-only backend configuration', async () => {
   const module = { exports:{} }; let calls=0;
   const noop=()=>{};
+  const request=async(url,init)=>{calls++;assert.equal(url,'/api/bot/bot/info');assert.equal(init.headers.has('authorization'),false);return new Response('{"ok":true}',{headers:{'content-type':'application/json'}})};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/api.ts'),'utf8'), {
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText, { module,exports:module.exports,window:{},process:{env:{VERCEL:'1'}},Headers,AbortSignal,URLSearchParams,console,
     require(name) {
       if(name==='@/lib/backend-url') return {backendApiBaseUrl(){throw new Error('Server configuration accessed in browser')},backendFetch(){throw new Error('Direct backend access')}};
+      if(name==='@/lib/security-fetch') return {fetchSecurityRead:(url,init)=>request(url,init)};
       if(name==='./role-impact') return {roleProjection:noop};
       if(name==='@/lib/cloudy-events') return {notifyCloudySettingsSaved:noop,observeCloudySettingsState:noop};
       return {};
     },
-    async fetch(url,init) {calls++;assert.equal(url,'/api/bot/bot/info');assert.equal(init.headers.has('authorization'),false);return new Response('{"ok":true}',{headers:{'content-type':'application/json'}})} });
+    fetch:request });
   const result=await module.exports.api.getBotInfo();assert.equal(result.ok,true);assert.equal(calls,1);
 });
-test('Vercel deploy requires explicit activation and kostenlos branch; local/Railway builds stay valid', () => {
+test('Vercel deploy requires explicit activation and main branch; local/Railway builds stay valid', () => {
   validate({}); validate(valid);
-  for(const change of [{CLOUDTIX_VERCEL_ACTIVATED:''},{VERCEL_GIT_COMMIT_REF:'main'},{VERCEL_GIT_COMMIT_REF:'backup/main-safe'}, {NEXT_PUBLIC_DASHBOARD_API_KEY:'synthetic'}]) assert.throws(()=>validate({...valid,...change}));
+  for(const change of [{CLOUDTIX_VERCEL_ACTIVATED:''},{VERCEL_GIT_COMMIT_REF:'kostenlos'},{VERCEL_GIT_COMMIT_REF:'backup/main-safe'}, {NEXT_PUBLIC_DASHBOARD_API_KEY:'synthetic'}]) assert.throws(()=>validate({...valid,...change}));
   assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname,'../vercel.json'))).git.deploymentEnabled,false);
 });
 test('invalid HTTPS backend/canonical URL fail closed without exposing values', () => {

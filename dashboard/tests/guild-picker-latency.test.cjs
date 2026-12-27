@@ -16,6 +16,7 @@ function load({ session = { user: { id: '7' }, accessToken: 'token' }, discordEr
     react: React,
     'lucide-react': { Plus: passthrough, ShieldCheck: passthrough, Users: passthrough },
     '@/components/dashboard/dashboard-page-header': { DashboardPrimaryAction: passthrough, DashboardTabFrame: passthrough },
+    '@/components/dashboard/server-home': { EmptyServers: () => null, ServerHomeHeader: () => null },
     '@/components/coins/dashboard-summary': { DashboardCoinSummary: () => null },
     '@/components/dashboard/guild-load-recovery': { GuildRecoveryReset: () => null, GuildLoadRecovery: ({ message }) => React.createElement('p', {}, message) },
     '@/components/dashboard/guild-grid': { GuildGrid: ({ connected, missing }) => React.createElement('pre', {}, JSON.stringify({ connected, missing })) },

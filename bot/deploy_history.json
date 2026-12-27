@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "332ce3cf28ba26e4f618fa41b154a634f9b85484",
+   "at": "1798387767",
+   "subject": "Premium-Reiter und Proxy an die Rechteprüfung des Bots angleichen",
+   "body": "Eine Premium-Manager-Rolle mit Serverbegrenzung zeigte den Premium-Reiter\nim Admin-Dashboard, obwohl der Bot jede Aktion darin ablehnte. Reiter und\nProxy verwenden jetzt dieselbe Regel wie der Bot. Benutzung: Wer Premium\nverwalten soll, braucht die Rolle Premium Manager ohne Serverbegrenzung.\nDie Channel-Log-Vorlage nennt diese Bedingung.\n\n```diff\n- Premium-Reiter auch bei einer auf Server begrenzten Rolle sichtbar\n- Der Proxy ließ diese Rolle durch, erst der Bot lehnte ab\n+ Premium-Reiter nur bei einer Rolle ohne Serverbegrenzung sichtbar\n+ Der Proxy lehnt mit einer verständlichen Meldung ab\n```\n\nDurchgeführte Prüfungen: TypeScript bestanden; Node-Tests 265 von 281\nbestanden, dieselben 7 Fehlschläge und 8 Abbrüche wie auf main (Node 22).\nDer neue Fall mit begrenzter Rolle ist im Test enthalten. Kein Live-Test.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgKBd6Mr9b2jqxiUJ9h"
+  },
+  {
    "commit": "2624a7a66ccf8cbdb2e0fccaf9075057184c5763",
    "at": "1798387256",
    "subject": "Rechteprüfung des Bot-Proxys, Premium-Verwaltung und Custom Commands absichern",

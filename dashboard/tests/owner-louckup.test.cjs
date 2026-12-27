@@ -149,7 +149,7 @@ test('expanded dashboard consent queues collection internally without delaying l
   assert.equal(new Headers(requests[0].options.headers).get('Authorization'), 'Bearer test-service-key');
 });
 test('verification always requests expanded scopes; guilds.join still requires Premium and enabled User Pull', async () => {
-  setup(); process.env.DISCORD_CLIENT_ID = 'test-client'; process.env.NEXTAUTH_SECRET = 'verify-state-test-only';
+  setup(); process.env.NEXTAUTH_URL = 'https://example.test'; process.env.DISCORD_CLIENT_ID = 'test-client'; process.env.NEXTAUTH_SECRET = 'verify-state-test-only';
   for (const settings of [{}, { user_pull_enabled: true }, { pull_premium: true }, { pull_premium: true, user_pull_enabled: true }]) {
     upstream = settings;
     const response = await verifyStart.GET(new NextRequest('https://example.test/api/verify/start?guild=' + owner));
@@ -158,8 +158,15 @@ test('verification always requests expanded scopes; guilds.join still requires P
     assert.equal(url.searchParams.get('prompt'), 'consent');
   }
 });
+test('verification started on an alias first moves to the configured origin without setting state', async () => {
+  setup(); process.env.NEXTAUTH_URL = 'https://example.test'; process.env.DISCORD_CLIENT_ID = 'test-client';
+  const response = await verifyStart.GET(new NextRequest('https://alias.test/api/verify/start?guild=' + owner + '&lang=de'));
+  assert.equal(response.headers.get('location'), 'https://example.test/api/verify/start?guild=' + owner + '&lang=de');
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.equal(requests.length, 0);
+});
 test('verification honors disabled optional scopes and signs the selection into OAuth state', async () => {
-  setup(); process.env.DISCORD_CLIENT_ID = 'test-client'; process.env.NEXTAUTH_SECRET = 'verify-state-test-only';
+  setup(); process.env.NEXTAUTH_URL = 'https://example.test'; process.env.DISCORD_CLIENT_ID = 'test-client'; process.env.NEXTAUTH_SECRET = 'verify-state-test-only';
   policyScopes = ['identify', 'guilds'];
   const response = await verifyStart.GET(new NextRequest('https://example.test/api/verify/start?guild=' + owner + '&scope=email'));
   assert.equal(response.status, 307);
