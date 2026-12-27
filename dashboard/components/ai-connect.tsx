@@ -96,7 +96,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
     setBusy(true);
     notify("");
     try {
-      const response = await fetch(
+      const send = () => fetch(
         "/api/bot/dashboard-ai/" + target.id + "/connection",
         {
           method: "POST",
@@ -112,8 +112,40 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
           }),
         },
       );
+      // Only status is idempotent. Never replay a pairing, approval or change.
+      let response = await send().catch(() => null);
+      if (action === "status" && (!response || [502, 503, 504].includes(response.status))) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        response = await send();
+      }
+      if (!response) throw Error();
       if (!response.ok) {
-        const reason = (await response.json().catch(() => ({}))).detail;
+        const reason = (await response.json().catch(() => ({})))?.detail;
+        const support = target.id === "1530378233579704370";
+        if (support && reason === "Support server is read-only") {
+          notify(t("Der Bot sperrt den Supportserver noch. Installiere das aktuelle Infynix-Update und starte den Bot neu.", "The bot still locks the support server. Install the latest Infynix update and restart the bot."));
+          return;
+        }
+        if (response.status === 403) {
+          if (reason === "Manage Server required.") {
+            notify(t("Discord konnte „Server verwalten“ nicht bestätigen. Prüfe deine Rechte und melde dich erneut an.", "Discord could not confirm Manage Server. Check your permissions and sign in again."));
+          } else if (reason === "CloudTIX owner access required for the support server.") {
+            notify(t("Nur CloudTIX-Besitzer können den Supportserver koppeln.", "Only CloudTIX owners can pair the support server."));
+          } else {
+            notify(t("Zugriff verweigert. Prüfe Anmeldung und Serverrechte (403).", "Access denied. Check your login and server permissions (403)."));
+          }
+          return;
+        }
+        if (response.status === 401) {
+          notify(t("Melde dich erneut an.", "Sign in again."));
+          return;
+        }
+        if (action === "status") {
+          notify(response.status === 429
+            ? t("Zu viele Anfragen. Warte kurz und prüfe erneut.", "Too many requests. Wait a moment and retry.")
+            : t(`Der Verbindungsstatus ist nicht verfügbar (HTTP ${response.status}). Prüfe erneut.`, `Connection status unavailable (HTTP ${response.status}). Try again.`));
+          return;
+        }
         if (
           typeof reason === "string" &&
           /^(Bot lacks [a-z_]+|Actor lacks [a-z_]+|Bot role too low|Actor role too low|Protected target|Session expired|Track not in library|Voice connection failed|Channel access denied|Already connected|Dashboard: Settings changed since save|Undo unavailable|Proposal expired)$/i.test(
@@ -167,6 +199,10 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               ),
         );
     } catch {
+      if (action === "status") {
+        notify(t("Keine gültige Antwort vom Bot. Prüfe die Verbindung erneut.", "No valid response from the bot. Retry the connection check."));
+        return;
+      }
       notify(
         action === "pair"
           ? t(
@@ -329,6 +365,11 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               {t("Wechseln", "Switch")}
             </button>
           </div>
+          {!state && !busy && note && (
+            <button type="button" className={s.primary} onClick={() => void run("status", guild)}>
+              {t("Status erneut prüfen", "Retry status check")}
+            </button>
+          )}
           {state?.connected ? (
             <>
               <h3>
