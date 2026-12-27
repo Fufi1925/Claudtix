@@ -827,17 +827,30 @@ async def _apply_connected(bot, d, ops):
         reports=[]
         d.output={"steps":reports}
         for step in ops:step["outcome"]="skipped"
-        for step in ops:
+        batch=len(ops)>1 or bool(ops[0].get("resume"))
+        for index,step in enumerate(ops):
+            if batch:
+                ai_dashboard.workspace(d.owner,"job",{"remaining":ops[index:],"uncertain":True,"at":int(time.time())})
             step["outcome"]="failed"
             report={"module":step["module"],"status":"failed"}
             reports.append(report)
             try:
-                result=await run_on_bot_loop(ai_dashboard.checked_apply(bot,d,step))
+                if step["module"]=="assistant":
+                    args=dict(step["changes"],action=step["action"])
+                    fresh=await run_on_bot_loop(ai_dashboard.workflow(bot,d,args))
+                    if any(step.get(k)!=fresh.get(k) for k in ("panel_id","channel_id","role_id","source_version","message")):
+                        raise HTTPException(409,"Workflow changed")
+                    result=await run_on_bot_loop(ai_dashboard.workflow(bot,d,args,True))
+                    await feature_audit.log_action("ai_workflow",actor=d.owner[0],guild_id=d.owner[1],detail=step["action"])
+                else:
+                    result=await run_on_bot_loop(ai_dashboard.checked_apply(bot,d,step))
             except HTTPException as error:
                 report["reason"]=str(error.detail)[:160]
                 raise
             step["outcome"]=report["status"]="applied"
             report["verified"]=step.get("verified")
+            if batch:
+                ai_dashboard.workspace(d.owner,"job",{"remaining":ops[index+1:],"uncertain":False,"at":int(time.time())})
         if len(ops)==1:d.output=result
     elif ops[0]["type"] == "discord":
         op = ops[0]
@@ -969,7 +982,24 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         action=data.args.get("action")
         if action in ("overview","compare","diagnose","history"):
             return await run_on_bot_loop(ai_dashboard.inspect_server(bot,d,data.args))
-        if action=="undo":
+        if action in ("preferences","example","checkpoint"):
+            return await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))
+        if action in ("save_style","setup_support","clone_tickets","repair_tickets","event"):
+            prepared=[await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))]
+        elif action=="resume":
+            job=await run_on_bot_loop(ai_dashboard.workflow(bot,d,{"action":"checkpoint"}))
+            prepared=job.get("remaining",[])
+            if not prepared or time.time()-job["at"]>86400:
+                raise HTTPException(409,"No recent steps")
+            if job["uncertain"]:
+                if data.args.get("resolution")=="completed":
+                    prepared=prepared[1:]
+                elif data.args.get("resolution")!="retry" or prepared[0]["action"]!="update":
+                    raise HTTPException(409,"Verify interrupted step first")
+            if not prepared: return {"status":"no further steps"}
+            for step in prepared:
+                step["resume"]=True
+        elif action=="undo":
             prepared=[await _restore(bot,d,data.args.get("id"))]
         elif action=="steps":
             steps=data.args.get("steps")
@@ -1016,6 +1046,8 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         if data.action == "dashboard":
             routine = (len(ops)==1 and "undo_id" not in op and op["module"] in AUTOMATIC and op["action"]=="update" and
                        not {"current","ai_music","delete_command_message","stack_roles"}.intersection(op["changes"]))
+        if ops[0].get("resume") and d.mode!="full":
+            routine=False
         if d.mode == "full" or (d.mode == "auto" and routine):
             await _auto_apply(bot, data.digest, d, ops)
         else:
@@ -1039,6 +1071,8 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
 
 async def _restore(bot,d,key):
     from utils import ai_dashboard
+    if key=="latest":
+        key=next((x["undo"] for x in d.history if x.get("undo")),None)
     if not isinstance(key,str) or key not in d.restores:
         raise HTTPException(409,"Undo unavailable")
     args,expected=d.restores[key]

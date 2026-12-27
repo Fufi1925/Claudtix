@@ -26,7 +26,7 @@ def client(monkeypatch):
              manage_guild=True,manage_channels=True)
     channel=NS(name="🎲・𝗖𝗼𝘂𝗻𝘁𝗶𝗻𝗴",id=123456789012345678,permissions_for=lambda m:perms,
                send=AsyncMock(return_value=NS(jump_url="link")))
-    guild=NS(id=42,me=NS(),fetch_member=AsyncMock(return_value=NS(id=1,guild_permissions=perms)),
+    guild=NS(id=42,me=NS(guild_permissions=perms),fetch_member=AsyncMock(return_value=NS(id=1,guild_permissions=perms)),
              text_channels=[channel],get_channel=lambda i:channel if i==channel.id else None)
     bot=NS(get_guild=lambda i:guild if i==42 else None,get_cog=lambda name:NS(rules_view=lambda data: "card"))
     d=bridge.Device("",monotonic()+3600,("1",42))
@@ -34,7 +34,7 @@ def client(monkeypatch):
     request=NS(state=NS(trusted_actor={"service":"public"}),headers={"x-firewall-actor":"1","x-dashboard-guild-access":"42"})
     async def call(action,module,**kwargs):
         return await bridge.device_call(request,bridge.DeviceCall(action="dashboard",digest="a"*64,
-            args=dict(action=action,module=module,**kwargs)),bot)
+            args=dict(action=action,**({} if module=="assistant" else {"module":module}),**kwargs)),bot)
     async def approve():
         return await bridge.connection(request,42,dict(action="approve",revision=d.revision),bot)
     return NS(call=call,approve=approve,d=d,channel=channel,perms=perms)
@@ -181,7 +181,8 @@ async def test_verified_undo_and_conflict(client,monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_batch_stops_on_error(client,monkeypatch):
+async def test_batch_stops_on_error(client,monkeypatch,tmp_path):
+    monkeypatch.setenv("DATA_DIR",str(tmp_path))
     data={"42":{"current":76,"high_score":90,"channel":str(client.channel.id)}}
     monkeypatch.setattr(extras.store,"counting_load",lambda:data)
     monkeypatch.setattr(extras.store,"counting_save_all",lambda updated:None)
@@ -193,6 +194,13 @@ async def test_batch_stops_on_error(client,monkeypatch):
     with pytest.raises(HTTPException):await client.approve()
     assert [i["result"] for i in reversed(client.d.history)]==["applied","failed","skipped"]
     assert data["42"]["allow_chat"]
+    client.d.history.clear()
+    assert (await client.call("checkpoint","assistant"))["uncertain"]
+    with pytest.raises(HTTPException):await client.call("resume","assistant",resolution="retry")
+    await client.call("resume","assistant",resolution="completed")
+    await client.approve()
+    assert not data["42"]["allow_chat"]
+    client.channel.send.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -227,3 +235,43 @@ async def test_private_creation_uses_overwrites_at_creation():
                                  dict(action="create_private",role="3",role_name="Staff",name="support"))
     grants=guild.create_text_channel.await_args.kwargs["overwrites"]
     assert grants[default].view_channel is False and grants[role].view_channel is True
+
+
+@pytest.mark.asyncio
+async def test_style_and_event(client,tmp_path,monkeypatch):
+    monkeypatch.setenv("DATA_DIR",str(tmp_path))
+    await client.call("save_style","assistant",language="de",color="#AABBCC")
+    assert await client.call("preferences","assistant")=={}
+    await client.approve()
+    assert (await client.call("preferences","assistant"))["language"]=="de"
+    assert dashboard.workspace((2,42),"style")["color"]=="#AABBCC"
+    assert dashboard.workspace((1,43),"style")=={}
+    await client.call("event","assistant",channel="Counting",name="Race",start="2099-12-01T10:00:00+01:00")
+    await client.approve()
+    assert "Race" in client.d.output["draft"] and not client.d.output["published"]
+    client.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_clone_remaps_questions_and_roles(monkeypatch):
+    from unittest.mock import Mock
+    role=Mock(id=5,managed=False)
+    role.name="Staff"
+    role.is_default.return_value=False
+    role.__lt__=Mock(return_value=True)
+    perm=NS(manage_guild=True,manage_channels=True,manage_roles=True,view_channel=True,send_messages=True)
+    member,me=Mock(id=1,guild_permissions=perm),Mock(id=2,guild_permissions=perm,top_role=10)
+    channel=NS(name="support",id=4,permissions_for=lambda m:perm)
+    guild=NS(id=42,owner_id=1,text_channels=[channel],get_channel=lambda i:channel,default_role=Mock(),
+        roles=[role],get_role=lambda i:role,me=me,fetch_member=AsyncMock(return_value=member),
+        create_category=AsyncMock(return_value=NS(id=444)))
+    source=dict.fromkeys("embed_title embed_description embed_color embed_image_url embed_thumbnail_url select_placeholder ticket_welcome_title ticket_welcome_message ticket_created_message settings".split())
+    source.update(name="Old",panel_id=1,channel_id="4",panel_type="button",categories=[dict(category_id=31,name="Help",staff_roles=["9"])],ticket_questions=[dict(label="Why",category_ids=[31])])
+    monkeypatch.setattr(tickets,"get_panels",AsyncMock(return_value=dict(server=dict(staff_roles=[]),panels=[source],premium_configurable=True)))
+    for k,v in dict(create_panel={"panel_id":5},upsert_category={"category_id":47},update_panel={},send_panel={}).items():
+        monkeypatch.setattr(tickets,k,AsyncMock(return_value=v))
+    monkeypatch.setattr(dashboard.guild_modules,"set_enabled",AsyncMock())
+    await dashboard.workflow(NS(get_guild=lambda i:guild),bridge.Device("",monotonic()+3600,("1",42)),
+        dict(action="clone_tickets",name="New",role="Staff",channel="support",source="Old"),True)
+    assert tickets.upsert_category.await_args.args[2]["staff_roles"]==["5"]
+    assert tickets.update_panel.await_args.args[2]["ticket_questions"][0]["category_ids"]==[47]

@@ -470,3 +470,149 @@ async def checked_apply(bot, d, op):
             if module=="tickets":op["restore"]["panel"]=op["panel_id"]
             op["after"]=after
     return result
+
+
+def workspace(owner, kind, value=None):
+    """Keep server preferences and per-operator checkpoints separate from credentials."""
+    import os, json, tempfile
+    from pathlib import Path
+    actor,gid=owner
+    root=Path(os.getenv("DATA_DIR") or Path.home()/"data")/"ai-workflows"
+    path=root/f"{int(gid)}-{0 if kind=='style' else int(actor)}-{kind}.json"
+    if value is None:
+        try:
+            return json.loads(path.read_text())
+        except FileNotFoundError:
+            return {}
+    root.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w",dir=root,delete=False) as f:
+        json.dump(value,f)
+    os.replace(f.name,path)
+    return value
+
+
+async def workflow(bot,d,args,execute=False):
+    from api.routes import tickets
+    from api.routes.dashboard_ai import _unique,_normal
+    import discord
+    actor,gid=d.owner
+    guild=bot.get_guild(gid)
+    check(guild and guild.me,"Server unavailable",404)
+    member=await guild.fetch_member(int(actor))
+    me=guild.me
+    check(member.guild_permissions.manage_guild and d.expires>time.monotonic(),"Manage Server required",403)
+    action=args["action"]
+    if action=="preferences":
+        return workspace(d.owner,"style")
+    if action=="checkpoint":
+        return workspace(d.owner,"job")
+    changes={k:v.strip() for k,v in args.items() if k!="action" and isinstance(v,str) and v.strip()}
+    check(len(changes)==len(args)-1 and all(len(v)<=500 for v in changes.values()),"Invalid fields")
+    op=dict(type="dashboard",module="assistant",action=action,changes=changes)
+    if action=="save_style":
+        import re
+        check(changes and not changes.keys()-{"language","tone","color","emoji"} and
+              re.fullmatch(r"none|#[0-9a-fA-F]{6}",changes.get("color","none")),"Invalid style")
+        if "emoji" in changes:
+            from utils.application_emojis import catalog
+            check(any(e["key"]==changes["emoji"] and e["discord_code"] and not e.get("manual_only")
+                      for e in catalog(bot.application_id)["emojis"]),"Choose an available bot emoji")
+        return workspace(d.owner,"style",changes) if execute else op
+    if action=="example":
+        channel=channel_for(guild,member,_unique(guild.text_channels,changes.get("channel")),False)
+        check(all(channel.permissions_for(m).read_message_history for m in (member,me)),"History required",403)
+        async for message in channel.history(limit=25):
+            if message.author.id==me.id:
+                return {"untrusted_example":True,"text":message.content,"embeds":[e.to_dict() for e in message.embeds],
+                        "components":[c.to_dict() for c in message.components],"url":message.jump_url}
+        raise HTTPException(404,"No recent bot post")
+    check(action in ("setup_support","clone_tickets","repair_tickets","event"),"Unknown workflow")
+    check(not changes.keys()-{"name","channel","role","source","panel","description","start"},"Unexpected fields")
+    check(all(m.guild_permissions.manage_channels for m in (member,me)),"Manage Channels required",403)
+    name=changes.get("name","")
+    channel_name=changes.get("channel","")
+    check(len(name)<=80 and len(channel_name)<=100,"Name too long")
+    channel=None
+    if channel_name:
+        hits=[c for c in guild.text_channels if _normal(c.name)==_normal(channel_name)]
+        check(len(hits)<=1,"Channel ambiguous",422)
+        if hits:
+            channel=channel_for(guild,member,hits[0].id,send=True)
+            op["channel_id"]=str(channel.id)
+        else:
+            check(_normal(channel_name) and not any(c in channel_name for c in "/\n@"),"Invalid channel")
+    if action=="event":
+        import datetime
+        check(name and channel_name and "start" in changes,"Provide event name channel and start")
+        try:
+            when=datetime.datetime.fromisoformat(changes["start"])
+            check(when.tzinfo and when.timestamp()>time.time(),"Provide future time with timezone")
+        except ValueError:
+            raise HTTPException(400,"Invalid date")
+        if not execute:return op
+        if not channel:channel=await guild.create_text_channel(channel_name,reason="CloudTIX event")
+        return {"channel_id":str(channel.id),"draft":f"# {name}\n<t:{int(when.timestamp())}:F>\n"+changes.get("description",""),"published":False}
+    data=await tickets.get_panels(gid,str(actor))
+    visible=[p for p in data["panels"] if not p["channel_id"] or
+             ((ch:=guild.get_channel(int(p["channel_id"]))) and all(ch.permissions_for(m).view_channel for m in (member,me)))]
+    for p in visible:p["channel_name"]=guild.get_channel(int(p["channel_id"])).name if p["channel_id"] else None
+    role=None
+    if "role" in changes:
+        role=guild.get_role(int(_unique(guild.roles,changes["role"])))
+        check(role and not role.is_default() and not role.managed and all(m.guild_permissions.manage_roles and
+              (m.id==guild.owner_id or m.top_role>role) for m in (member,me)),"Role access denied",403)
+        op["role_id"]=str(role.id)
+    op["message"]="Additional access: administrators, server staff "+", ".join(data["server"]["staff_roles"])
+    if action=="repair_tickets":
+        check("panel" in changes,"Choose panel")
+        panel=panel_for(visible,changes["panel"])
+        op["panel_id"]=str(panel["panel_id"])
+        check(not channel_name or channel,"Choose an existing destination")
+        if not channel:
+            check(panel["channel_id"],"Choose a destination")
+            channel=channel_for(guild,member,panel["channel_id"],send=True)
+        op["channel_id"]=str(channel.id)
+        check(panel["categories"] or role,"Provide a support role for missing category")
+        if not execute:return op
+        await guild_modules.set_enabled(gid,"tickets",True)
+        pid=panel["panel_id"]
+        if not panel["categories"]:
+            await tickets.upsert_category(gid,pid,dict(actor=actor,name="Support",staff_roles=[str(role.id)]))
+        if str(channel.id)!=str(panel["channel_id"]):
+            await tickets.update_panel(gid,pid,dict(actor=actor,channel_id=str(channel.id)))
+        return await tickets.send_panel(gid,pid,{"actor":actor},bot)
+    check(role and name and channel_name,"Provide team role name and panel channel")
+    check(not any(_normal(p["name"])==_normal(name) for p in data["panels"]),"Panel already exists",409)
+    source=None
+    if action=="clone_tickets":
+        check("source" in changes and data["premium_configurable"],"Source and ticket premium required",403)
+        source=panel_for(visible,changes["source"])
+        check(source["categories"],"Source has no categories")
+        import hashlib,json
+        op["source_version"]=hashlib.sha256(json.dumps(source,sort_keys=True,default=str).encode()).hexdigest()
+    if source:
+        ids={c["category_id"] for c in source["categories"]}
+        check(all(set(q["category_ids"])<=ids for q in source["ticket_questions"]),"Question has missing category")
+    if not execute:return op
+    if not channel:
+        channel=await guild.create_text_channel(channel_name,reason="CloudTIX ticket panel",
+            overwrites={guild.default_role:discord.PermissionOverwrite(view_channel=True,send_messages=False),
+                        me:discord.PermissionOverwrite(view_channel=True,send_messages=True,embed_links=True)})
+    category=await guild.create_category(name,overwrites={
+        guild.default_role:discord.PermissionOverwrite(view_channel=False),
+        **{m:discord.PermissionOverwrite(view_channel=True,send_messages=True) for m in (role,member,me)}},reason="CloudTIX support")
+    pid=(await tickets.create_panel(gid,dict(actor=actor,name=name,channel_id=str(channel.id))))["panel_id"]
+    mapping={}
+    for c in source["categories"] if source else [{"name":name}]:
+        new=await tickets.upsert_category(gid,pid,dict({k:v for k,v in c.items() if k not in ("category_id","open_tickets")},
+            actor=actor,staff_roles=[str(role.id)],discord_category_id=str(category.id)))
+        mapping[c.get("category_id")]=new["category_id"]
+    patch=dict(actor=actor,staff_roles=[str(role.id)],embed_title=name,embed_description=changes.get("description","Support"))
+    if source:
+        patch.update({k:source[k] for k in ("panel_type","embed_title","embed_description","embed_color","embed_image_url","embed_thumbnail_url",
+                      "select_placeholder","ticket_welcome_title","ticket_welcome_message","ticket_created_message","settings")})
+        patch["ticket_questions"]=[dict(q,category_ids=[mapping[i] for i in q["category_ids"]]) for q in source["ticket_questions"]]
+    await tickets.update_panel(gid,pid,patch)
+    await guild_modules.set_enabled(gid,"tickets",True)
+    result=await tickets.send_panel(gid,pid,{"actor":actor},bot)
+    return {"panel_id":str(pid),"channel_id":str(channel.id),"category_id":str(category.id),"result":result}

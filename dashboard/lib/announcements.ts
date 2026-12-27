@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-server-workflow",
+    label: "Channel Log · Support and events",
+    summary: "Set up support, reuse a message and plan events by chat.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "27.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Support and events by chat" },
+      { type: "text", text: "{{emoji:check}} Create support panels, clone ticket forms with Premium, repair missing categories and draft events. Save server preferences, read recent bot examples and review interrupted dashboard steps." },
+    ],
+  },
+  {
     id: "2026-12-ai-workflows",
     label: "Channel Log · AI workflows",
     summary: "Review settings, compare tickets and undo supported changes.",

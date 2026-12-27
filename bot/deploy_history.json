@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3081ff1c5df49ce128b091d7140f778dd93aa0b1",
+   "at": "1798337622",
+   "subject": "Serverübersicht, Ticketvergleich, Diagnose und Rücknahme für MCP",
+   "body": "Der Connector zeigt sichtbare Kanäle, Rollen, Berechtigungen und Modulzustände. Ticketpanels lassen sich nach Kanal vergleichen, einschließlich Kategorien, Rollen und Formularen. Diagnose prüft häufige Konfigurationsfehler. Private Textkanäle werden direkt mit Rollenrechten angelegt. Bis zu acht Schritte für bestehende Dashboard-Ressourcen laufen nacheinander. Der erste Fehler stoppt den Auftrag. Der Sitzungsverlauf zeigt Felder und Ergebnisse und bietet für geeignete geprüfte Änderungen eine Rücknahme mit Konfliktprüfung. Die letzten 50 Aktionen bleiben bis zum Sitzungsende verfügbar.\n\n44 Tests und TypeScript bestanden. Geprüft wurden unter anderem Rechte bei Kanalerstellung, Ticketvergleich, Diagnose, Rücknahme, Konflikte und Abbruch mehrstufiger Änderungen. Keine echten Discord-Aktionen im Test.\n\n```diff\n- Die KI musste Serverinformationen und Ticketunterschiede einzeln zusammensuchen.\n- Der Verlauf bot keine Rücknahme.\n+ Die KI kann Server überblicken, Ticketpanels vergleichen und Fehler eingrenzen.\n+ Bis zu acht Dashboard-Schritte laufen nacheinander und stoppen beim ersten Fehler.\n+ Der Verlauf zeigt Ergebnisse und ermöglicht die Rücknahme geeigneter Änderungen.\n```"
+  },
+  {
    "commit": "e53e284d81e7ef9cf6c698519ac2c66b3db4b388",
    "at": "1798336427",
    "subject": "Discord-Kanäle, Moderation und Ticketpanels über MCP verwalten",
