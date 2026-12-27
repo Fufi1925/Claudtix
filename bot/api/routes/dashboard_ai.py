@@ -213,14 +213,27 @@ class Device:
     output: dict | None = None
     last_write: float = 0
     history: list = field(default_factory=list)
+    restores: dict = field(default_factory=dict)
 
 
 def _record(d, ops, result):
     for op in ops:
-        d.history.insert(0, {"at":int(time.time()),"action":op.get("action",op["type"]),
+        saved=op.pop("restore",None)
+        if saved:
+            key=secrets.token_hex(12)
+            d.restores[key]=(saved,op.pop("after"))
+        if op.get("undo_id") and op.get("verified"):
+            d.restores.pop(op["undo_id"],None)
+            for item in d.history:
+                if item.get("undo")==op["undo_id"]:item.pop("undo")
+        d.history.insert(0, {"undo":key if saved else None,"module":op.get("module"),
+            "fields":list(op.get("changes",{})),"verified":op.get("verified"),
+            "name":op.get("panel") or op.get("name") or op.get("username"),
+            "at":int(time.time()),"action":op.get("action",op["type"]),
             "target":str(op.get("member_id") or op.get("channel_id") or op.get("module") or op.get("rule") or ""),
-            "result":result})
+            "result":op.get("outcome",result)})
     del d.history[50:]
+    d.restores={k:v for k,v in d.restores.items() if any(i.get("undo")==k for i in d.history)}
 
 
 AUTOMATIC = {"counting", "leveling", "music", "todo"}
@@ -547,6 +560,7 @@ def _discord_op(args):
         "delete_channel": {"channel_id"},
         "set_access": {"channel_id","permission","access","role" if "role" in args else "member_id"},
         "create_category": {"name"},
+        "create_private": {"name","role"},
         "playlist": {"playlist_id"}, "volume": {"value"},
         "pause": set(), "resume": set(), "skip": set(), "stop": set(),
     }
@@ -705,6 +719,18 @@ async def _discord_action(bot, d, args):
             await guild.ban(target, delete_message_seconds=0, reason=reason)
         else:
             await guild.kick(target, reason=reason)
+    elif kind=="create_private":
+        role=guild.get_role(int(args["role"]))
+        require(role and role.name==args["role_name"] and not role.is_default() and not role.managed)
+        for principal in (member,me):
+            perms=principal.guild_permissions
+            require(perms.manage_channels and perms.manage_roles and perms.send_messages and
+                    (principal.id==guild.owner_id or principal.top_role>role))
+        grants={guild.default_role:discord.PermissionOverwrite(view_channel=False)}
+        for principal in (role,member,me):
+            grants[principal]=discord.PermissionOverwrite(view_channel=True,send_messages=True)
+        ch=await guild.create_text_channel(args["name"],overwrites=grants,reason=reason)
+        return {"channel_id":str(ch.id),"role":role.name}
     elif kind in ("create_channel", "create_voice", "create_category"):
         require(member.guild_permissions.manage_channels and me.guild_permissions.manage_channels)
         create = guild.create_text_channel if kind == "create_channel" else guild.create_voice_channel
@@ -798,7 +824,21 @@ async def _discord_action(bot, d, args):
 async def _apply_connected(bot, d, ops):
     if ops[0]["type"] == "dashboard":
         from utils import ai_dashboard
-        d.output = await run_on_bot_loop(ai_dashboard.apply(bot,d,ops[0]))
+        reports=[]
+        d.output={"steps":reports}
+        for step in ops:step["outcome"]="skipped"
+        for step in ops:
+            step["outcome"]="failed"
+            report={"module":step["module"],"status":"failed"}
+            reports.append(report)
+            try:
+                result=await run_on_bot_loop(ai_dashboard.checked_apply(bot,d,step))
+            except HTTPException as error:
+                report["reason"]=str(error.detail)[:160]
+                raise
+            step["outcome"]=report["status"]="applied"
+            report["verified"]=step.get("verified")
+        if len(ops)==1:d.output=result
     elif ops[0]["type"] == "discord":
         op = ops[0]
         d.output = await run_on_bot_loop(_discord_action(bot, d, op))
@@ -926,7 +966,19 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         return await run_on_bot_loop(_discord_action(bot, d, data.args))
     if data.action == "dashboard":
         from utils import ai_dashboard
-        op = await run_on_bot_loop(ai_dashboard.prepare(bot,d,data.args))
+        action=data.args.get("action")
+        if action in ("overview","compare","diagnose","history"):
+            return await run_on_bot_loop(ai_dashboard.inspect_server(bot,d,data.args))
+        if action=="undo":
+            prepared=[await _restore(bot,d,data.args.get("id"))]
+        elif action=="steps":
+            steps=data.args.get("steps")
+            if not isinstance(steps,list) or not 1<=len(steps)<=8 or not all(isinstance(x,dict) and x.get("action") in ("update","send_panel","send_rules","copy_panel") for x in steps):
+                raise HTTPException(400,"Invalid steps")
+            prepared=[await run_on_bot_loop(ai_dashboard.prepare(bot,d,x)) for x in steps]
+        else:
+            prepared=[await run_on_bot_loop(ai_dashboard.prepare(bot,d,data.args))]
+        op=prepared[0]
         d.tested = True
         if data.args.get("action")=="read":
             return op
@@ -935,13 +987,18 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
             raise HTTPException(409, "Previous proposal still pending")
         args = data.args.copy()
         if data.action == "dashboard":
-            ops = [op]
+            ops = prepared
         elif data.action == "propose":
             if isinstance(args.get("welcome"),dict):
                 args["welcome"] = await _resolve(bot,d,args["welcome"])
             ops = _draft(args)
         else:
             ops = [_discord_op(await _resolve(bot,d,args))]
+            if ops[0]["action"]=="create_private":
+                guild=bot.get_guild(d.owner[1])
+                if not guild:raise HTTPException(404)
+                rid=_unique(guild.roles,ops[0]["role"])
+                ops[0].update(role=rid,role_name=guild.get_role(int(rid)).name)
             if ops[0]["action"] in ("set_access","delete_channel"):
                 guild = bot.get_guild(d.owner[1])
                 channel = guild.get_channel(int(ops[0]["channel_id"])) if guild else None
@@ -957,7 +1014,7 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
         routine = all(op.get("module") in AUTOMATIC or op.get("action") in
                       ("pause", "resume", "skip", "volume", "playlist") for op in ops)
         if data.action == "dashboard":
-            routine = (op["module"] in AUTOMATIC and op["action"]=="update" and
+            routine = (len(ops)==1 and "undo_id" not in op and op["module"] in AUTOMATIC and op["action"]=="update" and
                        not {"current","ai_music","delete_command_message","stack_roles"}.intersection(op["changes"]))
         if d.mode == "full" or (d.mode == "auto" and routine):
             await _auto_apply(bot, data.digest, d, ops)
@@ -978,6 +1035,15 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     d.tested = True
     return {"status": d.result, "tools": ["discord","dashboard","propose","status","support_info"], "discord_reads": sorted(READS), "modules": sorted(CONNECT_MODULES),
             "mode": d.mode, "output": d.output, "automatic": sorted(AUTOMATIC) if d.mode != "ask" else []}
+
+
+async def _restore(bot,d,key):
+    from utils import ai_dashboard
+    if not isinstance(key,str) or key not in d.restores:
+        raise HTTPException(409,"Undo unavailable")
+    args,expected=d.restores[key]
+    op=await run_on_bot_loop(ai_dashboard.prepare(bot,d,args))
+    return dict(op,expected=expected,undo_id=key)
 
 
 @router.post("/{guild_id}/connection")
@@ -1012,6 +1078,16 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
             raise HTTPException(409)
         d.mode = data["mode"]
         _record(d,[{"type":"mode"}],d.mode)
+    elif action=="undo":
+        if not d or d.busy or d.pending or data.get("binding")!=d.binding:
+            raise HTTPException(409,"Undo unavailable")
+        d.busy=True
+        try:
+            d.pending=[await _restore(bot,d,data.get("undo"))]
+            d.revision=secrets.token_hex(16)
+            d.result="pending"
+        finally:
+            d.busy=False
     elif action in ("approve", "reject"):
         if not d or not d.pending or d.busy or d.revision != data.get("revision"):
             raise HTTPException(409, "Proposal expired")

@@ -83,7 +83,7 @@ async def test_welcome_preserves_card(client,monkeypatch):
     cfg=guilds.WelcomeConfig(guild_id=42,welcome_type="embed",channel_id=str(client.channel.id),
         embed_data=guilds.WelcomeEmbedData(title="Hello",description="Before",image="https://example.com/image"))
     monkeypatch.setattr(guilds,"get_guild_welcome",AsyncMock(return_value=cfg))
-    patch=AsyncMock()
+    patch=AsyncMock(side_effect=lambda gid,update:setattr(cfg,"embed_data",update.embed_data))
     monkeypatch.setattr(guilds,"patch_guild_welcome",patch)
     await client.call("update","welcome",changes={"message":"Welcome {user_name}!"})
     await client.approve()
@@ -127,7 +127,7 @@ async def test_copy_panel_preserves_destination(client, monkeypatch):
     source = dict(name="Original",panel_id=1,channel_id=str(client.channel.id),categories=[],embed_title="Help")
     target = dict(name="Other",panel_id=2,channel_id=None,categories=[],embed_title="Old")
     monkeypatch.setattr(tickets,"get_panels",AsyncMock(return_value=dict(open_tickets=1,panels=[source,target])))
-    update = AsyncMock(return_value={})
+    update = AsyncMock(side_effect=lambda gid,pid,data:target.update(data) or {})
     monkeypatch.setattr(tickets,"update_panel",update)
     await client.call("copy_panel","tickets",source="#counting",panel="Other")
     update.assert_not_awaited()
@@ -157,3 +157,73 @@ async def test_channel_permissions_preserved_and_delete_denied():
     with pytest.raises(HTTPException):
         await bridge._discord_action(bot,d,dict(action="delete_channel",channel_id=str(ch.id)))
     ch.delete.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_verified_undo_and_conflict(client,monkeypatch):
+    cfg=guilds.WelcomeConfig(guild_id=42,welcome_type="embed",channel_id=str(client.channel.id),
+        embed_data=guilds.WelcomeEmbedData(title="Hello",description="Before"))
+    monkeypatch.setattr(guilds,"get_guild_welcome",AsyncMock(return_value=cfg))
+    monkeypatch.setattr(guilds,"patch_guild_welcome",AsyncMock(side_effect=lambda gid,u:setattr(cfg,"embed_data",u.embed_data)))
+    await client.call("update","welcome",changes={"message":"After"})
+    await client.approve()
+    entry=client.d.history[0]
+    assert entry["verified"] and entry["undo"]
+    await client.call("undo","welcome",id=entry["undo"])
+    cfg.embed_data.description="Other"
+    with pytest.raises(HTTPException):
+        await client.approve()
+    assert cfg.embed_data.description=="Other"
+    cfg.embed_data.description="After"
+    await client.call("undo","welcome",id=entry["undo"])
+    await client.approve()
+    assert cfg.embed_data.description=="Before" and not entry.get("undo")
+
+
+@pytest.mark.asyncio
+async def test_batch_stops_on_error(client,monkeypatch):
+    data={"42":{"current":76,"high_score":90,"channel":str(client.channel.id)}}
+    monkeypatch.setattr(extras.store,"counting_load",lambda:data)
+    monkeypatch.setattr(extras.store,"counting_save_all",lambda updated:None)
+    await client.call("steps","counting",steps=[
+        dict(action="update",module="counting",changes={"allow_chat":True}),
+        dict(action="send_rules",module="counting"),
+        dict(action="update",module="counting",changes={"allow_chat":False})])
+    client.channel.send.side_effect=HTTPException(403,"Denied")
+    with pytest.raises(HTTPException):await client.approve()
+    assert [i["result"] for i in reversed(client.d.history)]==["applied","failed","skipped"]
+    assert data["42"]["allow_chat"]
+
+
+@pytest.mark.asyncio
+async def test_compare_and_diagnose(client,monkeypatch):
+    guild=NS(id=42,me=NS(),roles=[],get_channel=lambda i:client.channel,
+             fetch_member=AsyncMock(return_value=NS(id=1,guild_permissions=client.perms)))
+    client.perms.embed_links=False
+    panels=[dict(name="A",panel_id=1,channel_id=str(client.channel.id),ticket_questions=[{"label":"Why?"}],categories=[]),
+            dict(name="B",panel_id=2,channel_id=None,ticket_questions=[],categories=[])]
+    monkeypatch.setattr(tickets,"get_panels",AsyncMock(return_value=dict(open_tickets=0,panels=panels)))
+    async def inspect(**args):
+        return await dashboard.inspect_server(NS(get_guild=lambda i:guild),client.d,args)
+    result=await inspect(action="compare",source="#counting",panel="B")
+    assert result["differences"]["ticket_questions"]["source"]==[{"label":"Why?"}]
+    result=await inspect(action="diagnose",panel="A")
+    assert "Bot lacks embed_links" in result["panels"][0]["issues"]
+
+
+@pytest.mark.asyncio
+async def test_private_creation_uses_overwrites_at_creation():
+    from unittest.mock import Mock
+    role,default=Mock(),Mock()
+    role.name="Staff"
+    role.managed=False
+    role.is_default.return_value=False
+    role.__lt__=Mock(return_value=True)
+    perms=NS(manage_guild=True,manage_channels=True,manage_roles=True,send_messages=True)
+    member,me=Mock(id=1,guild_permissions=perms),Mock(id=2,guild_permissions=perms,top_role=10)
+    guild=NS(owner_id=1,default_role=default,me=me,get_role=lambda i:role,
+             fetch_member=AsyncMock(return_value=member),create_text_channel=AsyncMock(return_value=NS(id=9)))
+    await bridge._discord_action(NS(get_guild=lambda i:guild),bridge.Device("",monotonic()+3600,("1",42)),
+                                 dict(action="create_private",role="3",role_name="Staff",name="support"))
+    grants=guild.create_text_channel.await_args.kwargs["overwrites"]
+    assert grants[default].view_channel is False and grants[role].view_channel is True

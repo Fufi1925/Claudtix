@@ -122,7 +122,9 @@ async def snapshot(module, guild, member, bot):
                 channel = guild.get_channel(int(p["channel_id"]))
                 if not channel or not channel.permissions_for(member).view_channel:
                     continue
-            panels.append({**{k:p.get(k) for k in FIELDS[module] if k!="channel"},
+            panels.append({**{k:p.get(k) for k in ("staff_roles","ticket_questions","settings","posted","embed_color","embed_image_url","embed_thumbnail_url")},
+                           "category_settings":[{k:v for k,v in c.items() if k not in ("category_id","open_tickets")} for c in p["categories"]],
+                           **{k:p.get(k) for k in FIELDS[module] if k!="channel"},
                            "channel_name":getattr(channel,"name",None) if p.get("channel_id") else None,
                            "panel_id":str(p["panel_id"]), "channel_id":str(p["channel_id"]) if p.get("channel_id") else None,
                            "categories":[c["name"] for c in p["categories"]]})
@@ -374,3 +376,97 @@ async def apply(bot, device, op):
         if "enabled" in data:
             check(saved["module_enabled"]==data["enabled"],"Counting switch not verified",409)
     return {"module":module,"action":action,"result":result,"saved":saved}
+
+async def inspect_server(bot, device, args):
+    from api.routes.dashboard_ai import CONNECT_MODULES
+    actor,gid = device.owner
+    guild = bot.get_guild(gid)
+    check(guild and guild.me,"Server unavailable",404)
+    member = await guild.fetch_member(int(actor))
+    check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Manage Server required",403)
+    action = args["action"]
+    if action=="history":
+        return {"history":device.history,"scope":"current session"}
+    if action=="diagnose" and args.get("module","tickets")!="tickets":
+        module = args["module"]
+        check(isinstance(module,str) and module in FIELDS,"Unknown module")
+        state = await snapshot(module,guild,member,bot)
+        issues = list(state.get("warnings") or [])
+        if "channel" in FIELDS[module] and module!="sticky":
+            cid=state.get(channel_key(module))
+            if not cid:
+                issues.append("Channel not configured")
+            else:
+                perms=guild.get_channel(int(cid)).permissions_for(guild.me)
+                for key in (("connect","speak") if module=="music" else ("send_messages",)):
+                    if not getattr(perms,key): issues.append("Bot lacks "+key)
+        if state.get("enabled") is False or state.get("module_enabled") is False:
+            issues.append("Disabled")
+        return {"settings":state,"issues":issues}
+    tickets = await snapshot("tickets",guild,member,bot)
+    panels = tickets["panels"]
+    if action=="compare":
+        check(all(isinstance(args.get(k),str) and args[k].strip() for k in ("source","panel")),"Select two panels")
+        a,b = (panel_for(panels,args[k]) for k in ("source","panel"))
+        return {"source":a["name"],"target":b["name"],"differences":{
+            k:{"source":v,"target":b[k]} for k,v in a.items() if k!="panel_id" and v!=b[k]},
+            "roles":{str(r.id):r.name for r in guild.roles}}
+    if action=="diagnose":
+        if args.get("panel"): panels=[panel_for(panels,args["panel"])]
+        reports=[]
+        for panel in panels:
+            issues=[]
+            if not panel["categories"]: issues.append("No ticket categories")
+            if not panel["posted"]: issues.append("Panel not posted")
+            if not panel["channel_id"]: issues.append("Choose a panel channel")
+            else:
+                perms=guild.get_channel(int(panel["channel_id"])).permissions_for(guild.me)
+                for key in ("view_channel","send_messages","embed_links"):
+                    if not getattr(perms,key): issues.append("Bot lacks "+key)
+            for item in [panel,*panel["category_settings"]]:
+                for rid in item.get("staff_roles") or []:
+                    if not guild.get_role(int(rid)): issues.append("Missing team role "+str(rid))
+                cid=item.get("discord_category_id")
+                if cid and not guild.get_channel(int(cid)): issues.append("Missing category "+item["name"])
+            reports.append({"panel":panel["name"],"issues":issues})
+        return {"panels":reports,"issues":[] if panels else ["No visible panels"]}
+    channels=[]
+    for c in guild.channels:
+        if c.permissions_for(member).view_channel and c.permissions_for(guild.me).view_channel:
+            channels.append({"id":str(c.id),"name":c.name,"type":str(c.type),"category":getattr(c.category,"name",None),
+                             "bot_permissions":str(c.permissions_for(guild.me).value)})
+    return {"server":guild.name,"members":guild.member_count,"channels":channels,
+            "roles":[{"name":r.name,"id":str(r.id),"permissions":str(r.permissions.value)} for r in guild.roles],
+            "modules":{k:v for k,v in (await guild_modules.get_states(gid)).items() if k in CONNECT_MODULES},
+            "open_tickets":tickets["open_tickets"],"panels":[{k:p[k] for k in ("name","channel_name","channel_id","categories")} for p in panels]}
+
+
+def selected(op, state):
+    if op["module"]=="tickets":
+        state=next((x for x in state["panels"] if x["panel_id"]==op["panel_id"]),{})
+    return {k:state.get(channel_key(op["module"]) if k=="channel" else k) for k in op["changes"]}
+
+
+async def checked_apply(bot, d, op):
+    if op["action"]!="update" or op["module"]=="sticky":
+        return await apply(bot,d,op)
+    module=op["module"]
+    before=selected(op,await prepare(bot,d,{"action":"read","module":module}))
+    check("expected" not in op or op["expected"]==before,"Settings changed since save",409)
+    expected=dict(op["changes"])
+    if "channel" in expected: expected["channel"]=op["channel_id"]
+    result=await apply(bot,d,op)
+    after=selected(op,result["saved"])
+    op["verified"]=after==expected
+    result["verified"]=op["verified"]
+    check(op["verified"],"Save could not be verified",409)
+    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled"}):
+        try:
+            validate(module,before)
+        except HTTPException:
+            pass
+        else:
+            op["restore"]={"action":"update","module":module,"changes":before}
+            if module=="tickets":op["restore"]["panel"]=op["panel_id"]
+            op["after"]=after
+    return result

@@ -8,7 +8,7 @@ type Guild = { name: string; id: string };
 type Connection = {
   connected: boolean;
   ended?: string;
-  history?: { at: number; action: string; target: string; result: string }[];
+  history?: { undo?:string; verified?:boolean; module?:string; name?:string; fields?:string[]; at: number; action: string; target: string; result: string }[];
   mode?: string;
   binding?: string;
   tested?: boolean;
@@ -91,7 +91,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       );
     }
   }
-  async function run(action: string, target = guild, mode?: string) {
+  async function run(action: string, target = guild, mode?: string, undo?: string) {
     if (!target || busy) return;
     setBusy(true);
     notify("");
@@ -105,6 +105,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             action,
             mode,
             binding: state?.binding,
+            undo,
 
             code: action === "pair" ? code : undefined,
             revision: state?.revision,
@@ -115,7 +116,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         const reason = (await response.json().catch(() => ({}))).detail;
         if (
           typeof reason === "string" &&
-          /^(Bot lacks [a-z_]+|Actor lacks [a-z_]+|Bot role too low|Actor role too low|Protected target|Session expired|Track not in library|Voice connection failed|Channel access denied|Already connected|Proposal expired)$/i.test(
+          /^(Bot lacks [a-z_]+|Actor lacks [a-z_]+|Bot role too low|Actor role too low|Protected target|Session expired|Track not in library|Voice connection failed|Channel access denied|Already connected|Dashboard: Settings changed since save|Undo unavailable|Proposal expired)$/i.test(
             reason,
           )
         ) {
@@ -193,6 +194,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
     enabled: t("Aktiv", "Enabled"),
     wrong_number_mode: t("Falsche Zahl", "Wrong number"),
     double_post_mode: t("Doppelter Beitrag", "Double post"),
+    create_private: t("Privaten Kanal erstellen", "Create private channel"),
     delete_channel: t("Kanal dauerhaft löschen", "Permanently delete channel"),
     set_access: t("Kanalrechte ändern", "Change channel permissions"),
     message: t("Nachricht", "Message"),
@@ -376,8 +378,11 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                   ? state.history.map((item, i) => (
                       <p key={i}>
                         {new Date(item.at * 1000).toLocaleTimeString()} ·{" "}
-                        {item.action} {item.target} ·{" "}
-                        {results[item.result] || item.result}
+                        {[item.action,item.module,item.name,item.target].filter(Boolean).join(" · ")} ·{" "}
+                        {item.result==="skipped" ? t("Übersprungen","Skipped") : results[item.result] || item.result}
+                        {item.verified && <strong> · {t("Überprüft","Verified")}</strong>}
+                        {item.fields?.length ? <span style={{display:"block",overflowWrap:"anywhere"}}>{item.fields.map(k=>labels[k] || k.replaceAll("_"," ")).join(", ")}</span> : null}
+                        {item.undo && <button type="button" style={{minHeight:44}} disabled={busy || !!state.pending?.length} onClick={()=>run("undo",guild,undefined,item.undo)}>{t("Rücknahme prüfen","Review undo")}</button>}
                       </p>
                     ))
                   : t("Noch keine Änderungen.", "No changes yet.")}
@@ -385,9 +390,9 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               <h3>{results[state.result || ""]}</h3>
               {state.pending?.length ? (
                 <article key={state.revision}>
-                  {state.pending.map((op) =>
+                  {state.pending.map((op, index) =>
                     op.action ? (
-                      <p key={op.action}>
+                      <p key={index}>
                         <strong>{labels[op.action] || op.action}</strong> ·{" "}
                         {[
                           op.module,

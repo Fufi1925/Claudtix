@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e53e284d81e7ef9cf6c698519ac2c66b3db4b388",
+   "at": "1798336427",
+   "subject": "Discord-Kanäle, Moderation und Ticketpanels über MCP verwalten",
+   "body": "manage_channels prüft Kanalrechte und unterstützt einzelne Änderungen für Rollen und Mitglieder. Die KI kann Text- und Sprachkanäle erstellen, umbenennen und löschen sowie Kategorien erstellen. moderate_member bündelt bestehende Aktionen mit Rollenprüfung. copy_ticket_panel übernimmt befüllte Anzeige- und Begrüßungsfelder zwischen vorhandenen Panels. Zielkanal und Zuständigkeiten bleiben erhalten. Anleitung, Freigabe und Channel Log ergänzt. 40 Tests und TypeScript bestanden.\n\n```diff\n- Kanalverwaltung und Moderation waren im allgemeinen Discord-Werkzeug versteckt.\n+ Die KI kann Kanäle verwalten und einzelne Zugriffsrechte prüfen und ändern.\n+ Moderation und das Kopieren von Ticketpanel-Texten haben eigene Werkzeuge.\n```"
+  },
+  {
    "commit": "346623e7a3e78e256deb00da17178ca03dbf3c3a",
    "at": "1798323045",
    "subject": "MCP sendet farbige Components V2 mit CloudTIX-Emojis",

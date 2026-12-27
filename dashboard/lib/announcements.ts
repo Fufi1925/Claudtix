@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-ai-workflows",
+    label: "Channel Log · AI workflows",
+    summary: "Review settings, compare tickets and undo supported changes.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "27.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Review your server by chat" },
+      { type: "text", text: "{{emoji:check}} Explore channels and roles, compare ticket panels and diagnose common issues. Run up to eight dashboard steps. Check your session history to review results and undo supported changes." },
+    ],
+  },
+  {
     id: "2026-12-ai-management",
     label: "Channel Log · Discord management",
     summary: "Manage channels and copy ticket panel settings by chat.",
