@@ -334,8 +334,25 @@ BASES += ['28e90903db2e166e3679b78458ffe46f6f8c60ca']
 FILES += ['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py']
 BASES += ['0ac7a8bc4d77ea1b12011922c7a4a404e034a9a8']
 
-FILES += ['bot/api/routes/dashboard_ai.py']
-BASES += ['987c4be652c9a60bffe5315a9a8b4d900524c356']
+FILES += ['bot/api/routes/dashboard_ai.py', 'bot/utils/ai_dashboard.py', 'bot/utils/ai_role_tools.py', 'bot/utils/ai_server_plan.py']
+BASES += ['987c4be652c9a60bffe5315a9a8b4d900524c356', '7dac00ff457893494695bc52c74d23f372ae70da']
+# Die KI-Dateien kamen bisher nicht ueber dieses Paket auf den Server. Jeder auf
+# main veroeffentlichte Stand kann dort liegen; nur diese exakten Quellen annehmen.
+BASES += ['30ed8937d2b6f01b7dc66bbdbe8fc0eaff0456e6',
+          'a68a6f3e6234b9265fdd096963a1a3300cb4251d',
+          '95fa86e864d967175e1393d9a8778f3a83489982',
+          'd7de6e677389b900a4cd073b74276110a2585af8',
+          '3081ff1c5df49ce128b091d7140f778dd93aa0b1',
+          'e53e284d81e7ef9cf6c698519ac2c66b3db4b388',
+          '346623e7a3e78e256deb00da17178ca03dbf3c3a',
+          '9b4ddfc907fc67f24d63e7ec097b83e90ad47f96',
+          'c5a14bf1ddb2942313be9e0908fe6d43bb09f97a',
+          'cc02c0ec78ba6d4d11a940fd6fd3c1d1aa502094',
+          '96083109281c6c1847137e1fb9c8de8384ef32d5',
+          '4f43c54bd2d65c259a882c4a3141c7752c272d99',
+          '84354f6c26203620d0c5a3635da05b0fdfc94602',
+          '6ccf448bc1caebd4f4c6b0c6e899521d51b88b97',
+          'c678c87bdbeae709ca566cfa8b2f642bbf3e03f6']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)

@@ -129,7 +129,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         if (response.status === 403) {
           if (reason === "Manage Server required.") {
             notify(t("Discord konnte „Server verwalten“ nicht bestätigen. Prüfe deine Rechte und melde dich erneut an.", "Discord could not confirm Manage Server. Check your permissions and sign in again."));
-          } else if (reason === "CloudTIX owner access required for the support server.") {
+          } else if (typeof reason === "string" && reason.startsWith("CloudTIX owner access required")) {
             notify(t("Nur CloudTIX-Besitzer können den Supportserver koppeln.", "Only CloudTIX owners can pair the support server."));
           } else {
             notify(t("Zugriff verweigert. Prüfe Anmeldung und Serverrechte (403).", "Access denied. Check your login and server permissions (403)."));

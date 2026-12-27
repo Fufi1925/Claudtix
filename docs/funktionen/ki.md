@@ -42,6 +42,8 @@ Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein
 
 Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst darf, bestimmst nur du im Konto. Gib Zugangsdaten nie in einen Chat ein.
 
+Den CloudTIX-Supportserver können nur Owner aus `OWNER_IDS` mit dem Recht „Server verwalten“ auswählen.
+
 ## Für Betreiber
 
 | Variable | Verwendung |

@@ -92,6 +92,16 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id:"ai-support-server-owners",label:"Channel Log · Assistant access on the support server",
+    summary:"CloudTIX owners can connect their assistant to the support server.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Assistant access on the support server"},
+      {type:"text",text:"{{emoji:check}} CloudTIX owners can select this server under Account → Connect AI. Nobody else can pair an assistant with it."},
+      {type:"text",text:"{{emoji:check}} Owner access is checked again with every request."},
+    ],
+  },
+  {
     id:"verification-artwork-access",label:"Channel Log · Verification artwork and channel access",
     summary:"Choose a custom verification banner and manage channel permissions by chat.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

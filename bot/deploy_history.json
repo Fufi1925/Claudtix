@@ -1,6 +1,24 @@
 {
  "commits": [
   {
+   "commit": "5cd977b2ccae30cbc94c9362e5ad927dc6b5744d",
+   "at": "1798404272",
+   "subject": "MCP-Status bei vorübergehenden Ausfällen erneut abfragen und Supportserver-Sperre erklären",
+   "body": "```diff\n+ Konkrete Fehler und erneute Statusprüfung unter KI verbinden\n```"
+  },
+  {
+   "commit": "7dac00ff457893494695bc52c74d23f372ae70da",
+   "at": "1798403621",
+   "subject": "MCP für Besitzer auf dem CloudTIX-Supportserver freischalten (#16)",
+   "body": "Unter Konto → KI verbinden können Bot-Besitzer mit Discord-Verwaltungsrechten den Supportserver auswählen. Die Rechte werden bei der Kopplung und bei MCP-Anfragen geprüft. Der öffentliche Lesezugriff bleibt unverändert. Dashboard- und Python-Prüfungen vor Ergänzung der Release-Listen bestanden.\n\n```diff\n+ Supportserver für berechtigte Besitzer freigeschaltet\n+ Regressionstest und Infynix-Update ergänzt\n```"
+  },
+  {
+   "commit": "987c4be652c9a60bffe5315a9a8b4d900524c356",
+   "at": "1798403022",
+   "subject": "Cloudy schlanker machen, Zufallslooks ergänzen und Winterdesign entfernen",
+   "body": "Was sich geändert hat:\n\n- Cloudy hat wieder die schlanke Form von früher und behält die 3D-Optik.\n  Hüte, Kleidung und Extras sind auf die neue Silhouette angepasst.\n- Im Kleiderschrank stellt \"Zufälliger Look\" einen kompletten Cloudy zusammen.\n  Mit \"Bei jedem Besuch ein neuer Look\" passiert das einmal je Besuch. Die\n  Einstellung gilt im jeweiligen Browser.\n- Neue Extras: Schnurrbart und Luftballon.\n- Neuer Standardlook ist Himmelblau mit Keimling. Wer selbst etwas gewählt\n  hat, behält es. \"Zurücksetzen\" führt zum Standardlook.\n- Der Trick \"Niesen\" hat einen kurzen Ton. Niest Cloudy von selbst, bleibt er\n  still.\n- Das Winterdesign ist vollständig entfernt: Eckschalter, Schneefall,\n  Einstellungen im Konto und Weihnachtsmütze.\n\nBenutzung: Cloudy anklicken, dann Kleidung oder Tricks wählen. Schnurrbart und\nLuftballon speichert der Bot erst mit diesem Stand im Konto, bis dahin bleiben\nsie auf dem Gerät.\n\n```diff\n- Cloudy war breit gebaut und hing in Kleidung weit nach unten\n- Zwei Extras und keine Zufallsauswahl\n- Weiße Wolke als Standard\n- Niesen ohne Ton\n- Winterdesign mit Eckschalter, Schnee und Einstellungen im Konto\n+ Cloudy ist schlank wie früher, in 3D\n+ Vier Extras, zufälliger Look per Klick oder bei jedem Besuch\n+ Himmelblau mit Keimling als Standard\n+ Niesen mit kurzem Ton nach dem Klick\n+ Kein Winterdesign mehr\n```\n\nDurchgeführte Prüfungen (lokal, synthetisches Konto):\n\n- tools/check_cloudy.cjs vollständig bestanden: Tricks, Flug, alle Looks,\n  Zufallslook, Standardlook, Nies-Ton, Chat, fünf Handy- und Tablet-Größen,\n  Hell und Dunkel, reduzierte Bewegung, älterer Bot.\n- Dashboard mit Node 24: 266 Tests bestanden, 1 übersprungen. Die Tests des\n  entfernten Winterdesigns sind entfallen, test cloudy-looks ist neu.\n- TypeScript und Produktions-Build bestanden.\n- Bot: test_cloudy_looks, test_cloudy_speed und test_privacy_erasure bestanden.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgGx9fMqiFhoEqFYE3J"
+  },
+  {
    "commit": "5d2ca2191de5fb29f318a8bb3b89c2923ac55e68",
    "at": "1798401825",
    "subject": "Neuen Cloudy mit der neuen Kontoseite zusammenführen",
