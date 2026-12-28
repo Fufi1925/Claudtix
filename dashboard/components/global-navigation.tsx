@@ -13,6 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
+import { HOME_2027_PATH } from "@/lib/home-2027";
 import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
 
@@ -37,16 +38,21 @@ export function GlobalNavigation() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [active, setActive] = useState("");
+  // The test homepage uses the same sections, so its links stay on that page.
+  const preview = pathname === HOME_2027_PATH;
+  const homepage = pathname === "/" || preview;
+  const home = preview ? HOME_2027_PATH : "/";
+  const [scrolled, setScrolled] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
   const links =
-    pathname === "/"
+    homepage
       ? [
           { href: "/dashboard", label: "Dashboard" },
-          { href: "/#cloudy", label: "Cloudy" },
-          { href: "/#setup", label: copy("Einrichtung", "Setup") },
-          { href: "/#premium", label: "Premium" },
-          { href: "/#faq", label: "FAQ" },
+          { href: `${home}#cloudy`, label: "Cloudy" },
+          { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
+          { href: `${home}#premium`, label: "Premium" },
+          { href: `${home}#faq`, label: "FAQ" },
         ]
       : !["/dashboard", "/konto", "/account"].some(prefix => pathname.startsWith(prefix)) ? [
           { href: "/docs", label: copy("Dokumentation", "Documentation") },
@@ -66,12 +72,12 @@ export function GlobalNavigation() {
           { href: "/konto", label: copy("Profil", "Profile") },
         ];
 
-  const menuLinks = pathname === "/" ? [
-    { href: "/#features", label: "Features" },
-    { href: "/#cloudy", label: "Cloudy" },
-    { href: "/#setup", label: copy("Einrichtung", "Setup") },
-    { href: "/#premium", label: "Premium" },
-    { href: "/#faq", label: "FAQ" },
+  const menuLinks = homepage ? [
+    { href: `${home}#features`, label: "Features" },
+    { href: `${home}#cloudy`, label: "Cloudy" },
+    { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
+    { href: `${home}#premium`, label: "Premium" },
+    { href: `${home}#faq`, label: "FAQ" },
     { href: "/growth", label: copy("Wachstum", "Growth") },
     { href: "/docs", label: copy("Dokumentation", "Documentation") },
     { href: "/commands", label: copy("Befehle", "Commands") },
@@ -90,6 +96,13 @@ export function GlobalNavigation() {
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, [pathname]);
+  useEffect(() => {
+    if (!preview) return;
+    const update = () => setScrolled(window.scrollY > 40);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [preview]);
   useEffect(() => {
     if (!open) return;
     const dialog = panel.current;
@@ -148,7 +161,7 @@ export function GlobalNavigation() {
   return (
     <>
       <div className={styles.spacer} aria-hidden="true" />
-      <header className={styles.header} data-no-translate>
+      <header className={styles.header} data-clear={preview && !scrolled ? "true" : undefined} data-no-translate>
         <nav
           className={styles.bar}
           data-dashboard={String(pathname.startsWith("/dashboard"))}

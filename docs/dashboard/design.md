@@ -25,6 +25,17 @@ Der Schalter mit Sonne und Mond gilt für Website und Dashboard. Die Auswahl ble
 
 Discord-Vorschauen bleiben dunkel, damit Farben wie in Discord aussehen.
 
+## Neue Startseite (Test)
+
+Unter [`/new-homepage-2027`](https://cloudtix.vercel.app/new-homepage-2027) steht die neue Startseite zum Ausprobieren. Die normale Startseite bleibt unverändert. Suchmaschinen nehmen die Testseite nicht auf.
+
+- **Dateien:** `components/home/homepage-2027.tsx` und `homepage-2027.module.css`. Die Adresse steht in `lib/home-2027.ts`.
+- **Bilder:** Wolken und Tasten liegen unter `public/images/home-2027/`. Von den Tasten gibt es je ein Bild im ausgeschalteten und im eingeschalteten Zustand, breit für den PC und hoch für das Handy. Jeder Schalter blendet nur seinen Ausschnitt um. Beide Bilder müssen deshalb denselben Aufbau haben.
+- **Handy-Vorschau, Fragen und Live-Zahlen** kommen aus `new-homepage.tsx` und gelten für beide Startseiten.
+- **Farbe:** Schwarz, Grau und Weiß. Nur Cloudys Himmel ist blau.
+
+Zum Übernehmen bindet `app/page.tsx` die Komponente `Homepage2027` ein.
+
 ## Kontoseite
 
 `/konto` folgt den Apple Human Interface Guidelines. Am Handy öffnet eine Liste die einzelnen Bereiche, ab 801 Pixeln stehen Liste und Inhalt nebeneinander. Beide Ansichten haben dieselben Funktionen.

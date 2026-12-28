@@ -40,7 +40,7 @@ import { SUPPORT_INVITE } from "@/lib/legal";
 import { HomepageCloudy } from "./homepage-cloudy";
 import styles from "./new-homepage.module.css";
 
-type Copy = (de: string, en: string) => string;
+export type Copy = (de: string, en: string) => string;
 type Numbers = {
   guilds?: number;
   users?: number;
@@ -156,7 +156,7 @@ const FEATURES = [
   },
 ] as const;
 
-const FAQ = [
+export const FAQ = [
   [
     "Ist CloudTIX kostenlos?",
     "Is CloudTIX free?",
@@ -212,12 +212,21 @@ function DemoToggle({
   );
 }
 
-function PhonePreview({ active, copy }: { active: number; copy: Copy }) {
+export function PhonePreview({
+  active,
+  copy,
+  bare = false,
+}: {
+  active: number;
+  copy: Copy;
+  /** Device only, for pages that bring their own backdrop and caption. */
+  bare?: boolean;
+}) {
   const [saved, setSaved] = useState(false);
   const [claimed, setClaimed] = useState(false);
   return (
     <div className={styles.phoneWrap}>
-      <div className={styles.phoneHalo} aria-hidden="true" />
+      {!bare && <div className={styles.phoneHalo} aria-hidden="true" />}
       <div
         className={styles.phone}
         aria-label={copy(
@@ -537,12 +546,14 @@ function PhonePreview({ active, copy }: { active: number; copy: Copy }) {
           <div className={styles.homeIndicator} aria-hidden="true" />
         </div>
       </div>
-      <span className={styles.demoCaption}>
-        {copy(
-          "Interaktive Vorschau · Beispieldaten",
-          "Interactive preview · Sample data",
-        )}
-      </span>
+      {!bare && (
+        <span className={styles.demoCaption}>
+          {copy(
+            "Interaktive Vorschau · Beispieldaten",
+            "Interactive preview · Sample data",
+          )}
+        </span>
+      )}
     </div>
   );
 }
@@ -925,7 +936,15 @@ function AnimatedStat({
   );
 }
 
-function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
+export function LiveNumbers({
+  copy,
+  language,
+  className = styles.stats,
+}: {
+  copy: Copy;
+  language: string;
+  className?: string;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const [numbers, setNumbers] = useState<Numbers | null>(null);
   const [failed, setFailed] = useState(false);
@@ -974,7 +993,7 @@ function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
     };
   }, []);
   return (
-    <div className={styles.stats} ref={root}>
+    <div className={className} ref={root}>
       {(
         [
           ["guilds", numbers?.guilds, copy("Communities", "Communities")],
