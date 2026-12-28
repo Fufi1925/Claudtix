@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "0f6f0863546e4b970eb73230324d8348e7729920",
+   "at": "1798424462",
+   "subject": "Neue Emojis für verbundene KI-Assistenten freigeben",
+   "body": "Der MCP-Connector gibt mit bot_emojis jetzt auch die 300 Emojis aus dem Paket „mono“ aus. Verbundene Assistenten können sie in Components-V2-Nachrichten und auf Link-Buttons verwenden, zum Beispiel mit {{emoji:mono_party}}. Bisher waren sie nur in der Emoji-Auswahl im Dashboard nutzbar.\n\nDie Kennzeichnung manual_only bleibt. Die neuen Emojis ersetzen weiterhin nichts automatisch und können nicht als Standard-Emoji eines Servers gespeichert werden. Die sieben Cloudy-Emojis und das Partnerschaftspaket bleiben ausgeblendet. Channel Log und Anleitung sind ergänzt. Der neue Stand wirkt erst nach dem Update des Bots auf Infynix.\n\nPrüfungen: test_ai_connect mit neuem Test bestanden, dieser schlägt ohne die Änderung fehl. Tests für Emoji-Auswahl, Emoji-Verweise und Partnerschaft sowie TypeScript bestanden. In test_announcement_blocks besteht die neue Vorlage; 17 ältere Vorlagen scheitern dort wie auf main an der Mindestlänge. Kein Test auf dem Live-Server.\n\n```diff\n- Der Connector gab nur die 90 Emojis aus dem Paket „neutral“ aus.\n- Assistenten konnten die 300 neuen Emojis nicht in Nachrichten einsetzen.\n+ Der Connector gibt zusätzlich die 300 Emojis aus dem Paket „mono“ aus.\n+ Assistenten können sie in Nachrichten und auf Link-Buttons einsetzen.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHY46zwVCuFwneMD1N"
+  },
+  {
    "commit": "b44be495776d08af7f379bd3a82e3f0bcb4758a7",
    "at": "1798421078",
    "subject": "Prüfung des Infynix-Pakets beschleunigen",
