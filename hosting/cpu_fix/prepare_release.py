@@ -419,6 +419,7 @@ BASES += ['4dfa07fa79e1fab487aa6aa911f091a7e13779c4']
 # gepruefte Stand bleibt auf dem Server liegen und wird nicht ersetzt.
 KEEP = {'bot/api/routes/personal_voice.py': ['ee159560de9bcf9f9cd27ab3721669dfeccc7cd2e5f51230b82744ecbc1f090d']}
 
+BASES += ['f21a617c30731882823cc39c6aa23646a2181a7c']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
