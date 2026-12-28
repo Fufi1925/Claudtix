@@ -31,6 +31,8 @@ class PremiumBoosts(Cog):
     def cog_unload(self):
         self.reconcile.cancel()
         self.deliver.cancel()
+        if getattr(self, "_receipt_task", None):
+            self._receipt_task.cancel()
         if getattr(self, "_role_task", None):
             self._role_task.cancel()
 
@@ -58,6 +60,11 @@ class PremiumBoosts(Cog):
                     logger.warning("Premium role refresh deferred to periodic retry")
 
             self._role_task = asyncio.create_task(sync_role())
+
+    async def after_withdrawal(self):
+        """Acknowledge without delay; the 30-second loop retries if this send fails."""
+        self._receipt_task = asyncio.create_task(self.send_pending())
+        await self.changed()
 
     async def check_user(self, user_id, *, force=False):
         guild = self.client.get_guild(rewards.HOME_GUILD_ID)
@@ -174,8 +181,9 @@ class PremiumBoosts(Cog):
                     order = await asyncio.to_thread(
                         rewards.confirmation, row["user_id"], row["order_id"]
                     )
-                    de = order["language"] == "de"
                     kind = row["kind"]
+                    receipt = order["withdrawal_receipt"] if kind == "withdrawn" else None
+                    de = (order["withdrawal"]["language"] if receipt else order["language"]) == "de"
                     titles = {
                         "registered": (
                             "Boost-Einlösung registriert",
@@ -198,7 +206,7 @@ class PremiumBoosts(Cog):
                             "Boost-Prüfung erforderlich",
                             "Boost verification required",
                         ),
-                        "withdrawn": ("Widerruf bestätigt", "Withdrawal acknowledged"),
+                        "withdrawn": ("Dein Widerruf ist eingegangen", "We received your withdrawal"),
                         "expired": (
                             "Boost-Premium abgelaufen",
                             "Boost Premium expired",
@@ -232,9 +240,9 @@ class PremiumBoosts(Cog):
                         )
                     elif kind == "withdrawn":
                         details.append(
-                            "Deine Prämie ist widerrufen. Verwalte Boost-/Nitro-Abonnements separat bei Discord."
+                            "Die angehängte Datei enthält deine Erklärung mit Datum und Uhrzeit. Bewahre sie auf. Dein Boost und ein Nitro-Abonnement laufen bei Discord weiter, bis du sie dort beendest."
                             if de
-                            else "Your reward has been withdrawn. Manage boost/Nitro subscriptions separately at Discord."
+                            else "The attached file contains your declaration with date and time. Keep it. Your boost and any Nitro subscription continue at Discord until you end them there."
                         )
                     buttons = []
                     base = dashboard_url()
@@ -245,7 +253,12 @@ class PremiumBoosts(Cog):
                                 url=base + "/dashboard/premium",
                             )
                         )
-                    raw = json.dumps(order, ensure_ascii=False, indent=2).encode()
+                    if receipt:
+                        name = f"{'widerruf' if de else 'withdrawal'}-{order['id']}.txt"
+                        raw = receipt.encode("utf-8-sig")
+                    else:
+                        name = f"premium-boost-{order['id']}.json"
+                        raw = json.dumps(order, ensure_ascii=False, indent=2).encode()
                     await asyncio.wait_for(
                         user.send(
                             view=Panel(
@@ -260,7 +273,7 @@ class PremiumBoosts(Cog):
                             ),
                             file=discord.File(
                                 io.BytesIO(raw),
-                                filename=f"premium-boost-{order['id']}.json",
+                                filename=name,
                             ),
                             nonce=f"pb:{row['id']}",
                             allowed_mentions=discord.AllowedMentions.none(),

@@ -81,7 +81,12 @@ test('terms and the consent text of Boost Premium name the same offer',()=>{
  const text=german(LEGAL_DOCUMENTS.find(d=>d.slug==='terms'));
  for(const [boosts,months] of [[1,2],[2,5]]){assert.match(code,new RegExp(`"boosts": ${boosts}, "months": ${months}|"months": ${months}, "boosts": ${boosts}`));assert(text.includes(`${boosts} Boost`)&&text.includes(`${months} Kalendermonate`))}
  for(const value of ['28 Tage','21 Tage','14 Tagen','drei Server','nicht automatisch'])assert(text.includes(value),value);
- assert(fs.readFileSync(path.join(root,'components/dashboard/premium-boosts.tsx'),'utf8').includes('Prämie widerrufen'));
+ // Labels of the statutory withdrawal function, section 356a BGB.
+ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+ for(const file of ['components/dashboard/premium-boosts.tsx','components/public-footer.tsx','app/premium/page.tsx','app/dashboard/premium/widerruf/page.tsx'])assert(read(file).includes('Vertrag widerrufen'),file);
+ assert(read('components/dashboard/boost-withdrawal.tsx').includes('Widerruf bestätigen'));
+ for(const label of ['Vertrag widerrufen','Widerruf bestätigen','/dashboard/premium/widerruf'])assert(text.includes(label),label);
+ assert(code.includes('„Vertrag widerrufen“')&&code.includes('/dashboard/premium/widerruf'));
 });
 test('every cookie set in the source is listed, and every listed one exists',()=>{
  const louckup=['config.py','main.py'].map(f=>fs.readFileSync(path.join(root,'../louckup/louckup_app',f),'utf8')).join('\n');

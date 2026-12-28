@@ -1,5 +1,4 @@
 "use client";
-import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 
@@ -7,12 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Download, Loader2, RefreshCw } from "lucide-react";
 import { boostMessage } from "@/lib/premium-boost-copy";
+import { WITHDRAWAL_PATH, canWithdraw } from "@/lib/premium-withdrawal";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 
 export function PremiumBoosts({ onChanged, hasPremium=false }: {onChanged?: () => void; hasPremium?: boolean}) {
-  const ask = useDashboardConfirmation();
   const de = useWebsiteLocale().startsWith("de");
   const language = de ? "de" : "en";
   const t = (a:string,b:string) => de ? a : b;
@@ -67,7 +66,7 @@ export function PremiumBoosts({ onChanged, hasPremium=false }: {onChanged?: () =
       {order.reason&&<p className="text-sm text-amber-200">{boostMessage(order.reason,de)}</p>}
       <div className="flex flex-wrap gap-3 text-sm"><button disabled={busy} onClick={()=>void run(()=>download(order.id))} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2"><Download size={14}/>{t("Bestätigung herunterladen","Download confirmation")}</button>
         {["awaiting_boost","awaiting_manual"].includes(order.status)&&<a className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2" href={data.support_invite} target="_blank" rel="noreferrer"><ArrowUpRight size={14}/>{t("Support-Server öffnen","Open support server")}</a>}
-        {order.status!=="withdrawn"&&Date.now()/1000<=order.created_at+14*86400&&<button disabled={busy} onClick={async ()=>{if(await ask({ message: t("Diese Boost-Prämie wirklich widerrufen? Discord-Abonnements werden dadurch nicht gekündigt.","Withdraw this boost reward? This does not cancel Discord subscriptions."), confirmLabel: "Widerrufen", destructive: true }))void run(async()=>{await api.withdrawBoostPremium(order.id);});}} className="rounded-lg border border-red-400/30 px-3 py-2 text-red-200">{t("Prämie widerrufen","Withdraw reward")}</button>}
+        {canWithdraw(order)&&<Link href={`${WITHDRAWAL_PATH}?order=${order.id}`} className="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-4 py-2 font-bold text-white hover:bg-white/10">{t("Vertrag widerrufen","Withdraw from contract")}</Link>}
       </div><p className="break-all text-xs text-neutral-500">{order.id}</p>
     </article>)}</div>}
   </section>;

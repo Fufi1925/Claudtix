@@ -30,6 +30,14 @@ Früher angebotene Kaufpakete gibt es nicht mehr. Bereits vergebenes Premium ble
 
 Gibst du einen Platz frei, ist er 30 Tage gesperrt. Die anderen bleiben nutzbar.
 
+## Vertrag widerrufen
+
+1. Unten auf jeder Seite oder bei deiner Einlösung **Vertrag widerrufen** wählen.
+2. Vertrag und Namen prüfen.
+3. **Widerruf bestätigen**. Premium aus dieser Einlösung endet sofort.
+
+Danach speicherst du die Eingangsbestätigung mit Datum und Uhrzeit. Sie kommt auch als Discord-Nachricht. Dein Boost bei Discord läuft weiter, bis du ihn dort beendest.
+
 ## Weitere Wege
 
 - **Coins:** Tage sammeln und einlösen, siehe [Community](community.md#coins).
@@ -53,3 +61,5 @@ Läuft Premium aus, bleiben deine Einstellungen gespeichert. Die Funktionen paus
 ## Für das Team
 
 Premium verwalten können Owner und Personen mit der Rolle **Premium Manager** ohne Serverbegrenzung. Zwei-Boost-Angebote stehen unter **Admin → Premium → Boost-Prüfungen**.
+
+Ändern sich die Bedingungen in `bot/utils/premium_boosts.py`, bekommt `VERSION` einen neuen Wert. Neue Einlösungen pausieren dann, bis ein Owner sie im Admin-Bereich erneut freigibt.

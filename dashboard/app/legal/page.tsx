@@ -17,7 +17,7 @@ export async function generateMetadata() { return publicPageMetadata(previewBySl
 const TASKS: { text: Text; path: string; hash: string; localized?: true }[] = [
   { text: ["Meine Daten herunterladen", "Download my data"], path: "/konto", hash: "datenschutz" },
   { text: ["Mein Konto löschen", "Delete my account"], path: "/konto", hash: "gefahrenbereich" },
-  { text: ["Boost-Premium widerrufen", "Withdraw from Boost Premium"], path: "/terms", hash: "widerruf", localized: true },
+  { text: ["Boost-Premium widerrufen", "Withdraw from Boost Premium"], path: "/dashboard/premium/widerruf", hash: "" },
   { text: ["Rechtswidrige Inhalte melden", "Report illegal content"], path: "/imprint", hash: "inhalte-melden", localized: true },
   { text: ["Meine Rechte beim Datenschutz", "My privacy rights"], path: "/privacy", hash: "rechte", localized: true },
 ];
@@ -48,7 +48,7 @@ export default async function LegalOverviewPage() {
       <section className="lg-tasks" aria-labelledby="aufgaben">
         <h2 id="aufgaben">{de ? "Schnell erledigt" : "Quick actions"}</h2>
         <ul>
-          {TASKS.map((task) => <li key={task.hash}><Link href={task.localized ? legalHref(task.path, language, task.hash) : `${task.path}#${task.hash}`}>{pick(task.text, language)}<ArrowRight size={17} aria-hidden /></Link></li>)}
+          {TASKS.map((task) => <li key={task.path + task.hash}><Link href={task.localized ? legalHref(task.path, language, task.hash) : `${task.path}${task.hash && `#${task.hash}`}`}>{pick(task.text, language)}<ArrowRight size={17} aria-hidden /></Link></li>)}
           <li><a href={`mailto:${EMAIL}`}>{de ? "Frage per E-Mail stellen" : "Ask a question by email"}<ArrowUpRight size={17} aria-hidden /></a></li>
         </ul>
       </section>

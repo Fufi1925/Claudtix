@@ -719,6 +719,16 @@
     "source": "dashboard/lib/legal-content/index.ts"
   },
   {
+    "id": "boost-withdrawal",
+    "title": ["Vertrag widerrufen", "Withdraw from contract"],
+    "path": "/dashboard/premium/widerruf",
+    "text": [
+      "Boost-Premium widerrufst du über Vertrag widerrufen. Prüfe den Vertrag und deinen Namen und wähle Widerruf bestätigen. Danach speicherst du die Eingangsbestätigung mit Datum und Uhrzeit. Dein Boost bei Discord läuft weiter, bis du ihn dort beendest.",
+      "Withdraw from Boost Premium with Withdraw from contract. Check the contract and your name, then select Confirm withdrawal. You can then save the acknowledgement with date and time. Your boost at Discord continues until you end it there."
+    ],
+    "source": "docs/funktionen/premium.md"
+  },
+  {
     "id": "ideas-new",
     "title": ["Idee vorschlagen", "Suggest an idea"],
     "path": "/ideas/new",

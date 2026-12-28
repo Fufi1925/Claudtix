@@ -21,6 +21,7 @@ export const privacy: LegalDocument = {
   about: ["Welche Daten wir verarbeiten, wie lange und welche Rechte du hast.", "Which data we process, for how long and what rights you have."],
   cloudy: ["Hier erfährst du, wie wir mit deinen Daten umgehen.", "Here you can find out how we handle your data."],
   revisions: [
+    { version: "2.1", date: "2026-12-28", summary: ["Ergänzt: Angaben, die wir bei einem Widerruf von Boost-Premium speichern.", "Added: the details we store when you withdraw from Boost Premium."] },
     {
       version: "2.0", date: "2026-12-28",
       summary: [
@@ -135,7 +136,7 @@ export const privacy: LegalDocument = {
     {
       id: "premium", title: ["Wenn du Premium oder Coins nutzt", "When you use Premium or coins"], aliases: ["boost-premium", "read-login-coins-und-freiwillige-bestenliste", "read-custom-bot"],
       blocks: [
-        p("**Boost-Premium.** Wir speichern Discord-ID, Beginn deines Boosts, Angebot, bestätigte Bedingungen mit Fassung und Zeitpunkt, Laufzeit, Prüftermine und ob unsere Bestätigung zugestellt wurde. Zahlungsdaten bekommen wir nicht. Boosts bezahlst du bei Discord.", "**Boost Premium.** We store your Discord ID, the start of your boost, the offer, the terms you confirmed with version and time, the duration, check dates and whether our confirmation was delivered. We do not receive payment data. You pay Discord for boosts."),
+        p("**Boost-Premium.** Wir speichern Discord-ID, Beginn deines Boosts, Angebot, bestätigte Bedingungen mit Fassung und Zeitpunkt, Laufzeit, Prüftermine und ob unsere Bestätigung zugestellt wurde. Bei einem Widerruf kommen deine Erklärung, der angegebene Name, Datum und Uhrzeit dazu. Zahlungsdaten bekommen wir nicht. Boosts bezahlst du bei Discord.", "**Boost Premium.** We store your Discord ID, the start of your boost, the offer, the terms you confirmed with version and time, the duration, check dates and whether our confirmation was delivered. If you withdraw, we add your declaration, the name you entered, the date and the time. We do not receive payment data. You pay Discord for boosts."),
         p("**Coins.** Wir speichern Guthaben, Tagesboni, Serien und Einlösungen. In der Bestenliste erscheinst du nur, wenn du sie einschaltest. Schaltest du sie aus, verschwindest du sofort.", "**Coins.** We store your balance, daily bonuses, streaks and redemptions. You appear in the leaderboard only if you turn it on. Turn it off and you are removed right away."),
         p("**Eigener Bot.** Betreiben wir für dich einen eigenen Bot, speichern wir Anwendungs-ID, Status und das Bot-Token. Das Token liegt verschlüsselt vor und lässt sich im Dashboard nicht mehr anzeigen. Entfernst du die Verbindung, löschen wir es.", "**Custom bot.** If we run a custom bot for you, we store the application ID, status and bot token. The token is encrypted and cannot be shown in the dashboard again. We delete it when you remove the connection."),
       ],

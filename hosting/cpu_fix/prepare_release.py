@@ -414,6 +414,10 @@ FILES.extend(['bot/assets/emojis/cloudtix/mono/emojis.json',
               *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EMOJIS)])
 BASES += ['4dfa07fa79e1fab487aa6aa911f091a7e13779c4']
 
+# Widerruf von Boost-Premium mit Eingangsbestaetigung: letzter Stand davor.
+FILES += ['bot/utils/premium_boosts.py', 'bot/cogs/events/premium_boosts.py']
+BASES += ['6c6e8b9bf51d63428d25073d8ed21684defc2d79']
+
 # Voice-Anmeldung aus feature/voice-oauth-storage (46dbcce8). Diese Datei
 # enthaelt den Stand von main plus eigene Logins und Freigaben. Exakt dieser
 # gepruefte Stand bleibt auf dem Server liegen und wird nicht ersetzt.

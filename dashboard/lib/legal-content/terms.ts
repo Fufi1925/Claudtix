@@ -21,6 +21,13 @@ export const terms: LegalDocument = {
   cloudy: ["Alles Wichtige zur Nutzung von CloudTIX auf einen Blick.", "Everything important about using CloudTIX at a glance."],
   revisions: [
     {
+      version: "2.1", date: "2026-12-28",
+      summary: [
+        "Widerruf: Die Schaltfläche heißt jetzt „Vertrag widerrufen“, ist über jede Seite erreichbar und liefert sofort eine Eingangsbestätigung.",
+        "Withdrawal: the button is now called “Withdraw from contract”, can be reached from every page and provides an acknowledgement right away.",
+      ],
+    },
+    {
       version: "2.0", date: "2026-12-28",
       summary: [
         "Neu geschrieben. Neu geregelt: eigene Inhalte, KI-Antworten, Coins, eigene Bots, Sperren mit Begründung und Änderungen. Boost-Premium und Widerruf bleiben inhaltlich gleich.",
@@ -115,10 +122,10 @@ export const terms: LegalDocument = {
       blocks: [
         p("Verbraucherinnen und Verbraucher können eine Boost-Einlösung innerhalb von 14 Tagen ab der Registrierung ohne Angabe von Gründen widerrufen. Beginnt eine gesetzliche Frist später oder läuft sie länger, gilt diese.", "Consumers can withdraw from a boost redemption within 14 days of registration without giving a reason. If a statutory period starts later or runs longer, that period applies."),
         steps(
-          ["**Im Dashboard:** Öffne [Premium](/dashboard/premium) und wähle bei deiner Einlösung **Prämie widerrufen**.", "**In the dashboard:** Open [Premium](/dashboard/premium) and choose **Withdraw reward** next to your redemption."],
+          ["**Online:** Wähle [Vertrag widerrufen](/dashboard/premium/widerruf), prüfe die Angaben und tippe auf **Widerruf bestätigen**. Der Link steht auch in der Fußzeile und im Dashboard bei deiner Einlösung.", "**Online:** Choose [Withdraw from contract](/dashboard/premium/widerruf), check the details and select **Confirm withdrawal**. You also find the link in the footer and next to your redemption in the dashboard."],
           [`**Per E-Mail oder Brief:** Schreib an ${mail} oder an die oben genannte Anschrift.`, `**By email or letter:** Write to ${mail} or to the address above.`],
         ),
-        p("Zur Fristwahrung genügt es, den Widerruf rechtzeitig abzusenden. Wir bestätigen den Eingang. Mit dem Widerruf endet das Premium aus dieser Einlösung.", "It is enough to send the withdrawal before the period ends. We confirm receipt. The Premium from this redemption ends with the withdrawal."),
+        p("Zur Fristwahrung genügt es, den Widerruf rechtzeitig abzusenden. Widerrufst du online, bekommst du unverzüglich eine Eingangsbestätigung mit dem Inhalt deiner Erklärung, Datum und Uhrzeit. Du kannst sie sofort speichern und erhältst sie zusätzlich als Discord-Nachricht. Mit dem Widerruf endet das Premium aus dieser Einlösung.", "It is enough to send the withdrawal before the period ends. If you withdraw online, you receive an acknowledgement without delay, containing your declaration, the date and the time. You can save it right away and also receive it as a Discord message. The Premium from this redemption ends with the withdrawal."),
         p("Verlangst du einen sofortigen Beginn, bleibt dein Widerrufsrecht bestehen. Ein Widerruf bei uns kündigt weder deinen Boost noch ein Nitro-Abonnement. Erstattungen dafür klärst du mit Discord.", "If you request an immediate start, you keep your right of withdrawal. Withdrawing with us does not cancel your boost or a Nitro subscription. Contact Discord about refunds for those."),
         p("Du kannst dieses Muster verwenden, musst es aber nicht:", "You may use this template, but you do not have to:"),
         { type: "quote", text: [

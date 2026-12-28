@@ -12,10 +12,15 @@ import json
 import os
 import time
 import uuid
+from zoneinfo import ZoneInfo
 
-VERSION = "boost-2026-10-21-v1"
+VERSION = "boost-2026-12-28-v2"
 HOLD_SECONDS = 28 * 86400
 HOME_GUILD_ID = int(os.getenv("HOME_GUILD_ID") or 1530378233579704370)
+# Current redemptions can always be withdrawn: the statutory period can run longer
+# than 14 days. Ended ones stay available for 14 full days plus a weekend.
+CURRENT = ("awaiting_boost", "awaiting_manual", "active", "qualified", "manual_review", "verification_gap")
+WITHDRAWAL_SECONDS = 17 * 86400
 PLANS = {"one": {"boosts": 1, "months": 2}, "two": {"boosts": 2, "months": 5}}
 
 
@@ -59,6 +64,9 @@ def ensure_schema(db):
     ) SELECT user_id,granted_at,expires_at,duration_days,source,note,notice_pending,revoked,lifetime
       FROM ranked WHERE ranking=1;
     """)
+    columns = {row[1] for row in db.execute("PRAGMA table_info(premium_boost_orders)")}
+    if "withdrawal_json" not in columns:
+        db.execute("ALTER TABLE premium_boost_orders ADD COLUMN withdrawal_json TEXT")
 
 
 def connection():
@@ -110,9 +118,9 @@ def terms(language="en"):
             else "The consideration is 1 or 2 server boosts on the support server. CloudTIX collects no payment. Boosts or Nitro may cost money and renew automatically at Discord. Discord checkout displays the applicable price and terms. Following the link does not purchase a boost."
         ),
         "withdrawal": (
-            "Ein anwendbares gesetzliches Widerrufsrecht bleibt bestehen. Du kannst die Prämie innerhalb von 14 Tagen ab Anmeldung im Dashboard widerrufen oder per E-Mail an den Betreiber. Formulierung: Hiermit widerrufe ich die Boost-Premium-Einlösung, Bestell-ID, Discord-ID, Datum. Wir bestätigen den Eingang. Discord-Abonnements müssen separat bei Discord verwaltet werden; wir können deren Kosten nicht eigenständig erstatten. Eine Zustimmung zum sofortigen Beginn lässt ein Widerrufsrecht an dieser laufenden Dienstleistung nicht schon mit Freischaltung erlöschen."
+            "Ein anwendbares gesetzliches Widerrufsrecht bleibt bestehen. Du kannst den Vertrag innerhalb von 14 Tagen ab Registrierung ohne Angabe von Gründen widerrufen. Nutze dafür die Schaltfläche „Vertrag widerrufen“ unter https://cloudtix.vercel.app/dashboard/premium/widerruf oder schreib dem Betreiber eine E-Mail. Formulierung: Hiermit widerrufe ich die Boost-Premium-Einlösung, Bestell-ID, Discord-ID, Datum. Du erhältst unverzüglich eine Eingangsbestätigung mit Inhalt, Datum und Uhrzeit. Discord-Abonnements müssen separat bei Discord verwaltet werden; wir können deren Kosten nicht eigenständig erstatten. Eine Zustimmung zum sofortigen Beginn lässt ein Widerrufsrecht an dieser laufenden Dienstleistung nicht schon mit Freischaltung erlöschen."
             if de
-            else "Any applicable statutory withdrawal right is retained. Within 14 days of registering, withdraw the reward in the dashboard or by email to the operator. Suggested wording: I withdraw my Boost Premium redemption, order ID, Discord ID, date. We acknowledge receipt. Manage Discord subscriptions separately with Discord; we cannot independently refund their charges. Consent to immediate service does not in itself extinguish a withdrawal right for this ongoing service on activation."
+            else "Any applicable statutory withdrawal right is retained. You can withdraw from the contract within 14 days of registering without giving a reason. Use “Withdraw from contract” at https://cloudtix.vercel.app/dashboard/premium/widerruf or email the operator. Suggested wording: I withdraw my Boost Premium redemption, order ID, Discord ID, date. You receive an acknowledgement with the content, date and time without delay. Manage Discord subscriptions separately with Discord; we cannot independently refund their charges. Consent to immediate service does not in itself extinguish a withdrawal right for this ongoing service on activation."
         ),
         "reuse": (
             "Eine zusammenhängende Booster-Phase kann nur einmal eingelöst werden. Bereits länger als 28 Tage bestehende Boosts können beim Ein-Boost-Angebot zählen. Die Prämienlaufzeit beginnt mit der Freischaltung, bei zwei Boosts nach Team-Bestätigung."
@@ -157,7 +165,10 @@ def orders(user_id=None):
                 (str(user_id),),
             ).fetchall()
         return [
-            {key: row[key] for key in row.keys() if key != "consent_json"}
+            {
+                **{key: row[key] for key in row.keys() if key not in ("consent_json", "withdrawal_json")},
+                "withdrawable": withdrawable(row),
+            }
             for row in rows
         ]
 
@@ -452,7 +463,100 @@ def manual_decision(order_id, actor, action, *, both_since=None, note=""):
     return next(item for item in orders(order["user_id"]) if item["id"] == order_id)
 
 
-def withdraw(user_id, order_id):
+def withdrawable(order, now=None):
+    if order["status"] == "withdrawn":
+        return False
+    now = int(time.time()) if now is None else now
+    return order["status"] in CURRENT or now <= order["created_at"] + WITHDRAWAL_SECONDS
+
+
+def _local_time(timestamp, de):
+    moment = datetime.fromtimestamp(timestamp, ZoneInfo("Europe/Berlin"))
+    if de:
+        return moment.strftime("%d.%m.%Y, %H:%M:%S Uhr ") + ("(MESZ)" if moment.dst() else "(MEZ)")
+    return moment.strftime("%Y-%m-%d, %H:%M:%S ") + f"({moment.tzname()})"
+
+
+def withdrawal_receipt(order):
+    """Readable acknowledgement: content, date and time of receipt. No legal assessment."""
+    data = order.get("withdrawal")
+    if not data:
+        return None
+    de = data["language"] == "de"
+    offer = terms(data["language"])
+    rows = (
+        (
+            ("Vertrag", f"Boost-Premium, {order['months']} Kalendermonate für {order['boosts']} Server-Boost(s)"),
+            ("Bestell-ID", order["id"]),
+            ("Registriert am", _local_time(order["created_at"], True)),
+            ("Name", data["name"] or "nicht angegeben"),
+            ("Discord-ID", order["user_id"]),
+            ("Bestätigung an", "Discord-Direktnachricht und Download im Dashboard"),
+        )
+        if de
+        else (
+            ("Contract", f"Boost Premium, {order['months']} calendar months for {order['boosts']} server boost(s)"),
+            ("Order ID", order["id"]),
+            ("Registered on", _local_time(order["created_at"], False)),
+            ("Name", data["name"] or "not provided"),
+            ("Discord ID", order["user_id"]),
+            ("Acknowledgement to", "Discord direct message and dashboard download"),
+        )
+    )
+    return "\n".join(
+        [
+            "Eingangsbestätigung deines Widerrufs" if de else "Acknowledgement of your withdrawal",
+            "",
+            ("Eingegangen am: " if de else "Received on: ") + _local_time(data["received_at"], de),
+            "",
+            "Inhalt deiner Erklärung:" if de else "Content of your declaration:",
+            data["declaration"],
+            *(f"{label}: {value}" for label, value in rows),
+            "",
+            (
+                "Diese Nachricht bestätigt den Eingang. Dein Discord-Boost und ein Nitro-Abonnement sind damit nicht gekündigt. Verwalte beides bei Discord."
+                if de
+                else "This message confirms receipt. It does not cancel your Discord boost or a Nitro subscription. Manage both with Discord."
+            ),
+            "",
+            f"{offer['operator']}, {offer['address']}, {offer['email']}",
+            "",
+        ]
+    )
+
+
+def _record_withdrawal(db, order, name, language, now):
+    if not withdrawable(order, now):
+        raise ValueError(
+            "This redemption has already ended. Contact the operator for withdrawal requests."
+        )
+    language = language if language in ("de", "en") else order["language"]
+    # Only what the declaration needs. Control characters never reach the receipt.
+    clean = " ".join("".join(c if c.isprintable() else " " for c in str(name or "")).split())[:120]
+    db.execute(
+        "UPDATE premium_boost_orders SET withdrawal_json=? WHERE id=?",
+        (
+            json.dumps(
+                {
+                    "received_at": now,
+                    "name": clean,
+                    "language": language,
+                    "declaration": (
+                        "Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über Boost-Premium."
+                        if language == "de"
+                        else "I hereby withdraw from my contract for Boost Premium."
+                    ),
+                },
+                ensure_ascii=False,
+            ),
+            order["id"],
+        ),
+    )
+    _end(db, order, "withdrawn", "Withdrawal requested by the account owner.", now)
+
+
+def withdraw(user_id, order_id, name="", language=None):
+    """Repeating the request returns the first declaration unchanged."""
     now = int(time.time())
     with connection() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -463,13 +567,8 @@ def withdraw(user_id, order_id):
         if not row:
             raise ValueError("Boost redemption not found.")
         order = dict(row)
-        if order["status"] == "withdrawn":
-            return order
-        if now > order["created_at"] + 14 * 86400:
-            raise ValueError(
-                "Use the operator contact for withdrawal requests after the online 14-day window."
-            )
-        _end(db, order, "withdrawn", "Withdrawal requested by the account owner.", now)
+        if order["status"] != "withdrawn":
+            _record_withdrawal(db, order, name, language, now)
     return next(item for item in orders(user_id) if item["id"] == order_id)
 
 
@@ -493,6 +592,9 @@ def confirmation(user_id, order_id):
             raise ValueError("Boost redemption not found.")
         result = dict(row)
         snapshot = json.loads(result.pop("consent_json"))
+        stored = result.pop("withdrawal_json", None)
+        result["withdrawal"] = json.loads(stored) if stored else None
+        result["withdrawal_receipt"] = withdrawal_receipt(result)
         result["terms"] = snapshot["terms"]
         result["acceptance"] = {
             key: value for key, value in snapshot.items() if key != "terms"

@@ -15,7 +15,7 @@ export const api:any={
  async createBoostPremium(plan:string,language:string,consent:any){if(!state.enabled)throw Error("Disabled");state.consent=consent;const entry={...catalog().plans.find(p=>p.id===plan),id:"a".repeat(32),user_id:"100",plan,status:"awaiting_boost",created_at:Math.floor(Date.now()/1000)};state.orders=[entry];return {order:entry,support_invite:"#discord-boost"};},
  async checkBoostPremium(){return api.getBoostPremium();},
  async boostPremiumConfirmation(id:string){return {...state.orders.find((o:any)=>o.id===id),acceptance:state.consent,terms:catalog().terms};},
- async withdrawBoostPremium(id:string){state.orders.find((o:any)=>o.id===id).status="withdrawn";return {};},
+ async withdrawBoostPremium(id:string){state.orders.find((o:any)=>o.id===id).status="withdrawn";return {withdrawal:{received_at:Math.floor(Date.now()/1000)},receipt:"fixture"};},
  async adminBoostPremium(){return {orders:structuredClone(state.orders),launch:{enabled:state.enabled},can_activate:true};},
  async configureBoostPremium(data:any){state.enabled=data.enabled;return {};},
  async decideBoostPremium(id:string,data:any){const row=state.orders.find((o:any)=>o.id===id);state.decision=data;if(data.action==="approve"){row.status="active";row.hold_until=Math.floor(Date.now()/1000)+28*86400;row.premium_expires_at=Math.floor(Date.now()/1000)+150*86400;}else if(data.action==="qualify")row.status="qualified";else row.status="revoked";return {order:row};},
