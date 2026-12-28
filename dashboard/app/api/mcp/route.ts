@@ -1,3 +1,4 @@
+import { pickerCodes } from "@/lib/mcp-emojis";
 import { publicTeam } from "@/lib/public-team";
 import { randomBytes } from "node:crypto";
 import { device } from "@/lib/ai-device";
@@ -103,8 +104,11 @@ const tools = [
   },
   {
     name: "bot_emojis",
-    description: "List available CloudTIX bot emoji keys. Use {{emoji:key}} in Components V2 text or link button emoji. Never invent IDs.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    description: "All verified dashboard emojis as key -> Discord code, including neutral_ and mono_. Optional search or category in English or German. Use {{emoji:key}} in text or as a button emoji.",
+    inputSchema: { type: "object", properties: {
+      search: { type: "string", maxLength: 100 },
+      category: { type: "string", maxLength: 100 },
+    }, additionalProperties: false },
   },
   {
     name: "send_components_v2",
@@ -386,6 +390,17 @@ export async function POST(req: Request) {
     if (method !== "tools/call") return error(-32601, "Unknown method");
     if (!tools.some((t) => t.name === params?.name))
       return error(-32602, "Unknown tool");
+    if (params.name === "bot_emojis") {
+      const filters = params.arguments ?? {};
+      if (typeof filters !== "object" || Array.isArray(filters) ||
+          Object.entries(filters).some(([key, value]) => !["search","category"].includes(key) ||
+            typeof value !== "string" || value.length > 100))
+        return error(-32602, "Use search or category with up to 100 characters.");
+      const sessionCheck = await device(session, "initialize", { resume_only: true });
+      if (!sessionCheck.ok) return error(-32000, "Check the MCP session and retry.");
+      const codes = await pickerCodes(filters);
+      return reply({ content: [{ type: "text", text: JSON.stringify(codes) }] });
+    }
     if (params.name === "support_info") {
       const topic = params.arguments?.topic;
       if (!["team", "changes", "giveaway", "incident", "news"].includes(topic))
@@ -452,9 +467,7 @@ export async function POST(req: Request) {
       const layout = args.layout;
       if (!Array.isArray(layout.blocks)) return error(-32602, "Provide Components V2 blocks.");
       if (JSON.stringify(layout).includes("{{emoji:")) {
-        const response = await device(session, "bot_emojis");
-        if (!response.ok) return error(-32603, "Emoji catalog unavailable");
-        const codes = await response.json();
+        const codes = await pickerCodes();
         let missing = false;
         const expand = (value: string) => value.replace(/\{\{emoji:([\w-]+)\}\}/g, (_, key) => {
           if (Object.hasOwn(codes, key)) return codes[key];
@@ -464,7 +477,11 @@ export async function POST(req: Request) {
         for (const block of layout.blocks) {
           if (typeof block?.text === "string") block.text = expand(block.text);
           if (Array.isArray(block?.buttons)) for (const button of block.buttons)
-            if (typeof button?.emoji === "string") button.emoji = expand(button.emoji);
+            if (typeof button?.emoji === "string") {
+              if (button.emoji.includes("{{emoji:") && !/^\{\{emoji:[\w-]+\}\}$/.test(button.emoji))
+                return error(-32602, "Use exactly one emoji key per button.");
+              button.emoji = expand(button.emoji);
+            }
         }
         if (missing || JSON.stringify(layout).includes("{{emoji:"))
           return error(-32602, "Unknown emoji. Call bot_emojis and use an exact key.");

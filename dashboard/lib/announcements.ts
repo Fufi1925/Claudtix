@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"mcp-picker-emoji-parity",label:"Channel Log · Dashboard emojis in MCP",
+    summary:"Use the same verified emojis in your dashboard and connected assistant.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:settings}} Dashboard emojis in MCP"},
+      {type:"text",text:"{{emoji:check}} Your connected assistant can now search the dashboard picker by name or category and use the 300 additional emoji designs in Components V2 text and link buttons."},
+      {type:"text",text:"Existing neutral emoji keys still work. New designs become available automatically once Discord confirms their IDs."},
+    ],
+  },
+  {
     id:"emoji-pack-search",label:"Channel Log · 300 new emojis and a better search",
     summary:"A new emoji pack, clear sections and a search that puts the best match first.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

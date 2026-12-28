@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b44be495776d08af7f379bd3a82e3f0bcb4758a7",
+   "at": "1798421078",
+   "subject": "Prüfung des Infynix-Pakets beschleunigen",
+   "body": "Seit dem Emoji-Paket prüft der Paketbau 301 Dateien mehr. Für jeden früheren Stand wurde jede Datei einzeln bei Git abgefragt, auch wenn es sie dort nie gab. Der Bau lag dadurch knapp unter dem Zeitlimit von 15 Minuten. Die Prüfung liest jetzt einmal je Stand die Dateiliste und überspringt nur Dateien, die dort fehlen. Alle anderen Prüfschritte bleiben gleich. An Bot und Website ändert sich nichts.\n\nPrüfungen: verify_release.py lokal vollständig ausgeführt, alle 116 früheren Stände bestanden.\n\n```diff\n- Die Paketprüfung fragte jede Datei für jeden früheren Stand einzeln ab.\n+ Die Paketprüfung überspringt Dateien, die es in einem früheren Stand nicht gab.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJA1q6PyjeLPKq1wwi"
+  },
+  {
    "commit": "69180f04e7759a8cd17ecd9bc8d7ad4ba9b2d6db",
    "at": "1798419988",
    "subject": "300 neue Emojis mit Bereichen und Suche in der Emoji-Auswahl",

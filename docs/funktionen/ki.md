@@ -55,3 +55,7 @@ Den CloudTIX-Supportserver können nur Owner aus `OWNER_IDS` mit dem Recht „Se
 | `AI_CHAT_MODEL`, `AI_CHAT_GEMINI_MODEL` | Modellauswahl im KI-Chat |
 
 Alle Schlüssel gehören nur auf den Bot-Server.
+
+## Dashboard-Emojis über MCP verwenden
+
+Mit `bot_emojis` erhältst du alle einsetzbaren Bot-Emojis mit Discord-ID. Über `search` und `category` kannst du die Auswahl eingrenzen, etwa auf „Mitglieder“. Nutze den Schlüssel im Text als `{{emoji:mono_member}}` und im Feld `button_emoji` als `{{emoji:mono_link}}`. Bei `discord` mit Aktion `post` gelten die Platzhalter in Textblöcken und im Feld `emoji` einzelner Buttons. Vorschauen ohne bestätigte ID bleiben im Dashboard.
