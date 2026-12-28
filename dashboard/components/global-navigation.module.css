@@ -23,6 +23,16 @@
   backdrop-filter: blur(18px);
   color: #ededed;
 }
+/* Test homepage: no frame while the bar sits on the sky. */
+.bar {
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.header[data-clear="true"] .bar {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 .brand {
   display: inline-flex;
   align-items: center;

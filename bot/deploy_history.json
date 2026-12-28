@@ -1,10 +1,28 @@
 {
  "commits": [
   {
+   "commit": "eaa4bfde9a14730f4e319332ba633cc221fab781",
+   "at": "1798497300",
+   "subject": "Rechtlicher Bereich neu, Boost-Premium online widerrufen (#19)",
+   "body": "Bringt den neuen rechtlichen Bereich und den Online-Widerruf für Boost-Premium nach main.\n\n```diff\n- Datenschutz und Bedingungen teilten sich ein Layout, Cookies waren unvollständig aufgeführt.\n- Der Widerruf stand nur im Dashboard und verschwand nach 14 Tagen.\n+ Fünf rechtliche Seiten mit eigenem Aufbau, gemeinsamer Navigation und Suche.\n+ Der Widerruf ist möglich, solange die Einlösung läuft, mit sofortiger Eingangsbestätigung.\n```\n\nPrüfungen: python, dashboard und container auf GitHub bestanden."
+  },
+  {
+   "commit": "082d66fa3e395933ddd52b16985d310aa18170c2",
+   "at": "1798495033",
+   "subject": "main mit Discord-Panel des Statusdienstes zusammenführen",
+   "body": "Übernimmt das Status-Panel aus main unverändert. Zusammengeführt wurden nur das Änderungsarchiv und die Channel-Log-Vorlagen, alle Einträge bleiben erhalten.\n\n```diff\n- Der Branch stand einen Commit hinter main.\n+ Der Branch enthält auch das Status-Panel für Discord.\n```\n\nPrüfungen: Produktions-Build erfolgreich, Tests für rechtliche Texte und Statusdienst bestanden.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJAScpgdePK48yiGqr"
+  },
+  {
    "commit": "f13688d016049f9a8065cbe7c94c9b3dde7dc08d",
    "at": "1798494976",
    "subject": "main mit neuem Admin-Dashboard und Statusdienst in den rechtlichen Bereich zusammenführen",
    "body": "Bringt den aktuellen Stand von main in diesen Branch. Das neue Admin-Dashboard, der Statusdienst auf Cloudflare und die Statusseite bleiben unverändert erhalten. Die Fußzeile des Admin-Bereichs verlinkt zusätzlich die Cookie-Richtlinie. Rechtliche Seiten und Admin-Bereich richten sich beide auf allen Geräten nach der Systemeinstellung für reduzierte Bewegung.\n\n```diff\n- Rechtlicher Bereich und Widerruf lagen auf einem älteren Stand als main.\n+ Beide Änderungen liegen auf dem aktuellen Stand von main.\n+ Der Admin-Bereich verlinkt auch die Cookie-Richtlinie.\n```\n\nPrüfungen nach dem Zusammenführen: Produktions-Build erfolgreich, tools/check_legal_pages.cjs und tools/check_boost_withdrawal.cjs bestanden. Dashboard: 292 von 301 Tests bestanden, acht in auth-session.test.cjs brechen mit Node 22 ab wie zuvor. tools/check_admin_dashboard.cjs wurde nur für zwei Reiter ausgeführt: Premium ist in Ordnung, die Übersicht meldet neun Befunde, dieselben wie auf main.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJAScpgdePK48yiGqr"
+  },
+  {
+   "commit": "331819c57fa4e405ed72a022f5716ea820169e67",
+   "at": "1798494692",
+   "subject": "Statusdienst pflegt ein Discord-Panel und meldet Störungen",
+   "body": "Der Statusdienst auf Cloudflare kann über einen Discord-Webhook ein Live-Panel und Störungsmeldungen senden. Ein zusätzlicher Bot oder Token ist nicht nötig. Aktiv wird es, sobald die Webhook-URL bei Cloudflare als Secret DISCORD_WEBHOOK_URL eingetragen ist. Die Schritte stehen in hosting/cloudflare-status/README.md.\n\nDas Panel zeigt Zustand, Verfügbarkeit und Antwortzeit von Bot-Server, Website, API und Discord-Bot. Es wird alle fünf Minuten und bei jeder Änderung bearbeitet. Wird es gelöscht, legt der Dienst es neu an. Störungen werden nach etwa zwei Minuten einmal gemeldet, das Ende nach zwei guten Prüfungen. Kurze Neustarts bleiben still. Auf Wunsch erwähnt die Meldung eine Rolle (DISCORD_ALERT_ROLE_ID). Lehnt Discord eine Nachricht ab, folgt der nächste Versuch eine Minute später; die Messung läuft weiter.\n\n```diff\n- Der Statusdienst hat nur die Website mit Messwerten versorgt.\n- Statusnachrichten in Discord brauchten den Python-Statusbot mit eigenem Token.\n+ Ein Live-Panel in Discord zeigt alle vier Dienste.\n+ Störungen ab etwa zwei Minuten und ihr Ende werden gemeldet.\n+ Für beides genügt ein Discord-Webhook.\n```\n\nGeprüft: zehn Tests des Statusdienstes bestehen, darunter Anlegen und Ersetzen des Panels, stille Neustarts, einmalige Meldung und Entwarnung sowie Ablehnung durch Discord, jeweils mit nachgebildetem Discord. TypeScript ohne Fehler. Nach der Veröffentlichung misst der Dienst weiter jede Minute. Eine echte Nachricht an Discord wurde noch nicht gesendet, weil der Webhook noch fehlt. Von 292 Dashboard-Tests bestehen 283, einer wird übersprungen; acht Firewall- und Login-Tests brechen in dieser Umgebung ab, wie schon zuvor.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgK9Xab56YDGSgYX1uE"
   },
   {
    "commit": "8022a453f483a3208947476b08df41b076f65e02",

@@ -1,7 +1,9 @@
+import { HOME_2027_PATH } from "./home-2027";
+
 /** Public route identity only; dashboard and API routes never receive a design. */
 export function publicPageDesign(path: string): string | null {
   if (/^\/(dashboard|api)(\/|$)/.test(path)) return null;
-  if (path === "/" || path === "/new-homepage") return "home";
+  if (path === "/" || path === "/new-homepage" || path === HOME_2027_PATH) return "home";
   if (path === "/team/apply") return "application";
   if (path.startsWith("/team/")) return "profile";
   if (path.startsWith("/ideas/")) return path === "/ideas/new" ? "idea-editor" : path === "/ideas/me" ? "my-ideas" : "idea-detail";
