@@ -16,7 +16,7 @@ async function backendJson(api: string, path: string): Promise<any> {
   const response = await backendFetch(`${api}${path}`, {
     headers: key ? { Authorization: `Bearer ${key}` } : {},
     cache: "no-store",
-    signal: AbortSignal.timeout(2500),
+    signal: AbortSignal.timeout(4000),
   });
   if (!response.ok) throw new Error(`Preview data unavailable: ${response.status}`);
   return response.json();
@@ -24,26 +24,21 @@ async function backendJson(api: string, path: string): Promise<any> {
 
 // Only public numbers and branding are shared between visitors. No sessions,
 // guild settings, permission decisions or user data enter here. The backend URL
-// is part of the key. Failures are cached too, so pages stay fast while the bot restarts.
+// is part of the key. A failed request throws and is never cached: the last good
+// answer stays in use, and the next card tries again.
 const application = unstable_cache(async (api: string) => {
-  try {
-    const data = await backendJson(api, "/bot/premium-preview");
-    return { id: data.application_id as string | null, support: data.support_url as string | undefined, uses: data.command_uses as number | null };
-  } catch {
-    return { id: null, support: undefined, uses: null };
-  }
-}, ["cloudtix-card-application-v1"], { revalidate: 60 });
+  const data = await backendJson(api, "/bot/premium-preview");
+  return { id: data.application_id as string | null, support: data.support_url as string | undefined, uses: data.command_uses as number | null };
+}, ["cloudtix-card-application-v2"], { revalidate: 300 });
 
 const monoEmojis = unstable_cache(async (api: string): Promise<Record<string, string>> => {
-  try {
-    const { emojis } = await backendJson(api, "/bot/cloudtix-emojis");
-    return Object.fromEntries(emojis
-      .filter((entry: any) => entry.key.startsWith("mono_") && !entry.retired && EMOJI.test(entry.discord_code || ""))
-      .map((entry: any) => [entry.key.slice(5), entry.discord_code]));
-  } catch {
-    return {};
-  }
-}, ["cloudtix-card-emojis-v1"], { revalidate: 60 });
+  const { emojis } = await backendJson(api, "/bot/cloudtix-emojis");
+  const codes = emojis
+    .filter((entry: any) => entry.key.startsWith("mono_") && !entry.retired && EMOJI.test(entry.discord_code || ""))
+    .map((entry: any) => [entry.key.slice(5), entry.discord_code]);
+  if (!codes.length) throw new Error("Emoji pack is not ready yet");
+  return Object.fromEntries(codes);
+}, ["cloudtix-card-emojis-v2"], { revalidate: 3600 });
 
 type Stat = [emoji: string, text: string];
 const valid = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -76,12 +71,12 @@ async function readStats(api: string, kind: CardStats): Promise<Stat[]> {
     const list: { category: string; uses: number }[] = data.commands;
     if (kind === "commands") {
       rows.push(["command", count(list.length, "command")], ["category", count(new Set(list.map((row) => row.category)).size, "category", "categories")]);
-      rows.push(["performance", count((await application(api)).uses, "use")]);
+      rows.push(["performance", count((await application(api).catch(() => null))?.uses, "use")]);
     } else {
       // The bot reports its categories in German.
       const own = list.filter((row) => (kind === "music" ? ["Musik"] : ["Moderation", "Schutz"]).includes(row.category));
       rows.push([kind === "music" ? "command" : "gavel", count(own.length, kind === "music" ? "music command" : "moderation and protection command")]);
-      if (kind === "music") rows.push(["play", count(own.reduce((sum, row) => sum + row.uses, 0), "use")]);
+      if (kind === "music") rows.push(["play", count(own.reduce((sum, row) => sum + row.uses, 0), "use in 30 days", "uses in 30 days")]);
     }
   } else if (kind === "honeypot") {
     const data = await backendJson(api, "/honeypot/live-stats");
@@ -95,9 +90,7 @@ async function readStats(api: string, kind: CardStats): Promise<Stat[]> {
   return rows.filter((row): row is Stat => row[1] !== null);
 }
 
-const cardStats = unstable_cache(async (api: string, kind: CardStats): Promise<Stat[]> => {
-  try { return await readStats(api, kind); } catch { return []; }
-}, ["cloudtix-card-stats-v1"], { revalidate: 60 });
+const cardStats = unstable_cache(readStats, ["cloudtix-card-stats-v2"], { revalidate: 300 });
 
 function publicUrl(value: string | undefined, fallback: string): string {
   try {
@@ -113,7 +106,12 @@ function publicUrl(value: string | undefined, fallback: string): string {
 export async function pageComponentEmbed(page: LinkPreviewPage): Promise<string> {
   const card = LINK_PREVIEW_CARDS[page.slug];
   const api = backendApiBaseUrl();
-  const [app, emojis, stats] = await Promise.all([application(api), monoEmojis(api), card.stats ? cardStats(api, card.stats) : []]);
+  const [app, emojis, stats] = await Promise.all([
+    application(api).catch(() => ({ id: null, support: undefined })),
+    monoEmojis(api).catch((): Record<string, string> => ({})),
+    // The response time is always measured for this very card.
+    !card.stats ? [] : (card.stats === "status" ? readStats(api, "status") : cardStats(api, card.stats)).catch((): Stat[] => []),
+  ]);
   const url = (path: string) => new URL(path, websiteOrigin()).href;
   const support = publicUrl(app.support, SUPPORT_INVITE);
   const applicationId = [

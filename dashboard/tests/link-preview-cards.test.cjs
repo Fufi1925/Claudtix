@@ -55,7 +55,7 @@ test('statistics are individual and use live values',async()=>{
  const line=async slug=>texts(await pageComponentEmbed(previewBySlug(slug))).at(-1).replace(/<a?:\w+:\d+> /g,'');
  assert.equal(await line('home'),'**137** servers · **9.7K** members');
  assert.equal(await line('growth'),'**+26** servers and **+6.3K** members since <t:1790984374:D>');
- assert.equal(await line('music'.replace(/^/,'features-')),'**1** music command · **91** uses');
+ assert.equal(await line('music'.replace(/^/,'features-')),'**1** music command · **91** uses in 30 days');
  assert.equal(await line('honeypot'),'**40** accounts caught');
  assert.equal(await line('team-apply'),'Open now: Designer, Tester');
  assert.match(await line('status'),/^\*\*127 ms\*\* to Discord, measured <t:\d+:R>$/);

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "09a6de4508b497e8e87dfa5ec0b1633703c80a60",
+   "at": "1798476648",
+   "subject": "Discord-Karten für alle 26 Website-Links komplett neu",
+   "body": "Jede Karte hat jetzt eigenen englischen Text, eigene Knöpfe und eigene Emojis aus dem Paket „mono“. Oben steht das animierte Bild, darunter Titel, kurze Stichpunkte und Knöpfe. Der Rand der Karte hat die Farbe des ersten Motivs.\n\nZahlen stehen nur noch dort, wo sie zur Seite passen: Server und Mitglieder auf der Startseite, Zuwachs beim Wachstum, Antwortzeit beim Status, offene Rollen bei der Bewerbung, erkannte Konten beim Honeypot, dazu Befehle, Team, Dashboard, Moderation und Musik. Fehlt ein Wert, entfällt die Zeile. Die Texte stehen in dashboard/lib/link-preview-cards.ts. Channel Log, Anleitung und Projektregel sind ergänzt.\n\n```diff\n- Karten hatten deutschen Text und elf ältere graue Emojis.\n- Startseite und Wachstum zeigten dieselben drei Zahlen.\n- Das Bild stand unter dem Text, daneben zusätzlich das Logo.\n+ 26 Karten mit eigenem englischem Text und Knöpfen.\n+ Alle Emojis kommen aus dem neuen Paket „mono“.\n+ Elf Seiten zeigen eigene Live-Zahlen, die übrigen keine.\n+ Das animierte Bild steht oben.\n```\n\nPrüfungen: TypeScript, Produktions-Build, sieben SEO-Tests und vier neue Kartentests bestanden, darunter die Grenze von 3.000 Byte je Karte. Alle Dashboard-Tests ausgeführt; auth-session.test.cjs schlägt unverändert auch auf dem vorherigen Stand fehl. Kein Test in Discord selbst.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHfrfZSrQXHvg4SXyd"
+  },
+  {
    "commit": "c2c4906e6a7cf42b365be4f4aac35f3b657676e9",
    "at": "1798476647",
    "subject": "Neuen Stand der Statusseite mit den Vorschaubildern zusammenführen",

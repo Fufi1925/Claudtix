@@ -121,7 +121,9 @@ export default async function RootLayout({
   const previewPage = locked ? undefined : previewBySlug(
     (await headers()).get("x-cloudtix-public-page") || "",
   );
-  const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
+  // Only Discord reads the card. Visitors never wait for its numbers and emojis.
+  const discord = /Discordbot/i.test((await headers()).get("user-agent") || "");
+  const preview = previewPage && discord ? await pageComponentEmbed(previewPage) : null;
   const structuredData = previewPage
     ? publicPageStructuredData(previewPage, language)
     : null;
