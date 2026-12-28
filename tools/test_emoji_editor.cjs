@@ -34,7 +34,9 @@ const catalog = [
     animated: true,
     raw: "<a:cloudy__test__emoji:123456789012345678>",
     group: "Farbe · Nur Farbe",
-    category: "Nur Farbe",
+    category: "Status",
+    label: "Wichtig",
+    keywords: ["Important", "achtung"],
     style: "color",
     url: "/fixture.gif",
   },
@@ -45,7 +47,9 @@ const catalog = [
     animated: false,
     raw: "<:gray_emoji:123456789012345679>",
     group: "Grau · Nur Grau",
-    category: "Nur Grau",
+    category: "Tickets",
+    label: "Ticket",
+    keywords: ["Support", "wichtig"],
     style: "gray",
     url: "/fixture.gif",
   },
@@ -210,7 +214,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(() => window.limited), "neu");
     await page.locator("#editor button").click();
     await page
-      .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
+      .locator('[data-popover-layer] button[aria-label="Wichtig"]')
       .waitFor();
     const popup = page.locator("[data-popover-layer]");
     // Returning to the text closes the open picker without reopening it or
@@ -223,15 +227,29 @@ const server = http.createServer((req, res) => {
     assert.equal(await popup.count(), 0);
     await page.locator("#editor button").click();
     await popup.waitFor();
-    await popup.locator("select").selectOption("Nur Farbe", { force: true });
-    await popup.getByRole("button", { name: "Grau", exact: true }).click();
-    assert.equal(await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').count(), 1);
+    const sections = popup.getByRole("navigation", { name: "Emoji-Bereiche" });
+    const entry = (name) => popup.locator("section button, [role=status] ~ button").and(popup.locator(`[aria-label="${name}"]`));
+    await sections.getByRole("button", { name: "Tickets" }).click();
+    assert.equal(await sections.getByRole("button").count(), 2);
+    assert.equal(await entry("Ticket").count(), 1);
+    // Search crosses sections, puts the best match first; Enter inserts it at the caret.
+    const before = await page.locator("#editor output").textContent();
+    await popup.getByRole("textbox", { name: "Emoji suchen" }).fill("wichtig");
+    assert.deepEqual(
+      await popup.locator("[role=status] ~ button").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))),
+      ["Wichtig", "Ticket"],
+    );
+    await popup.getByRole("textbox", { name: "Emoji suchen" }).press("Enter");
+    assert.equal(
+      await page.locator("#editor output").textContent(),
+      before + "<a:cloudy__test__emoji:123456789012345678>",
+    );
     await popup
       .getByRole("button", { name: "Emoji-Auswahl schließen" })
       .click();
     await page.locator("#editor button").click();
     assert.equal(await popup.locator("input").inputValue(), "");
-    assert.equal(await popup.locator("select").inputValue(), "all");
+    assert.equal(await popup.locator("section").count(), 2);
     assert.equal(requests, 1);
     // Cached icons remain usable while an empty API response retries/fails.
     mode = "empty";
@@ -239,9 +257,9 @@ const server = http.createServer((req, res) => {
       .getByRole("button", { name: "Emoji-Auswahl aktualisieren" })
       .click();
     await page.waitForTimeout(700);
-    assert.equal(await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').count(), 1);
+    assert.equal(await popup.locator('button[aria-label="Ticket"]').count(), 1);
     assert.equal(
-      await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').isEnabled(),
+      await popup.locator('button[aria-label="Ticket"]').isEnabled(),
       true,
     );
     mode = "good";
@@ -301,7 +319,7 @@ const server = http.createServer((req, res) => {
       .click();
     await page.locator("dialog[open] [data-popover-layer]").waitFor();
     await page
-      .locator('dialog[open] [data-popover-layer] button[aria-label="CT_FIXTURE_GRAY"]')
+      .locator('dialog[open] [data-popover-layer] button[aria-label="Ticket"]')
       .click();
     assert.equal(
       await page
@@ -359,7 +377,7 @@ const server = http.createServer((req, res) => {
     assert((await cold.locator("[data-popover-layer] img").count()) > 20);
     assert.equal(
       await cold
-        .locator("[data-popover-layer] button:has(img):enabled")
+        .locator("[data-popover-layer] section button:has(img):enabled")
         .count(),
       0,
     );
@@ -369,11 +387,11 @@ const server = http.createServer((req, res) => {
       .getByRole("button", { name: "Emoji-Auswahl aktualisieren" })
       .click();
     await cold
-      .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
+      .locator('[data-popover-layer] button[aria-label="Wichtig"]')
       .waitFor();
     assert(
       await cold
-        .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
+        .locator('[data-popover-layer] button[aria-label="Wichtig"]')
         .isEnabled(),
     );
     await cold.close();
@@ -389,8 +407,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await question.locator("img").count(), 1);
     await category.getByTitle("Emoji wählen").click();
     await popup.waitFor();
-    await popup.getByRole("button", { name: "Farbe", exact: true }).click();
-    await popup.locator('button[aria-label="CT_FIXTURE_COLOR"]').click();
+    await popup.locator('button[aria-label="Wichtig"]').click();
     await popup.getByRole("button", { name: "Emoji-Auswahl schließen" }).click();
     await category.getByRole("button", { name: /Speichern/ }).click();
     await page.waitForFunction(() => window.applicationCategorySaved);
@@ -411,7 +428,7 @@ const server = http.createServer((req, res) => {
           "typing and caret",
           "paste",
           "replace at limit",
-          "filter reset",
+          "sections, ranked search and Enter",
           "cached outage",
           "sticky editor",
           "modal picker",

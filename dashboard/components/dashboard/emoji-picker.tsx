@@ -1,17 +1,17 @@
 "use client";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 
-import { WebsiteSelect } from "@/components/ui/website-select";
 /**
  * Auswahl für die eigenen Emojis des Bots.
  *
- * Hier stehen sie als Kacheln, nach Zweck gruppiert und durchsuchbar.
+ * Links steht eine Leiste mit den Bereichen, rechts die Emojis. Die
+ * Suche geht über alle Bereiche und stellt den besten Treffer nach oben;
+ * Enter fügt ihn ein.
  * Ein Klick setzt das Emoji an der Stelle ein, an der der Cursor
  * gerade steht -- nicht am Ende. Wer mitten im Satz eines braucht,
  * müsste es sonst von Hand dorthin schieben.
  *
- * Der Bot liefert farbige und graue Symbole mit echten
- * Discord-Codes. Vorschauen ohne Discord-ID werden angezeigt,
+ * Der Bot liefert die Symbole mit echten Discord-Codes. Vorschauen ohne Discord-ID werden angezeigt,
  * können aber erst nach dem Upload eingefügt werden.
  */
 
@@ -25,6 +25,12 @@ import {
   emojiArtwork,
   loadBotEmojis,
 } from "@/lib/bot-emoji-catalog";
+import {
+  emojiKey,
+  emojiSection,
+  groupEmojis,
+  searchEmojis,
+} from "@/lib/emoji-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 
 export interface BotEmoji {
@@ -39,14 +45,14 @@ export interface BotEmoji {
   source?: "cloudtix";
   style?: "color" | "gray";
   label?: string;
+  label_en?: string;
   keywords?: string[];
   category?: string;
   retired?: boolean;
 }
 
-function emojiCategory(entry: BotEmoji) {
-  return entry.category || entry.group.replace(/^CloudTIX (Grau|Farbe) · /, "");
-}
+/** So viele Treffer zeigt die Suche höchstens. */
+const MAX_RESULTS = 40;
 
 /**
  * Ein Emoji an der Cursorposition einsetzen.
@@ -91,26 +97,13 @@ export function EmojiPicker({
   const [emojis, setEmojis] = useState<BotEmoji[]>(cachedBotEmojis);
   const [query, setQuery] = useState("");
   const [reload, setReload] = useState(0);
-  const [style, setStyle] = useState<"color" | "gray">("color");
-  const [category, setCategory] = useState("all");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("cloudtix.emoji-style");
-      if (saved === "color" || saved === "gray") setStyle(saved);
-    } catch {
-      /* Browser storage is optional. */
-    }
-  }, [open]);
-  function chooseStyle(value: "color" | "gray") {
-    setStyle(value);
-    setCategory("all");
-    setQuery("");
-    try {
-      localStorage.setItem("cloudtix.emoji-style", value);
-    } catch {
-      /* Keep the selection in memory. */
-    }
-  }
+  const [active, setActive] = useState("");
+  const [englishNames, setEnglishNames] = useState<Map<string, string>>(
+    () => new Map(),
+  );
+  const listRef = useRef<HTMLDivElement | null>(null);
+  /** Der Sprung aus der Leiste soll die Markierung nicht wieder ändern. */
+  const jumped = useRef(false);
   // Warum das Feld per Portal an `document.body` haengt
   // ---------------------------------------------------
   // Mehrere Bausteine eroeffnen einen eigenen Stapelkontext:
@@ -206,66 +199,116 @@ export function EmojiPicker({
   // sofort geschlossen -- man haette nach jedem Emoji neu oeffnen
   // muessen.
 
-  const availableStyles = (["color", "gray"] as const).filter((value) =>
-    emojis.some(
-      (entry) =>
-        (entry.style ??
-          (entry.key.startsWith("CT_GRAY_") ? "gray" : "color")) === value,
-    ),
-  );
-  const effectiveStyle = availableStyles.includes(style)
-    ? style
-    : (availableStyles[0] ?? style);
-  const styled = useMemo(
+  // Die englischen Namen stehen nur in der öffentlichen Vorschauliste.
+  useEffect(() => {
+    if (!open || !en || englishNames.size) return;
+    let cancelled = false;
+    emojiArtwork()
+      .then((entries) => {
+        if (!cancelled)
+          setEnglishNames(
+            new Map(
+              entries
+                .filter((entry) => entry.label_en)
+                .map((entry) => [emojiKey(entry), entry.label_en as string]),
+            ),
+          );
+      })
+      .catch(() => {
+        /* German names remain usable. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, en, englishNames]);
+
+  const named = useMemo(
     () =>
-      emojis.filter(
-        (entry) =>
-          (entry.style ??
-            (entry.key.startsWith("CT_GRAY_") ? "gray" : "color")) ===
-          effectiveStyle,
-      ),
-    [emojis, effectiveStyle],
+      englishNames.size
+        ? emojis.map((entry) => ({
+            ...entry,
+            label_en: entry.label_en || englishNames.get(emojiKey(entry)),
+          }))
+        : emojis,
+    [emojis, englishNames],
   );
-  const categories = [...new Set(styled.map(emojiCategory))];
-  const effectiveCategory = categories.includes(category) ? category : "all";
-  const grouped = useMemo(() => {
-    const normalize = (value: string) =>
-      value
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-    const needle = normalize(query.trim());
-    const shown = styled.filter(
-      (entry) =>
-        (effectiveCategory === "all" ||
-          emojiCategory(entry) === effectiveCategory) &&
-        (!needle ||
-          normalize(
-            [
-              entry.name,
-              entry.key,
-              entry.label,
-              entry.group,
-              ...(entry.keywords || []),
-            ].join(" "),
-          ).includes(needle)),
-    );
+  const groups = useMemo(() => groupEmojis(named), [named]);
+  const searching = Boolean(query.trim());
+  const results = useMemo(() => searchEmojis(named, query), [named, query]);
+  const best = results.find((entry) => entry.raw && !entry.retired);
+  const activeSection = groups.some((group) => group.section.name === active)
+    ? active
+    : groups[0]?.section.name;
 
-    const buckets = new Map<string, BotEmoji[]>();
-    for (const entry of shown) {
-      const list = buckets.get(entry.group) ?? [];
-      list.push(entry);
-      buckets.set(entry.group, list);
+  function nameOf(entry: BotEmoji) {
+    // Ältere Motive haben keinen englischen Namen, aber englische Schlüssel.
+    const fromKey = emojiKey(entry)
+      .replace(/^neutral_/, "")
+      .replace(/_/g, " ");
+    const name = en
+      ? entry.label_en ||
+        fromKey.charAt(0).toUpperCase() + fromKey.slice(1)
+      : entry.label || entry.key;
+    if (entry.retired) return `${name} – ${en ? "disabled" : "deaktiviert"}`;
+    if (!entry.raw)
+      return `${name} – ${en ? "not on Discord yet" : "noch nicht bei Discord verfügbar"}`;
+    return name;
+  }
+
+  function pick(entry: BotEmoji) {
+    // Offen lassen: wer eines einsetzt, setzt oft gleich noch eines.
+    // Zum Schließen gibt es das Kreuz, Escape und den Klick daneben.
+    if (entry.raw && !entry.retired) onPick(entry.raw);
+  }
+
+  function showSection(name: string) {
+    setQuery("");
+    setActive(name);
+    // Nach einer Suche stehen die Bereiche erst im nächsten Bild wieder da.
+    requestAnimationFrame(() => {
+      const list = listRef.current;
+      const target = [...(list?.querySelectorAll<HTMLElement>("[data-section]") ?? [])].find(
+        (node) => node.dataset.section === name,
+      );
+      if (!list || !target) return;
+      const from = list.scrollTop;
+      list.scrollTop = target.offsetTop;
+      jumped.current = list.scrollTop !== from;
+    });
+  }
+
+  function followScroll() {
+    const list = listRef.current;
+    if (!list || searching) return;
+    if (jumped.current) {
+      jumped.current = false;
+      return;
     }
-    return [...buckets.entries()];
-  }, [styled, query, effectiveCategory]);
+    let current = "";
+    for (const node of list.querySelectorAll<HTMLElement>("[data-section]"))
+      if (node.offsetTop <= list.scrollTop + 8)
+        current = node.dataset.section || "";
+    if (current) setActive(current);
+  }
 
-  const cloudtix = emojis.filter(
-    (entry) =>
-      entry.source === "cloudtix" &&
-      (entry.style ?? (entry.key.startsWith("CT_GRAY_") ? "gray" : "color")) ===
-        effectiveStyle,
-  );
+  function picture(entry: BotEmoji, className: string) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={entry.url}
+        data-emoji-name={entry.name}
+        onError={(event) => {
+          void recoverEmojiImage(event.currentTarget);
+        }}
+        alt=""
+        draggable={false}
+        loading="lazy"
+        className={cn("object-contain", className)}
+      />
+    );
+  }
+
+  const cloudtix = emojis.filter((entry) => entry.source === "cloudtix");
   const cloudtixReady = cloudtix.filter((entry) => entry.raw).length;
   const cloudtixRetired = cloudtix.filter((entry) => entry.retired).length;
 
@@ -277,7 +320,7 @@ export function EmojiPicker({
         onClick={() => {
           if (!open) {
             setQuery("");
-            setCategory("all");
+            setActive("");
           }
           setOpen((old) => !old);
         }}
@@ -297,8 +340,8 @@ export function EmojiPicker({
         anchor={boxRef}
         open={open && !disabled}
         onClose={() => setOpen(false)}
-        width={360}
-        maxHeight={420}
+        width={420}
+        maxHeight={480}
         minHeight={160}
         fill
         className="rounded-2xl border border-white/10 cloudtix-workspace-card bg-[#101010] shadow-2xl shadow-black/50"
@@ -310,9 +353,18 @@ export function EmojiPicker({
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Suchen: !, Welt, Warns …"
-              aria-label="Emoji suchen"
-              className="w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-700"
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing)
+                  return;
+                // Sonst schickt Enter ein umgebendes Formular ab.
+                event.preventDefault();
+                if (best) pick(best);
+              }}
+              placeholder={
+                en ? "Search: important, ban …" : "Suchen: wichtig, bannen …"
+              }
+              aria-label={en ? "Search emojis" : "Emoji suchen"}
+              className="w-full min-h-[44px] cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-[14px] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-700"
             />
           </div>
           <button
@@ -321,7 +373,7 @@ export function EmojiPicker({
             disabled={loading}
             aria-label="Emoji-Auswahl aktualisieren"
             title="Emoji-Auswahl aktualisieren"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-white disabled:opacity-40"
+            className="grid h-11 w-9 place-items-center rounded-lg text-slate-500 hover:text-white disabled:opacity-40"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -329,57 +381,50 @@ export function EmojiPicker({
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Emoji-Auswahl schließen"
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-300"
+            className="grid h-11 w-9 place-items-center rounded-lg text-slate-500 hover:text-slate-300"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div
-          className="flex gap-2 px-3 py-2 border-b border-slate-800 shrink-0"
-          role="group"
-          aria-label="Emoji-Stil"
-        >
-          {availableStyles.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={effectiveStyle === value}
-              onClick={() => chooseStyle(value)}
-              className={cn(
-                "flex-1 rounded-lg border px-3 py-1.5 text-xs",
-                effectiveStyle === value
-                  ? "border-white/30 bg-white/10 text-white"
-                  : "border-white/10 text-slate-400 hover:text-white",
-              )}
-            >
-              {availableStyles.length === 1 && value === "gray"
-                ? "Grauer Hintergrund"
-                : value === "color"
-                  ? "Farbe"
-                  : "Grau"}
-            </button>
-          ))}
-        </div>
-
-        <label className="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0 text-xs text-slate-400">
-          Bereich
-          <WebsiteSelect
-            aria-label="Emoji-Bereich"
-            value={effectiveCategory}
-            onChange={(event) => setCategory(event.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#171717] px-2 py-1.5 text-slate-200"
+        <div className="flex min-h-0 flex-1">
+          <nav
+            aria-label={en ? "Emoji sections" : "Emoji-Bereiche"}
+            className="min-h-0 w-[52px] shrink-0 overflow-y-auto overscroll-contain border-r border-slate-800 p-1"
           >
-            <option value="all">Alle Bereiche</option>
-            {categories.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </WebsiteSelect>
-        </label>
+            {groups.map(({ section, entries }) => {
+              const title = en ? section.en : section.name;
+              const current = !searching && section.name === activeSection;
+              const icon =
+                entries.find((entry) =>
+                  [`mono_${section.icon}`, section.icon].includes(
+                    emojiKey(entry),
+                  ),
+                ) || entries[0];
+              return (
+                <button
+                  key={section.name}
+                  type="button"
+                  title={title}
+                  aria-label={title}
+                  aria-current={current || undefined}
+                  onClick={() => showSection(section.name)}
+                  className={cn(
+                    "grid h-11 w-full place-items-center rounded-lg transition-colors",
+                    current ? "bg-white/15" : "hover:bg-white/[0.08]",
+                  )}
+                >
+                  {picture(icon, "h-6 w-6")}
+                </button>
+              );
+            })}
+          </nav>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-2.5">
+          <div
+            ref={listRef}
+            onScroll={followScroll}
+            className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
+          >
           {loading && !emojis.length && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-5 w-5 text-primary animate-spin opacity-50" />
@@ -392,76 +437,89 @@ export function EmojiPicker({
             </p>
           )}
 
-          {!loading && !error && grouped.length === 0 && (
-            <p className="text-[12px] text-slate-600 py-6 text-center">
-              Nichts gefunden.
+          {searching && (
+            <p
+              role="status"
+              className="px-1 pb-1 pt-2.5 text-[12px] text-slate-400"
+            >
+              {results.length === 0
+                ? en
+                  ? "No emoji found. Try another word."
+                  : "Kein Emoji gefunden. Versuch ein anderes Wort."
+                : en
+                  ? `${results.length} found · Enter inserts the first one`
+                  : `${results.length} gefunden · Enter fügt das erste ein`}
             </p>
           )}
 
-          {grouped.map(([group, entries]) => (
-            <div key={group} className="mb-3 last:mb-0">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-600 mb-1.5 px-0.5">
-                {group} · {entries.length}
-              </p>
-              <div className="grid grid-cols-8 gap-1">
-                {entries.map((entry) => (
-                  <button
-                    key={entry.raw || entry.key}
-                    type="button"
-                    disabled={!entry.raw || entry.retired}
-                    title={
-                      entry.retired
-                        ? `${entry.label || entry.key} – deaktiviert`
-                        : entry.raw
-                          ? entry.label || "Emoji"
-                          : `${entry.label || entry.key} – noch nicht bei Discord verfügbar`
-                    }
-                    aria-label={
-                      entry.retired
-                        ? `${entry.label || entry.key} – deaktiviert`
-                        : entry.raw
-                          ? entry.label || entry.key
-                          : `${entry.label || entry.key} – noch nicht verfügbar`
-                    }
-                    onClick={() => {
-                      if (entry.raw && !entry.retired) onPick(entry.raw);
-                      // Offen lassen: wer eines einsetzt, setzt oft
-                      // gleich noch eines. Zum Schließen gibt es das
-                      // Kreuz, Escape und den Klick daneben.
-                    }}
-                    className="aspect-square grid place-items-center rounded-lg enabled:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-colors p-1"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={entry.url}
-                      data-emoji-name={entry.name}
-                      onError={(event) => {
-                        void recoverEmojiImage(event.currentTarget);
-                      }}
-                      alt=""
-                      draggable={false}
-                      loading="lazy"
-                      className="h-6 w-6 object-contain"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          {searching &&
+            results.slice(0, MAX_RESULTS).map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                disabled={!entry.raw || entry.retired}
+                aria-label={nameOf(entry)}
+                onClick={() => pick(entry)}
+                className={cn(
+                  "flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors enabled:hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40",
+                  entry === best && "bg-white/[0.08]",
+                )}
+              >
+                {picture(entry, "h-8 w-8 shrink-0")}
+                <span className="min-w-0 flex-1 truncate text-[14px] text-slate-200">
+                  {nameOf(entry)}
+                </span>
+                <span className="max-w-[40%] shrink-0 truncate text-[11px] text-slate-500">
+                  {en ? emojiSection(entry).en : emojiSection(entry).name}
+                </span>
+              </button>
+            ))}
+
+          {!searching &&
+            groups.map(({ section, entries }) => (
+              <section key={section.name} data-section={section.name}>
+                <h3 className="sticky top-0 z-[1] bg-[#101010] px-1 py-2 text-[12px] font-semibold text-slate-400">
+                  {en ? section.en : section.name} · {entries.length}
+                </h3>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))]">
+                  {entries.map((entry) => (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      disabled={!entry.raw || entry.retired}
+                      title={nameOf(entry)}
+                      aria-label={nameOf(entry)}
+                      onClick={() => pick(entry)}
+                      className="grid h-11 place-items-center rounded-lg transition-colors enabled:hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {picture(entry, "h-7 w-7")}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
 
         <p className="text-[10px] text-slate-600 px-3 py-2 border-t border-slate-800 leading-relaxed shrink-0">
           {cloudtix.length > 0 && (
             <span className="block mb-1">
-              CloudTIX: {cloudtixReady} / {cloudtix.length} verfügbar.
+              CloudTIX: {cloudtixReady} / {cloudtix.length}{" "}
+              {en ? "available." : "verfügbar."}
               {cloudtixRetired > 0 &&
-                ` ${cloudtixRetired} Emojis sind deaktiviert und werden nicht wieder hochgeladen.`}
+                (en
+                  ? ` ${cloudtixRetired} emojis are disabled and will not be uploaded again.`
+                  : ` ${cloudtixRetired} Emojis sind deaktiviert und werden nicht wieder hochgeladen.`)}
               {cloudtixRetired === 0 &&
                 cloudtixReady < cloudtix.length &&
-                " Fehlende Emojis sind noch nicht bei Discord verfügbar."}
+                (en
+                  ? " The bot is still uploading the rest."
+                  : " Den Rest lädt der Bot noch hoch.")}
             </span>
           )}
-          Wird an der Stelle eingefügt, an der der Cursor steht.
+          {en
+            ? "Inserted where your cursor is."
+            : "Wird an der Stelle eingefügt, an der der Cursor steht."}
         </p>
       </PopoverLayer>
     </div>

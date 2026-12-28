@@ -83,6 +83,16 @@ Beispiel:
 - Die Kennzeichnung `manual_only` und diese Regel auch beim Neuerzeugen der
   Sammlung beibehalten.
 
+# Emoji-Paket „mono“ und Emoji-Auswahl
+
+- 300 zusätzliche, manuell auswählbare Emojis (`manual_only`). Sie ersetzen
+  keine bestehenden Emojis. Quelle ist `tools/mono_emojis.json`.
+- Der Großteil bleibt grau. Farbe nur für Motive mit klarer Bedeutung.
+- Jedes Emoji gehört in der Auswahl zu einem Bereich aus
+  `dashboard/lib/emoji-search.ts`. Die Suche geht über alle Bereiche und
+  stellt den besten Treffer nach oben.
+- Sicherung davor: `backup/before-emoji-pack-4dfa07fa`. Nicht verschieben.
+
 # Cloudy-Animationen im Dashboard
 
 - Vorhangkarte zur Ersteinrichtung und Wolkenübergang am Servernamen sind

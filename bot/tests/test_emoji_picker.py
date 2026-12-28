@@ -36,6 +36,21 @@ class EmojiPickerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(actual['animated'])
         self.assertEqual(answer['cloudtix_ready'], 1)
 
+    def test_mono_pack_is_optional_complete_and_uploaded_after_login(self):
+        import inspect
+        pack = [entry for entry in application_emojis.MANIFEST['emojis'] if entry['file'].startswith('mono/')]
+        self.assertEqual(len(pack), 300)
+        self.assertEqual(len({entry['name'] for entry in pack}), 300)
+        for entry in pack:
+            self.assertTrue(entry['manual_only'])
+            self.assertFalse(entry['constants'] or entry['replaces_keys'])
+            self.assertLessEqual(len(entry['name']), 32)
+            self.assertTrue((application_emojis.ASSETS / entry['file']).is_file())
+        visible = {entry['key'] for entry in application_emojis.catalog(123)['emojis']}
+        self.assertTrue({entry['key'] for entry in pack} <= visible)
+        self.assertIn('if emoji is None and reset_verification and entry["file"].startswith("mono/"):',
+                      inspect.getsource(application_emojis.sync_from_token))
+
     def test_picker_lazy_loads_and_cannot_insert_pending_or_retired_assets(self):
         assert_contracts(
             [('dashboard/components/dashboard/emoji-picker.tsx',
@@ -46,7 +61,8 @@ class EmojiPickerTests(unittest.IsolatedAsyncioTestCase):
                'entry.raw && !entry.retired',
                'PopoverLayer',
                'aria-label=',
-               'cloudtix.emoji-style'),
+               'searchEmojis(',
+               'groupEmojis('),
               ())]
         )
 

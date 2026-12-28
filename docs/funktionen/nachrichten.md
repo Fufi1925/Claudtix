@@ -47,6 +47,10 @@ Im Marktplatz veröffentlichst du eigene Befehle oder übernimmst fertige.
 
 ## Emojis
 
+Links in der Auswahl stehen die Bereiche, zum Beispiel Tickets, Moderation oder Musik. Ein Klick springt direkt dorthin.
+
+Die Suche geht über alle Bereiche, auf Deutsch und Englisch. Tippe zum Beispiel „wichtig“ ein: Der beste Treffer steht oben. Ein Klick oder Enter fügt ihn an der Stelle des Cursors ein.
+
 Die Auswahl zeigt eigene CloudTIX-Symbole und die Emojis deines Servers. Eigene Texte behalten genau die Emojis, die du wählst.
 
 ## Farben

@@ -246,6 +246,41 @@ CPU_FILES.update(['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 
 
 CPU_FILES.update(['bot/utils/firewall.py', 'bot/api/routes/dashboard_ai.py', 'bot/utils/ai_dashboard.py', 'bot/utils/ai_role_tools.py', 'bot/utils/ai_server_plan.py'])
 
+# Emoji-Pack „mono“ (300 Motive). Neue Dateien, daher ohne Vorgaenger.
+MONO_EMOJIS = '''
+member members member_group member_add member_remove member_verified member_denied member_search member_edit
+member_settings member_info member_favorite member_level_up member_swap member_profile ban unban kick timeout
+warn_member mute_member jail gavel blocked warning report appeal purge suspicious watch shield protected
+threat unprotected anti_raid anti_nuke anti_spam anti_link anti_bot automod captcha locked unlocked password
+alarm ticket ticket_open ticket_close ticket_solved ticket_locked ticket_waiting ticket_priority ticket_claim
+ticket_transfer ticket_reopen ticket_rename ticket_remove ticket_urgent ticket_search ticket_settings support
+help faq call_staff conversation transcript transcript_save archive attachment inbox waiting done category
+rating feedback message message_new message_delete message_edit message_pin typing reply forward mention quote
+sticker gif link image send channel channel_add channel_remove channel_lock channel_unlock channel_settings
+channel_hidden channel_rename slowmode voice_channel announcement forum thread stage rules role role_add
+role_remove role_check role_denied role_lock role_settings role_edit role_special role_temp permissions
+permission_add permission_remove permission_ok permission_denied owner admin moderator supporter developer
+designer trainee vip booster creator partner team tester shift friend application form application_accept
+application_reject application_wait application_new application_edit application_review checklist signature
+interview certificate exam member_list application_closed yes no info question important add remove dot
+selected partial loading online offline idle verified mic mic_off headphones deafened volume_low volume_off
+camera camera_off stream call hang_up join_to_create voice_lock voice_owner record music play pause stop next
+previous forward_seek rewind shuffle repeat repeat_one playlist track radio equalizer home server
+server_settings server_backup server_error website discover invite join leave boost structure folder
+folder_add folder_lock trophy medal leaderboard progress xp star goal coins wallet shop cart payment receipt
+product discount giveaway giveaway_winner giveaway_ended event event_add event_cancel event_join clock
+reminder timer countdown birthday party poll vote welcome love like dislike applause thanks news idea bell
+bell_ring bell_off gaming new hot smile edit delete search filter copy save download upload refresh undo share
+pin unpin hide settings left right up down first last open_external menu more bullet one two three four five
+bot bot_add bot_settings bot_error command code database system restart connected cloud bug maintenance
+performance statistics
+'''.split()
+CPU_FILES.update(['bot/assets/emojis/cloudtix/mono/emojis.json',
+                  *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EMOJIS)])
+
+# Obergrenze des gepackten Pakets samt Emoji-Bildern.
+CPU_PATCH_LIMIT = 6 * 1024 * 1024
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}
@@ -327,7 +362,7 @@ def cpu_apply_update(project):
     cache.mkdir(exist_ok=True)
     saved=cache/(CPU_PATCH_SHA256+'.zip')
     if saved.is_symlink():raise ValueError('Verknuepftes CPU-Update-Archiv.')
-    payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=2*1024*1024 else b''
+    payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=CPU_PATCH_LIMIT else b''
     if hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:
         if CPU_PATCH_INLINE:
             import base64
@@ -335,8 +370,8 @@ def cpu_apply_update(project):
         else:
             with urllib.request.urlopen(CPU_PATCH_URL,timeout=60) as response:
                 if not response.geturl().startswith('https://'):raise ValueError('Unsichere CPU-Update-Weiterleitung.')
-                payload=response.read(2*1024*1024+1)
-        if len(payload)>2*1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
+                payload=response.read(CPU_PATCH_LIMIT+1)
+        if len(payload)>CPU_PATCH_LIMIT or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
         saved.write_bytes(payload)
     manifest=cpu_apply_bytes(project,payload,CPU_PATCH_SHA256)
     # Hosting filters remove host metadata before backup. Carry neutral

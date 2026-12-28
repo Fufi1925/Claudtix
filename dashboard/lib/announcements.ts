@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"emoji-pack-search",label:"Channel Log · 300 new emojis and a better search",
+    summary:"A new emoji pack, clear sections and a search that puts the best match first.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} 300 new emojis"},
+      {type:"text",text:"{{emoji:star}} The new pack covers members, moderation, tickets, roles, channels, voice, music and more. Most icons stay grey. Color marks what matters, such as warnings, bans or boosts."},
+      {type:"text",text:"{{emoji:settings}} The emoji picker is sorted into sections. Use the bar on the left to jump straight to the one you need."},
+      {type:"text",text:"{{emoji:search}} The search covers every section in English and German. Type **important** and the matching emoji is at the top. Click it or press Enter to add it to your text."},
+      {type:"text",text:"{{emoji:check}} Emojis in your saved messages and panels stay as they are."},
+      {type:"buttons",buttons:[{label:"Open the dashboard",url:"https://cloudtix.vercel.app/dashboard"}]},
+    ],
+  },
+  {
     id:"ticket-reminders-categories",label:"Channel Log · Smarter ticket reminders",
     summary:"Reminders for the side that has to answer, and ticket categories through the AI connection.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"27.12.2026",accent:"#BDBDBD",

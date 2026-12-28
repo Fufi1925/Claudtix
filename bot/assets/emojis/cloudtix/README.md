@@ -14,6 +14,7 @@ Eigene Symbole für Bot-Nachrichten und Dashboard. Der Bot lädt sie beim Start 
 | v2c | 16 | Karten und Panels |
 | playback | 16 | Musikplayer und Supportkarten |
 | [partnership](partnership/README.md) | 20 | Partnerschaftskarten, sonst nur auf Auswahl |
+| [mono](mono/README.md) | 300 | Auswahl im Dashboard, nach Bereichen sortiert |
 | [cloudy](cloudy/README.md) | 7 | Nur auf ausdrückliche Auswahl |
 | [bot-color](bot-color/README.md) | 249 | Archiv, farbig |
 | [bot-gray](bot-gray/README.md) | 249 | Archiv, grau |
@@ -47,4 +48,5 @@ Die echten Discord-IDs entstehen beim Hochladen. Bis dahin erscheint ein normale
 
 - Lucide: [LICENSE.lucide.txt](LICENSE.lucide.txt)
 - Font Awesome Free 6.7.2 (CC BY 4.0): [LICENSE.fontawesome.txt](LICENSE.fontawesome.txt)
+- Phosphor Icons 2.1.1 (MIT): [LICENSE.phosphor.txt](mono/LICENSE.phosphor.txt)
 - Twemoji 15.1.0 (CC BY 4.0): [LICENSE-GRAPHICS.txt](discord-color/LICENSE-GRAPHICS.txt)

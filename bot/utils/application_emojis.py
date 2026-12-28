@@ -22,7 +22,7 @@ MANIFEST = json.loads((ASSETS / "emojis.json").read_text(encoding="utf-8"))
 # Later packs take precedence for native bot aliases. Retired collections are
 # kept for the precise deletion plan; the replacement pack has unique keys.
 NEUTRAL_PACK = ASSETS / "neutral/emojis.json"
-for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json", "cloudy/emojis.json", "partnership/emojis.json", "playback/emojis.json", "help-gray/emojis.json", "v2c/emojis.json", "sound/emojis.json"):
+for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json", "cloudy/emojis.json", "partnership/emojis.json", "playback/emojis.json", "help-gray/emojis.json", "v2c/emojis.json", "sound/emojis.json", "mono/emojis.json"):
     pack_path = ASSETS / relative_manifest
     if pack_path.exists():
         MANIFEST["emojis"].extend(json.loads(pack_path.read_text(encoding="utf-8"))["emojis"])
@@ -154,7 +154,7 @@ def catalog(application_id=None, *, dashboard_only=True):
     entries = [{**entry, "discord_code": _code(entry, cached), "retired": _retired(entry)}
                for entry in MANIFEST["emojis"]
                if not dashboard_only or (
-                   entry["file"].startswith(("neutral/", "cloudy/", "partnership/")) if NEUTRAL_PACK.exists()
+                   entry["file"].startswith(("mono/", "neutral/", "cloudy/", "partnership/")) if NEUTRAL_PACK.exists()
                    else entry.get("dashboard_visible", True))]
     providers = list(dict.fromkeys(entry.get("provider", MANIFEST["provider"]) for entry in entries))
     return {"brand": "CloudTIX", "provider": ", ".join(providers), "emojis": entries,
@@ -248,11 +248,16 @@ async def sync_from_token(token, *, reset_verification=True):
             0 if entry["file"].startswith("playback/") else
             1 if entry["file"].startswith(("cloudy/", "partnership/")) else
             2 if entry["file"].startswith("neutral/") else
-            3 if entry["file"].startswith("bot-color/") else
-            4 if entry.get("dashboard_visible", True) else 5
+            3 if entry["file"].startswith("mono/") else
+            4 if entry["file"].startswith("bot-color/") else
+            5 if entry.get("dashboard_visible", True) else 6
         ))
         for entry in upload_entries:
             emoji = existing.get(entry["name"])
+            # 300 selectable extras must not delay the gateway login. The
+            # panel worker uploads them in the background after startup.
+            if emoji is None and reset_verification and entry["file"].startswith("mono/"):
+                continue
             if emoji is None and enabled:
                 data = (ASSETS / entry["file"]).read_bytes()
                 if len(data) > 256 * 1024 or hashlib.sha256(data).hexdigest() != entry["sha256"]:

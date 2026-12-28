@@ -381,6 +381,39 @@ BASES += ['1583db4be90a62d4848ae0f6f8820e6693954b11',
 # Ticket-Erinnerungen und Kategorien per KI-Verbindung: letzter Stand davor.
 BASES += ['4843af1a0f02feecd7976084b0b2c9c3178474a8']
 
+# Emoji-Pack „mono“ (300 Motive). Neue Dateien, daher ohne Vorgaenger.
+MONO_EMOJIS = '''
+member members member_group member_add member_remove member_verified member_denied member_search member_edit
+member_settings member_info member_favorite member_level_up member_swap member_profile ban unban kick timeout
+warn_member mute_member jail gavel blocked warning report appeal purge suspicious watch shield protected
+threat unprotected anti_raid anti_nuke anti_spam anti_link anti_bot automod captcha locked unlocked password
+alarm ticket ticket_open ticket_close ticket_solved ticket_locked ticket_waiting ticket_priority ticket_claim
+ticket_transfer ticket_reopen ticket_rename ticket_remove ticket_urgent ticket_search ticket_settings support
+help faq call_staff conversation transcript transcript_save archive attachment inbox waiting done category
+rating feedback message message_new message_delete message_edit message_pin typing reply forward mention quote
+sticker gif link image send channel channel_add channel_remove channel_lock channel_unlock channel_settings
+channel_hidden channel_rename slowmode voice_channel announcement forum thread stage rules role role_add
+role_remove role_check role_denied role_lock role_settings role_edit role_special role_temp permissions
+permission_add permission_remove permission_ok permission_denied owner admin moderator supporter developer
+designer trainee vip booster creator partner team tester shift friend application form application_accept
+application_reject application_wait application_new application_edit application_review checklist signature
+interview certificate exam member_list application_closed yes no info question important add remove dot
+selected partial loading online offline idle verified mic mic_off headphones deafened volume_low volume_off
+camera camera_off stream call hang_up join_to_create voice_lock voice_owner record music play pause stop next
+previous forward_seek rewind shuffle repeat repeat_one playlist track radio equalizer home server
+server_settings server_backup server_error website discover invite join leave boost structure folder
+folder_add folder_lock trophy medal leaderboard progress xp star goal coins wallet shop cart payment receipt
+product discount giveaway giveaway_winner giveaway_ended event event_add event_cancel event_join clock
+reminder timer countdown birthday party poll vote welcome love like dislike applause thanks news idea bell
+bell_ring bell_off gaming new hot smile edit delete search filter copy save download upload refresh undo share
+pin unpin hide settings left right up down first last open_external menu more bullet one two three four five
+bot bot_add bot_settings bot_error command code database system restart connected cloud bug maintenance
+performance statistics
+'''.split()
+FILES.extend(['bot/assets/emojis/cloudtix/mono/emojis.json',
+              *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EMOJIS)])
+BASES += ['4dfa07fa79e1fab487aa6aa911f091a7e13779c4']
+
 # Voice-Anmeldung aus feature/voice-oauth-storage (46dbcce8). Diese Datei
 # enthaelt den Stand von main plus eigene Logins und Freigaben. Exakt dieser
 # gepruefte Stand bleibt auf dem Server liegen und wird nicht ersetzt.

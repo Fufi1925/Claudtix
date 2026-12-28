@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "4dfa07fa79e1fab487aa6aa911f091a7e13779c4",
+   "at": "1798410793",
+   "subject": "Versehentlich eingecheckte Testdateien entfernen",
+   "body": "bot/channels.json und bot/ignore.json entstanden beim lokalen Testlauf und gehören nicht ins Projekt. An den Funktionen ändert sich nichts. Keine weiteren Prüfungen nötig.\n\n```diff\n- Zwei leere Arbeitsdateien aus einem Testlauf lagen im Projekt.\n+ Das Projekt enthält nur noch die vorgesehenen Dateien.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJviefBDGHHBDE88Tr"
+  },
+  {
    "commit": "a6ace5b3a235a0bd2376eab63847068f11ff6ee8",
    "at": "1798410781",
    "subject": "Ticket-Erinnerungen an die wartende Seite richten und Kategorien per KI bearbeiten",

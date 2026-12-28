@@ -74,7 +74,8 @@ class UpdateTests(unittest.TestCase):
                      'hosting/wispbyte/local_lavalink.py','hosting/wispbyte/lavalink-pins.json'):
             self.assertIn(name,m.CPU_FILES)
         assets=ROOT/'bot/assets/emojis/cloudtix'
-        for entry in json.loads((assets/'playback/emojis.json').read_text())['emojis']:
+        for entry in [entry for pack in ('playback','mono')
+                      for entry in json.loads((assets/pack/'emojis.json').read_text())['emojis']]:
             self.assertIn('bot/assets/emojis/cloudtix/'+entry['file'],m.CPU_FILES)
         with tempfile.TemporaryDirectory() as output:
             packager.prepare(output)
@@ -91,7 +92,7 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse((self.root/'.cpu-source-backups').exists());self.intact()
 
     def test_embedded_download_bound_stays_finite_with_complete_ticket_sources(self):
-        payload=b'x'*(2*1024*1024+1)
+        payload=b'x'*(m.CPU_PATCH_LIMIT+1)
         sha=hashlib.sha256(payload).hexdigest()
         with patch.object(m,'CPU_PATCH_URL','https://github.com/Fufi1925/Claudtix/releases/download/fixture/cpu-update.zip'), \
              patch.object(m,'CPU_PATCH_SHA256',sha), \
