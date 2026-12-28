@@ -41,7 +41,7 @@ Die Kurzfassung für alle, die CloudTIX ausrollen oder einen Fehler suchen.
 - [Bot auf Infynix](bot-infynix.md)
 - [Datenbank](datenbank.md)
 - [Musikserver](../INFYNIX_LAVALINK_SETUP.md)
-- [Statusbot](../../hosting/infynix-status/README.md)
+- [Statusdienst auf Cloudflare](../../hosting/cloudflare-status/README.md)
 - [Template-Bot](template-bot.md)
 - [Schlüssel & Migration](schluessel.md)
 - [Umgebungsvariablen](../variablen.md)

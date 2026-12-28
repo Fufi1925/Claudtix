@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "cloudtix-status",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "vars": { "WEBSITE_URL": "https://cloudtix.vercel.app" },
+  // Nach "wrangler d1 create cloudtix-status" die eigene ID eintragen.
+  "d1_databases": [{ "binding": "DB", "database_name": "cloudtix-status", "database_id": "DATENBANK-ID" }]
+}

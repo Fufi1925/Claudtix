@@ -1,0 +1,128 @@
+{
+  "home": {
+    "heading": "Your server.",
+    "caption": "Support and community in one place.",
+    "steps": [["Your workflow", "structure", "b"], ["Your tickets", "ticket", "y"], ["Your moderation", "shield", "g"], ["Your community", "members", "p"]],
+    "wall": ["bell", "ticket_solved", "giveaway", "bot", "protected", "member_add", "trophy", "settings", "mic", "warning", "transcript", "love", "checklist", "online", "music", "ticket_open"]
+  },
+  "growth": {
+    "heading": "CloudTIX grows.",
+    "caption": "Numbers, trends and progress in one place.",
+    "steps": [["Live numbers", "statistics", "g"], ["Full history", "leaderboard", "b"], ["Our community", "members", "p"]],
+    "wall": ["trophy", "server", "join", "star", "xp", "boost", "goal", "member_add", "clock", "performance", "online", "bell"]
+  },
+  "ideas": {
+    "heading": "Your idea counts.",
+    "caption": "Shape the next features together.",
+    "steps": [["Explore ideas", "idea", "y"], ["Cast your vote", "vote", "b"], ["Shape CloudTIX", "edit", "p"]],
+    "wall": ["star", "like", "message_new", "love", "new", "conversation", "poll", "applause", "goal", "trophy", "bell", "yes"]
+  },
+  "new-idea": {
+    "heading": "What's missing?",
+    "caption": "Turn your suggestion into a new feature.",
+    "steps": [["Describe it", "edit", "b"], ["Explain why", "conversation", "p"], ["Send your idea", "send", "g"]],
+    "wall": ["idea", "attachment", "star", "message", "love", "checklist", "typing", "add", "image", "goal", "link", "trophy"]
+  },
+  "my-ideas": {
+    "heading": "Your ideas.",
+    "caption": "From the first idea to its current status.",
+    "steps": [["Your suggestions", "checklist", "o"], ["Track progress", "progress", "b"], ["Add another", "idea", "y"]],
+    "wall": ["star", "clock", "yes", "vote", "bell", "new", "message", "goal", "love", "edit", "waiting", "like"]
+  },
+  "commands": {
+    "heading": "Just type /",
+    "caption": "Find the right command for your server.",
+    "steps": [["Slash commands", "command", "g"], ["Every category", "category", "b"], ["Quick search", "search", "y"]],
+    "wall": ["bot", "code", "ban", "music", "gavel", "giveaway", "timeout", "settings", "help", "mute_member", "ticket", "yes"]
+  },
+  "docs": {
+    "heading": "Step by step.",
+    "caption": "Setup, team tools, Cloudy and Premium.",
+    "steps": [["Easy setup", "settings", "b"], ["Every feature", "faq", "p"], ["Permissions", "permissions", "y"]],
+    "wall": ["cloud", "ticket", "yes", "shift", "search", "important", "rules", "bot", "booster", "link", "checklist", "info"]
+  },
+  "status": {
+    "heading": "What's online?",
+    "caption": "Check the current status and history.",
+    "steps": [["Discord bot", "bot", "b"], ["Website", "website", "p"], ["Uptime history", "performance", "g"]],
+    "wall": ["online", "server", "clock", "database", "warning", "cloud", "statistics", "verified", "connected", "idle", "bell", "restart"]
+  },
+  "team": {
+    "heading": "Meet the team.",
+    "caption": "The people behind CloudTIX.",
+    "steps": [["Development", "developer", "b"], ["Support", "support", "g"], ["Community", "members", "p"]],
+    "wall": ["owner", "code", "designer", "headphones", "love", "moderator", "conversation", "star", "partner", "bot", "vip", "applause"]
+  },
+  "team-apply": {
+    "heading": "Join our team.",
+    "caption": "Bring your experience and your ideas.",
+    "steps": [["Pick a role", "role", "p"], ["Send application", "application", "b"], ["Track status", "progress", "g"]],
+    "wall": ["supporter", "star", "interview", "application_accept", "moderator", "form", "idea", "vip", "clock", "signature", "developer", "love"]
+  },
+  "premium": {
+    "heading": "Go Premium.",
+    "caption": "More features for up to three servers.",
+    "steps": [["Ticket AI", "ticket", "p"], ["Server backups", "server", "b"], ["Your bot design", "designer", "y"]],
+    "wall": ["boost", "vip", "bot", "star", "server_backup", "booster", "medal", "cloud", "giveaway", "settings", "trophy", "love"]
+  },
+  "premium-manage": {
+    "heading": "Your Premium.",
+    "caption": "Assign Premium to your servers.",
+    "steps": [["Server slots", "server", "b"], ["Time left", "timer", "y"], ["Boost rewards", "booster", "p"]],
+    "wall": ["vip", "server_settings", "boost", "clock", "star", "yes", "giveaway", "member", "receipt", "cloud", "trophy", "goal"]
+  },
+  "beta": {
+    "heading": "Try it first.",
+    "caption": "Apply for the CloudTIX beta.",
+    "steps": [["Test features", "tester", "g"], ["Give feedback", "feedback", "b"], ["Help us build", "code", "p"]],
+    "wall": ["bug", "new", "star", "idea", "bot", "yes", "rating", "message_new", "settings", "hot", "checklist", "love"]
+  },
+  "dashboard": {
+    "heading": "Take control.",
+    "caption": "Your servers and features at a glance.",
+    "steps": [["Pick a server", "server", "b"], ["Set up modules", "structure", "p"], ["Adjust settings", "settings", "g"]],
+    "wall": ["ticket", "protected", "bell", "statistics", "role", "music", "giveaway", "channel", "automod", "trophy", "yes", "member"]
+  },
+  "servers": {
+    "heading": "Your servers.",
+    "caption": "Choose where to set up CloudTIX.",
+    "steps": [["Choose a server", "server", "b"], ["Add CloudTIX", "bot", "g"], ["Configure it", "settings", "y"]],
+    "wall": ["home", "members", "invite", "discover", "join", "channel_add", "owner", "structure", "online", "star", "folder", "yes"]
+  },
+  "account": {
+    "heading": "Your account.",
+    "caption": "Connected to your Discord account.",
+    "steps": [["Your overview", "member_profile", "b"], ["Your servers", "server", "p"], ["Your privacy", "shield", "g"]],
+    "wall": ["password", "statistics", "verified", "bell", "star", "unlocked", "settings", "xp", "love", "idea", "trophy", "database"]
+  },
+  "login": {
+    "heading": "Sign in.",
+    "caption": "One sign-in for your CloudTIX area.",
+    "steps": [["With Discord", "connected", "b"], ["Your dashboard", "statistics", "g"], ["Your account", "member", "p"]],
+    "wall": ["password", "server", "verified", "welcome", "bell", "unlocked", "settings", "star", "online", "shield", "ticket", "yes"]
+  },
+  "imprint": {
+    "heading": "Legal notice.",
+    "caption": "Provider details and contact.",
+    "steps": [["Who we are", "owner", "y"], ["Our address", "home", "b"], ["Contact us", "message", "g"]],
+    "wall": ["signature", "website", "info", "rules", "send", "verified", "certificate", "cloud", "link", "transcript", "question", "important"]
+  },
+  "privacy": {
+    "heading": "Your data.",
+    "caption": "How CloudTIX handles your data.",
+    "steps": [["Your rights", "shield", "g"], ["How we use it", "database", "b"], ["Your questions", "question", "p"]],
+    "wall": ["password", "locked", "member", "rules", "watch", "verified", "transcript", "cloud", "delete", "unlocked", "info", "message"]
+  },
+  "terms": {
+    "heading": "Clear rules.",
+    "caption": "The terms for the bot and dashboard.",
+    "steps": [["Using CloudTIX", "bot", "b"], ["What applies", "rules", "y"], ["What to expect", "checklist", "g"]],
+    "wall": ["gavel", "signature", "info", "transcript", "yes", "certificate", "shield", "no", "website", "important", "settings", "verified"]
+  },
+  "honeypot": {
+    "heading": "Honeypot stats.",
+    "caption": "Public results from our spam trap.",
+    "steps": [["Trap activity", "threat", "r"], ["Moderation", "gavel", "o"], ["Server totals", "server", "b"]],
+    "wall": ["anti_bot", "ban", "warning", "anti_link", "alarm", "shield", "blocked", "statistics", "anti_spam", "protected", "kick", "watch"]
+  }
+}

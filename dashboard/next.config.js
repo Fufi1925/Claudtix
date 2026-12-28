@@ -18,7 +18,12 @@ const nextConfig = {
     // Louckup keeps its own OAuth/session implementation on Python. Next.js
     // never recreates a persistent Python worker in a serverless function.
     const backend = process.env.VERCEL === "1" ? new URL(process.env.API_BASE_URL).origin : null;
-    return [...assetRoutes, ...(backend && !process.env.BACKEND_TLS_CA_CERT ? [
+    // Image addresses in links that were shared before the artwork became files.
+    const formerPreviews = [
+      { source: "/link-preview/:slug/image", destination: "/link-previews/:slug.png" },
+      { source: "/premium/opengraph-image", destination: "/link-previews/premium.png" },
+    ];
+    return [...assetRoutes, ...formerPreviews, ...(backend && !process.env.BACKEND_TLS_CA_CERT ? [
       { source: "/louckup", destination: `${backend}/louckup/` },
       { source: "/louckup/:path*", destination: `${backend}/louckup/:path*` },
     ] : [])];
