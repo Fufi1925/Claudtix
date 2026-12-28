@@ -1156,12 +1156,6 @@ export const api = {
   getAdminStats: () => request<AdminStats>("/admin/stats"),
   getAdminOverview: () => request<any>("/admin/overview"),
   getDiscordEntity: (id: string) => request<any>(`/admin/discord-entity/${encodeURIComponent(id)}`),
-  getPremiumGuilds: () => request<any>("/admin/premium-guilds"),
-  setGuildPremium: (guildId: string, premium: boolean) =>
-    request<any>(`/admin/premium/${guildId}`, {
-      method: "POST",
-      body: JSON.stringify({ premium }),
-    }),
   getTicketAiAccess: () => request<any>("/admin/ticket-ai-access"),
   testTicketAi: (question: string) => request<any>("/admin/ticket-ai-test", {
     method: "POST",

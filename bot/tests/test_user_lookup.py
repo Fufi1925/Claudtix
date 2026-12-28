@@ -652,11 +652,9 @@ def test_schutz():
           block is not None and '"userlookup"' in block.group(1),
           "ohne Gruppe waere er unsichtbar")
 
-    # Und ueber die volle Breite, sonst quetscht ihn die
-    # Eingabe-Seitenleiste zusammen.
-    voll = _re.search(r"FULL_WIDTH_TABS = new Set<TabId>\(\[(.*?)\]\)", admin, _re.S)
-    check("Reiter eingetragen: volle Breite",
-          voll is not None and '"userlookup"' in voll.group(1))
+    # Frueher quetschte eine Eingabe-Seitenleiste einzelne Reiter zusammen.
+    # Die Seitenleiste gibt es nicht mehr, also auch keine Ausnahmeliste.
+    check("keine Seitenspalte neben dem Reiter", "FULL_WIDTH_TABS" not in admin)
 
 
 # ── 6. Protokoll ─────────────────────────────────────────────────────

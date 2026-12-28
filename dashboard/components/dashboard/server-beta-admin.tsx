@@ -1,52 +1,55 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { FlaskConical, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
+
+/** Server für Beta-Funktionen freischalten. Die Freigabe allein vergibt kein Premium. */
+
+import React, { useCallback, useState } from "react";
+import { X } from "lucide-react";
 import { api } from "@/lib/api";
-import { useLanguage } from "@/lib/i18n/LanguageContext";
 import type { BetaServers } from "@/lib/case-menu";
-import styles from "./claudex.module.css";
-import beta from "./case-menu.module.css";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { Button, CopyId, Empty, Facts, Field, IconButton, Input, Loaded, Row, Rows, Section, Split, Status, useAction, useResource } from "./admin-ui";
 
 export function ServerBetaAdmin() {
-  const {language} = useLanguage();
-  const t = (de:string,en:string) => language === "de" ? de : en;
-  const [data,setData] = useState<BetaServers | null>(null);
-  const [id,setId] = useState("");
-  const [error,setError] = useState("");
-  const [busy,setBusy] = useState(false);
-  const [revision,setRevision] = useState(0);
-  const running = useRef(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-    api.betaServers(controller.signal).then(value=>{if(!cancelled){setData(value);setError("");}}).catch(err=>{
-      if(!cancelled)setError(err.status===404 ? t("Aktualisiere zuerst die Startdatei des Hauptbots; die Beta-API fehlt noch.","Update the main bot starter first; the Beta API is missing.") : err.message);
-    });
-    return ()=>{cancelled=true;controller.abort();};
-  // The language only affects an error fallback; changing it reloads the data.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[revision,language]);
-  const change = async (guildId:string,approved:boolean) => {
-    if(running.current)return;
-    running.current=true;setBusy(true);setError("");
-    try {setData(await api.approveBetaServer(guildId,approved));if(approved)setId("");}
-    catch(err:unknown){setError(err instanceof Error ? err.message : t("Änderung fehlgeschlagen.","Change failed."));}
-    finally {running.current=false;setBusy(false);}
-  };
-  return <section className={styles.page} data-no-translate="true" aria-busy={busy}>
-    <header className={styles.intro}><div><div className={styles.eyebrow}>CLOUDTIX · EARLY ACCESS</div><h1>Beta</h1><p>{t("Neue Funktionen. Ausgewählte Server. Gemeinsam weiterentwickeln.","New features. Selected servers. Built together.")}</p></div><span className={styles.badge}><FlaskConical size={14}/> {t("Geschlossene Server-Beta","Closed server Beta")}</span></header>
-    {error&&<div role="alert" className={styles.error}>{error}</div>}
-    <div className={styles.grid}><div className={styles.column}>
-      <form className={styles.card} onSubmit={e=>{e.preventDefault();void change(id,true);}}>
-        <h2><ShieldCheck size={20}/>{t("Server freischalten","Approve a server")}</h2><p className={styles.muted}>{t("Die Freigabe gehört zum Server. Sie vergibt kein Premium und gilt nur zusammen mit aktivem Server-Premium.","Approval belongs to the server. It does not grant Premium and only unlocks features alongside active server Premium.")}</p>
-        <label>{t("Discord-Server-ID","Discord server ID")}<input value={id} onChange={e=>setId(e.target.value.trim())} placeholder="123456789012345678" inputMode="numeric" maxLength={20}/></label>
-        <div className={styles.actions}><button className={styles.button} disabled={busy||!(/^[1-9][0-9]{16,19}$/.test(id)&&BigInt(id)<=BigInt("9223372036854775807"))}><Plus size={16}/>{t("Zur Beta hinzufügen","Add to Beta")}</button><button type="button" className={styles.secondary} disabled={busy} onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15}/>{t("Aktualisieren","Refresh")}</button></div>
-      </form>
-      <section className={styles.card}><div className={styles.row}><h2>{t("Freigeschaltete Server","Approved servers")}</h2><span className={styles.badge}>{data?.servers.length??"—"}</span></div>
-        {!data&&!error&&<p role="status">{t("Server werden geladen …","Loading servers …")}</p>}
-        {data?.servers.length===0&&<p className={styles.muted}>{t("Noch keine Server freigeschaltet.","No servers approved yet.")}</p>}
-        {data?.servers.map(server=><article className={beta.server} key={server.guild_id}><div><strong>{server.name||t("Server noch nicht verbunden","Server not connected yet")}</strong><code>{server.guild_id}</code><small>{server.premium?t("Premium aktiv · Beta freigeschaltet","Premium active · Beta unlocked"):t("Freigabe gespeichert · wartet auf Server-Premium","Approval saved · awaiting server Premium")}</small></div><button type="button" className={styles.secondary} disabled={busy} onClick={()=>{if(window.confirm(t("Beta-Freigabe für diesen Server entziehen?","Revoke Beta approval for this server?")))void change(server.guild_id,false);}} aria-label={t("Beta-Freigabe entziehen","Revoke Beta approval")}><X size={15}/></button></article>)}
-      </section>
-    </div><aside className={styles.column}><section className={`${styles.card} ${beta.feature}`}><FlaskConical size={29}/><span className={styles.eyebrow}>BETA 01 · NOTRUF HAMBURG</span><h2>{t("Case-Menü","Case menu")}</h2><p className={styles.muted}>{t("Kicks und Bans aus Spiel-Logs. Automatisch verknüpft, vom Moderator vervollständigt.","Kicks and bans from game logs. Linked automatically, completed by the moderator.")}</p><ol className={beta.steps}><li>{t("Aktives Server-Premium","Active server Premium")}</li><li>{t("Offizielle Beta-Freigabe","Official Beta approval")}</li><li>{t("RP-Assistent mit Logquelle","RP assistant with a log source")}</li></ol></section><section className={styles.card}><span className={styles.badge}>Coming soon</span><h2 style={{marginTop:16}}>{t("Für die Beta bewerben","Apply for Beta")}</h2><p className={styles.muted}>{t("Bewerbungen öffnen später. Aktuell werden Server hier manuell freigeschaltet.","Applications open later. For now, servers are approved manually here.")}</p></section></aside></div>
-  </section>;
+  const { language } = useLanguage();
+  const t = (de: string, en: string) => language === "de" ? de : en;
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async (): Promise<BetaServers> => {
+    try { return await api.betaServers(); }
+    catch (error) {
+      if ((error as { status?: number }).status === 404) throw new Error(language === "de" ? "Der Hauptbot kennt die Beta-Freigabe noch nicht. Aktualisiere zuerst seine Startdatei." : "The main bot does not support Beta approval yet. Update its starter first.");
+      throw error;
+    }
+  }, [language]);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [id, setId] = useState("");
+  const valid = /^[1-9][0-9]{16,19}$/.test(id) && BigInt(id) <= BigInt("9223372036854775807");
+  const change = (guildId: string, approved: boolean) => run(guildId, async () => resource.setData(await api.approveBetaServer(guildId, approved)), approved ? t("Server freigeschaltet.", "Server approved.") : t("Freigabe entzogen.", "Approval revoked."));
+  return (
+    <div data-no-translate>
+      <Split ratio="main">
+        <Section title={t("Freigeschaltete Server", "Approved servers")} flush>
+          <Loaded resource={resource} rows={4}>{(data) => !data.servers.length ? <Empty title={t("Noch kein Server freigeschaltet", "No server approved yet")} /> : <Rows>{data.servers.map((server) => (
+            <Row key={server.guild_id} title={server.name || t("Server noch nicht verbunden", "Server not connected yet")} meta={<CopyId value={server.guild_id} />}
+              trailing={<><Status tone={server.premium ? "ok" : "warn"}>{server.premium ? t("Beta aktiv", "Beta active") : t("Wartet auf Premium", "Awaiting Premium")}</Status>
+                <IconButton icon={X} label={t("Freigabe entziehen", "Revoke approval")} busy={busy === server.guild_id} disabled={Boolean(busy)} onClick={async () => {
+                  if (await confirm({ title: { de: "Beta-Freigabe entziehen?", en: "Revoke Beta approval?" }, message: { de: `${server.name || server.guild_id} verliert den Zugang zu Beta-Funktionen.`, en: `${server.name || server.guild_id} loses access to Beta features.` }, confirmLabel: { de: "Entziehen", en: "Revoke" }, destructive: true })) await change(server.guild_id, false);
+                }} /></>} />
+          ))}</Rows>}</Loaded>
+        </Section>
+        <div className="adm-stack">
+          <Section title={t("Server freischalten", "Approve a server")}>
+            <form className="adm-form" onSubmit={(event) => { event.preventDefault(); void change(id, true).then((ok) => { if (ok) setId(""); }); }}>
+              <Field label={t("Server-ID", "Server ID")} hint={t("Beta-Funktionen öffnen sich erst zusammen mit aktivem Server-Premium.", "Beta features only unlock alongside active server Premium.")}><Input value={id} inputMode="numeric" maxLength={20} onChange={(event) => setId(event.target.value.replace(/\D/g, ""))} /></Field>
+              <div className="adm-form-end"><Button type="submit" tone="primary" busy={busy === id && Boolean(id)} disabled={!valid || Boolean(busy)}>{t("Freischalten", "Approve")}</Button></div>
+            </form>
+          </Section>
+          <Section title={t("Aktuell in der Beta", "Currently in Beta")}>
+            <Facts items={[[t("Case-Menü", "Case menu"), t("Kicks und Bans aus Spiel-Logs für Notruf Hamburg", "Kicks and bans from game logs for Notruf Hamburg")], [t("Voraussetzung", "Requires"), t("Server-Premium und RP-Assistent mit Logquelle", "Server Premium and RP assistant with a log source")]]} />
+          </Section>
+        </div>
+      </Split>
+    </div>
+  );
 }

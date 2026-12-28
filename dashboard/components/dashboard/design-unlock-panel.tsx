@@ -1,210 +1,53 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
-
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { WebsiteSelect } from "@/components/ui/website-select";
 
 /**
- * Freischaltliste für den Design-Reiter.
- *
- * Normalerweise darf nur der Server-Inhaber das Aussehen des Bots
- * ändern. Hier lässt sich ein Server zusätzlich freischalten — etwa
- * für einen Partner, dessen Server einem anderen Konto gehört.
- *
- * Diese Liste taucht im Nutzer-Dashboard nirgends auf. Weder als Text
- * noch als Feld in der Antwort: dort steht nur ein Ja/Nein, ohne
- * Begründung. Wer freigeschaltet ist, sieht dasselbe wie ein
- * Inhaber — und wer es nicht ist, erfährt nicht, dass es diese
- * Möglichkeit gibt.
+ * Server, auf denen außer dem Inhaber auch andere das Design ändern dürfen.
+ * Das Nutzer-Dashboard erwähnt diese Liste bewusst nicht.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import React, { useCallback, useState } from "react";
+import { Lock } from "lucide-react";
 import { api } from "@/lib/api";
+import { dateTime } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { Button, CopyId, DataTable, Empty, Field, Input, Loaded, Section, Select, Stack, useAction, useResource } from "./admin-ui";
 
-const CARD = "cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
+interface Entry { guild_id: string; granted_at: number; granted_by: string; note: string }
 
-interface Eintrag {
-  guild_id: string;
-  granted_at: number;
-  granted_by: string;
-  note: string;
-}
-
-function datum(unix: number) {
-  if (!unix) return "—";
-  return new Date(unix * 1000).toLocaleString(websiteLocale());
-}
-
-export function DesignUnlockPanel({
-  guilds = [],
-}: {
-  guilds?: Array<{ id: string; name: string }>;
-}) {
+export function DesignUnlockPanel({ guilds = [] }: { guilds?: Array<{ id: string; name: string }> }) {
   useWebsiteLocale();
-  const [liste, setListe] = useState<Eintrag[]>([]);
-  const [laedt, setLaedt] = useState(true);
-  const [beschaeftigt, setBeschaeftigt] = useState(false);
-  const [wahl, setWahl] = useState("");
-  const [notiz, setNotiz] = useState("");
-
-  const laden = useCallback(async () => {
-    try {
-      const antwort = await api.designUnlocked();
-      setListe(antwort.servers || []);
-    } catch (err: any) {
-      toast.error(err?.message || "Konnte die Liste nicht laden.");
-    } finally {
-      setLaedt(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    laden();
-  }, [laden]);
-
-  const freischalten = async () => {
-    if (!wahl.trim()) {
-      toast.error("Wähle einen Server oder gib eine ID ein.");
-      return;
-    }
-    setBeschaeftigt(true);
-    try {
-      const antwort = await api.designUnlock(wahl.trim(), notiz);
-      setListe(antwort.servers || []);
-      setWahl("");
-      setNotiz("");
-      toast.success("Freigeschaltet.");
-    } catch (err: any) {
-      toast.error(err?.message || "Das hat nicht geklappt.");
-    } finally {
-      setBeschaeftigt(false);
-    }
-  };
-
-  const entfernen = async (guildId: string) => {
-    setBeschaeftigt(true);
-    try {
-      const antwort = await api.designLock(guildId);
-      setListe(antwort.servers || []);
-      toast.success("Freischaltung zurückgenommen.");
-    } catch (err: any) {
-      toast.error(err?.message || "Das hat nicht geklappt.");
-    } finally {
-      setBeschaeftigt(false);
-    }
-  };
-
-  const name = (id: string) =>
-    guilds.find((g) => g.id === id)?.name || null;
-
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async () => ((await api.designUnlocked()).servers || []) as Entry[], []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [guildId, setGuildId] = useState("");
+  const [note, setNote] = useState("");
+  const name = (id: string) => guilds.find((guild) => String(guild.id) === id)?.name;
+  const open = guilds.filter((guild) => !resource.data?.some((entry) => entry.guild_id === String(guild.id)));
   return (
-    <div className="space-y-4">
-      <div className={CARD}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-2xl bg-amber-400/15 p-2.5">
-            <KeyRound className="h-5 w-5 text-amber-400" />
-          </div>
-          <div>
-            <h3 className="font-bold text-white">Design freischalten</h3>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
-              Sonst darf nur der Server-Inhaber das Aussehen des Bots ändern.
-              Hier lässt sich ein Server zusätzlich freigeben — Premium am
-              Konto braucht die Person trotzdem.
-            </p>
-            <p className="mt-2 text-xs text-slate-600">
-              Im Nutzer-Dashboard wird diese Liste nirgends erwähnt.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <WebsiteSelect
-            value={guilds.some((g) => g.id === wahl) ? wahl : ""}
-            onChange={(e) => setWahl(e.target.value)}
-            className="flex-1 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-amber-400/50"
-          >
-            <option value="">Server wählen …</option>
-            {guilds.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </WebsiteSelect>
-          <input
-            value={notiz}
-            onChange={(e) => setNotiz(e.target.value)}
-            placeholder="Notiz (freiwillig)"
-            className="flex-1 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-amber-400/50"
-          />
-          <DashboardPrimaryAction><button
-            onClick={freischalten}
-            disabled={beschaeftigt}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
-          >
-            {beschaeftigt ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Plus className="h-4 w-4" />
-            )}
-            Freischalten
-          </button></DashboardPrimaryAction>
-        </div>
-      </div>
-
-      <div className={CARD}>
-        <h4 className="mb-3 text-sm font-semibold text-white">
-          Freigeschaltet ({liste.length})
-        </h4>
-
-        {laedt ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Wird geladen …
-          </div>
-        ) : liste.length === 0 ? (
-          <p className="py-4 text-sm text-slate-600">
-            Kein Server freigeschaltet. Es gilt überall: nur der Inhaber.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {liste.map((e) => (
-              <div
-                key={e.guild_id}
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#101010] p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm text-white">
-                    {name(e.guild_id) || (
-                      <span className="text-slate-500">
-                        Bot ist nicht auf diesem Server
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-0.5 font-mono text-xs text-slate-600">
-                    {e.guild_id}
-                  </div>
-                  {e.note && (
-                    <div className="mt-1 text-xs text-slate-500">{e.note}</div>
-                  )}
-                </div>
-                <div className="text-xs text-slate-600">
-                  {datum(e.granted_at)}
-                </div>
-                <button
-                  onClick={() => entfernen(e.guild_id)}
-                  disabled={beschaeftigt}
-                  className="rounded-xl border border-slate-800 p-2 text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                  title="Freischaltung zurücknehmen"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <Stack>
+      <Section title="Server freischalten" hint="Danach dürfen neben dem Inhaber auch andere Verwalter das Aussehen des Bots ändern. Premium am Konto bleibt nötig.">
+        <form className="adm-target" onSubmit={async (event) => {
+          event.preventDefault();
+          if (await run("add", async () => resource.setData((await api.designUnlock(guildId, note.trim())).servers || []), "Freigeschaltet.")) { setGuildId(""); setNote(""); }
+        }}>
+          <Field label="Server"><Select literal value={guildId} onChange={setGuildId} placeholder="Server wählen" options={open.map((guild) => ({ value: String(guild.id), label: guild.name }))} /></Field>
+          <Field label="Notiz" optional><Input value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} /></Field>
+          <div className="adm-form-end" style={{ alignSelf: "end", justifyContent: "flex-start" }}><Button type="submit" tone="primary" busy={busy === "add"} disabled={!guildId || Boolean(busy)}>Freischalten</Button></div>
+        </form>
+      </Section>
+      <Section title="Freigeschaltet" flush>
+        <Loaded resource={resource} rows={3}>{(entries) => !entries.length ? <Empty title="Kein Server freigeschaltet">Überall ändert nur der Inhaber das Design.</Empty> : <DataTable label="Freigeschaltete Server" rows={entries} rowKey={(entry) => entry.guild_id} columns={[
+          { id: "server", label: "Server", cell: (entry) => <span className="adm-person"><span><b data-no-translate>{name(entry.guild_id) || "Bot ist nicht auf diesem Server"}</b><CopyId value={entry.guild_id} /></span></span> },
+          { id: "note", label: "Notiz", cell: (entry) => entry.note ? <span data-no-translate>{entry.note}</span> : <span className="adm-muted">—</span> },
+          { id: "since", label: "Seit", cell: (entry) => dateTime(entry.granted_at) },
+          { id: "remove", label: "Zurücknehmen", hideLabel: true, align: "end", cell: (entry) => <Button icon={Lock} busy={busy === entry.guild_id} disabled={Boolean(busy)} onClick={async () => {
+            if (await confirm({ title: "Freischaltung zurücknehmen?", message: `Auf „${name(entry.guild_id) || entry.guild_id}“ kann danach nur noch der Inhaber das Design ändern.`, confirmLabel: "Zurücknehmen", destructive: true }))
+              await run(entry.guild_id, async () => resource.setData((await api.designLock(entry.guild_id)).servers || []), "Freischaltung zurückgenommen.");
+          }}>Zurücknehmen</Button> },
+        ]} />}</Loaded>
+      </Section>
+    </Stack>
   );
 }

@@ -1,42 +1,23 @@
 "use client";
 
-import { WebsiteSelect } from "@/components/ui/website-select";
-import { useEffect, useRef, useState } from "react";
+
+/**
+ * Bugs und Ideen der Tester. Tester sehen nur eigene Meldungen, Owner alle.
+ * Der Entwurf bleibt je Konto auf dem Gerät erhalten, bis er gesendet ist.
+ */
+
+import React, { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bug,
-  CheckCircle2,
-  ChevronDown,
-  ExternalLink,
-  Lightbulb,
-  Loader2,
-  MessageSquare,
-  Plus,
-  Search,
-  Send,
-  ThumbsUp,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ExternalLink, Send, ThumbsUp, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { number } from "@/lib/admin-format";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
-import {
-  changeHref,
-  testerDate,
-  FEEDBACK_STATES,
-  FEEDBACK_PRIORITIES,
-  TESTER_BUTTON,
-  TESTER_CARD,
-  TESTER_FIELD,
-  type ChangeEntry,
-  type FeedbackEntry,
-  type FeedbackList,
-} from "@/lib/tester";
+import { changeHref, testerDate, FEEDBACK_STATES, FEEDBACK_PRIORITIES, type ChangeEntry, type FeedbackEntry, type FeedbackList } from "@/lib/tester";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { Button, Dialog, Empty, Facts, Field, Figures, Input, LoadError, MasterDetail, Notice, Pager, Row, Rows, SearchField, Segmented, Select, Skeleton, Stack, Status, TextArea, Toolbar, type Tone } from "./admin-ui";
 
 type Draft = {
   kind: string;
@@ -64,21 +45,11 @@ const EMPTY: Draft = {
   release_commit: "",
   screenshot_url: "",
 };
-const labelClass = "flex flex-col gap-2 text-xs font-medium text-slate-300";
 
-function StateBadge({ value }: { value: string }) {
-  const state = FEEDBACK_STATES[value] || FEEDBACK_STATES.open;
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-lg px-2 py-1 text-[11px] font-medium",
-        state.color,
-      )}
-    >
-      {state.label}
-    </span>
-  );
-}
+const STATE_TONE: Record<string, Tone> = { open: "warn", confirmed: "info", in_progress: "info", done: "ok", rejected: "idle", duplicate: "idle" };
+const StateBadge = ({ value }: { value: string }) => <Status tone={STATE_TONE[value]}>{(FEEDBACK_STATES[value] || FEEDBACK_STATES.open).label}</Status>;
+const STATE_OPTIONS = Object.entries(FEEDBACK_STATES).map(([value, state]) => ({ value, label: state.label }));
+const PRIORITY_OPTIONS = Object.entries(FEEDBACK_PRIORITIES).map(([value, label]) => ({ value, label }));
 
 export function TesterBugs({
   owner,
@@ -98,7 +69,6 @@ export function TesterBugs({
   const [formOpen, setFormOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
-  const [submitted, setSubmitted] = useState<number | null>(null);
   const [reports, setReports] = useState<FeedbackList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -113,16 +83,6 @@ export function TesterBugs({
   const [detailError, setDetailError] = useState("");
   const [busy, setBusy] = useState(false);
   const limit = 20;
-  const detailPanel = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (selected !== null && window.innerWidth < 1024) {
-      detailPanel.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  }, [selected]);
 
   useEffect(() => {
     if (!userId) return;
@@ -277,7 +237,6 @@ export function TesterBugs({
             }
           : {}),
       });
-      setSubmitted(result.id);
       setSelected(result.id);
       setRevision((value) => value + 1);
       setDraft({
@@ -316,804 +275,104 @@ export function TesterBugs({
     }
   };
   const counts = owner && reports?.stats ? reports.stats : null;
+  const bug = draft.kind === "bug";
+  const text = (key: keyof Draft) => (event: { target: { value: string } }) => edit(key, event.target.value);
+  const reset = () => { setOffset(0); setSelected(null); };
   return (
-    <section className="space-y-4" aria-labelledby="tester-bugs-heading">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-widest text-sky-300">
-            Feedback & Fehler
-          </p>
-          <h2
-            id="tester-bugs-heading"
-            className="text-xl font-semibold text-white"
-          >
-            Vom Fund zur Lösung
-          </h2>
-          <p className="mt-1.5 text-sm text-slate-400">
-            {owner
-              ? "Alle Meldungen prüfen, beantworten und bis zur Lösung begleiten."
-              : "Melde einen Fehler oder eine Idee und verfolge deine Antworten und den Bearbeitungsstand."}
-          </p>
-        </div>
-        <button
-          className={cn(
-            TESTER_BUTTON,
-            "border-sky-400/30 bg-sky-400/10 text-sky-200",
-          )}
-          onClick={() => {
-            setFormOpen(!formOpen);
-            setSubmitted(null);
-          }}
-        >
-          {formOpen ? <X size={16} /> : <Plus size={16} />}
-          {formOpen ? "Formular schließen" : "Neue Meldung"}
-        </button>
-      </header>
-      {counts && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ["Offen", counts.open],
-            ["In Arbeit", counts.working],
-            ["Erledigt", counts.done],
-            ["Kritisch", counts.critical],
-          ].map(([label, value]) => (
-            <div key={label} className={cn(TESTER_CARD, "px-4 py-3")}>
-              <p className="text-xs text-slate-500">{label}</p>
-              <p className="mt-1 text-xl font-semibold text-white">
-                {value || 0}
-              </p>
+    <Stack>
+      <DashboardPrimaryAction><button type="button" onClick={() => setFormOpen(true)}>{draft.title ? "Entwurf fortsetzen" : "Neue Meldung"}</button></DashboardPrimaryAction>
+      {counts && <Figures items={[{ label: "Offen", value: number(counts.open || 0) }, { label: "In Arbeit", value: number(counts.working || 0) }, { label: "Erledigt", value: number(counts.done || 0) }, { label: "Kritisch", value: number(counts.critical || 0), tone: counts.critical ? "bad" : undefined }]} />}
+      <MasterDetail title={detail ? <span data-no-translate>{detail.title}</span> : selected !== null ? <>Meldung #{selected}</> : "Meldung"} hint="Wähle eine Meldung, um sie zu lesen." onClose={() => setSelected(null)}
+        detail={selected === null ? null : detailError ? <LoadError message={detailError} onRetry={() => setRevision((value) => value + 1)} /> : !detail ? <Skeleton rows={4} /> : (
+          <FeedbackDetail entry={detail} owner={owner} canDelete={canDelete} busy={busy} mutate={mutate} select={setSelected} onDelete={async (id) => {
+            if (await mutate(() => api.testerDelete(id))) { setSelected(null); setDetail(null); setOffset(0); toast.success("Bug gelöscht."); }
+          }} />
+        )}
+        list={<div>
+          <Toolbar>
+            <SearchField value={query} onChange={setQuery} placeholder="Meldung suchen" />
+            <Select aria-label="Bearbeitungsstand" value={stateFilter || "all"} onChange={(value) => { setStateFilter(value === "all" ? "" : value); reset(); }} options={[{ value: "all", label: "Alle Stände" }, ...STATE_OPTIONS]} />
+          </Toolbar>
+          <div>
+            <Segmented label="Art der Meldung" value={(kindFilter || "all") as "all" | "bug" | "idea"} onChange={(value) => { setKindFilter(value === "all" ? "" : value); reset(); }} options={[{ value: "all", label: owner ? "Alle Meldungen" : "Deine Meldungen", count: kindFilter ? undefined : reports?.total }, { value: "bug", label: "Bugs" }, { value: "idea", label: "Ideen" }]} />
+            <div style={{ marginTop: 14 }}>{error ? <LoadError message={error} busy={loading} onRetry={() => setRevision((value) => value + 1)} /> : !reports ? <Skeleton rows={5} /> : <div className="adm-surface" data-flush aria-busy={loading}>
+              {!reports.entries.length ? <Empty title={search || stateFilter || kindFilter ? "Keine Meldung gefunden" : "Noch keine Meldungen"} /> : <Rows label="Meldungen">{reports.entries.map((entry) => <Row key={entry.id} selected={selected === entry.id} onOpen={() => setSelected(entry.id)} title={<span data-no-translate>{entry.title}</span>}
+                meta={<>#{entry.id} · {entry.kind === "bug" ? "Bug" : "Idee"} · <span data-no-translate>{entry.area || "—"}</span> · {testerDate(entry.updated_at || entry.at, locale)}{["high", "critical"].includes(entry.priority) && entry.kind === "bug" && <> · {FEEDBACK_PRIORITIES[entry.priority]}</>}</>} trailing={<StateBadge value={entry.state} />} />)}</Rows>}
+            </div>}</div>
+            <Pager page={Math.floor(offset / limit) + 1} pages={Math.ceil((reports?.total || 0) / limit)} busy={loading} onPage={(page) => setOffset((page - 1) * limit)} />
+          </div>
+        </div>} />
+      {formOpen && <Dialog size="large" title="Neue Meldung" description="Dein Entwurf bleibt auf diesem Gerät erhalten. Nur du und die Owner sehen die Meldung." busy={sending} onClose={() => setFormOpen(false)} footer={<>
+        <Button disabled={sending} onClick={() => setFormOpen(false)}>Später fortsetzen</Button><Button type="submit" form="tester-report" tone="primary" icon={Send} busy={sending}>{sending ? "Wird gespeichert …" : "Meldung senden"}</Button></>}>
+        <form id="tester-report" noValidate className="adm-form" onSubmit={submit}>
+          {formError && <Notice tone="bad" title={formError} />}
+          <Segmented label="Art" value={draft.kind as "bug" | "idea"} onChange={(value) => edit("kind", value)} options={[{ value: "bug", label: "Bug" }, { value: "idea", label: "Idee" }]} />
+          <Field label="Kurz zusammengefasst"><Input data-initial-focus maxLength={120} value={draft.title} onChange={text("title")} placeholder={bug ? "Zum Beispiel: Ticket-Bewertung speichert meine Sterne nicht" : "Welche Funktion würde dir helfen?"} /></Field>
+          <div className="adm-target">
+            <Field label="Bereich"><Input maxLength={60} value={draft.area} onChange={text("area")} placeholder="Zum Beispiel: Tickets" /></Field>
+            <Field label="Getestete Änderung" optional><Select literal value={draft.release_commit || "none"} onChange={(value) => edit("release_commit", value === "none" ? "" : value)} options={[{ value: "none", label: "Ohne Zuordnung" }, ...(draft.release_commit && !changes.some((entry) => entry.id === draft.release_commit) ? [{ value: draft.release_commit, label: draft.release_commit.slice(0, 7) }] : []), ...changes.map((entry) => ({ value: entry.id, label: `${entry.commit} · ${entry.summary}` }))]} /></Field>
+          </div>
+          {bug && <>
+            <Field label="So lässt sich der Fehler wiederholen"><TextArea maxLength={2000} value={draft.steps} onChange={text("steps")} placeholder={"1. Ticket schließen\n2. In der DM auf drei Sterne klicken\n3. Begründung abschicken"} /></Field>
+            <div className="adm-target">
+              <Field label="Das sollte passieren"><TextArea rows={3} maxLength={1500} value={draft.expected} onChange={text("expected")} /></Field>
+              <Field label="Das passiert tatsächlich"><TextArea rows={3} maxLength={1500} value={draft.actual} onChange={text("actual")} /></Field>
             </div>
-          ))}
-        </div>
-      )}
-      {submitted && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-200"
-        >
-          <CheckCircle2 size={18} />
-          Meldung #{submitted} ist gespeichert. Den weiteren Verlauf findest du
-          unten.
-        </div>
-      )}
-      {formOpen && (
-        <form onSubmit={submit} className={cn(TESTER_CARD, "p-4 sm:p-6")}>
-          <fieldset disabled={sending} className="space-y-5">
-            <legend className="sr-only">Neue Meldung</legend>
-            <div className="flex flex-wrap gap-2">
-              {[
-                ["bug", "Bug melden", Bug],
-                ["idea", "Idee vorschlagen", Lightbulb],
-              ].map(([value, label, Icon]) => {
-                const Symbol = Icon as typeof Bug;
-                return (
-                  <button
-                    type="button"
-                    key={String(value)}
-                    aria-pressed={draft.kind === value}
-                    onClick={() => edit("kind", String(value))}
-                    className={cn(
-                      TESTER_BUTTON,
-                      draft.kind === value &&
-                        "border-sky-400/40 bg-sky-400/10 text-sky-200",
-                    )}
-                  >
-                    <Symbol size={16} />
-                    {String(label)}
-                  </button>
-                );
-              })}
+            <div className="adm-target">
+              <Field label="Auswirkung"><Select value={draft.priority} onChange={(value) => edit("priority", value)} options={PRIORITY_OPTIONS} /></Field>
+              <Field label="Gerät und Browser" optional><Input maxLength={300} value={draft.environment} onChange={text("environment")} placeholder="Zum Beispiel: Android, Discord-App" /></Field>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={cn(labelClass, "sm:col-span-2")}>
-                Kurz zusammengefasst
-                <input
-                  required
-                  minLength={5}
-                  maxLength={120}
-                  className={TESTER_FIELD}
-                  value={draft.title}
-                  onChange={(event) => edit("title", event.target.value)}
-                  placeholder={
-                    draft.kind === "bug"
-                      ? "Zum Beispiel: Ticket-Bewertung speichert meine Sterne nicht"
-                      : "Welche Funktion würde dir helfen?"
-                  }
-                />
-              </label>
-              <label className={labelClass}>
-                Betroffener Bereich
-                <input
-                  required
-                  maxLength={60}
-                  className={TESTER_FIELD}
-                  value={draft.area}
-                  onChange={(event) => edit("area", event.target.value)}
-                  placeholder="Zum Beispiel: Tickets · Feedback-DM"
-                />
-              </label>
-              <label className={labelClass}>
-                Getestete Änderung
-                <WebsiteSelect
-                  className={TESTER_FIELD}
-                  value={draft.release_commit}
-                  onChange={(event) =>
-                    edit("release_commit", event.target.value)
-                  }
-                >
-                  <option value="">Ohne Zuordnung</option>
-                  {draft.release_commit &&
-                    !changes.some(
-                      (entry) => entry.id === draft.release_commit,
-                    ) && (
-                      <option value={draft.release_commit}>
-                        Änderung {draft.release_commit.slice(0, 7)}
-                      </option>
-                    )}
-                  {changes.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.commit} · {entry.summary}
-                    </option>
-                  ))}
-                </WebsiteSelect>
-              </label>
-            </div>
-            {draft.kind === "bug" && (
-              <>
-                <label className={labelClass}>
-                  1. So lässt sich der Fehler wiederholen
-                  <textarea
-                    required
-                    minLength={10}
-                    maxLength={2000}
-                    rows={4}
-                    className={TESTER_FIELD}
-                    value={draft.steps}
-                    onChange={(event) => edit("steps", event.target.value)}
-                    placeholder={
-                      "1. Ticket schließen\n2. In der DM auf drei Sterne klicken\n3. Begründung abschicken"
-                    }
-                  />
-                </label>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className={labelClass}>
-                    2. Das sollte passieren
-                    <textarea
-                      required
-                      minLength={5}
-                      maxLength={1500}
-                      rows={3}
-                      className={TESTER_FIELD}
-                      value={draft.expected}
-                      onChange={(event) => edit("expected", event.target.value)}
-                      placeholder="Welches Ergebnis hast du erwartet?"
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    3. Das passiert tatsächlich
-                    <textarea
-                      required
-                      minLength={5}
-                      maxLength={1500}
-                      rows={3}
-                      className={TESTER_FIELD}
-                      value={draft.actual}
-                      onChange={(event) => edit("actual", event.target.value)}
-                      placeholder="Was siehst du stattdessen? Gibt es eine Fehlermeldung?"
-                    />
-                  </label>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className={labelClass}>
-                    Wie stark schränkt der Fehler dich ein?
-                    <WebsiteSelect
-                      className={TESTER_FIELD}
-                      value={draft.priority}
-                      onChange={(event) => edit("priority", event.target.value)}
-                    >
-                      {Object.entries(FEEDBACK_PRIORITIES).map(
-                        ([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ),
-                      )}
-                    </WebsiteSelect>
-                  </label>
-                  <label className={labelClass}>
-                    Gerät / Browser / Discord-Version{" "}
-                    <span className="sr-only">optional</span>
-                    <input
-                      maxLength={300}
-                      className={TESTER_FIELD}
-                      value={draft.environment}
-                      onChange={(event) =>
-                        edit("environment", event.target.value)
-                      }
-                      placeholder="Optional, z. B. Android · Discord-App"
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-            <label className={labelClass}>
-              {draft.kind === "idea"
-                ? "Dein Vorschlag und sein Nutzen"
-                : "Weitere Hinweise (optional)"}
-              <textarea
-                required={draft.kind === "idea"}
-                minLength={draft.kind === "idea" ? 10 : undefined}
-                maxLength={4000}
-                rows={3}
-                className={TESTER_FIELD}
-                value={draft.body}
-                onChange={(event) => edit("body", event.target.value)}
-                placeholder={
-                  draft.kind === "idea"
-                    ? "Beschreibe deine Idee und für wen sie hilfreich ist."
-                    : "Zum Beispiel: tritt nur bei einer bestimmten Ticket-Kategorie auf."
-                }
-              />
-            </label>
-            <label className={labelClass}>
-              Screenshot-Link (optional)
-              <input
-                type="url"
-                maxLength={1000}
-                className={TESTER_FIELD}
-                value={draft.screenshot_url}
-                onChange={(event) => edit("screenshot_url", event.target.value)}
-                placeholder="https://…"
-              />
-            </label>
-            {formError && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-400/20 bg-red-400/5 p-3 text-sm text-red-300"
-              >
-                {formError}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
-              <p className="max-w-md text-xs leading-relaxed text-slate-500">
-                Dein Entwurf bleibt auf diesem Gerät erhalten. Deine Meldungen
-                sind für dich und die Owner sichtbar.
-              </p>
-              <button
-                type="submit"
-                className={cn(TESTER_BUTTON, "bg-sky-400/10 text-sky-200")}
-              >
-                {sending ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : (
-                  <Send size={15} />
-                )}
-                {sending ? "Wird gespeichert …" : "Meldung senden"}
-              </button>
-            </div>
-          </fieldset>
+          </>}
+          {bug ? <Field label="Weitere Hinweise" optional><TextArea rows={3} maxLength={4000} value={draft.body} onChange={text("body")} /></Field> : <Field label="Dein Vorschlag und sein Nutzen"><TextArea maxLength={4000} value={draft.body} onChange={text("body")} /></Field>}
+          <Field label="Screenshot-Link" optional><Input type="url" maxLength={1000} value={draft.screenshot_url} onChange={text("screenshot_url")} placeholder="https://" /></Field>
         </form>
-      )}
-      <div className={cn(TESTER_CARD, "overflow-hidden")}>
-        <div className="grid gap-3 border-b border-slate-800 p-4 sm:grid-cols-[1fr_170px_150px]">
-          <label className="relative">
-            <span className="sr-only">Meldungen suchen</span>
-            <Search
-              size={15}
-              className="absolute left-3 top-3 text-slate-500"
-            />
-            <input
-              maxLength={200}
-              className={cn(TESTER_FIELD, "pl-10")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Meldungen durchsuchen …"
-            />
-          </label>
-          <WebsiteSelect
-            aria-label="Bearbeitungsstand"
-            className={TESTER_FIELD}
-            value={stateFilter}
-            onChange={(event) => {
-              setStateFilter(event.target.value);
-              setOffset(0);
-              setSelected(null);
-            }}
-          >
-            <option value="">Alle Stände</option>
-            {Object.entries(FEEDBACK_STATES).map(([value, state]) => (
-              <option key={value} value={value}>
-                {state.label}
-              </option>
-            ))}
-          </WebsiteSelect>
-          <WebsiteSelect
-            aria-label="Art der Meldung"
-            className={TESTER_FIELD}
-            value={kindFilter}
-            onChange={(event) => {
-              setKindFilter(event.target.value);
-              setOffset(0);
-              setSelected(null);
-            }}
-          >
-            <option value="">Bugs & Ideen</option>
-            <option value="bug">Nur Bugs</option>
-            <option value="idea">Nur Ideen</option>
-          </WebsiteSelect>
-        </div>
-        <div className="grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
-          <div className="border-b border-slate-800 lg:border-b-0 lg:border-r">
-            <div className="flex items-center justify-between px-4 py-3 text-xs text-slate-500">
-              <span>{owner ? "Alle Meldungen" : "Deine Meldungen"}</span>
-              <span>{reports?.total ?? reports?.entries.length ?? 0}</span>
-            </div>
-            {error ? (
-              <div role="alert" className="p-4 text-sm text-red-300">
-                {error}
-                <button
-                  className={cn(TESTER_BUTTON, "mt-3")}
-                  onClick={() => setRevision((value) => value + 1)}
-                >
-                  Erneut laden
-                </button>
-              </div>
-            ) : loading ? (
-              <div role="status" className="flex justify-center p-12">
-                <Loader2 className="animate-spin text-sky-300" />
-                <span className="sr-only">Meldungen werden geladen</span>
-              </div>
-            ) : !reports?.entries.length ? (
-              <div className="p-8 text-center">
-                <Bug className="mx-auto mb-3 text-slate-600" />
-                <p className="text-sm text-slate-400">
-                  {search || stateFilter || kindFilter
-                    ? "Keine passenden Meldungen."
-                    : "Hier sind noch keine Meldungen."}
-                </p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-800/70">
-                {reports.entries.map((entry) => (
-                  <li key={entry.id}>
-                    <button
-                      onClick={() => setSelected(entry.id)}
-                      aria-controls="tester-report-details"
-                      aria-pressed={selected === entry.id}
-                      className={cn(
-                        "w-full space-y-2 p-4 text-left transition hover:bg-white/[0.03]",
-                        selected === entry.id && "bg-sky-400/[0.07]",
-                      )}
-                    >
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        {entry.kind === "bug" ? (
-                          <Bug size={13} />
-                        ) : (
-                          <Lightbulb size={13} />
-                        )}
-                        #{entry.id}
-                        <span className="ml-auto">
-                          <StateBadge value={entry.state} />
-                        </span>
-                      </div>
-                      <p className="break-words text-sm font-medium text-slate-200">
-                        {entry.title}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {entry.area || "Kein Bereich"}
-                      </p>
-                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
-                        <span>
-                          {testerDate(entry.updated_at || entry.at, locale)}
-                        </span>
-                        {entry.priority === "critical" && (
-                          <span className="text-red-300">Kritisch</span>
-                        )}
-                        {entry.priority === "high" && (
-                          <span className="text-orange-300">
-                            Stört die Nutzung
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {reports && (reports.total || 0) > limit && (
-              <nav
-                aria-label="Meldungsseiten"
-                className="flex items-center justify-between gap-2 border-t border-slate-800 p-3"
-              >
-                <button
-                  className={TESTER_BUTTON}
-                  disabled={loading || offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - limit))}
-                  aria-label="Vorherige Meldungsseite"
-                >
-                  <ArrowLeft size={14} />
-                </button>
-                <span className="text-xs text-slate-500">
-                  {Math.floor(offset / limit) + 1} /{" "}
-                  {Math.ceil((reports.total || 0) / limit)}
-                </span>
-                <button
-                  className={TESTER_BUTTON}
-                  disabled={loading || offset + limit >= (reports.total || 0)}
-                  onClick={() => setOffset(offset + limit)}
-                  aria-label="Nächste Meldungsseite"
-                >
-                  <ArrowRight size={14} />
-                </button>
-              </nav>
-            )}
-          </div>
-          <div
-            ref={detailPanel}
-            id="tester-report-details"
-            className="min-w-0 scroll-mt-24 p-4 sm:p-6"
-            aria-live="polite"
-          >
-            {selected === null ? (
-              <div className="flex min-h-[250px] flex-col items-center justify-center gap-3 text-center text-slate-500">
-                <MessageSquare size={28} />
-                <p className="text-sm">
-                  Wähle eine Meldung, um Details,
-                  <br />
-                  Antworten und ihren Verlauf zu lesen.
-                </p>
-              </div>
-            ) : detailError ? (
-              <p role="alert" className="text-sm text-red-300">
-                {detailError}
-              </p>
-            ) : !detail ? (
-              <div role="status" className="flex justify-center py-20">
-                <Loader2 className="animate-spin text-sky-300" />
-                <span className="sr-only">Details werden geladen</span>
-              </div>
-            ) : (
-              <FeedbackDetail
-                entry={detail}
-                owner={owner}
-                canDelete={canDelete}
-                onDelete={async (id) => {
-                  const deleted = await mutate(() => api.testerDelete(id));
-                  if (deleted) {
-                    setSelected(null);
-                    setDetail(null);
-                    setOffset(0);
-                    toast.success("Bug gelöscht.");
-                  }
-                }}
-                busy={busy}
-                mutate={mutate}
-                select={setSelected}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
+      </Dialog>}
+    </Stack>
   );
 }
 
-function FeedbackDetail({
-  entry,
-  owner,
-  canDelete,
-  onDelete,
-  busy,
-  mutate,
-  select,
-}: {
-  entry: FeedbackEntry;
-  owner: boolean;
-  canDelete: boolean;
-  onDelete: (id: number) => Promise<void>;
-  busy: boolean;
-  mutate: (action: () => Promise<unknown>) => Promise<boolean>;
-  select: (id: number) => void;
+function FeedbackDetail({ entry, owner, canDelete, onDelete, busy, mutate, select }: {
+  entry: FeedbackEntry; owner: boolean; canDelete: boolean; onDelete: (id: number) => Promise<void>; busy: boolean;
+  mutate: (action: () => Promise<unknown>) => Promise<boolean>; select: (id: number) => void;
 }) {
   const locale = useWebsiteLocale();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const confirm = useDashboardConfirmation();
   const [reply, setReply] = useState("");
   const [ownerState, setOwnerState] = useState(entry.state);
   const [ownerPriority, setOwnerPriority] = useState(entry.priority);
   const [duplicate, setDuplicate] = useState("");
   const [note, setNote] = useState("");
-  useEffect(() => {
-    setReply("");
-    setConfirmDelete(false);
-    setNote("");
-    setDuplicate("");
-  }, [entry.id]);
-  useEffect(() => {
-    setOwnerState(entry.state);
-    setOwnerPriority(entry.priority);
-  }, [entry.id, entry.state, entry.priority]);
-  return (
-    <div className="space-y-6">
-      <header>
-        <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-          <span>
-            #{entry.id} · {entry.kind === "bug" ? "Bug" : "Idee"}
-          </span>
-          <StateBadge value={entry.state} />
-        </div>
-        <h3 className="break-words text-lg font-semibold text-white">
-          {entry.title}
-        </h3>
-        <p className="mt-2 text-xs text-slate-500">
-          Gemeldet am {testerDate(entry.at, locale)}
-          {owner && ` · ${entry.user_name || entry.user_id}`}
-        </p>
-        <p className="mt-2 text-xs text-slate-400">
-          {entry.area}
-          {entry.assignee && ` · Zuständig: ${entry.assignee}`}
-        </p>
-      </header>
-      {entry.release_commit && (
-        <Link
-          className="inline-flex items-center gap-2 text-xs text-sky-300 hover:text-sky-200"
-          href={changeHref(entry.release_commit)}
-        >
-          <ExternalLink size={13} />
-          Getestete Änderung {entry.release_commit.slice(0, 7)}
-        </Link>
-      )}
-      <div className="space-y-4">
-        {[
-          ["Schritte zum Wiederholen", entry.steps],
-          ["Erwartetes Ergebnis", entry.expected],
-          ["Tatsächliches Ergebnis", entry.actual],
-          [
-            entry.kind === "idea" ? "Vorschlag" : "Weitere Hinweise",
-            entry.body,
-          ],
-          ["Gerät und Umgebung", entry.environment],
-        ]
-          .filter(([, text]) => Boolean(text))
-          .map(([label, text]) => (
-            <section key={label}>
-              <h4 className="mb-2 text-xs font-medium text-slate-500">
-                {label}
-              </h4>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">
-                {text}
-              </p>
-            </section>
-          ))}
-      </div>
-      {entry.screenshot_url?.startsWith("https://") && (
-        <a
-          href={entry.screenshot_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={TESTER_BUTTON}
-        >
-          <ExternalLink size={14} />
-          Screenshot öffnen
-        </a>
-      )}
-      {entry.duplicate_of && (
-        <button
-          className="text-xs text-sky-300"
-          onClick={() => select(entry.duplicate_of!)}
-        >
-          Duplikat von #{entry.duplicate_of} ansehen
-        </button>
-      )}
-      <button
-        className={cn(
-          TESTER_BUTTON,
-          entry.voted && "border-sky-400/40 text-sky-300",
-        )}
-        disabled={busy}
-        onClick={() => mutate(() => api.testerVote(entry.id))}
-      >
-        <ThumbsUp size={14} />
-        {entry.voted ? "Zustimmung zurücknehmen" : "Betrifft mich auch"} ·{" "}
-        {entry.votes}
-      </button>
-      {canDelete && entry.kind === "bug" && (
-        <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.03] p-4">
-          {confirmDelete ? (
-            <>
-              <p className="text-sm font-medium text-red-200">
-                Bug #{entry.id} endgültig löschen?
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Die Meldung, Antworten und Stimmen werden entfernt. Verknüpfte
-                Duplikate werden wieder geöffnet.
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  disabled={busy}
-                  onClick={() => void onDelete(entry.id)}
-                  className={cn(TESTER_BUTTON, "text-red-300")}
-                >
-                  <Trash2 size={14} />
-                  Endgültig löschen
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => setConfirmDelete(false)}
-                  className={TESTER_BUTTON}
-                >
-                  Abbrechen
-                </button>
-              </div>
-            </>
-          ) : (
-            <button
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-              className={cn(TESTER_BUTTON, "text-red-300")}
-            >
-              <Trash2 size={14} />
-              Bug löschen
-            </button>
-          )}
-        </div>
-      )}
-      {owner && (
-        <details className="rounded-xl border border-slate-800 p-4">
-          <summary className="flex cursor-pointer items-center justify-between text-sm font-medium text-slate-200">
-            Bearbeitung & Zuständigkeit
-            <ChevronDown size={14} />
-          </summary>
-          <fieldset disabled={busy} className="mt-4 space-y-3">
-            <legend className="sr-only">Meldung bearbeiten</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className={labelClass}>
-                Bearbeitungsstand
-                <WebsiteSelect
-                  className={TESTER_FIELD}
-                  value={ownerState}
-                  onChange={(event) => setOwnerState(event.target.value)}
-                >
-                  {Object.entries(FEEDBACK_STATES).map(([value, state]) => (
-                    <option value={value} key={value}>
-                      {state.label}
-                    </option>
-                  ))}
-                </WebsiteSelect>
-              </label>
-              {entry.kind === "bug" && (
-                <label className={labelClass}>
-                  Priorität
-                  <WebsiteSelect
-                    className={TESTER_FIELD}
-                    value={ownerPriority}
-                    onChange={(event) => setOwnerPriority(event.target.value)}
-                  >
-                    {Object.entries(FEEDBACK_PRIORITIES).map(
-                      ([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </WebsiteSelect>
-                </label>
-              )}
-            </div>
-            <label className={labelClass}>
-              Duplikat von Meldung (optional)
-              <input
-                type="number"
-                min={1}
-                className={TESTER_FIELD}
-                value={duplicate}
-                onChange={(event) => setDuplicate(event.target.value)}
-                placeholder="Meldungsnummer"
-              />
-            </label>
-            <label className={labelClass}>
-              Vermerk im Verlauf (optional)
-              <textarea
-                maxLength={2000}
-                rows={2}
-                className={TESTER_FIELD}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                className={TESTER_BUTTON}
-                onClick={async () => {
-                  if (
-                    await mutate(() =>
-                      api.testerUpdate(entry.id, {
-                        state: ownerState,
-                        priority:
-                          entry.kind === "bug" ? ownerPriority : "normal",
-                        note,
-                        ...(duplicate
-                          ? { duplicate_of: Number(duplicate) }
-                          : {}),
-                      }),
-                    )
-                  ) {
-                    setNote("");
-                    setDuplicate("");
-                  }
-                }}
-              >
-                Änderungen speichern
-              </button>
-              <button
-                className={TESTER_BUTTON}
-                onClick={() =>
-                  mutate(() =>
-                    api.testerUpdate(entry.id, {
-                      assignee: entry.assignee ? "" : "me",
-                    }),
-                  )
-                }
-              >
-                {entry.assignee ? "Zuständigkeit lösen" : "Übernehmen"}
-              </button>
-            </div>
-          </fieldset>
-        </details>
-      )}
-      <section className="border-t border-slate-800 pt-5">
-        <h4 className="mb-4 text-sm font-semibold text-slate-200">
-          Antworten & Verlauf
-        </h4>
-        <ol className="space-y-4 border-l border-slate-700 pl-4">
-          <li>
-            <p className="text-xs text-slate-500">
-              {testerDate(entry.at, locale)}
-            </p>
-            <p className="mt-1 text-sm text-slate-300">Meldung eingereicht.</p>
-          </li>
-          {entry.log?.map((item) => (
-            <li key={item.id}>
-              <p className="text-xs text-slate-500">
-                {testerDate(item.at, locale)} ·{" "}
-                {item.author === entry.user_id ? "Melder" : "Team"}
-                {item.kind !== "comment" && " · Änderung"}
-              </p>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">
-                {item.text}
-              </p>
-            </li>
-          ))}
-        </ol>
-        <form
-          className="mt-5 space-y-3"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (
-              reply.trim() &&
-              (await mutate(() => api.testerComment(entry.id, reply.trim())))
-            )
-              setReply("");
-          }}
-        >
-          <label className={labelClass}>
-            Antwort oder weitere Informationen
-            <textarea
-              required
-              maxLength={2000}
-              rows={3}
-              className={TESTER_FIELD}
-              value={reply}
-              disabled={busy}
-              onChange={(event) => setReply(event.target.value)}
-              placeholder="Eine Rückfrage beantworten oder weitere Hinweise ergänzen …"
-            />
-          </label>
-          <button className={TESTER_BUTTON} disabled={busy || !reply.trim()}>
-            <Send size={14} />
-            Antwort senden
-          </button>
-        </form>
-      </section>
+  useEffect(() => { setReply(""); setNote(""); setDuplicate(""); }, [entry.id]);
+  useEffect(() => { setOwnerState(entry.state); setOwnerPriority(entry.priority); }, [entry.id, entry.state, entry.priority]);
+  const parts = [["Schritte zum Wiederholen", entry.steps], ["Erwartetes Ergebnis", entry.expected], ["Tatsächliches Ergebnis", entry.actual], [entry.kind === "idea" ? "Vorschlag" : "Weitere Hinweise", entry.body], ["Gerät und Umgebung", entry.environment]].filter(([, value]) => value);
+  return <>
+    <Facts items={[
+      ["Stand", <StateBadge key="s" value={entry.state} />], ["Meldung", <>#{entry.id} · {entry.kind === "bug" ? "Bug" : "Idee"} · {testerDate(entry.at, locale)}</>], ["Bereich", <span key="a" data-no-translate>{entry.area || "—"}</span>],
+      ...(owner ? [["Von", <span key="u" data-no-translate>{entry.user_name || entry.user_id}</span>] as [string, React.ReactNode]] : []), ...(entry.assignee ? [["Zuständig", <span key="z" data-no-translate>{entry.assignee}</span>] as [string, React.ReactNode]] : []),
+      ...(entry.release_commit ? [["Getestete Änderung", <Link key="r" className="adm-link" href={changeHref(entry.release_commit)}>{entry.release_commit.slice(0, 7)}</Link>] as [string, React.ReactNode]] : []),
+    ]} />
+    {parts.map(([label, value]) => <div key={label} className="adm-block"><h3>{label}</h3><p className="adm-prose" data-no-translate>{value}</p></div>)}
+    <div className="adm-block adm-actions">
+      <Button icon={ThumbsUp} aria-pressed={entry.voted} disabled={busy} onClick={() => void mutate(() => api.testerVote(entry.id))}>{entry.voted ? "Zustimmung zurücknehmen" : "Betrifft mich auch"} · {entry.votes}</Button>
+      {entry.screenshot_url?.startsWith("https://") && <a href={entry.screenshot_url} target="_blank" rel="noopener noreferrer" className="adm-btn"><ExternalLink size={16} aria-hidden="true" /><span>Screenshot öffnen</span></a>}
+      {entry.duplicate_of && <Button onClick={() => select(entry.duplicate_of!)}>Original #{entry.duplicate_of} ansehen</Button>}
     </div>
-  );
+    <div className="adm-block"><h3>Verlauf</h3>
+      <ol className="adm-thread"><li><small>{testerDate(entry.at, locale)}</small><p>Meldung eingereicht.</p></li>{entry.log?.map((item) => <li key={item.id} data-own={item.author === entry.user_id || undefined}><small>{testerDate(item.at, locale)} · {item.author === entry.user_id ? "Melder" : "Team"}{item.kind !== "comment" && " · Änderung"}</small><p data-no-translate>{item.text}</p></li>)}</ol>
+      <form className="adm-send" onSubmit={async (event) => { event.preventDefault(); if (reply.trim() && await mutate(() => api.testerComment(entry.id, reply.trim()))) setReply(""); }}>
+        <TextArea aria-label="Antwort" rows={2} maxLength={2000} value={reply} disabled={busy} placeholder="Antworten oder etwas ergänzen" onChange={(event) => setReply(event.target.value)} /><Button type="submit" icon={Send} disabled={busy || !reply.trim()}>Senden</Button>
+      </form>
+    </div>
+    {owner && <form className="adm-block adm-form" onSubmit={async (event) => {
+      event.preventDefault();
+      if (await mutate(() => api.testerUpdate(entry.id, { state: ownerState, priority: entry.kind === "bug" ? ownerPriority : "normal", note, ...(duplicate ? { duplicate_of: Number(duplicate) } : {}) }))) { setNote(""); setDuplicate(""); }
+    }}><h3>Bearbeiten</h3>
+      <div className="adm-target"><Field label="Stand"><Select value={ownerState} onChange={setOwnerState} options={STATE_OPTIONS} /></Field>{entry.kind === "bug" && <Field label="Priorität"><Select value={ownerPriority} onChange={setOwnerPriority} options={PRIORITY_OPTIONS} /></Field>}<Field label="Duplikat von" optional><Input type="number" min={1} value={duplicate} placeholder="Nummer" onChange={(event) => setDuplicate(event.target.value)} /></Field></div>
+      <Field label="Vermerk im Verlauf" optional><Input maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
+      <div className="adm-form-end"><Button disabled={busy} onClick={() => void mutate(() => api.testerUpdate(entry.id, { assignee: entry.assignee ? "" : "me" }))}>{entry.assignee ? "Zuständigkeit lösen" : "Übernehmen"}</Button><Button type="submit" tone="primary" busy={busy}>Speichern</Button></div>
+    </form>}
+    {canDelete && entry.kind === "bug" && <div className="adm-block"><Button tone="danger" icon={Trash2} disabled={busy} onClick={async () => {
+      if (await confirm({ title: `Bug #${entry.id} löschen?`, message: "Meldung, Antworten und Stimmen werden endgültig entfernt. Verknüpfte Duplikate werden wieder geöffnet.", confirmLabel: "Endgültig löschen", destructive: true })) await onDelete(entry.id);
+    }}>Bug löschen</Button></div>}
+  </>;
 }

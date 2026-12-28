@@ -1,40 +1,84 @@
 "use client";
-import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
-import { useCallback, useEffect, useState } from "react";
+/**
+ * Boost-Prämien von Hand prüfen. Discord meldet dem Bot nur, ob jemand
+ * boostet, nicht wie oft. Zwei Boosts lassen sich deshalb nur in der
+ * Boost-Liste des Servers bestätigen.
+ */
+
+import React, { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { boostMessage } from "@/lib/premium-boost-copy";
-import { toast } from "sonner";
+import { dateTime } from "@/lib/admin-format";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { Button, CopyId, Empty, Field, Input, Loaded, Section, Split, Status, TextArea, useAction, useResource } from "./admin-ui";
+
+type Order = { id: string; user_id: string; boosts: number; months: number; status: string; hold_until?: number };
+type Draft = { since?: string; verified?: boolean; note?: string };
 
 export function PremiumBoostsAdmin() {
-  const de=useWebsiteLocale().startsWith("de"), t=(a:string,b:string)=>de?a:b;
-  const [rows,setRows]=useState<any[]>([]),[busy,setBusy]=useState(""),[error,setError]=useState("");
-  const [launch,setLaunch]=useState<any>({enabled:false}),[canActivate,setCanActivate]=useState(false),[release,setRelease]=useState({monetization:false,terms_reviewed:false});
-  const [draft,setDraft]=useState<Record<string,{since?:string;verified?:boolean;note?:string}>>({});
-  const load=useCallback(async()=>{try{const data=await api.adminBoostPremium();setRows(data.orders);setLaunch(data.launch);setCanActivate(data.can_activate);setError("");}catch(e:any){setError(e.message);}},[]);
-  useEffect(()=>{void load();},[load]);
-  const save=async(id:string,action:string)=>{setBusy(id);try{const form=draft[id]||{};await api.decideBoostPremium(id,{action,verified:!!form.verified,note:form.note||"",both_since:form.since?Math.floor(new Date(form.since).getTime()/1000):null});await load();toast.success(t("Boost-Prüfung gespeichert.","Boost verification saved."));}catch(e:any){toast.error(boostMessage(e.message,de));}finally{setBusy("");}};
-  const review=rows.filter(row=>["awaiting_manual","manual_review","verification_gap"].includes(row.status)||(row.boosts===2&&row.status==="active"));
-  return <section data-no-translate data-premium-boosts-admin className="space-y-4 rounded-2xl border border-white/10 p-5">
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">{t("Boost-Prüfungen","Boost verification")}</h3><p className="mt-2 text-sm text-neutral-400">{t("Zwei Boosts müssen anhand der Discord-Boostliste manuell zugeordnet und bis Tag 28 geprüft werden. Die Bot-API meldet nur den Booster-Status.","Verify both boosts in Discord manually and keep checking through day 28. The bot API only reports booster status.")}</p></div><button onClick={()=>void load()} className="rounded-lg border border-white/15 px-3 py-2">{t("Aktualisieren","Refresh")}</button></header>
-    <div className="space-y-3 rounded-xl border border-white/15 p-4"><strong>{launch.enabled?t("Boost-Einlösung aktiv","Boost redemption enabled"):t("Boost-Einlösung noch gesperrt","Boost redemption not enabled")}</strong>
-      {canActivate&&<><label className="flex gap-2 text-sm"><DashboardToggle checked={release.monetization} onChange={e=>setRelease(old=>({...old,monetization:e.target.checked}))}/>{t("Discord-Monetarisierung eingerichtet und Zulässigkeit des Boost-Modells geklärt.","Discord monetization is configured and the boost model has been cleared.")}</label>
-      <label className="flex gap-2 text-sm"><DashboardToggle checked={release.terms_reviewed} onChange={e=>setRelease(old=>({...old,terms_reviewed:e.target.checked}))}/>{t("Angebot, Betreiberangaben und rechtliche Bedingungen geprüft.","Offer, operator details and legal terms reviewed.")}</label>
-      <button disabled={!!busy||(!launch.enabled&&(!release.monetization||!release.terms_reviewed))} onClick={async()=>{setBusy("settings");try{await api.configureBoostPremium({enabled:!launch.enabled,...release});await load();}catch(e:any){toast.error(boostMessage(e.message,de));}finally{setBusy("");}}} className="rounded-lg border border-white/25 px-3 py-2 disabled:opacity-40">{launch.enabled?t("Neue Einlösungen sperren","Disable new redemptions"):t("Boost-Einlösung freigeben","Enable boost redemption")}</button></>}
+  const de = useWebsiteLocale().startsWith("de");
+  const t = (a: string, b: string) => de ? a : b;
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async () => {
+    try { return await api.adminBoostPremium() as { orders: Order[]; launch: { enabled: boolean }; can_activate: boolean }; }
+    catch (error: any) { throw new Error(boostMessage(error?.message || "", de)); }
+  }, [de]);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [release, setRelease] = useState({ monetization: false, terms_reviewed: false });
+  const [draft, setDraft] = useState<Record<string, Draft>>({});
+  const translated = async (task: Promise<unknown>) => { try { return await task; } catch (error: any) { throw new Error(boostMessage(error?.message || "", de)); } };
+
+  const save = async (row: Order, action: "approve" | "qualify" | "reject") => {
+    if (action === "reject" && !await confirm({ title: { de: "Prämie entziehen?", en: "Revoke reward?" }, confirmLabel: { de: "Entziehen", en: "Revoke" }, destructive: true,
+      message: { de: `Das Konto ${row.user_id} verliert diese Boost-Prämie. Anderes Premium bleibt bestehen.`, en: `Account ${row.user_id} loses this boost reward. Other Premium stays in place.` } })) return;
+    const form = draft[row.id] || {};
+    if (await run(row.id, () => translated(api.decideBoostPremium(row.id, { action, verified: !!form.verified, note: form.note || "", both_since: form.since ? Math.floor(new Date(form.since).getTime() / 1000) : null })),
+      t("Boost-Prüfung gespeichert.", "Boost verification saved."))) { setDraft(({ [row.id]: _done, ...rest }) => rest); await resource.reload(); }
+  };
+  const status = (row: Order) => row.status === "awaiting_manual" ? t("Erste Bestätigung fehlt", "Initial confirmation missing")
+    : row.status === "active" ? t("Haltefrist läuft", "Holding period running")
+      : row.status === "manual_review" ? t("Abschlussprüfung nach 28 Tagen fällig", "28-day final check due") : t("Überwachung hatte eine Lücke", "Monitoring had a gap");
+
+  return (
+    <div data-no-translate data-premium-boosts-admin className="adm-stack">
+      <Loaded resource={resource} rows={4}>{({ orders, launch, can_activate }) => {
+        const review = orders.filter((row) => ["awaiting_manual", "manual_review", "verification_gap"].includes(row.status) || (row.boosts === 2 && row.status === "active"));
+        return <Split ratio="main">
+          <div className="adm-stack">
+            {!review.length && <Section title={t("Offene Prüfungen", "Open reviews")}><Empty title={t("Keine offene Boost-Prüfung", "No open boost review")} /></Section>}
+            {review.map((row) => {
+              const form = draft[row.id] || {}, first = row.status === "awaiting_manual";
+              const update = (patch: Draft) => setDraft((old) => ({ ...old, [row.id]: { ...old[row.id], ...patch } }));
+              const waiting = row.status === "active" && Boolean(row.hold_until) && Date.now() / 1000 < row.hold_until!;
+              return <article key={row.id}><Section title={`Discord ${row.user_id}`} actions={<Status tone="warn">{status(row)}</Status>}
+                hint={`${row.boosts} ${row.boosts === 1 ? "Boost" : "Boosts"} · ${row.months} ${t("Monate", "months")}${row.hold_until ? ` · ${t("Frist", "Deadline")} ${dateTime(row.hold_until)}` : ""}`}>
+                <div className="adm-form">
+                  {first && <Field label={t("Beide Boosts bestehen seit", "Both boosts active since")}><Input type="datetime-local" value={form.since || ""} onChange={(event) => update({ since: event.target.value })} /></Field>}
+                  <Field label={t("Notiz oder Grund für den Entzug", "Note or reason for revoking")}><TextArea rows={2} maxLength={500} value={form.note || ""} onChange={(event) => update({ note: event.target.value })} /></Field>
+                  <label className="adm-check"><input type="checkbox" checked={!!form.verified} onChange={(event) => update({ verified: event.target.checked })} /><span>{t("Ich habe in der Boost-Liste geprüft, wem die Boosts gehören und wie lange sie bestehen.", "I checked in the boost list who owns the boosts and how long they have been active.")}</span></label>
+                  <div className="adm-actions">
+                    <Button tone="primary" busy={busy === row.id} disabled={Boolean(busy) || !form.verified || (first && !form.since) || waiting} onClick={() => void save(row, first ? "approve" : "qualify")}>{first ? t("Fünf Monate freischalten", "Activate five months") : t("28 Tage bestätigen", "Confirm 28 days")}</Button>
+                    <Button tone="danger" disabled={Boolean(busy) || !form.verified} onClick={() => void save(row, "reject")}>{t("Prämie entziehen", "Revoke reward")}</Button>
+                  </div>
+                  <CopyId value={row.id} label={t("Vorgangs-ID kopieren", "Copy case ID")} />
+                </div>
+              </Section></article>;
+            })}
+          </div>
+          <Section title={t("Einlösung", "Redemption")} actions={<Status tone={launch.enabled ? "ok" : "idle"}>{launch.enabled ? t("Offen", "Open") : t("Gesperrt", "Closed")}</Status>}>
+            <div className="adm-form">
+              <p>{t("Zwei Boosts ordnet das Team anhand der Discord-Boostliste zu und kontrolliert sie bis Tag 28. Discord meldet dem Bot nur, ob jemand boostet.", "The team matches two boosts using the Discord boost list and checks them until day 28. Discord only tells the bot whether someone is boosting.")}</p>
+              {can_activate && !launch.enabled && ([["monetization", t("Discord-Monetarisierung ist eingerichtet und das Boost-Modell geklärt.", "Discord monetization is set up and the boost model is cleared.")], ["terms_reviewed", t("Angebot, Betreiberangaben und Bedingungen sind geprüft.", "Offer, operator details and terms are reviewed.")]] as const).map(([key, label]) => (
+                <label key={key} className="adm-check"><input type="checkbox" checked={release[key]} onChange={(event) => setRelease((old) => ({ ...old, [key]: event.target.checked }))} /><span>{label}</span></label>))}
+              {can_activate && <div className="adm-form-end"><Button tone={launch.enabled ? "default" : "primary"} busy={busy === "settings"} disabled={Boolean(busy) || (!launch.enabled && (!release.monetization || !release.terms_reviewed))}
+                onClick={async () => { if (await run("settings", () => translated(api.configureBoostPremium({ enabled: !launch.enabled, ...release })))) await resource.reload(); }}>{launch.enabled ? t("Neue Einlösungen sperren", "Close redemption") : t("Boost-Einlösung freigeben", "Enable boost redemption")}</Button></div>}
+            </div>
+          </Section>
+        </Split>;
+      }}</Loaded>
     </div>
-    {error&&<p role="alert" className="text-amber-200">{boostMessage(error,de)}</p>}
-    {!error&&!review.length&&<p className="text-sm text-neutral-400">{t("Keine offenen Boost-Prüfungen.","No outstanding boost verifications.")}</p>}
-    {review.map(row=>{const form=draft[row.id]||{}, update=(patch:any)=>setDraft(old=>({...old,[row.id]:{...old[row.id],...patch}}));return <article key={row.id} className="space-y-3 rounded-xl border border-white/10 p-4">
-      <p className="font-bold">Discord {row.user_id} · {row.boosts} Boost(s) · {row.months} {t("Monate","months")}</p>
-      <p className="text-sm text-neutral-400">{row.status==="awaiting_manual"?t("Erste Bestätigung erforderlich","Initial confirmation required"):row.status==="active"?t("Haltefrist läuft – beide Boosts regelmäßig kontrollieren","Holding period running — check both boosts regularly"):row.status==="manual_review"?t("28-Tage-Abschlussprüfung fällig","28-day final check due"):t("Überwachungslücke prüfen","Review monitoring gap")}</p>
-      {row.hold_until&&<p className="text-sm">{t("Frist:","Deadline:")} {new Date(row.hold_until*1000).toLocaleString(de?"de-DE":"en-GB")}</p>}
-      {row.status==="awaiting_manual"&&<label className="block text-sm">{t("Beide Boosts bestehen seit","Both boosts have been active since")}<input className="mt-2 block w-full rounded-lg border border-white/15 bg-black/20 p-3" type="datetime-local" value={form.since||""} onChange={e=>update({since:e.target.value})}/></label>}
-      <label className="block text-sm">{t("Prüfnotiz / Grund bei Entzug","Verification note / reason for revocation")}<textarea value={form.note||""} maxLength={500} onChange={e=>update({note:e.target.value})} className="mt-2 w-full rounded-lg border border-white/15 bg-black/20 p-3"/></label>
-      <label className="flex items-start gap-2 text-sm"><DashboardToggle className="mt-1" checked={!!form.verified} onChange={e=>update({verified:e.target.checked})}/><span>{t("Ich habe die tatsächliche Boost-Zuordnung und die erforderliche Dauer geprüft. Ein Entzug beendet nur diese Boost-Prämie.","I have verified the actual boost assignment and required duration. Revocation affects only this boost reward.")}</span></label>
-      <div className="flex flex-wrap gap-3"><button disabled={!!busy||!form.verified||(row.status==="awaiting_manual"&&!form.since)||(row.status==="active"&&Date.now()/1000<row.hold_until)} onClick={()=>void save(row.id,row.status==="awaiting_manual"?"approve":"qualify")} className="rounded-lg border border-emerald-400/30 px-3 py-2 text-emerald-200 disabled:opacity-40">{row.status==="awaiting_manual"?t("Fünf Monate freischalten","Activate five months"):t("28 Tage bestätigt – Prämie sichern","28 days verified — confirm reward")}</button>
-      <button disabled={!!busy||!form.verified} onClick={()=>{if(window.confirm(t("Diese Boost-Prämie wirklich beenden?","End this boost reward?")))void save(row.id,"reject");}} className="rounded-lg border border-red-400/30 px-3 py-2 text-red-200 disabled:opacity-40">{t("Prämie entziehen","Revoke reward")}</button></div>
-      <p className="break-all text-xs text-neutral-500">{row.id}</p>
-    </article>;})}
-  </section>;
+  );
 }

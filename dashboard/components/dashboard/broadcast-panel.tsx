@@ -1,36 +1,21 @@
 "use client";
-import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
-
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
-import { WebsiteSelect } from "@/components/ui/website-select";
 
 /**
- * Admin broadcast: one message to every server the bot is on.
- *
- * The tab this replaces was called "Global Broadcast" and sent nothing
- * to Discord at all — it wrote the dashboard's own notification banner.
- * The route that actually delivered had no interface and was reachable
- * with curl only.
- *
- * Because a broadcast cannot be recalled once it is out, the flow here
- * is deliberately slow: write, preview where it would land, optionally
- * send to one server first, and only then to everybody.
+ * Rundruf an alle Server. Eine verschickte Nachricht lässt sich nicht
+ * zurückholen, deshalb führt der Weg über Vorschau, Test und Rückfrage.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle, CalendarClock, Check, ChevronDown, Clock, Eye, Loader2,
-  Megaphone, RefreshCw, Send, Server, X, XCircle,
-} from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import { CalendarClock, Eye, RotateCcw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { dateTime, number } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { EmojiText } from "@/components/dashboard/emoji-field";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
-
-const INPUT =
-  "w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-primary/50 transition-colors";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { Button, Dialog, Empty, Field, Input, Loaded, Notice, Row, Rows, Section, Select, Split, Stack, Status, useAction, useResource, type Tone } from "./admin-ui";
 
 const TONES = [
   { id: "info", label: "Neutral", colour: "#3d7cff" },
@@ -39,43 +24,18 @@ const TONES = [
   { id: "error", label: "Dringend", colour: "#e74c3c" },
   { id: "brand", label: "Marke", colour: "#5865f2" },
 ];
-
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Entwurf",
-  scheduled: "Eingeplant",
-  sending: "Wird gesendet",
-  sent: "Verschickt",
-  cancelled: "Zurückgenommen",
+const STATES: Record<string, [string, Tone]> = {
+  draft: ["Entwurf", "idle"], scheduled: ["Eingeplant", "info"], sending: ["Wird gesendet", "warn"], sent: ["Verschickt", "ok"], cancelled: ["Zurückgenommen", "idle"],
 };
 
-function when(unix?: number | null) {
-  if (!unix) return "—";
-  return new Date(unix * 1000).toLocaleString(websiteLocale(), {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
-}
-
-function Field({ label, hint, children }: any) {
+export function BroadcastPanel({ guilds = [] }: { guilds?: Array<{ id: string; name: string }> }) {
   useWebsiteLocale();
-  return (
-    <div className="space-y-2">
-      <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-        {label}
-      </span>
-      {children}
-      {hint && <p className="text-[11px] text-slate-600 leading-relaxed">{hint}</p>}
-    </div>
-  );
-}
-
-export function BroadcastPanel({ guilds }: { guilds?: any[] }) {
-  useWebsiteLocale();
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(() => api.getBroadcasts() as Promise<any>, []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
   const [plan, setPlan] = useState<any>(null);
-  const [openResult, setOpenResult] = useState<any>(null);
-
+  const [opened, setOpened] = useState<any>(null);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState("info");
@@ -83,457 +43,89 @@ export function BroadcastPanel({ guilds }: { guilds?: any[] }) {
   const [target, setTarget] = useState("channel");
   const [scheduleAt, setScheduleAt] = useState("");
   const [testGuild, setTestGuild] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      setData(await api.getBroadcasts());
-    } catch (err: any) {
-      toast.error(err?.message || "Konnte nicht geladen werden.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const payload = useMemo(() => ({
-    title: title.trim(),
-    message: message.trim(),
-    tone,
-    image_url: imageUrl.trim(),
-    target,
-  }), [title, message, tone, imageUrl, target]);
-
-  const ready = payload.message.length > 0;
-
-  const preview = async () => {
-    if (!ready) return toast.error("Bitte zuerst eine Nachricht schreiben.");
-    setBusy(true);
-    try {
-      setPlan(await api.previewBroadcast(payload));
-    } catch (err: any) {
-      toast.error(err?.message || "Vorschau fehlgeschlagen.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const sendTest = async () => {
-    if (!ready) return toast.error("Bitte zuerst eine Nachricht schreiben.");
-    if (!testGuild) return toast.error("Bitte einen Server für den Test wählen.");
-    setBusy(true);
-    try {
-      const res = await api.testBroadcast({ ...payload, guild_id: testGuild });
-      toast.success(res?.result || "Test verschickt.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Test fehlgeschlagen.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const payload = useMemo(() => ({ title: title.trim(), message: message.trim(), tone, image_url: imageUrl.trim(), target }), [title, message, tone, imageUrl, target]);
+  const badImage = Boolean(payload.image_url) && !/^https:\/\/\S+$/.test(payload.image_url);
+  const at = scheduleAt ? Math.floor(new Date(scheduleAt).getTime() / 1000) : null;
+  const past = at != null && at * 1000 <= Date.now();
+  const ready = Boolean(payload.message) && !badImage && !past;
+  const color = TONES.find((entry) => entry.id === tone)!.colour;
 
   const send = async () => {
-    if (!ready) return toast.error("Bitte zuerst eine Nachricht schreiben.");
-
-    const reach = plan?.reachable ?? data?.guild_count ?? 0;
-    const scheduled = scheduleAt
-      ? Math.floor(new Date(scheduleAt).getTime() / 1000)
-      : null;
-
-    if (!scheduled) {
-      const ok = localizedConfirm(
-        `Diese Nachricht geht an ${reach} Server und lässt sich danach nicht ` +
-        `mehr zurückholen.\n\nWirklich jetzt senden?`
-      );
-      if (!ok) return;
+    // Ohne frische Vorschau ist unbekannt, wie viele Server die Nachricht erreicht.
+    let current = plan;
+    if (!current) {
+      await run("plan", async () => { current = await api.previewBroadcast(payload); setPlan(current); });
+      if (!current) return;
     }
-
-    setBusy(true);
-    try {
-      const res = await api.sendBroadcast({ ...payload, send_at: scheduled });
-      toast.success(res?.result || "Verschickt.");
-      setMessage("");
-      setTitle("");
-      setScheduleAt("");
-      setPlan(null);
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Senden fehlgeschlagen.");
-    } finally {
-      setBusy(false);
+    if (!await confirm({
+      title: at ? "Rundruf einplanen?" : "Rundruf jetzt senden?", destructive: !at, confirmLabel: at ? "Einplanen" : "An alle senden",
+      message: at ? `Die Nachricht geht am ${dateTime(at)} an ${number(current.reachable)} Server. Bis dahin kannst du sie zurücknehmen.`
+        : `Die Nachricht geht sofort an ${number(current.reachable)} Server und lässt sich nicht zurückholen.`,
+    })) return;
+    if (await run("send", () => api.sendBroadcast({ ...payload, send_at: at }), (result) => result?.result || "Verschickt.")) {
+      setMessage(""); setTitle(""); setScheduleAt(""); setImageUrl(""); setPlan(null);
+      await resource.reload();
     }
   };
-
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
-    setBusy(true);
-    try {
-      const res = await fn();
-      toast.success(res?.result || "Erledigt.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Fehlgeschlagen.");
-    } finally {
-      setBusy(false);
-    }
+  const open = async (id: number) => {
+    try { setOpened(await api.getBroadcast(id)); } catch (error) { toast.error(error instanceof Error ? error.message : "Konnte nicht geladen werden."); }
   };
-
-  const openDetail = async (id: number) => {
-    try {
-      setOpenResult(await api.getBroadcast(id));
-    } catch (err: any) {
-      toast.error(err?.message || "Konnte nicht geladen werden.");
-    }
-  };
-
-  const toneColour = TONES.find((t) => t.id === tone)?.colour || "#3d7cff";
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 text-primary animate-spin opacity-40" />
-      </div>
-    );
-  }
 
   return (
-    <section className="space-y-6">
-      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Empfänger aktualisieren" />
-
-      {/* ── Result dialog ────────────────────────────── */}
-      {openResult && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl w-full max-w-lg shadow-2xl max-h-[85vh] flex flex-col">
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-black text-white truncate">
-                  {openResult.title || "Ohne Überschrift"}
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  {openResult.delivered} zugestellt · {openResult.failed} fehlgeschlagen
-                </p>
-              </div>
-              <button
-                onClick={() => setOpenResult(null)}
-                className="text-slate-500 hover:text-white shrink-0"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-1.5">
-              {(openResult.results || []).length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-6">
-                  Noch keine Ergebnisse.
-                </p>
-              ) : (
-                openResult.results.map((r: any) => (
-                  <div
-                    key={r.guild_id}
-                    className="flex items-center gap-2.5 text-sm py-1.5"
-                  >
-                    {r.ok ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    ) : (
-                      <XCircle className="h-3.5 w-3.5 text-red-400 shrink-0" />
-                    )}
-                    <span className="truncate flex-1 text-slate-300">
-                      {r.guild_name || r.guild_id}
-                    </span>
-                    {r.detail && (
-                      <span className="text-[10px] text-slate-600 shrink-0">
-                        {r.detail}
-                      </span>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-
-            {openResult.failed > 0 && (
-              <div className="p-5 border-t border-slate-800">
-                <button
-                  onClick={() =>
-                    act(async () => {
-                      const res = await api.resendBroadcast(openResult.id);
-                      setOpenResult(null);
-                      return res;
-                    })
-                  }
-                  disabled={busy}
-                  className="w-full py-3 rounded-xl bg-primary text-sm font-semibold hover:brightness-110 disabled:opacity-40 transition-all"
-                >
-                  Die {openResult.failed} fehlgeschlagenen erneut versuchen
-                </button>
-              </div>
-            )}
+    <Stack>
+      <DashboardPrimaryAction><button type="button" disabled={!ready || Boolean(busy)} aria-busy={busy === "send"} onClick={() => void send()}>{at ? <CalendarClock size={16} /> : <Send size={16} />}{at ? "Einplanen" : "An alle senden"}</button></DashboardPrimaryAction>
+      <Split ratio="main">
+        <Section title="Nachricht">
+          <div className="adm-form">
+            <div className="adm-field"><span className="adm-small">Überschrift</span><EmojiText value={title} onChange={setTitle} limit={200} inputLabel="Überschrift" placeholder="Nachricht vom Bot-Team" className="adm-input" /></div>
+            <div className="adm-field"><span className="adm-small">Text</span><EmojiText value={message} onChange={setMessage} rows={7} limit={3500} showCount inputLabel="Text" placeholder="Was alle Server wissen sollen" className="adm-input" /></div>
+            <div className="adm-field"><span className="adm-small">Farbe</span><div role="radiogroup" aria-label="Farbe" className="adm-pick">{TONES.map((entry) => <button key={entry.id} type="button" role="radio" aria-checked={tone === entry.id} onClick={() => setTone(entry.id)}><i className="adm-swatch" style={{ background: entry.colour }} aria-hidden="true" />{entry.label}</button>)}</div></div>
+            <Field label="Bild" optional error={badImage && "Die Adresse muss mit https:// beginnen."}><Input type="url" value={imageUrl} placeholder="https://" onChange={(event) => setImageUrl(event.target.value)} /></Field>
           </div>
-        </div>
-      )}
-
-      {/* ── Compose ──────────────────────────────────── */}
-      <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-primary/15 grid place-items-center shrink-0">
-              <Megaphone className="h-5 w-5 text-primary" />
+        </Section>
+        <div className="adm-sticky adm-stack">
+          <Section title="So kommt es an" surface={false}>
+            <div className="adm-discord" data-theme-fixed="dark" style={{ "--tone": color } as React.CSSProperties}><div>
+              <b><DiscordEmojiText text={title || "Nachricht vom Bot-Team"} /></b>
+              <p>{message ? <DiscordEmojiText text={message} /> : <span style={{ opacity: .6 }}>Dein Text erscheint hier.</span>}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {payload.image_url && !badImage && <img src={payload.image_url} alt="" style={{ marginTop: 12, borderRadius: 4, maxHeight: 220 }} />}
+            </div></div>
+          </Section>
+          <Section title="Zustellung">
+            <div className="adm-form">
+              <Field label="Ziel"><Select value={target} onChange={(value) => { setTarget(value); setPlan(null); }} options={(resource.data?.targets || []).map((entry: any) => ({ value: entry.id, label: entry.label }))} placeholder="Ziel wählen" /></Field>
+              <Field label="Zeitpunkt" optional hint="Leer bedeutet sofort. Eingeplante Nachrichten kannst du zurücknehmen." error={past && "Der Zeitpunkt liegt in der Vergangenheit."}><Input type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} /></Field>
+              <Button icon={Eye} busy={busy === "plan"} disabled={!payload.message || badImage} onClick={() => void run("plan", async () => setPlan(await api.previewBroadcast(payload)))}>Empfänger prüfen</Button>
+              {plan && <details><summary>{number(plan.reachable)} von {number(plan.guilds)} Servern erreichbar</summary><div className="adm-scroll"><Rows>{(plan.plan || []).map((entry: any) => <Row key={entry.guild_id} title={<span data-no-translate>{entry.guild_name}</span>} trailing={<Status tone={entry.reachable ? "ok" : "bad"}>{entry.channel ? <span data-no-translate>#{entry.channel}</span> : entry.owner ? "Direktnachricht" : "Kein Weg"}</Status>} />)}</Rows></div></details>}
             </div>
-            <div>
-              <p className="font-black text-white">Nachricht an alle Server</p>
-              <p className="text-[11px] text-slate-500">
-                Der Bot ist auf {data?.guild_count ?? 0} Servern.
-              </p>
+          </Section>
+          <Section title="Testen" hint="Schickt die Nachricht an einen einzigen Server.">
+            <div className="adm-form">
+              <Select aria-label="Server für den Test" literal value={testGuild} onChange={setTestGuild} placeholder="Server wählen" options={guilds.map((guild) => ({ value: String(guild.id), label: guild.name }))} />
+              <Button busy={busy === "test"} disabled={!payload.message || badImage || !testGuild} onClick={() => void run("test", () => api.testBroadcast({ ...payload, guild_id: testGuild }), (result) => result?.result || "Test verschickt.").then((ok) => { if (ok) void resource.reload(); })}>Test senden</Button>
             </div>
-          </div>
-          <button
-            onClick={load}
-            className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06]"
-          >
-            <RefreshCw className="h-4 w-4 text-primary" />
-          </button>
+          </Section>
         </div>
-
-        <div className="rounded-xl bg-amber-500/[0.06] border border-amber-500/20 p-3.5 flex gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-          <p className="text-[12px] text-amber-200/80 leading-relaxed">
-            Eine verschickte Nachricht lässt sich nicht zurückholen. Schau dir
-            erst die Vorschau an und schick sie testweise an einen Server.
-          </p>
-        </div>
-
-        <Field label="Überschrift" hint="Leer = „Nachricht vom Bot-Team“">
-          <EmojiText value={title} onChange={setTitle} placeholder="Wartungsarbeiten am Sonntag" limit={200} />
-        </Field>
-
-        <Field label="Nachricht">
-          <EmojiText value={message} onChange={setMessage} rows={6} placeholder="Was alle Server wissen sollen …" limit={3500} />
-          <p className="text-[11px] text-slate-600 text-right">
-            {message.length} / 3500
-          </p>
-        </Field>
-
-        <div className="grid lg:grid-cols-2 gap-5">
-          <Field label="Farbe / Dringlichkeit">
-            <div className="flex gap-1.5 flex-wrap">
-              {TONES.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setTone(t.id)}
-                  className={cn(
-  "flex items-center gap-2 px-3 h-11 rounded-xl text-xs font-bold border transition-all",
-                    tone === t.id
-                      ? "border-primary/40 bg-primary/10 text-white"
-                      : "cloudtix-admin-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:text-slate-200"
-                  )}
-                >
-                  <span
-                    className="h-3 w-3 rounded-full shrink-0"
-                    style={{ background: t.colour }}
-                  />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </Field>
-
-          <Field label="Bild (URL)" hint="Optional, muss mit https:// anfangen.">
-            <input
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://…"
-              className={INPUT}
-            />
-          </Field>
-        </div>
-
-        <Field label="Wohin">
-          <div className="grid md:grid-cols-3 gap-2">
-            {(data?.targets || []).map((t: any) => (
-              <button
-                key={t.id}
-                onClick={() => { setTarget(t.id); setPlan(null); }}
-                className={cn(
-  "text-left rounded-2xl border p-4 transition-all",
-                  target === t.id
-                    ? "bg-primary/10 border-primary/40"
-                    : "cloudtix-admin-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700"
-                )}
-              >
-                <Server className={cn(
-  "h-4 w-4 mb-2",
-                  target === t.id ? "text-primary" : "text-slate-500"
-                )} />
-                <p className="text-sm font-bold text-white">{t.label}</p>
-              </button>
-            ))}
-          </div>
-        </Field>
-
-        {/* Live preview of the card the servers will see */}
-        <div className="rounded-2xl cloudtix-admin-field bg-[#0b1626] border border-slate-800/70 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-600 mb-2 flex items-center gap-1">
-            <Eye className="h-3 w-3" /> So kommt es an
-          </p>
-          <div
-            className="rounded border-l-4 bg-[#2b2d31] p-4"
-            style={{ borderLeftColor: toneColour }}
-          >
-            <p className="font-bold text-white text-[15px]">
-              <DiscordEmojiText text={title || "Nachricht vom Bot-Team"} />
-            </p>
-            <p className="text-sm text-[#dbdee1] whitespace-pre-line break-words mt-1.5">
-              {message ? <DiscordEmojiText text={message} /> : <span className="italic text-slate-600">leer</span>}
-            </p>
-          </div>
-        </div>
-
-        {/* Where it would land */}
-        {plan && (
-          <div className="rounded-2xl cloudtix-admin-field bg-[#0b1626] border border-slate-800/70 p-4 space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-600">
-              Vorschau — {plan.reachable} von {plan.guilds} Servern erreichbar
-            </p>
-            <div className="max-h-52 overflow-y-auto space-y-1">
-              {(plan.plan || []).map((p: any) => (
-                <div key={p.guild_id} className="flex items-center gap-2 text-[12px]">
-                  {p.reachable ? (
-                    <Check className="h-3 w-3 text-emerald-400 shrink-0" />
-                  ) : (
-                    <XCircle className="h-3 w-3 text-red-400 shrink-0" />
-                  )}
-                  <span className="truncate flex-1 text-slate-300">{p.guild_name}</span>
-                  <span className="text-[10px] text-slate-600 shrink-0">
-                    {p.channel ? `#${p.channel}` : p.owner ? "DM" : "kein Weg"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Test to one server */}
-        <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
-          <Field label="Testweise an einen Server">
-            <WebsiteSelect
-              value={testGuild}
-              onChange={(e) => setTestGuild(e.target.value)}
-              className={INPUT}
-            >
-              <option value="">Server wählen …</option>
-              {(guilds || []).map((g: any) => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </WebsiteSelect>
-          </Field>
-          <button
-            onClick={sendTest}
-            disabled={busy || !ready || !testGuild}
-            className="h-[46px] px-5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-sm font-semibold text-slate-300 hover:text-primary hover:border-primary/30 disabled:opacity-40 transition-all"
-          >
-            Test senden
-          </button>
-        </div>
-
-        <Field
-          label="Später senden"
-          hint="Leer lassen, um sofort zu verschicken. Eingeplante Nachrichten lassen sich zurücknehmen."
-        >
-          <input
-            type="datetime-local"
-            value={scheduleAt}
-            onChange={(e) => setScheduleAt(e.target.value)}
-            className={INPUT}
-          />
-        </Field>
-
-        <div className="flex gap-3 flex-wrap">
-          <button
-            onClick={preview}
-            disabled={busy || !ready}
-            className="flex-1 min-w-[160px] flex items-center justify-center gap-2 py-4 rounded-2xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-sm font-semibold text-slate-300 hover:text-primary hover:border-primary/30 disabled:opacity-40 transition-all"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
-            Wohin geht es?
-          </button>
-          <DashboardPrimaryAction><button
-            onClick={send}
-            disabled={busy || !ready}
-            className="flex-1 min-w-[160px] flex items-center justify-center gap-2 py-4 rounded-2xl bg-primary text-sm font-semibold shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : scheduleAt ? (
-              <CalendarClock className="h-4 w-4" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            {scheduleAt ? "Einplanen" : "Jetzt an alle senden"}
-          </button></DashboardPrimaryAction>
-        </div>
-      </div>
-
-      {/* ── History ──────────────────────────────────── */}
-      <div>
-        <h3 className="font-black text-white flex items-center gap-2 mb-3">
-          <Clock className="h-5 w-5 text-slate-500" />
-          Bisherige Nachrichten
-          <span className="text-xs font-normal text-slate-500">
-            ({data?.broadcasts?.length || 0})
-          </span>
-        </h3>
-
-        {!data?.broadcasts?.length ? (
-          <p className="text-sm text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-2xl">
-            Noch nichts verschickt.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {data.broadcasts.map((b: any) => (
-              <div
-                key={b.id}
-                className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-2xl px-5 py-3.5 flex items-center gap-4 flex-wrap"
-              >
-                <button
-                  onClick={() => openDetail(b.id)}
-                  className="min-w-0 flex-1 text-left group"
-                >
-                  <p className="font-bold text-slate-200 truncate group-hover:text-primary transition-colors">
-                    {b.title || b.message.slice(0, 60)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    {STATUS_LABEL[b.status] || b.status}
-                    {b.status === "sent" && ` · ${b.delivered} zugestellt`}
-                    {b.failed > 0 && ` · ${b.failed} fehlgeschlagen`}
-                    {b.status === "scheduled" && ` · ${when(b.send_at)}`}
-                    {b.created_at && ` · erstellt ${when(b.created_at)}`}
-                  </p>
-                </button>
-
-                {b.status === "scheduled" && (
-                  <button
-                    onClick={() =>
-                      act(
-                        () => api.cancelBroadcast(b.id),
-  "Diese eingeplante Nachricht zurücknehmen?"
-                      )
-                    }
-                    disabled={busy}
-                    className="px-4 py-2 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-[11px] font-black uppercase tracking-widest text-slate-400 hover:text-red-400 disabled:opacity-40 transition-all shrink-0"
-                  >
-                    Zurücknehmen
-                  </button>
-                )}
-                {b.failed > 0 && (
-                  <span className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-300 text-[10px] font-black uppercase shrink-0">
-                    {b.failed} offen
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+      </Split>
+      <Section title="Verlauf" flush>
+        <Loaded resource={resource} rows={3}>{(data) => !data.broadcasts?.length ? <Empty title="Noch nichts verschickt" /> : <Rows label="Bisherige Nachrichten">{data.broadcasts.map((entry: any) => {
+          const [label, state] = STATES[entry.status] || [entry.status, "idle" as Tone];
+          return <Row key={entry.id} onOpen={() => void open(entry.id)} title={<span data-no-translate>{entry.title || entry.message.slice(0, 80)}</span>}
+            meta={<>{entry.status === "scheduled" ? <>Geht raus am {dateTime(entry.send_at)}</> : dateTime(entry.created_at)}{entry.status === "sent" && <> · {number(entry.delivered)} zugestellt</>}{entry.failed > 0 && <> · {number(entry.failed)} fehlgeschlagen</>}</>}
+            trailing={<><Status tone={entry.failed > 0 ? "warn" : state}>{label}</Status>
+              {entry.status === "scheduled" && <Button disabled={Boolean(busy)} onClick={async () => {
+                if (await confirm({ title: "Rundruf zurücknehmen?", message: "Die eingeplante Nachricht wird nicht verschickt.", confirmLabel: "Zurücknehmen", destructive: true }) && await run(`${entry.id}`, () => api.cancelBroadcast(entry.id), "Zurückgenommen.")) await resource.reload();
+              }}>Zurücknehmen</Button>}</>} />;
+        })}</Rows>}</Loaded>
+      </Section>
+      {opened && <Dialog size="sheet" title={<span data-no-translate>{opened.title || "Ohne Überschrift"}</span>} description={`${number(opened.delivered)} zugestellt, ${number(opened.failed)} fehlgeschlagen`} onClose={() => setOpened(null)}
+        footer={opened.failed > 0 && <Button tone="primary" icon={RotateCcw} busy={busy === "resend"} onClick={async () => {
+          if (await run("resend", () => api.resendBroadcast(opened.id), (result) => result?.result || "Erneut gesendet.")) { setOpened(null); await resource.reload(); }
+        }}>Fehlgeschlagene erneut senden</Button>}>
+        {opened.message && <Notice><p className="adm-prose" data-no-translate>{opened.message}</p></Notice>}
+        {!opened.results?.length ? <Empty title="Noch keine Ergebnisse" /> : <Rows label="Zustellung je Server">{[...opened.results].sort((a: any, b: any) => Number(a.ok) - Number(b.ok)).map((entry: any) => <Row key={entry.guild_id} title={<span data-no-translate>{entry.guild_name || entry.guild_id}</span>} meta={entry.detail} trailing={<Status tone={entry.ok ? "ok" : "bad"}>{entry.ok ? "Zugestellt" : "Fehlgeschlagen"}</Status>} />)}</Rows>}
+      </Dialog>}
+    </Stack>
   );
 }

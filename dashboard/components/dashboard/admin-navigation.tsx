@@ -1,208 +1,141 @@
 "use client";
 
+/**
+ * Seitenleiste, Kopfzeile und Suche des Admin-Dashboards.
+ *
+ * Die Seitenleiste ordnet die Reiter nach der Aufgabe, für die man sie
+ * öffnet. Angezeigt wird nur, was die Berechtigungen hergeben: `tabs` ist
+ * bereits gefiltert, und Suche, Favoriten und Verlauf lesen ausschließlich
+ * diese Liste.
+ */
+
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import {
+  ArrowRight, Bell, ChevronDown, CornerDownLeft, Gem, Home, LayoutDashboard, LifeBuoy, LogOut, Menu,
+  PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search, Server, UserRound, Wrench, X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { PopoverLayer } from "@/components/ui/popover-layer";
+import { AnimatedCollapse } from "@/components/ui/animated-collapse";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { CoinBadge } from "@/components/coins/coin-panel";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateNavigationLabel } from "@/lib/i18n/navigation";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
-import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Command,
-  Home,
-  LayoutDashboard,
-  Pin,
-  Search,
-  Server,
-  UserRound,
-  X,
-} from "lucide-react";
-import { useSession } from "next-auth/react";
-import { toast } from "sonner";
 import { BRAND_LOGO } from "@/lib/brand";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
+import { useAdminChrome } from "./admin-shell";
+import { Avatar, IconButton } from "./admin-ui";
 
-type NavigationTab = { id: string; label: string; icon: React.ElementType };
-type NavigationGroup = { name: string; icon: React.ElementType; ids: string[] };
+export type NavigationTab = { id: string; label: string; icon: React.ElementType };
+export type NavigationGroup = { name: string; icon: React.ElementType; ids: string[] };
+export type SearchEntry = { id: string; label: string; hint?: string; href: string; icon: React.ElementType };
 
-export function AdminNavigation({
-  tabs,
-  groups,
-  active,
-  onOpen,
-  role,
-  loading = false,
-}: {
-  tabs: NavigationTab[];
-  groups: NavigationGroup[];
-  active: string;
-  onOpen: (id: string) => void;
-  role: string;
-  loading?: boolean;
-}) {
-  const { language } = useLanguage();
-  const label = (value: string) => translateNavigationLabel(value, language);
-  const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const { data: session } = useSession();
-  const userId = (session?.user as { id?: string } | undefined)?.id;
-  const storageKey = userId ? `cloudtix.admin.favorites.${userId}` : "";
-  const recentKey = userId ? `cloudtix.admin.recent.${userId}` : "";
-  const collapseKey = userId ? `cloudtix.admin.collapsed.${userId}` : "";
-  const [recentRecord, setRecentRecord] = useState<{
-    key: string;
-    ids: string[];
-  }>({ key: "", ids: [] });
-  const [collapseRecord, setCollapseRecord] = useState<{
-    key: string;
-    value: boolean;
-  }>({ key: "", value: false });
-  const collapsed = collapseRecord.key === collapseKey && collapseRecord.value;
-  const [favorites, setFavorites] = useState<{ key: string; ids: string[] }>({
-    key: "",
-    ids: [],
-  });
-  const favoriteIds = favorites.key === storageKey ? favorites.ids : [];
-  const panel = useRef<HTMLElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const activeGroup = groups.find((group) => group.ids.includes(active))?.name;
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
-  useEffect(() => {
-    let value = false;
-    try {
-      value = Boolean(
-        collapseKey && localStorage.getItem(collapseKey) === "true",
-      );
-    } catch {}
-    setCollapseRecord({ key: collapseKey, value });
-  }, [collapseKey]);
-
-  useEffect(() => {
-    if (!recentKey || loading || !tabs.some((tab) => tab.id === active)) return;
-    let previous: string[] = [];
-    try {
-      const saved: unknown = JSON.parse(
-        localStorage.getItem(recentKey) || "[]",
-      );
-      if (Array.isArray(saved))
-        previous = saved.filter((id): id is string => typeof id === "string");
-    } catch {}
-    const ids = [active, ...previous.filter((id) => id !== active)].slice(0, 6);
-    setRecentRecord({ key: recentKey, ids });
-    try {
-      localStorage.setItem(recentKey, JSON.stringify(ids));
-    } catch {}
-  }, [recentKey, active, tabs, loading]);
-
-  useEffect(() => {
-    const focusSearch = (event: KeyboardEvent) => {
-      if (
-        event.key !== "/" ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest(
-            'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]',
-          ))
-      )
-        return;
-      if (!mobileOpen && !window.matchMedia("(min-width: 1024px)").matches)
-        return;
-      event.preventDefault();
-      setCollapseRecord({ key: collapseKey, value: false });
-      requestAnimationFrame(() => search.current?.focus());
-    };
-    window.addEventListener("keydown", focusSearch);
-    return () => window.removeEventListener("keydown", focusSearch);
-  }, [collapseKey, mobileOpen]);
-
+/** Gespeicherte Liste je Konto. Ohne Browserspeicher gilt sie bis zum Neuladen. */
+function useStoredIds(key: string) {
+  const [record, setRecord] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
   useEffect(() => {
     let ids: string[] = [];
     try {
-      const saved: unknown = storageKey
-        ? JSON.parse(localStorage.getItem(storageKey) || "[]")
-        : [];
-      if (Array.isArray(saved))
-        ids = [
-          ...new Set(
-            saved.filter(
-              (id): id is string =>
-                typeof id === "string" && /^[a-z][a-z0-9-]{0,99}$/.test(id),
-            ),
-          ),
-        ];
-    } catch {
-      /* Favorites remain usable if browser storage is unavailable. */
-    }
-    setFavorites({ key: storageKey, ids });
-  }, [storageKey]);
+      const saved: unknown = key ? JSON.parse(localStorage.getItem(key) || "[]") : [];
+      if (Array.isArray(saved)) ids = [...new Set(saved.filter((id): id is string => typeof id === "string" && /^[a-z][a-z0-9-]{0,99}$/.test(id)))];
+    } catch { /* Beschädigter oder gesperrter Speicher zählt als leer. */ }
+    setRecord({ key, ids });
+  }, [key]);
+  const save = useCallback((ids: string[]) => {
+    setRecord({ key, ids });
+    try { if (key) localStorage.setItem(key, JSON.stringify(ids)); } catch { /* gilt für diese Sitzung */ }
+  }, [key]);
+  return [record.key === key ? record.ids : [], save, record.key === key] as const;
+}
+
+export function AdminNavigation({
+  tabs, groups, active, onOpen, role, loading = false, counts = {}, entries = [],
+}: {
+  tabs: NavigationTab[]; groups: NavigationGroup[]; active: string; onOpen: (id: string) => void; role: string;
+  loading?: boolean;
+  /** Offene Vorgänge je Reiter. */
+  counts?: Record<string, number | undefined>;
+  /** Weitere Suchziele, etwa die Server des Bots. */
+  entries?: SearchEntry[];
+}) {
+  const { language } = useLanguage();
+  const label = useCallback((value: string) => translateNavigationLabel(value, language), [language]);
+  const { data: session } = useSession();
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  const [favorites, saveFavorites] = useStoredIds(userId ? `cloudtix.admin.favorites.${userId}` : "");
+  const [recent, saveRecent, recentReady] = useStoredIds(userId ? `cloudtix.admin.recent.${userId}` : "");
+  const collapseKey = userId ? `cloudtix.admin.collapsed.${userId}` : "";
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const panel = useRef<HTMLElement>(null);
+  const baseId = useId();
+  const activeGroup = groups.find((group) => group.ids.includes(active));
+  const activeTab = tabs.find((tab) => tab.id === active);
 
   useEffect(() => {
-    setExpanded((current) =>
-      Object.fromEntries(
-        groups.map((group) => [group.name, current[group.name] ?? false]),
-      ),
-    );
-  }, [groups]);
+    let value = false;
+    try { value = Boolean(collapseKey && localStorage.getItem(collapseKey) === "true"); } catch { /* offen */ }
+    setCollapsed(value);
+  }, [collapseKey]);
+  useEffect(() => { if (activeGroup) setExpanded((old) => ({ ...old, [activeGroup.name]: true })); }, [activeGroup?.name]);
+  useEffect(() => {
+    if (!recentReady || loading || !activeTab || recent[0] === active) return;
+    saveRecent([active, ...recent.filter((id) => id !== active)].slice(0, 6));
+  }, [active, activeTab, loading, recent, recentReady, saveRecent]);
 
   useEffect(() => {
-    if (activeGroup)
-      setExpanded((current) => ({ ...current, [activeGroup]: true }));
-  }, [activeGroup]);
-
-  useEffect(() => {
-    const toggle = () => setMobileOpen((current) => !current);
+    const toggle = () => setMobileOpen((open) => !open);
     window.addEventListener("cloudtix-admin-navigation-toggle", toggle);
-    return () =>
-      window.removeEventListener("cloudtix-admin-navigation-toggle", toggle);
+    return () => window.removeEventListener("cloudtix-admin-navigation-toggle", toggle);
   }, []);
 
+  // Strg/Cmd + K überall, / außerhalb von Eingabefeldern.
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      const command = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k";
+      const slash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey
+        && !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]'));
+      if (!command && !slash || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
+
+  // Mobil ist die Leiste ein Dialog: Fokus bleibt darin, Escape schließt.
   useEffect(() => {
     if (!mobileOpen) return;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focusFrame = requestAnimationFrame(() => {
-      if (!document.body.hasAttribute("data-cloudy-guiding"))
-        panel.current
-          ?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")
-          ?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(() => {
+      if (!document.body.hasAttribute("data-cloudy-guiding")) panel.current?.querySelector<HTMLElement>("[data-cloudy-nav-close]")?.focus({ preventScroll: true });
     });
     const keys = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMobileOpen(false);
-        return;
-      }
+      if (event.key === "Escape") { setMobileOpen(false); return; }
       if (event.key !== "Tab") return;
-      const elements = Array.from(
-        panel.current?.querySelectorAll<HTMLElement>(
-          "a[href], button:not(:disabled), input:not(:disabled)",
-        ) || [],
-      ).filter((element) => element.getClientRects().length > 0);
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
+      const items = Array.from(panel.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)") || [])
+        .filter((item) => item.getClientRects().length > 0 && !item.closest("[inert]"));
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     const desktop = window.matchMedia("(min-width: 1024px)");
-    const resize = () => {
-      if (desktop.matches) setMobileOpen(false);
-    };
+    const resize = () => { if (desktop.matches) setMobileOpen(false); };
     desktop.addEventListener("change", resize);
     document.addEventListener("keydown", keys);
     return () => {
-      cancelAnimationFrame(focusFrame);
+      cancelAnimationFrame(frame);
       document.body.style.overflow = overflow;
       document.removeEventListener("keydown", keys);
       desktop.removeEventListener("change", resize);
@@ -210,365 +143,303 @@ export function AdminNavigation({
     };
   }, [mobileOpen]);
 
-  const normalizeSearch = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLocaleLowerCase();
-  const needle = normalizeSearch(query.trim());
-  const matches = (tab: NavigationTab) =>
-    !needle ||
-    normalizeSearch(
-      `${tab.label} ${translateNavigationLabel(tab.label, "en")} ${translateNavigationLabel(tab.label, "de")} ${translateWebsiteText(ADMIN_TAB_DETAILS[tab.id]?.description || "", "en")} ${ADMIN_TAB_DETAILS[tab.id]?.description || ""} ${groups.find((group) => group.ids.includes(tab.id))?.name || ""}`,
-    ).includes(needle);
-  // Resolve favorites against the permission-filtered tabs only.
-  const pinned = favoriteIds.flatMap((id) => {
-    const tab = tabs.find((item) => item.id === id);
-    return tab && matches(tab) ? [tab] : [];
-  });
-  const recent = (recentRecord.key === recentKey ? recentRecord.ids : [])
-    .flatMap((id) => {
-      const tab = tabs.find((item) => item.id === id);
-      return tab &&
-        id !== active &&
-        !favoriteIds.includes(id) &&
-        !["overview", "servers", "dashusers", "coins"].includes(id)
-        ? [tab]
-        : [];
-    })
-    .slice(0, 3);
-  const quick = ["overview", "servers", "dashusers", "coins"].flatMap((id) => {
-    const tab = tabs.find((item) => item.id === id);
-    return tab ? [tab] : [];
-  });
+  const open = useCallback((id: string) => { onOpen(id); setMobileOpen(false); }, [onOpen]);
+  const collapse = (value: boolean) => {
+    setCollapsed(value);
+    if (document.body.hasAttribute("data-cloudy-guiding") || !collapseKey) return;
+    try { localStorage.setItem(collapseKey, String(value)); } catch { /* gilt für diese Sitzung */ }
+  };
+  const togglePin = (tab: NavigationTab) => {
+    const pinned = favorites.includes(tab.id);
+    saveFavorites(pinned ? favorites.filter((id) => id !== tab.id) : [...favorites, tab.id]);
+    toast.success(pinned ? `${label(tab.label)} aus Favoriten entfernt` : `${label(tab.label)} angepinnt`);
+  };
+
+  const pinned = favorites.flatMap((id) => tabs.find((tab) => tab.id === id) || []);
   const visible = groups
-    .map((group) => ({
-      ...group,
-      tabs: group.ids
-        .map((id) => tabs.find((tab) => tab.id === id))
-        .filter((tab): tab is NavigationTab => Boolean(tab))
-        .filter((tab) => !favoriteIds.includes(tab.id) && matches(tab)),
-    }))
+    .map((group) => ({ ...group, tabs: group.ids.flatMap((id) => tabs.find((tab) => tab.id === id) || []) }))
     .filter((group) => group.tabs.length);
 
-  function toggleFavorite(tab: NavigationTab) {
-    const wasPinned = favoriteIds.includes(tab.id);
-    const ids = wasPinned
-      ? favoriteIds.filter((id) => id !== tab.id)
-      : [...favoriteIds, tab.id];
-    setFavorites({ key: storageKey, ids });
-    if (storageKey) {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(ids));
-      } catch {
-        /* Keep the preference for this session. */
-      }
-    }
-    if (wasPinned) {
-      const group = groups.find((item) => item.ids.includes(tab.id));
-      if (group) setExpanded((current) => ({ ...current, [group.name]: true }));
-    }
-    requestAnimationFrame(() => {
-      if (!wasPinned) {
-        const scroll = panel.current?.querySelector<HTMLElement>(
-          ".cloudtix-admin-nav-scroll",
-        );
-        if (scroll) scroll.scrollTop = 0;
-      }
-      panel.current
-        ?.querySelector<HTMLButtonElement>(`[data-admin-tab="${tab.id}"]`)
-        ?.focus({ preventScroll: true });
-    });
-    toast.success(
-      wasPinned
-        ? `${tab.label} aus Favoriten entfernt`
-        : `${tab.label} angepinnt`,
+  const item = (tab: NavigationTab, favorite = false) => {
+    const isPinned = favorites.includes(tab.id), count = counts[tab.id];
+    return (
+      <div key={`${favorite}-${tab.id}`} className="adm-nav-row" data-active={active === tab.id || undefined}>
+        <button type="button" data-admin-tab={tab.id} aria-current={active === tab.id ? "page" : undefined}
+          aria-label={count ? `${label(tab.label)}, ${count} offen` : label(tab.label)}
+          data-tip={collapsed ? label(tab.label) : undefined} data-tip-side="right" onClick={() => open(tab.id)}
+          onKeyDown={(event) => { if (event.altKey && event.key.toLowerCase() === "p") { event.preventDefault(); togglePin(tab); } }}>
+          <tab.icon size={17} aria-hidden="true" />
+          <span data-no-translate>{label(tab.label)}</span>
+          {count ? <small aria-hidden="true">{count > 99 ? "99+" : count}</small> : null}
+        </button>
+        <button type="button" className="adm-nav-pin" aria-pressed={isPinned} onClick={() => togglePin(tab)}
+          aria-label={`${label(tab.label)} ${isPinned ? "aus Favoriten lösen" : "anheften"}`}>
+          {isPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+        </button>
+      </div>
     );
-  }
-
-  const navTab = (tab: NavigationTab, favorite = false) => (
-    <div
-      key={tab.id}
-      className="ct-admin-nav-row"
-      data-active={active === tab.id}
-      data-favorite={favorite}
-    >
-      <button
-        type="button"
-        data-admin-tab={tab.id}
-        aria-label={label(tab.label)}
-        title={label(tab.label)}
-        aria-current={active === tab.id ? "page" : undefined}
-        className={`cloudtix-admin-nav-item ${favorite ? "is-favorite" : ""}`}
-        onClick={() => {
-          onOpen(tab.id);
-          setMobileOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.altKey && event.key.toLowerCase() === "p") {
-            event.preventDefault();
-            toggleFavorite(tab);
-          }
-        }}
-      >
-        <tab.icon size={18} aria-hidden="true" />
-        <span data-no-translate>{label(tab.label)}</span>
-      </button>
-      <button
-        type="button"
-        className="ct-admin-nav-pin"
-        aria-label={`${label(tab.label)} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
-        aria-pressed={favorite}
-        title={favorite ? "Aus Favoriten lösen" : "Anheften"}
-        onClick={() => toggleFavorite(tab)}
-      >
-        <Pin size={13} aria-hidden="true" />
-      </button>
-    </div>
-  );
+  };
 
   return (
     <>
-      {mobileOpen && (
-        <div
-          className="cloudtix-admin-nav-scrim"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        ref={panel}
-        data-cloudy-tour="navigation"
-        id="cloudtix-admin-navigation"
-        className={`cloudtix-admin-navigation ${mobileOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
-        role={mobileOpen ? "dialog" : undefined}
-        aria-modal={mobileOpen || undefined}
-        aria-label="Admin-Navigation"
-      >
-        <Link
-          href="/dashboard/admin"
-          className="cloudtix-admin-brand"
-          onClick={() => setMobileOpen(false)}
-          title="CloudTIX Admin-Dashboard"
-        >
-          <img src={BRAND_LOGO} alt="" width={38} height={38} />
-          <span>
-            CloudTIX<small>ADMIN WORKSPACE</small>
-          </span>
-          <Command size={15} />
-        </Link>
-        <button
-          data-cloudy-nav-close
-          className="cloudtix-admin-nav-close"
-          type="button"
-          aria-label="Admin-Navigation schließen"
-          onClick={() => setMobileOpen(false)}
-        >
-          <X size={19} />
-        </button>
-        <label className="cloudtix-admin-nav-search">
-          <Search size={15} />
-          <input
-            ref={search}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              const first = pinned[0] || visible[0]?.tabs[0];
-              if (event.key === "Enter" && query.trim() && first) {
-                onOpen(first.id);
-                setMobileOpen(false);
-              }
-            }}
-            placeholder="Bereich suchen …"
-            aria-label="Admin-Bereiche durchsuchen"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                search.current?.focus();
-              }}
-              aria-label="Suche löschen"
-            >
-              <X size={13} />
-            </button>
-          )}
-          {!query && (
-            <kbd className="ct-nav-search-key" aria-hidden="true">
-              /
-            </kbd>
-          )}
-        </label>
-        <div className="cloudtix-admin-nav-scroll">
-          {pinned.length > 0 && (
-            <section
-              className="cloudtix-admin-nav-favorites"
-              aria-label="Favoriten"
-            >
-              <div className="cloudtix-admin-nav-caption">
-                <span>
-                  <Pin size={12} />
-                  Favoriten
-                </span>
-                <span>{pinned.length}</span>
-              </div>
-              <nav aria-label="Angepinnte Admin-Bereiche">
-                {pinned.map((tab) => navTab(tab, true))}
-              </nav>
-            </section>
-          )}
-          {!needle && quick.length > 0 && (
-            <section className="ct-admin-quick">
-              <p className="cloudtix-admin-nav-caption">SCHNELLZUGRIFF</p>
-              <div className="ct-admin-quick-grid">
-                {quick.map((tab) => (
-                  <button
-                    type="button"
-                    key={tab.id}
-                    data-admin-tab={tab.id}
-                    aria-label={label(tab.label)}
-                    aria-current={active === tab.id ? "page" : undefined}
-                    title={label(tab.label)}
-                    onClick={() => {
-                      onOpen(tab.id);
-                      setMobileOpen(false);
-                    }}
-                  >
-                    <tab.icon size={18} aria-hidden="true" />
-                    <span data-no-translate>{label(tab.label)}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          <nav aria-label="Admin-Bereiche">
-            <p className="cloudtix-admin-nav-caption">
-              {needle ? "SUCHERGEBNISSE" : "ALLE BEREICHE"}
-            </p>
-            {visible.map((group) => {
-              const open = Boolean(needle) || expanded[group.name];
-              const groupId = `admin-group-${groups.findIndex((entry) => entry.name === group.name)}`;
-              return (
-                <div key={group.name} className="cloudtix-admin-nav-group">
-                  <button
-                    className="cloudtix-admin-nav-group-title"
-                    type="button"
-                    aria-expanded={Boolean(open)}
-                    aria-controls={groupId}
-                    data-cloudy-nav-group
-                    data-cloudy-nav-tabs={JSON.stringify(
-                      group.tabs.map((tab) => tab.id),
-                    )}
-                    onClick={() =>
-                      setExpanded((current) => ({
-                        ...current,
-                        [group.name]: !open,
-                      }))
-                    }
-                  >
-                    <group.icon size={16} />
-                    <span>{group.name}</span>
-                    <ChevronDown size={13} className={open ? "is-open" : ""} />
-                  </button>
-                  {open && (
-                    <div id={groupId} className="cloudtix-admin-nav-items">
-                      {group.tabs.map((tab) => navTab(tab))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {loading && (
-              <p className="cloudtix-admin-nav-empty">
-                Berechtigungen werden geprüft …
-              </p>
-            )}
-            {!loading && !visible.length && !pinned.length && (
-              <p className="cloudtix-admin-nav-empty">
-                {needle
-                  ? "Kein passender Bereich gefunden."
-                  : "Keine verfügbaren Bereiche."}
-              </p>
-            )}
-          </nav>
-          {!needle && recent.length > 0 && (
-            <details className="ct-nav-recent">
-              <summary className="ct-nav-history-toggle">
-                <Clock3 size={14} aria-hidden="true" />
-                <span>Zuletzt geöffnet</span>
-                <small>{recent.length}</small>
-                <ChevronDown size={14} aria-hidden="true" />
-              </summary>
-              {recent.map((tab) => navTab(tab))}
-            </details>
-          )}
+      <div className="adm-scrim" data-open={mobileOpen || undefined} onClick={() => setMobileOpen(false)} aria-hidden="true" />
+      <aside ref={panel} id="cloudtix-admin-navigation" data-cloudy-tour="navigation" className="adm-sidebar"
+        data-open={mobileOpen || undefined} data-collapsed={collapsed || undefined}
+        role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Admin-Navigation">
+        <div className="adm-sidebar-head">
+          <Link href="/dashboard/admin" className="cloudtix-admin-brand adm-brand" onClick={() => setMobileOpen(false)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BRAND_LOGO} alt="" width={28} height={28} />
+            <span>CloudTIX<small>Administration</small></span>
+          </Link>
+          <button type="button" data-cloudy-nav-close className="adm-iconbtn adm-only-mobile" aria-label="Admin-Navigation schließen" onClick={() => setMobileOpen(false)}>
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-        <div className="cloudtix-admin-nav-footer">
-          <Link
-            href="/konto"
-            className="ct-sidebar-account"
-            aria-label="Mein Konto öffnen"
-            title="Mein Konto"
-            onClick={() => setMobileOpen(false)}
-          >
-            {session?.user?.image ? (
-              <img src={session.user.image} alt="" width={36} height={36} />
-            ) : (
-              <UserRound size={24} />
-            )}
-            <span>
-              <b data-no-translate>{session?.user?.name || "Mein Konto"}</b>
-              <small>{role}</small>
-            </span>
-          </Link>
-          <Link href="/dashboard">
-            <LayoutDashboard size={15} />
-            Mein Dashboard
-          </Link>
-          <Link href="/dashboard/guilds">
-            <Server size={15} />
-            Meine Server
-          </Link>
-          <Link href="/">
-            <Home size={15} />
-            Zur Website
-          </Link>
-          <div className="dashboard-mobile-language">
-            <LanguageSwitcher />
-          </div>
-          <div className="ct-sidebar-tools">
-            <ThemeToggle embedded compact />
-            <button
-              type="button"
-              data-cloudy-nav-expand
-              className="ct-sidebar-collapse"
-              aria-label={
-                collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"
-              }
-              aria-expanded={!collapsed}
-              title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}
-              onClick={() => {
-                const value = !collapsed;
-                setCollapseRecord({ key: collapseKey, value });
-                if (
-                  !document.body.hasAttribute("data-cloudy-guiding") &&
-                  collapseKey
-                )
-                  try {
-                    localStorage.setItem(collapseKey, String(value));
-                  } catch {}
-              }}
-            >
-              {collapsed ? (
-                <ChevronRight size={18} />
-              ) : (
-                <ChevronLeft size={18} />
-              )}
-            </button>
-          </div>
+        <nav className="adm-sidebar-scroll" aria-label="Admin-Bereiche" data-cloudy-nav-tabs={JSON.stringify(tabs.map((tab) => tab.id))}>
+          {tabs.some((tab) => tab.id === "overview") && item(tabs.find((tab) => tab.id === "overview")!)}
+          {pinned.length > 0 && <section className="adm-nav-pinned" aria-label="Favoriten">
+            <p>Favoriten</p>
+            {pinned.map((tab) => item(tab, true))}
+          </section>}
+          {visible.map((group, index) => {
+            const isOpen = Boolean(expanded[group.name]), id = `${baseId}-group-${index}`;
+            const total = isOpen ? 0 : group.tabs.reduce((sum, tab) => sum + (counts[tab.id] || 0), 0);
+            return (
+              <div key={group.name} className="adm-nav-group" data-current={activeGroup?.name === group.name || undefined}>
+                <button type="button" className="adm-nav-group-title" aria-expanded={isOpen} aria-controls={id}
+                  data-cloudy-nav-group data-cloudy-nav-tabs={JSON.stringify(group.tabs.map((tab) => tab.id))}
+                  data-tip={collapsed ? label(group.name) : undefined} data-tip-side="right"
+                  onClick={() => {
+                    if (collapsed && !mobileOpen) { collapse(false); setExpanded((old) => ({ ...old, [group.name]: true })); return; }
+                    setExpanded((old) => ({ ...old, [group.name]: !isOpen }));
+                  }}>
+                  <group.icon size={17} aria-hidden="true" />
+                  <span data-no-translate>{label(group.name)}</span>
+                  {total > 0 && <small aria-hidden="true">{total > 99 ? "99+" : total}</small>}
+                  <ChevronDown size={14} aria-hidden="true" className="adm-chevron" />
+                </button>
+                <AnimatedCollapse open={isOpen && (!collapsed || mobileOpen)} id={id}>
+                  <div className="adm-nav-items">{group.tabs.map((tab) => item(tab))}</div>
+                </AnimatedCollapse>
+              </div>
+            );
+          })}
+          {loading && <div className="adm-nav-loading" role="status"><span className="sr-only">Berechtigungen werden geprüft …</span>{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>}
+        </nav>
+        <div className="adm-sidebar-foot">
+          <Link href="/dashboard/guilds" data-tip={collapsed ? "Meine Server" : undefined} data-tip-side="right"><Server size={17} aria-hidden="true" /><span>Meine Server</span></Link>
+          <button type="button" data-cloudy-nav-expand className="adm-only-desktop" aria-expanded={!collapsed}
+            aria-label={collapsed ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"} data-tip={collapsed ? "Seitenleiste ausklappen" : undefined} data-tip-side="right" onClick={() => collapse(!collapsed)}>
+            {collapsed ? <PanelLeftOpen size={17} aria-hidden="true" /> : <PanelLeftClose size={17} aria-hidden="true" />}
+            <span>Einklappen</span>
+          </button>
         </div>
       </aside>
+
+      <header className="adm-topbar">
+        <button type="button" className="adm-iconbtn adm-only-mobile" aria-label="Admin-Navigation öffnen" aria-controls="cloudtix-admin-navigation"
+          aria-expanded={mobileOpen} data-cloudy-nav-toggle onClick={() => setMobileOpen(true)}><Menu size={20} aria-hidden="true" /></button>
+        <p className="adm-crumb" data-no-translate>
+          {activeGroup && <span>{label(activeGroup.name)}</span>}
+          <b>{activeTab ? label(activeTab.label) : "CloudTIX"}</b>
+        </p>
+        <button type="button" className="adm-search-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" onClick={() => setSearchOpen(true)}>
+          <Search size={16} aria-hidden="true" /><span>Bereich, Server oder ID suchen</span><kbd aria-hidden="true">Strg K</kbd>
+        </button>
+        <div className="adm-topbar-end">
+          <Notifications onOpenTab={open} counts={counts} tabs={tabs} />
+          <CoinBadge />
+          <Profile role={role} />
+        </div>
+      </header>
+
+      {searchOpen && <CommandSearch tabs={tabs} groups={groups} entries={entries} recent={recent.filter((id) => id !== active)}
+        onOpen={open} onClose={() => setSearchOpen(false)} />}
     </>
+  );
+}
+
+/* ── Benachrichtigungen ───────────────────────────────────────────── */
+
+function Notifications({ counts, tabs, onOpenTab }: { counts: Record<string, number | undefined>; tabs: NavigationTab[]; onOpenTab: (id: string) => void }) {
+  const chrome = useAdminChrome();
+  const { language } = useLanguage();
+  const anchor = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const waiting = tabs.filter((tab) => (counts[tab.id] || 0) > 0);
+  const some = waiting.length > 0 || Boolean(chrome.notification) || chrome.maintenance;
+  return (
+    <div ref={anchor}>
+      <button type="button" className="adm-iconbtn" aria-haspopup="dialog" aria-expanded={open} data-tip="Benachrichtigungen"
+        aria-label={some ? "Benachrichtigungen, neue Einträge" : "Benachrichtigungen"} onClick={() => setOpen(!open)}>
+        <Bell size={18} aria-hidden="true" />{some && <i className="adm-dot" aria-hidden="true" />}
+      </button>
+      <PopoverLayer anchor={anchor} open={open} onClose={() => setOpen(false)} align="end" width={340} minHeight={0} className="adm-popover">
+        <div className="adm-popover-scroll" role="region" aria-label="Benachrichtigungen">
+          <p className="adm-popover-title">Benachrichtigungen</p>
+          {chrome.maintenance && <div className="adm-popover-note"><Wrench size={16} aria-hidden="true" /><p><b>Wartungsmodus ist an.</b> Bot-Befehle reagieren nur für Bot-Inhaber.</p></div>}
+          {chrome.notification && <div className="adm-popover-note">
+            <Bell size={16} aria-hidden="true" /><p data-no-translate>{chrome.notification}</p>
+            <IconButton icon={X} label="Ausblenden" onClick={chrome.dismissNotification} />
+          </div>}
+          {waiting.map((tab) => (
+            <button key={tab.id} type="button" className="adm-menu-item" onClick={() => { setOpen(false); onOpenTab(tab.id); }}>
+              <tab.icon size={16} aria-hidden="true" /><span data-no-translate>{translateNavigationLabel(tab.label, language)}</span><small>{counts[tab.id]} offen</small>
+            </button>
+          ))}
+          {!some && <p className="adm-popover-empty">Nichts offen.</p>}
+        </div>
+      </PopoverLayer>
+    </div>
+  );
+}
+
+/* ── Profil und Einstellungen ─────────────────────────────────────── */
+
+function Profile({ role }: { role: string }) {
+  const { data: session } = useSession();
+  const chrome = useAdminChrome();
+  const anchor = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <div ref={anchor} data-cloudy-tour="account">
+      <button type="button" className="adm-profile" aria-haspopup="dialog" aria-expanded={open} aria-label="Kontomenü" onClick={() => setOpen(!open)}>
+        <Avatar src={session?.user?.image} name={session?.user?.name} size={30} /><ChevronDown size={14} aria-hidden="true" className="adm-chevron" />
+      </button>
+      <PopoverLayer anchor={anchor} open={open} onClose={close} align="end" width={288} minHeight={0} maxHeight={560} className="adm-popover">
+        <div className="adm-popover-scroll">
+          <div className="adm-profile-head">
+            <Avatar src={session?.user?.image} name={session?.user?.name} size={40} />
+            <div><b data-no-translate>{session?.user?.name || "Mein Konto"}</b><small>{[role, chrome.premium].filter(Boolean).join(" · ")}</small></div>
+          </div>
+          <div className="adm-menu-group">
+            <Link href="/konto" className="adm-menu-item" onClick={close}><UserRound size={16} aria-hidden="true" /><span>Mein Konto</span></Link>
+            <Link href="/dashboard" className="adm-menu-item" onClick={close}><LayoutDashboard size={16} aria-hidden="true" /><span>Mein Dashboard</span></Link>
+            <Link href="/dashboard/premium" className="adm-menu-item" onClick={close}><Gem size={16} aria-hidden="true" /><span>Premium</span></Link>
+            <Link href="/" className="adm-menu-item" onClick={close}><Home size={16} aria-hidden="true" /><span>Zur Website</span></Link>
+            <a href={chrome.supportInvite} target="_blank" rel="noopener noreferrer" className="adm-menu-item"><LifeBuoy size={16} aria-hidden="true" /><span>Support-Server</span></a>
+          </div>
+          <div className="adm-menu-group">
+            <div className="adm-menu-setting"><span>Darstellung</span><ThemeToggle embedded /></div>
+            <div className="adm-menu-setting"><span>Sprache</span><LanguageSwitcher /></div>
+          </div>
+          <div className="adm-menu-group">
+            <button type="button" className="adm-menu-item" onClick={() => signOut({ callbackUrl: "/" })}><LogOut size={16} aria-hidden="true" /><span>Abmelden</span></button>
+          </div>
+        </div>
+      </PopoverLayer>
+    </div>
+  );
+}
+
+/* ── Suche ────────────────────────────────────────────────────────── */
+
+type Hit = { key: string; label: string; hint: string; icon: React.ElementType; run: () => void; literal?: boolean };
+
+function CommandSearch({ tabs, groups, entries, recent, onOpen, onClose }: {
+  tabs: NavigationTab[]; groups: NavigationGroup[]; entries: SearchEntry[]; recent: string[];
+  onOpen: (id: string) => void; onClose: () => void;
+}) {
+  const router = useRouter();
+  const { language } = useLanguage();
+  const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    const previous = document.activeElement;
+    node.showModal();
+    input.current?.focus();
+    return () => { node.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true }); };
+  }, []);
+
+  const sections = useMemo(() => {
+    const needle = normalize(query.trim());
+    const has = (tab: string) => tabs.some((entry) => entry.id === tab);
+    const groupOf = (tab: string) => translateNavigationLabel(groups.find((group) => group.ids.includes(tab))?.name || "", language);
+    const toHit = (tab: NavigationTab): Hit => ({
+      key: `tab-${tab.id}`, label: translateNavigationLabel(tab.label, language), hint: groupOf(tab.id), icon: tab.icon, literal: true,
+      run: () => onOpen(tab.id),
+    });
+    const link = (key: string, label: string, hint: string, icon: React.ElementType, href: string, literal = false): Hit =>
+      ({ key, label, hint, icon, literal, run: () => router.push(href) });
+    const result: Array<{ title: string; hits: Hit[] }> = [];
+    if (!needle) {
+      const last = recent.flatMap((tab) => tabs.find((entry) => entry.id === tab) || []).slice(0, 4);
+      if (last.length) result.push({ title: "Zuletzt geöffnet", hits: last.map(toHit) });
+      result.push({ title: "Bereiche", hits: tabs.filter((tab) => !last.includes(tab)).map(toHit) });
+      return result;
+    }
+    if (/^\d{15,22}$/.test(needle)) {
+      const hits: Hit[] = [];
+      if (has("dashusers")) hits.push(link("id-user", "Dashboard-Konto öffnen", needle, UserRound, `/dashboard/admin/users/${needle}`));
+      if (has("servers")) hits.push(link("id-server", "Server öffnen", needle, Server, `/dashboard/admin/servers/${needle}`));
+      if (hits.length) result.push({ title: "Discord-ID", hits });
+    }
+    const words = needle.split(/\s+/);
+    const scored = tabs.flatMap((tab) => {
+      const names = [tab.label, translateNavigationLabel(tab.label, "de"), translateNavigationLabel(tab.label, "en")].map(normalize);
+      const details = ADMIN_TAB_DETAILS[tab.id];
+      const rest = normalize([details?.description, translateWebsiteText(details?.description || "", "en"), details?.keywords, groups.find((group) => group.ids.includes(tab.id))?.name].filter(Boolean).join(" "));
+      if (!words.every((word) => names.some((name) => name.includes(word)) || rest.includes(word))) return [];
+      return [{ tab, score: names.some((name) => name.startsWith(needle)) ? 0 : names.some((name) => name.includes(needle)) ? 1 : 2 }];
+    }).sort((a, b) => a.score - b.score);
+    if (scored.length) result.push({ title: "Bereiche", hits: scored.map(({ tab }) => toHit(tab)) });
+    const found = entries.filter((entry) => normalize(`${entry.label} ${entry.id}`).includes(needle)).slice(0, 6);
+    if (found.length) result.push({ title: "Server", hits: found.map((entry) => link(`entry-${entry.id}`, entry.label, entry.hint || "", entry.icon, entry.href, true)) });
+    return result;
+  }, [query, tabs, groups, entries, recent, language, onOpen, router]);
+
+  const hits = sections.flatMap((section) => section.hits);
+  const position = Math.min(cursor, Math.max(0, hits.length - 1));
+  useEffect(() => { document.getElementById(`${id}-${position}`)?.scrollIntoView({ block: "nearest" }); }, [id, position]);
+  const choose = (hit?: Hit) => { if (!hit) return; onClose(); hit.run(); };
+
+  let index = -1;
+  return (
+    <dialog ref={dialog} className="adm-command" aria-label="Suche" onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div>
+        <label className="cloudtix-admin-nav-search">
+          <Search size={18} aria-hidden="true" />
+          <input ref={input} value={query} role="combobox" aria-expanded="true" aria-controls={`${id}-list`} aria-autocomplete="list" aria-label="Admin-Bereiche durchsuchen"
+            aria-activedescendant={hits.length ? `${id}-${position}` : undefined} placeholder="Bereich, Server oder ID suchen" autoComplete="off" spellCheck={false}
+            onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (hits.length) setCursor((position + (event.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length);
+              } else if (event.key === "Enter") { event.preventDefault(); choose(hits[position]); }
+            }} />
+          <button type="button" className="adm-command-close" onClick={onClose}>Schließen</button>
+        </label>
+        <div id={`${id}-list`} role="listbox" aria-label="Ergebnisse" className="adm-command-list">
+          {sections.map((section) => (
+            <div key={section.title} role="group" aria-label={section.title}>
+              <p aria-hidden="true">{section.title}</p>
+              {section.hits.map((hit) => {
+                index += 1;
+                const at = index;
+                return (
+                  <button key={hit.key} id={`${id}-${at}`} type="button" role="option" tabIndex={-1} aria-selected={at === position}
+                    onPointerMove={() => { if (at !== position) setCursor(at); }} onClick={() => choose(hit)}>
+                    <hit.icon size={17} aria-hidden="true" /><span data-no-translate={hit.literal || undefined}>{hit.label}</span>
+                    <small data-no-translate>{hit.hint}</small>
+                    {at === position ? <CornerDownLeft size={14} aria-hidden="true" /> : <ArrowRight size={14} aria-hidden="true" style={{ opacity: 0 }} />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {!hits.length && <p className="adm-command-empty" role="status">Nichts gefunden. Versuche einen anderen Begriff.</p>}
+        </div>
+      </div>
+    </dialog>
   );
 }

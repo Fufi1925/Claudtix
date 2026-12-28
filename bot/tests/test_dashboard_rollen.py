@@ -233,7 +233,7 @@ def test_jede_rolle_sieht_etwas():
     from dashboard_contracts import assert_contracts
     assert_contracts(
         [('dashboard/components/dashboard/admin-content.tsx',
-          ('TAB_PERMISSION', 'visibleTabs', 'access?.permissions'),
+          ('TAB_PERMISSION', 'visibleTabs', 'access.permissions.includes(required)', 'if (!access) return []', 'if (!required) return false'),
           ()),
          ('dashboard/app/dashboard/admin/page.tsx',
           ('fetchTeamAccess(session.user.id)',
@@ -329,7 +329,7 @@ def test_aktionen_nach_rechten():
     """
     print("\nAktionen richten sich nach den Rechten")
 
-    src = strip_ts(read_dash("components", "dashboard", "admin-content.tsx"))
+    src = strip_ts(read_dash("components", "dashboard", "admin-actions.tsx"))
 
     check("es gibt eine Zuordnung Aktion -> Recht", "const AKTION_RECHT" in src)
     check("und eine Funktion, die sie benutzt", "function rechtFuer(" in src)
@@ -345,11 +345,15 @@ def test_aktionen_nach_rechten():
           "{sichtbareMemberActions.map((card) =>" in src,
           "sonst filtert die Liste ins Leere")
     check("die Schnellaktionen ebenso",
-          "action.tab === activeTab && darf(action.action)" in src)
+          'activeTab === "scans" && darf(action.action)' in src
+          and 'if (!darf("server_name")) return' in src
+          and 'if (!darf("create_text_channel") && !darf("purge")) return' in src)
 
     # Ohne geladene Rechte: nichts. Sonst blitzt die volle Liste auf.
     check("ohne Rechte wird keine Aktion gezeigt",
-          "if (!access) return false;" in src)
+          "if (!access) return [];" in strip_ts(read_dash(
+              "components", "dashboard", "admin-content.tsx")),
+          "ohne Rechte gibt es keinen Reiter und damit keine Aktion")
 
     # Faellt die gewaehlte Aktion weg, muss eine erlaubte nachruecken.
     check("die gewaehlte Aktion rueckt nach",
