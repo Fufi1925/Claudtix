@@ -61,3 +61,26 @@ python tools/build_dom_translations.py --check
 ```
 
 Übersetzungen stehen in `tools/i18n_work/`. Beim ersten Besuch eines Servers fragt das Dashboard nach der Serversprache. Sie gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
+
+## Statusseite
+
+Die Seite `/status` liegt in `dashboard/components/status/`. Die Auswertung der Messwerte steht in `dashboard/lib/public-status.ts`.
+
+| Bereich | Regel |
+|---|---|
+| Kopf | Sagt zuerst, ob alles läuft. Bei einer Störung steht der betroffene Dienst im Satz. |
+| Computer | Alle Tage stehen als Balken neben dem Dienst. Pfeiltasten wechseln den Tag. |
+| Handy | Eine Liste ohne Balken. Antippen öffnet ein Blatt mit Kalender und großen Tippflächen. |
+| Zustände | Jeder Zustand hat eine eigene Form und einen Text. Farbe kommt nur dazu. |
+| Messwerte | Nur gemessene Zeit zählt. Prozentwerte werden abgerundet, nie aufgerundet. |
+| Kein Verlauf | Die Seite sagt das offen und zeigt keine leeren Balken. |
+
+Angaben auf der Seite sind Messwerte, keine zugesagte Verfügbarkeit. Impressum und Datenschutz bleiben über die Fußzeile mit einem Klick erreichbar. Die Seite selbst speichert nichts im Browser.
+
+Der Verlauf kommt vom Statusbot. Ist er nicht erreichbar, prüft die Website Bot und API direkt; frühere Tage fehlen dann.
+
+Prüfung im Browser mit Testdaten gegen einen laufenden Produktionsbuild:
+
+```bash
+FIXTURE_ORIGIN=http://127.0.0.1:3000 node tools/check_status_page.cjs
+```

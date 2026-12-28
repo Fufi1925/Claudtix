@@ -129,3 +129,36 @@ export function currentState(
     ? component.state
     : "unknown";
 }
+
+/** A measured problem or maintenance window, summed up per service and day. */
+export interface Disruption {
+  id: ServiceId;
+  state: ServiceState;
+  day: StatusDay;
+}
+/** One entry per service and day, newest first. Only measured time is listed. */
+export function disruptions(
+  days: Partial<Record<ServiceId, StatusDay[]>>,
+): Disruption[] {
+  return SERVICE_IDS.flatMap((id) =>
+    (days[id] ?? []).flatMap((day) => {
+      const state = dayState(day);
+      if (state === "operational" || state === "unknown") return [];
+      return [{ id, state, day }];
+    }),
+  ).sort((a, b) => b.day.start - a.day.start);
+}
+/** The worst confirmed state wins; an unconfirmed service is never "all fine". */
+export function overallState(
+  states: ServiceState[],
+  maintenance = false,
+): ServiceState {
+  if (maintenance) return "maintenance";
+  for (const state of ["down", "degraded", "maintenance", "unknown"] as const)
+    if (states.includes(state)) return state;
+  return states.length ? "operational" : "unknown";
+}
+/** Cut, do not round: 99.996 % must never be published as 100 %. */
+export function flooredPercent(value: number): number {
+  return Math.floor(value * 100 + 1e-7) / 100;
+}

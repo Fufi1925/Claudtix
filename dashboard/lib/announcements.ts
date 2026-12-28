@@ -49,8 +49,32 @@ export const ANNOUNCEMENTS: Announcement[] = [
     blocks:[
       {type:"text",text:"# {{emoji:new}} A new look for shared links"},
       {type:"text",text:"{{emoji:star}} Share a CloudTIX page in Discord and the card now shows an animated preview. Each step has its own icon and color."},
-      {type:"text",text:"{{emoji:check}} There are 21 designs, including the homepage, commands, docs, status, Premium, ideas, team and dashboard. Feature pages use the homepage design. The buttons below the card stay the same."},
+      {type:"text",text:"{{emoji:check}} There are 21 designs, including the homepage, commands, docs, status, Premium, ideas, team and dashboard. Feature pages use the homepage design."},
+      {type:"text",text:"{{emoji:statistics}} Every card has new text, new emojis and its own buttons. You only see numbers where they fit the page, such as open roles on the application page or the response time on the status page."},
       {type:"buttons",buttons:[{label:"Open the website",url:"https://cloudtix.vercel.app"}]},
+    ],
+  },
+  {
+    id:"status-page-rebuild",label:"Channel Log · A new status page",
+    summary:"The status page is rebuilt, with its own layout for phones.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new status page"},
+      {type:"text",text:"{{emoji:check}} The first line now says whether everything is running and names the affected service if it is not."},
+      {type:"text",text:"{{emoji:settings}} On a computer you see every day of the last 7, 30 or 90 days next to each service. On your phone, tap a service to open its calendar. Drag the sheet down to close it."},
+      {type:"text",text:"{{emoji:search}} **Past disruptions** lists what was measured, with the day and the duration. If no measurements exist, the page says so."},
+      {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
+    ],
+  },
+  {
+    id:"cloudy-six-seven",label:"Channel Log · Cloudy does the 6-7",
+    summary:"A hidden Cloudy extra for your keyboard, with its own sound.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Cloudy knows 6-7"},
+      {type:"text",text:"{{emoji:star}} On a computer, press **6** and then **7** within five seconds. Cloudy holds out both hands and does the 6-7 to a short sound."},
+      {type:"text",text:"{{emoji:check}} Nothing happens while you type in a text field."},
+      {type:"buttons",buttons:[{label:"Try it on the website",url:"https://cloudtix.vercel.app"}]},
     ],
   },
   {

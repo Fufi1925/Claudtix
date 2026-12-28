@@ -13,6 +13,7 @@ Cloudy ist die kleine Wolke, die über die Website schwebt, blinzelt und beim Ei
 | Anklicken | Öffnet das Menü und freut sich |
 | Zweimal schnell tippen oder `K` | Rückwärtssalto |
 | **Tricks** wählen | Salto, Rundflug, Pirouette, Hüpfen, Tanzen, Regenbogen, Strecken, Niesen oder Winken |
+| Am PC `6` und dann `7` drücken | Verstecktes Extra: Cloudy macht mit Ton das 6-7-Meme |
 | Frage stellen | Antwort aus den CloudTIX-Anleitungen |
 | „Bring mich zu …“ | Fliegt mit dir zur passenden Seite |
 | Einstellung nennen | Bereitet sie vor, gespeichert wird erst nach deiner Bestätigung |
@@ -32,6 +33,15 @@ Ohne eigene Auswahl trägt Cloudy Himmelblau mit Keimling. **Zurücksetzen** fü
 Farbe und Aussehen werden mit deinem Konto gespeichert. Kennt der Bot einen neuen Look noch nicht, bleibt er auf diesem Gerät und wird später nachgetragen.
 
 Beim Trick **Niesen** ist ein kurzer Ton zu hören. Niest Cloudy von selbst, bleibt er still.
+
+## Verstecktes Extra: 6-7
+
+Drücke am PC die `6` und innerhalb von fünf Sekunden die `7`, oder beide zusammen. Cloudy streckt die Hände mit den Handflächen nach oben aus und wippt im Takt, dazu ertönt ein kurzer Ruf.
+
+- In Textfeldern und während der Tour passiert nichts. Eine andere Taste dazwischen bricht ab.
+- Das Extra steht absichtlich nicht im Trickmenü.
+- Bei reduzierter Bewegung hält Cloudy die Pose, ohne zu wippen.
+- Der Ton ist eine eigene Aufnahme und kein Ausschnitt aus dem Song. Neu erzeugen: `python tools/build_cloudy_67_sound.py`.
 
 ## Chat
 
@@ -75,3 +85,4 @@ Das Skript misst jede Animation, speichert alle Looks und prüft Menü und Chat 
 | Fragen verstehen | `dashboard/lib/cloudy-intent.ts`, `bot/utils/cloudy_knowledge.py` |
 | Chat | `bot/utils/cloudy_chat.py` |
 | Nies-Sound | `dashboard/lib/cloudy-sneeze-sound.ts` |
+| 6-7: Tasten und Ton | `dashboard/lib/cloudy-six-seven.ts`, `dashboard/public/cloudy-67.mp3` |

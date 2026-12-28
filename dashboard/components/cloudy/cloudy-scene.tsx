@@ -57,6 +57,11 @@ import {
   type CloudyTrick,
 } from "@/lib/cloudy-tricks";
 import { CLOUDY_FACE_CENTER } from "@/lib/cloudy-shape";
+import {
+  createSixSevenDetector,
+  loadSixSevenSound,
+  playSixSeven,
+} from "@/lib/cloudy-six-seven";
 import { playSneeze } from "@/lib/cloudy-sneeze-sound";
 import {
   guideControl,
@@ -284,6 +289,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   docked.current = !tour && (chatOpen || menuSheet || Boolean(task));
   const flightTurn = useRef({ turn: 0, nod: 0 });
   const lastTrick = useRef<string | null>(null);
+  const sixSeven = useRef(createSixSevenDetector());
   const speechSize = useRef({ width: 300, height: 180 });
   const languageIndex = en ? 1 : 0;
   const runAction = useCallback(
@@ -841,7 +847,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   );
 
   const performTrick = useCallback(
-    (trick: CloudyTrick) => {
+    (trick: CloudyTrick | "sixseven") => {
       if (trick === "backflip" || trick === "orbit") {
         void runTrick(true, trick === "backflip");
         return;
@@ -857,6 +863,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       setHeartsActive(false);
       // Only the trick you ask for makes a sound; idle sneezes stay silent.
       if (trick === "sneeze") playSneeze(CLOUDY_STAGE_TRICKS.sneeze);
+      if (trick === "sixseven") void playSixSeven();
       runAction(trick, CLOUDY_STAGE_TRICKS[trick]);
       restingSince.current = performance.now();
     },
@@ -1564,8 +1571,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
       if (
-        event.key.toLowerCase() !== "k" ||
         event.repeat ||
         event.ctrlKey ||
         event.metaKey ||
@@ -1583,12 +1590,23 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         )
       )
         return;
+      if (sixSeven.current(key, performance.now())) {
+        // One round at a time keeps hands and sound together.
+        if (
+          actionRef.current !== "sixseven" &&
+          stormUntil.current <= performance.now()
+        )
+          performTrick("sixseven");
+        return;
+      }
+      if (key === "6") loadSixSevenSound();
+      if (key !== "k") return;
       event.preventDefault();
       void runTrick(true, true);
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [tour, paused, runTrick]);
+  }, [tour, paused, runTrick, performTrick]);
   useEffect(() => {
     if (paused || tour || !present) return;
     const retry = () => {
