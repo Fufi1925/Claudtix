@@ -7,7 +7,7 @@ import Link from "next/link";
 import {
   ArrowUpRight, Server, ArrowRight, Globe, MessageCircle, Sparkles, Users, Video, Wrench, Shield,
 } from "lucide-react";
-import { LegalPage } from "@/components/legal-page";
+import { TeamPageShell } from "@/components/team-page-shell";
 import { publicTeam, teamActivity } from "@/lib/public-team";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
@@ -216,10 +216,9 @@ export default async function TeamPage() {
   const offen = rollen.filter((rolle) => rolle.open);
 
   return (
-    <LegalPage design="team"
+    <TeamPageShell design="team"
       title="Team"
       subtitle="Die Menschen, die den Bot bauen und betreiben — und wie du dazukommst."
-      icon={Users}
     >
       <div className="team-directory" data-public-reveal="line">
         {team.map((member) => {
@@ -364,6 +363,6 @@ export default async function TeamPage() {
         <ArrowUpRight size={16} aria-hidden="true" />
       </a>
       </div>
-    </LegalPage>
+    </TeamPageShell>
   );
 }

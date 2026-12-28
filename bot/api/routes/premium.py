@@ -21,6 +21,7 @@ from __future__ import annotations
 from utils import guild_owner
 import hmac
 import asyncio
+import logging
 import os
 import time
 from typing import TYPE_CHECKING, Optional
@@ -1317,15 +1318,20 @@ async def boost_withdraw(order_id: str, data: dict, bot: "universitybot" = Depen
     from utils import premium_boosts as rewards, feature_gates
     actor = _code_actor(data)
     try:
-        result = await asyncio.to_thread(rewards.withdraw, actor, order_id)
+        result = await asyncio.to_thread(rewards.withdraw, actor, order_id, data.get("name", ""), data.get("language"))
+        receipt = await asyncio.to_thread(rewards.confirmation, actor, order_id)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    await feature_gates.refresh_premium_guilds()
-    cog = bot.get_cog("PremiumBoosts")
-    if cog is not None:
-        from api.dependencies import run_on_bot_loop
-        await run_on_bot_loop(cog.changed())
-    return {"order": result}
+    # The declaration is stored. A later refresh problem must not look like a failed withdrawal.
+    try:
+        await feature_gates.refresh_premium_guilds()
+        cog = bot.get_cog("PremiumBoosts")
+        if cog is not None:
+            from api.dependencies import run_on_bot_loop
+            await run_on_bot_loop(cog.after_withdrawal())
+    except Exception:
+        logging.getLogger(__name__).exception("Premium refresh after a withdrawal failed")
+    return {"order": result, "withdrawal": receipt["withdrawal"], "receipt": receipt["withdrawal_receipt"]}
 
 
 def _boost_staff(actor):

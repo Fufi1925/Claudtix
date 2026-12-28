@@ -262,18 +262,10 @@ def test_keine_ip_gespeichert():
               verboten.lower() not in route.lower())
 
     # Die Datenschutzerklaerung sagt es zu -- der Satz muss dastehen.
-    privacy = entkette(strip_ts(read_dash("app", "privacy", "page.tsx")))
-    # Nur im Cookie-Abschnitt suchen. „Keine IP-Adressen zu Werbe-
-    # oder Analysezwecken" steht schon weiter oben und deckte die
-    # Pruefung ab: die Zusage im Cookie-Abschnitt konnte
-    # verschwinden, ohne dass etwas anschlug.
-    abschnitt = privacy.split('<Section title="Cookies">')
-    check("es gibt einen Cookie-Abschnitt", len(abschnitt) == 2)
-    if len(abschnitt) == 2:
-        rumpf = abschnitt[1].split("</Section>")[0]
-        check("er sagt die Zusage ausdruecklich",
-              "Keine IP-Adresse, kein Browser-Kennzeichen" in rumpf,
-              "sonst steht sie nur im allgemeinen Teil")
+    richtlinie = entkette(strip_ts(read_dash("lib", "legal-content", "cookies.ts")))
+    check("die Cookie-Richtlinie sagt die Zusage ausdruecklich",
+          "IP-Adresse und Browserkennung speichern wir dabei nicht" in richtlinie)
+    check("und nennt die Aufbewahrung", "Nach 400 Tagen" in richtlinie)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -488,18 +480,16 @@ def test_liste_einmal():
     lib = read_dash("lib", "cookie-consent.ts")
     code = strip_ts(lib)
     fenster = strip_ts(read_dash("components", "cookie-hinweis.tsx"))
-    privacy = strip_ts(read_dash("app", "privacy", "page.tsx"))
+    richtlinie = strip_ts(read_dash("components", "legal", "legal-text.tsx"))
 
     check("es gibt die gemeinsame Liste", "export const COOKIES" in code)
     check("das Fenster liest sie", "COOKIES" in fenster
           and "@/lib/cookie-consent" in fenster)
-    check("die Datenschutzerklaerung auch", "COOKIES" in privacy
-          and "@/lib/cookie-consent" in privacy,
+    check("die Cookie-Richtlinie auch", "COOKIES" in richtlinie
+          and "@/lib/cookie-consent" in richtlinie,
           "zwei Listen laufen auseinander")
-
-    # Und sie muss wirklich gerendert werden, nicht nur importiert.
-    check("die Datenschutzerklaerung rendert sie",
-          re.search(r"COOKIES\.map\(", privacy) is not None,
+    check("die Cookie-Richtlinie rendert sie",
+          re.search(r"COOKIES\.filter\(.*?\.map\(", richtlinie, re.S) is not None,
           "importiert und nicht benutzt waere dasselbe wie gar nicht")
     check("das Fenster rendert sie",
           re.search(r"COOKIES\.map\(", fenster) is not None)
@@ -531,7 +521,7 @@ def test_liste_einmal():
     # Die Laufzeit im Fenster darf nicht in Versalien stehen: „30 TAGE"
     # ist etwas anderes als die „30 Tage" der Datenschutzerklaerung.
     # Im Browser aufgefallen, nicht im Quelltext.
-    dauer = re.search(r"\{eintrag\.dauer\}", fenster)
+    dauer = re.search(r"eintrag\.dauer\}", fenster)
     check("die Laufzeit wird gezeigt", dauer is not None)
     if dauer:
         umgebung = fenster[max(0, dauer.start() - 260):dauer.start()]

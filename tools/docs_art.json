@@ -15,6 +15,7 @@
     ["dashboard", "Dashboard", "Next.js, TypeScript und der sichere Proxy", "layout-dashboard"],
     ["design", "Design & Sprache", "Themen, Deutsch und Englisch", "palette"],
     ["cloudy", "Cloudy", "Die kleine Begleitwolke der Website", "cloud"],
+    ["rechtliches", "Rechtliche Seiten", "Impressum, Datenschutz, Bedingungen, Cookies", "scale"],
     ["seo", "SEO & Vorschauen", "Gefunden werden und gut aussehen", "search"],
     ["admin", "Admin-Bereich", "Owner, Tester und Betreiberwerkzeuge", "crown"],
     ["tickets", "Tickets", "Panels, Kategorien, Bewertungen und KI", "ticket"],

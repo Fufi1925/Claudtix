@@ -175,6 +175,18 @@ export const LINK_PREVIEW_CARDS: Record<string, LinkPreviewCard> = {
     points: [["yes", "What you can expect from us"], ["no", "What isn't allowed"]],
     buttons: [["Read the terms", "/terms", "rules"], ["Privacy", "/privacy", "locked"]],
   },
+  cookies: {
+    emoji: "database", title: "Every cookie, explained",
+    text: "The full list of cookies and browser storage on the CloudTIX website.",
+    points: [["info", "What each entry is for"], ["watch", "How long it stays"]],
+    buttons: [["Read cookie policy", "/cookies", "database"], ["Privacy", "/privacy", "locked"]],
+  },
+  legal: {
+    emoji: "certificate", title: "All legal documents in one place",
+    text: "Search the legal notice, privacy policy, terms and cookie policy together.",
+    points: [["search", "One search for every document"], ["link", "Links to each section"]],
+    buttons: [["Open overview", "/legal", "certificate"], ["Contact", "/imprint", "message"]],
+  },
   honeypot: {
     emoji: "anti_spam", title: "A trap for spam bots",
     text: "Spam bots write in every channel. The honeypot is the one channel no member should use, so they give themselves away.",

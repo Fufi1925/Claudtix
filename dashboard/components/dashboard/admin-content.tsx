@@ -457,6 +457,7 @@ export function AdminContent({
             <Link href="/imprint">Impressum</Link>
             <Link href="/privacy">Datenschutz</Link>
             <Link href="/terms">Nutzungsbedingungen</Link>
+            <Link href="/cookies">Cookies</Link>
           </nav>
         </footer>
       </main>

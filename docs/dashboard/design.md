@@ -47,6 +47,8 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 Auf dem Desktop laufen die Animationen immer. Auf kleinen Touch-Geräten gilt die Systemeinstellung für reduzierte Bewegung. Die gemeinsame Regel steht in `dashboard/lib/website-motion-policy.json`. In versteckten Browser-Tabs pausiert alles. Im Admin-Bereich gilt reduzierte Bewegung auf jedem Gerät.
 
+Die [rechtlichen Seiten](rechtliches.md) sind ausgenommen: Dort gilt reduzierte Bewegung auf jedem Gerät.
+
 ## Navigation
 
 Die Seitenleiste ordnet Module nach Aufgaben. Eine Suche findet auch ähnliche Begriffe, `/` springt ins Suchfeld. Häufig genutzte Seiten lassen sich mit `Alt` + `P` anheften.

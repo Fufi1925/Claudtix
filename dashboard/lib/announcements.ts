@@ -43,6 +43,31 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"boost-withdrawal",label:"Channel Log · Withdraw from Boost Premium",
+    summary:"A clear way to withdraw from Boost Premium, with an instant acknowledgement.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Withdraw from Boost Premium online"},
+      {type:"text",text:"{{emoji:check}} **Withdraw from contract** is now in the footer of every page and next to your redemption. Check your contract and name, then select **Confirm withdrawal**."},
+      {type:"text",text:"{{emoji:settings}} You get an acknowledgement with your declaration, the date and the time. Save it right away. We also send it as a Discord message."},
+      {type:"text",text:"Withdrawing ends the Premium from that redemption. Your boost at Discord continues until you end it there."},
+      {type:"buttons",buttons:[{label:"Open withdrawal page",url:"https://cloudtix.vercel.app/dashboard/premium/widerruf"}]},
+    ],
+  },
+  {
+    id:"legal-rebuild",label:"Channel Log · New legal pages",
+    summary:"Rewritten legal pages with search, a cookie list and Cloudy.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Legal pages you can actually read"},
+      {type:"text",text:"{{emoji:check}} We rewrote the legal notice, privacy policy and Terms of Service. The privacy policy now says more clearly what CloudTIX stores, for how long and which services receive data."},
+      {type:"text",text:"{{emoji:settings}} The new **cookie policy** lists every cookie and browser storage entry with its purpose and lifetime."},
+      {type:"text",text:"{{emoji:search}} One search covers all documents. You can copy a link to any section, print each page and see which version applies. Phones have their own contents menu."},
+      {type:"text",text:"{{emoji:star}} Cloudy greets you on every page. If your device is set to reduce motion, he stays still."},
+      {type:"buttons",buttons:[{label:"Open legal overview",url:"https://cloudtix.vercel.app/legal"}]},
+    ],
+  },
+  {
     id:"status-discord-panel",label:"Channel Log · Live status in Discord",
     summary:"A live status panel and notices when something is disrupted.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

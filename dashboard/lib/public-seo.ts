@@ -11,9 +11,11 @@ const ENGLISH: Record<string, PageCopy> = {
   "/team": { title: "Meet the CloudTIX Team", description: "Meet the people behind CloudTIX, explore team profiles and find current opportunities to help the Discord bot community.", label: "Team" },
   "/growth": { title: "CloudTIX Growth & Development", description: "Explore current CloudTIX statistics, recorded historical measurements and the development of our Discord community.", label: "Growth" },
   "/ideas": { title: "CloudTIX Ideas & Suggestions", description: "Explore community suggestions for CloudTIX, vote for ideas and help shape the next Discord bot features.", label: "Ideas" },
-  "/imprint": { title: "CloudTIX Legal Notice", description: "Legal information, responsibility and contact details for CloudTIX and its website.", label: "Legal notice" },
-  "/privacy": { title: "CloudTIX Privacy Policy", description: "How CloudTIX handles personal data, Discord sign-in, website services and your privacy rights.", label: "Privacy" },
-  "/terms": { title: "CloudTIX Terms of Use", description: "Read the terms for using the CloudTIX Discord bot, website and dashboard.", label: "Terms" },
+  "/imprint": { title: "CloudTIX Legal Notice", description: "Who runs CloudTIX: provider, address, contact details and how to report illegal content.", label: "Legal notice" },
+  "/privacy": { title: "CloudTIX Privacy Policy", description: "Which data CloudTIX stores, why, for how long and how to download or delete yours.", label: "Privacy" },
+  "/terms": { title: "CloudTIX Terms of Service", description: "Read the terms for using the CloudTIX Discord bot, website and dashboard.", label: "Terms" },
+  "/cookies": { title: "CloudTIX Cookie Policy", description: "Every cookie and browser storage entry on the CloudTIX website, with its purpose and lifetime.", label: "Cookies" },
+  "/legal": { title: "CloudTIX Legal Information", description: "Legal notice, privacy policy, Terms of Service and cookie policy for CloudTIX, with one search across all documents.", label: "Legal" },
   "/honeypot/stats": { title: "CloudTIX Honeypot Statistics", description: "Public statistics for the CloudTIX honeypot protection system. Explore recorded detection activity and trends.", label: "Honeypot statistics" },
 };
 export function isLocalizedPublicPath(path: string): boolean {

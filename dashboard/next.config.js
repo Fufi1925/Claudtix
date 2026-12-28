@@ -14,6 +14,19 @@ const nextConfig = {
   output: "standalone",
   // Bound build-time workers on small builders; runtime stays intact.
   experimental: { cpus: 2 },
+  async redirects() {
+    const aliases = {
+      "/imprint": ["/impressum", "/legal-notice"],
+      "/privacy": ["/datenschutz", "/datenschutzerklaerung", "/privacy-policy"],
+      "/terms": ["/nutzungsbedingungen", "/agb", "/tos", "/terms-of-service"],
+      "/cookies": ["/cookie-richtlinie", "/cookie-policy"],
+      "/legal": ["/rechtliches"],
+    };
+    const german = ["/impressum", "/datenschutz", "/datenschutzerklaerung", "/nutzungsbedingungen", "/agb", "/cookie-richtlinie", "/rechtliches"];
+    return Object.entries(aliases).flatMap(([destination, sources]) => sources.map((source) => ({
+      source, destination: german.includes(source) ? `${destination}?lang=de` : destination, permanent: true,
+    })));
+  },
   async rewrites() {
     // Louckup keeps its own OAuth/session implementation on Python. Next.js
     // never recreates a persistent Python worker in a serverless function.

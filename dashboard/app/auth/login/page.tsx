@@ -113,7 +113,7 @@ function LoginPanel() {
         <p className={styles.secure}><ShieldCheck size={13} />{copy("Dein Passwort bleibt bei Discord.", "Your password stays with Discord.")}</p>
       </section>
       </div>
-      <p className={styles.bottom} data-no-translate>{copy("Dein Server. Deine Community. CloudTIX.", "Your server. Your community. CloudTIX.")}</p>
+      <p className={styles.bottom} data-no-translate><Link href="/imprint">{copy("Impressum", "Legal notice")}</Link> · <Link href="/cookies">Cookies</Link></p>
     </main>
   );
 }

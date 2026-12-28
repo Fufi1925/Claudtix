@@ -21,7 +21,7 @@ const german: Record<string,string> = {
   "The 28-day minimum holding period has not elapsed.": "Die Mindesthaltezeit von 28 Tagen ist noch nicht abgelaufen.",
   "This action is not available for the current redemption state.": "Diese Aktion ist für den aktuellen Einlösestatus nicht verfügbar.",
   "Withdrawal requested by the account owner.": "Widerruf durch den Kontoinhaber angefordert.",
-  "Use the operator contact for withdrawal requests after the online 14-day window.": "Wende dich nach Ablauf des 14-tägigen Online-Zeitfensters mit einem Widerruf an den Betreiber.",
+  "This redemption has already ended. Contact the operator for withdrawal requests.": "Diese Einlösung ist bereits beendet. Wende dich für einen Widerruf an den Betreiber.",
   "Explicit verification is required.": "Eine ausdrückliche Prüfbestätigung ist erforderlich.",
   "Premium management permission is required.": "Du benötigst die Berechtigung zur Premium-Verwaltung.",
   "Only the deployment owner can activate boost offers.": "Nur der Betreiber kann die Boost-Angebote freigeben.",

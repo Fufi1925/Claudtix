@@ -209,6 +209,18 @@ Beispiel:
   Weihnachtsmütze wurde auf Nutzerwunsch vollständig entfernt. Nicht wieder
   einbauen und keine anderen saisonalen Designs ungefragt ergänzen.
 
+# Rechtliche Seiten
+
+- Texte stehen in `dashboard/lib/legal-content/`, Anbieterangaben nur in
+  `dashboard/lib/legal.ts`. Anleitung: `docs/dashboard/rechtliches.md`.
+- Aussagen müssen dem Code entsprechen. Ändert eine Funktion Speicherung,
+  Fristen, Empfänger, Cookies oder Browserspeicher, gehören Text, neue Fassung
+  und Prüfsumme in dieselbe Änderung. Keine Angaben erfinden und nichts als
+  rechtssicher bezeichnen.
+- Auf Nutzerwunsch gilt `prefers-reduced-motion` hier auf allen Geräten, auch am
+  Desktop. Wie im Admin-Bereich greift die Bewegungsregel oben hier nicht.
+- Der Cookie-Hinweis und der fliegende Cloudy bleiben auf diesen Seiten aus.
+
 # Cloudys Figur
 
 - Cloudy bleibt schlank: hoher Bogen links, niedriger rechts, flache Basis.

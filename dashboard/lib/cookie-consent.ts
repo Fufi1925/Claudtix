@@ -2,40 +2,14 @@
  * Der Cookie-Hinweis: Text, Version und die Liste dessen, was wirklich
  * gesetzt wird.
  *
- * ── Warum das hier steht und nicht im Fenster ───────────────────────
+ * Fenster, Kontoseite und Cookie-Richtlinie lesen dieselbe Liste. Jeder
+ * Eintrag steht im Code; `tests/legal-content.test.cjs` und
+ * `bot/tests/test_cookie_hinweis.py` vergleichen beides. Ein Cookie, das
+ * gesetzt wird und hier fehlt, lässt die Prüfung fehlschlagen.
  *
- * Drei Stellen brauchen dieselben Angaben: das Fenster selbst, die
- * Datenschutzerklärung und der Nachweis in der Datenbank. Stünden sie
- * dreimal getrennt, könnte das Fenster „zwei Cookies“ sagen, während
- * die Datenschutzerklärung drei aufzählt — und der Nachweis eine
- * Version festhält, die es nie gab.
- *
- * ── Warum die Liste stimmen muss ────────────────────────────────────
- *
- * Sie ist keine Dekoration. Wer „Details“ aufklappt, liest eine
- * Aussage darüber, was sein Browser bekommt; eine falsche Angabe dort
- * ist genau die Sorte, die nach einem Vorfall zählt. Jeder Eintrag
- * unten steht deshalb wirklich im Code:
- *
- *   next-auth.session-token   `lib/auth.ts`, NextAuth, 30 Tage
- *   next-auth.csrf-token      NextAuth, Schutz vor fremden Formularen
- *   next-auth.callback-url    NextAuth, wohin es nach dem Login geht
- *   wartung_bypass            `lib/maintenance.ts`, 2 Stunden
- *   ub_cookie_hinweis         dieses Fenster, ein Jahr
- *
- * Ein Test vergleicht die Liste mit dem Quelltext. Ein Cookie, das
- * gesetzt wird und hier fehlt, lässt ihn fehlschlagen.
- *
- * ── Warum es keinen „Ablehnen“-Knopf gibt ───────────────────────────
- *
- * Weil er nichts täte. Alle fünf sind technisch notwendig: ohne
- * Sitzungs-Cookie gibt es keine Anmeldung, ohne CSRF-Cookie keine
- * abgesicherten Formulare, und ohne das letzte käme das Fenster bei
- * jedem Seitenaufruf wieder. Für solche Cookies verlangt § 25 Abs. 2
- * TDDDG gar keine Einwilligung. Ein Knopf, der „ablehnen“ verspricht
- * und dann doch alles setzt, wäre eine Lüge in Knopfform — stattdessen
- * steht offen da, was Sache ist, und der Weg hinaus ist die Seite zu
- * verlassen.
+ * Es gibt keinen „Ablehnen“-Knopf, weil er nichts täte: Der Hinweis
+ * informiert, er fragt keine Einwilligung ab. Kommt jemals ein Cookie dazu,
+ * das nicht unbedingt erforderlich ist, braucht es vorher eine echte Abfrage.
  */
 
 /**
@@ -45,7 +19,7 @@
  * wird die Zahl erhöht — dann ist später zu sehen, wem welcher Text
  * gezeigt wurde, statt nur „hat irgendwann irgendetwas bestätigt“.
  */
-export const HINWEIS_VERSION = "2026-08-1";
+export const HINWEIS_VERSION = "2026-12-1";
 
 /** Der Name des Cookies, in dem die Bestätigung im Browser steht. */
 export const HINWEIS_COOKIE = "ub_cookie_hinweis";
@@ -63,66 +37,126 @@ export const BESUCHER_COOKIE = "ub_besucher";
  */
 export const HINWEIS_TAGE = 365;
 
+export type CookieGruppe = "immer" | "anmeldung" | "verifizierung" | "team";
 export type CookieEintrag = {
   name: string;
+  /** Wann das Cookie entsteht. */
+  gruppe: CookieGruppe;
   zweck: string;
   dauer: string;
-  quelle: string;
+  zweckEn: string;
+  dauerEn: string;
 };
 
-/** Was dieser Seite wirklich in den Browser gelegt wird. */
+/**
+ * Was diese Seite in den Browser legt. Über HTTPS stellt NextAuth seinen
+ * Namen `__Secure-` oder `__Host-` voran.
+ */
 export const COOKIES: CookieEintrag[] = [
   {
-    name: "university-owner-louckup",
-    zweck: "Bestätigt die zusätzliche Authenticator-Prüfung im separaten Owner-Louckup. Nur für Owner, HttpOnly und an die Anmeldung gebunden.",
-    dauer: "10 Minuten",
-    quelle: "Owner-Louckup",
-  },
-  {
-    name: "website-language",
-    zweck: "Speichert deine gewählte Website-Sprache auch für serverseitige Seiten und die Discord-Verifizierung.",
+    name: HINWEIS_COOKIE, gruppe: "immer",
+    zweck: "Merkt sich, dass du den Cookie-Hinweis gesehen hast.",
     dauer: "1 Jahr",
-    quelle: "Sprachwahl",
+    zweckEn: "Remembers that you have seen the cookie notice.",
+    dauerEn: "1 year",
   },
   {
-    name: "next-auth.session-token",
+    name: BESUCHER_COOKIE, gruppe: "immer",
+    zweck: "Zufällige Kennung deines Browsers. Sie verbindet deine Bestätigung des Hinweises mit unserem Protokoll.",
+    dauer: "1 Jahr",
+    zweckEn: "A random ID for your browser. It links your confirmation of the notice to our record.",
+    dauerEn: "1 year",
+  },
+  {
+    name: "website-language", gruppe: "immer",
+    zweck: "Speichert deine Sprache, damit Seiten gleich richtig geladen werden.",
+    dauer: "1 Jahr",
+    zweckEn: "Stores your language so pages load in it right away.",
+    dauerEn: "1 year",
+  },
+  {
+    name: "next-auth.csrf-token", gruppe: "immer",
+    zweck: "Verhindert, dass eine fremde Seite in deinem Namen Formulare abschickt.",
+    dauer: "Bis du den Browser schließt",
+    zweckEn: "Stops other websites from submitting forms in your name.",
+    dauerEn: "Until you close the browser",
+  },
+  {
+    name: "next-auth.callback-url", gruppe: "immer",
+    zweck: "Merkt sich, auf welche Seite du nach der Anmeldung zurückkommst.",
+    dauer: "Bis du den Browser schließt",
+    zweckEn: "Remembers which page to return to after signing in.",
+    dauerEn: "Until you close the browser",
+  },
+  {
+    name: "next-auth.state", gruppe: "anmeldung",
+    zweck: "Schützt die Anmeldung bei Discord vor untergeschobenen Antworten.",
+    dauer: "15 Minuten",
+    zweckEn: "Protects the Discord sign-in against forged responses.",
+    dauerEn: "15 minutes",
+  },
+  {
+    name: "cloudtix-oauth-consent", gruppe: "anmeldung",
+    zweck: "Hält während der Anmeldung fest, welche Discord-Freigaben du ausgewählt hast.",
+    dauer: "10 Minuten",
+    zweckEn: "Keeps track of the Discord permissions you chose while you sign in.",
+    dauerEn: "10 minutes",
+  },
+  {
+    name: "next-auth.session-token", gruppe: "anmeldung",
     zweck: "Hält dich angemeldet. Ohne dieses Cookie gibt es kein Dashboard.",
     dauer: "30 Tage",
-    quelle: "Anmeldung über Discord",
+    zweckEn: "Keeps you signed in. The dashboard does not work without it.",
+    dauerEn: "30 days",
   },
   {
-    name: "next-auth.csrf-token",
-    zweck:
-      "Verhindert, dass eine fremde Seite in deinem Namen Formulare abschickt.",
-    dauer: "Sitzung",
-    quelle: "Anmeldung über Discord",
+    name: "cloudtix_verify_oauth", gruppe: "verifizierung",
+    zweck: "Schützt die Discord-Freigabe bei der Server-Verifizierung vor untergeschobenen Antworten.",
+    dauer: "10 Minuten",
+    zweckEn: "Protects the Discord authorization during server verification against forged responses.",
+    dauerEn: "10 minutes",
   },
   {
-    name: "next-auth.callback-url",
-    zweck: "Merkt sich, auf welche Seite es nach dem Login zurückgeht.",
-    dauer: "Sitzung",
-    quelle: "Anmeldung über Discord",
+    name: "cloudtix_verify_challenge", gruppe: "verifizierung",
+    zweck: "Ordnet deine Zusatzprüfung deinem Browser zu.",
+    dauer: "10 Minuten",
+    zweckEn: "Links your additional check to your browser.",
+    dauerEn: "10 minutes",
   },
   {
-    name: "wartung_bypass",
-    zweck:
-      "Bestätigt den passwortgeschützten Wartungszugang in diesem Browser.",
+    name: "wartung_bypass", gruppe: "team",
+    zweck: "Bestätigt den passwortgeschützten Zugang während einer Wartung.",
     dauer: "2 Stunden",
-    quelle: "Wartungsmodus",
+    zweckEn: "Confirms password-protected access during maintenance.",
+    dauerEn: "2 hours",
   },
   {
-    name: HINWEIS_COOKIE,
-    zweck:
-      "Merkt sich, dass du diesen Hinweis gesehen hast — sonst käme er bei jedem Aufruf wieder.",
-    dauer: "1 Jahr",
-    quelle: "Dieser Hinweis",
+    name: "university-owner-louckup", gruppe: "team",
+    zweck: "Bestätigt die zusätzliche Authenticator-Prüfung für Inhaber im Admin-Bereich.",
+    dauer: "10 Minuten",
+    zweckEn: "Confirms the additional authenticator check for owners in the admin area.",
+    dauerEn: "10 minutes",
   },
   {
-    name: BESUCHER_COOKIE,
-    zweck:
-      "Eine Zufallszahl ohne Bezug zu deiner Person. Sie verbindet deine Bestätigung mit dem Nachweis, den wir dafür führen müssen.",
-    dauer: "1 Jahr",
-    quelle: "Dieser Hinweis",
+    name: "louckup_session", gruppe: "team",
+    zweck: "Hält Inhaber im geschlossenen Inhaber-Bereich angemeldet.",
+    dauer: "7 Tage",
+    zweckEn: "Keeps owners signed in to the closed owner area.",
+    dauerEn: "7 days",
+  },
+  {
+    name: "louckup_oauth_state", gruppe: "team",
+    zweck: "Schützt die Anmeldung am geschlossenen Inhaber-Bereich.",
+    dauer: "10 Minuten",
+    zweckEn: "Protects the sign-in to the closed owner area.",
+    dauerEn: "10 minutes",
+  },
+  {
+    name: "louckup_flash", gruppe: "team",
+    zweck: "Zeigt im geschlossenen Inhaber-Bereich eine einmalige Rückmeldung an.",
+    dauer: "30 Sekunden",
+    zweckEn: "Shows a one-time message in the closed owner area.",
+    dauerEn: "30 seconds",
   },
 ];
 

@@ -10,6 +10,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
+import { isLegalPath } from "@/lib/legal-content/paths";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import {
@@ -520,7 +521,8 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {available && ready && enabled && !pathname.startsWith("/auth/") && <Scene key={owner} />}
+      {/* Legal pages have their own Cloudy beside the title. */}
+      {available && ready && enabled && !pathname.startsWith("/auth/") && !isLegalPath(pathname) && <Scene key={owner} />}
     </Context.Provider>
   );
 }

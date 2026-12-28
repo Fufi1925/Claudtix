@@ -36,7 +36,7 @@ test('every page has its own card with known emojis and working targets',()=>{
   for(const emoji of [card.emoji,...card.points.map(row=>row[0]),...card.buttons.map(row=>row[2])])assert(known.has(emoji),`${slug}: ${emoji}`);
   for(const [label,target] of card.buttons){assert(label.length<=80);assert(['invite','support'].includes(target)||previewByPath(target),`${slug}: ${target}`)}
  }
- assert.equal(titles.size,26);assert.equal(bodies.size,26);
+ assert.equal(titles.size,28);assert.equal(bodies.size,28);
 });
 
 test('cards fit into the Discord limit with every custom emoji',async()=>{

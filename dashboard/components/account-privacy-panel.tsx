@@ -52,7 +52,7 @@ export function AccountPrivacyPanel({ userId }: { userId: string }) {
           {data.inventory.map(item => <Row key={item.key} label={text(item.label)} detail={text(item.purpose)} value={item.count == null ? t("beim Server", "with server") : number(item.count)} />)}
         </Disclosure>
         <Disclosure label="Cookies" detail={t("Nur technisch notwendige, kein Tracking", "Essential only, no tracking")} value={number(COOKIES.length)}>
-          {COOKIES.map(item => <Row key={item.name} label={<code>{item.name}</code>} detail={`${text(item.zweck)} · ${text(item.dauer)}`} />)}
+          {COOKIES.map(item => <Row key={item.name} label={<code>{item.name}</code>} detail={t(`${item.zweck} · ${item.dauer}`, `${item.zweckEn} · ${item.dauerEn}`)} />)}
           <button type="button" className="ct-row ct-row-action" disabled={noticeReset} onClick={() => {
             document.cookie = `${HINWEIS_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
             setNoticeReset(true);
@@ -67,6 +67,7 @@ export function AccountPrivacyPanel({ userId }: { userId: string }) {
 
     <Group>
       <LinkRow href="/privacy" label={t("Datenschutzerklärung", "Privacy policy")} />
+      <LinkRow href="/cookies" label={t("Cookie-Richtlinie", "Cookie policy")} />
       <LinkRow href="/konto#gefahrenbereich" label={t("Konto löschen", "Delete account")} />
     </Group>
   </>;

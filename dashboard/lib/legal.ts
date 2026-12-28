@@ -49,6 +49,3 @@ export function missingFields(): string[] {
   if (!EMAIL) missing.push("E-Mail-Adresse");
   return missing;
 }
-
-/** Date of the shared terms/privacy text; the imprint has no date label. */
-export const LEGAL_UPDATED = "30. Oktober 2026";

@@ -155,6 +155,57 @@ class BoostRewards(unittest.TestCase):
         with self.assertRaises(ValueError):
             boosts.withdraw(200, order["id"])
 
+    def test_withdrawal_receipt_is_complete_and_unchanged_on_repeat(self):
+        order = self.order()
+        boosts.observe(100, self.now)
+        self.now += 3600
+        received = self.now
+        result = boosts.withdraw(100, order["id"], " Alex\n@everyone  Beispiel ", "de")
+        self.assertEqual(result["status"], "withdrawn")
+        self.assertFalse(result["withdrawable"])
+        self.assertNotIn("withdrawal_json", result)
+        self.assertFalse(membership.account_status(100)["premium"])
+        self.now += 60
+        boosts.withdraw(100, order["id"], "Someone else", "en")
+        receipt = boosts.confirmation(100, order["id"])
+        self.assertEqual(receipt["withdrawal"]["received_at"], received)
+        text = receipt["withdrawal_receipt"]
+        for part in ("Hiermit widerrufe ich", "Alex @everyone Beispiel", order["id"], "100",
+                     boosts._local_time(received, True), "Uhr (", "2 Kalendermonate"):
+            self.assertIn(part, text)
+        self.assertNotIn("Someone else", text)
+        self.assertEqual([row["kind"] for row in boosts.pending_notices()].count("withdrawn"), 1)
+
+    def test_withdrawal_stays_available_while_the_contract_runs(self):
+        order = self.order()
+        since = self.now
+        boosts.observe(100, since)
+        self.now += 40 * 86400
+        boosts.observe(100, since)
+        self.assertTrue(boosts.orders(100)[0]["withdrawable"])
+        self.assertEqual(boosts.withdraw(100, order["id"])["status"], "withdrawn")
+
+    def test_ended_contract_closes_after_the_period(self):
+        order = self.order()
+        self.now += 22 * 86400
+        boosts.observe(100, None)
+        self.assertEqual(boosts.orders(100)[0]["status"], "cancelled")
+        self.assertFalse(boosts.orders(100)[0]["withdrawable"])
+        with self.assertRaises(ValueError):
+            boosts.withdraw(100, order["id"])
+
+    def test_existing_database_gets_the_withdrawal_column(self):
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.create_function("premium_now", 0, lambda: 0)
+        db.execute("CREATE TABLE premium_accounts(user_id,granted_at,expires_at,duration_days,source,note,notice_pending,revoked,lifetime)")
+        boosts.ensure_schema(db)
+        db.execute("ALTER TABLE premium_boost_orders DROP COLUMN withdrawal_json")
+        db.execute("INSERT INTO premium_boost_orders(id,user_id,guild_id,plan,boosts,months,status,created_at,language,terms_version,consent_json) VALUES('a','1',1,'one',1,2,'active',1,'de','v','{}')")
+        boosts.ensure_schema(db)
+        boosts.ensure_schema(db)
+        self.assertEqual(db.execute("SELECT id,withdrawal_json FROM premium_boost_orders").fetchall(), [("a", None)])
+
     def test_immediate_start_is_optional(self):
         self.consent["immediate"] = False
         self.order()
@@ -220,7 +271,7 @@ class BoostRewards(unittest.TestCase):
             os.chdir(root)
             exported = privacy.subject_export("100")
             self.assertIn("premium_boost_orders", str(exported))
-            self.assertIn("boost-2026-10-21-v1", str(exported))
+            self.assertIn(boosts.VERSION, str(exported))
             privacy.erase_subject("100")
             import sqlite3
 
@@ -415,10 +466,28 @@ class BoostGatewayAndAPI(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(response.json()["acceptance"]["checks"]["immediate"], True)
             response = await client.post(
-                f"/premium/boosts/orders/{order['id']}/withdraw", json=dict(actor="100")
+                f"/premium/boosts/orders/{order['id']}/withdraw",
+                json=dict(actor="100", name="Alex", language="en"),
             )
             self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("I hereby withdraw", response.json()["receipt"])
+            self.assertEqual(response.json()["withdrawal"]["name"], "Alex")
             self.assertFalse(membership.account_status(100)["premium"])
+
+    async def test_withdrawal_message_carries_the_readable_acknowledgement(self):
+        order = self.order()
+        await self.cog.send_pending()
+        self.user.send.reset_mock()
+        boosts.withdraw(100, order["id"], "Alex", "de")
+        await self.cog.after_withdrawal()
+        await self.cog._receipt_task
+        self.user.send.assert_awaited_once()
+        attachment = self.user.send.await_args.kwargs["file"]
+        self.assertEqual(attachment.filename, f"widerruf-{order['id']}.txt")
+        attachment.fp.seek(0)
+        text = attachment.fp.read().decode("utf-8-sig")
+        self.assertEqual(text, boosts.confirmation(100, order["id"])["withdrawal_receipt"])
+        self.assertNotIn("withdrawn", [row["kind"] for row in boosts.pending_notices()])
 
     async def test_http_two_boost_approval_and_final_verification(self):
         import httpx
