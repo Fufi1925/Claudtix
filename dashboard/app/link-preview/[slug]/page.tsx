@@ -33,9 +33,9 @@ export default async function LinkPreviewPage(
       <p className="mt-5 text-slate-400">{copy.description}</p>
       <a
         className="mt-8 inline-block rounded-xl bg-zinc-300 px-5 py-3 font-semibold text-black"
-        href={new URL(page.buttons[0].destination, websiteOrigin()).href}
+        href={new URL(page.path, websiteOrigin()).href}
       >
-        {page.buttons[0].label}
+        {copy.label}
       </a>
     </main>
   );

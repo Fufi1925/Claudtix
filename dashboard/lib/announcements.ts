@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"link-preview-tiles",label:"Channel Log · New link previews",
+    summary:"Animated previews when you share a CloudTIX page in Discord.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new look for shared links"},
+      {type:"text",text:"{{emoji:star}} Share a CloudTIX page in Discord and the card now shows an animated preview. Each step has its own icon and color."},
+      {type:"text",text:"{{emoji:check}} There are 21 designs, including the homepage, commands, docs, status, Premium, ideas, team and dashboard. Feature pages use the homepage design."},
+      {type:"text",text:"{{emoji:statistics}} Every card has new text, new emojis and its own buttons. You only see numbers where they fit the page, such as open roles on the application page or the response time on the status page."},
+      {type:"buttons",buttons:[{label:"Open the website",url:"https://cloudtix.vercel.app"}]},
+    ],
+  },
+  {
     id:"status-page-rebuild",label:"Channel Log · A new status page",
     summary:"The status page is rebuilt, with its own layout for phones.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

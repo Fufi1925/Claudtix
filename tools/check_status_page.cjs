@@ -61,10 +61,10 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
   if (!phone) {
     const bot = main.locator('[data-service="bot"]'), toggle = bot.locator("button[aria-expanded]");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-    await toggle.click(); await page.waitForTimeout(500);
+    await toggle.click();
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
     const details = bot.locator('[id="status-details-bot"]');
-    assert.ok((await details.boundingBox()).height > 80, label + ": details visible");
+    await page.waitForFunction(() => document.getElementById("status-details-bot").getBoundingClientRect().height > 80, null, { timeout: 5000 });
     // Counts belong to a confirmed, running bot only.
     assert.equal((await details.innerText()).includes("137"), scenario !== "outage", label);
     if (shots) await page.screenshot({ path: `${shots}/${label}-details.png` });
