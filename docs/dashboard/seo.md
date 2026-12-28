@@ -30,12 +30,12 @@ Teilt jemand einen Link, zeigt Discord eine Karte mit Bild, Text und Knöpfen. A
 - Auch geschützte Seiten zeigen Fremden nur diese öffentliche Karte.
 - Die Daten dürfen höchstens 3.000 Byte groß sein.
 
-Die Startseite und die Funktionsseiten zeigen in Discord ein animiertes Bild. Andere Dienste bekommen das Standbild. So änderst du es:
+Jede Seite hat ein animiertes Bild für Discord und ein Standbild für andere Dienste. Die Funktionsseiten nutzen das Bild der Startseite. So änderst du ein Bild:
 
 1. Texte, Motive und Farben in `tools/link_preview_banners.json` anpassen.
-2. `node tools/build_link_preview_banners.cjs home` ausführen. Das braucht Playwright, ffmpeg und die Schrift Inter.
+2. `node tools/build_link_preview_banners.cjs home` ausführen, statt `home` den `slug` der Seite. Das braucht Playwright, ffmpeg, gifsicle und die Schrift Inter.
 3. `LINK_PREVIEW_VERSION` in `dashboard/lib/link-previews.ts` erhöhen.
 
-Für eine weitere Seite einen Eintrag mit ihrem `slug` ergänzen und die Seite mit `artwork: true` markieren. Alle übrigen Seiten zeichnet weiterhin `dashboard/lib/link-preview-image.tsx`.
+Eine neue Seite braucht einen Eintrag in beiden Dateien. Alle Bilder zusammen bleiben unter 55 MB.
 
 Discord speichert Vorschauen zwischen. Eine Änderung erscheint deshalb oft verspätet.

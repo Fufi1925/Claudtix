@@ -16,21 +16,14 @@ export type LinkPreviewPage = {
   title: string;
   description: string;
   highlights: string[];
-  image: {
-    heading: string;
-    caption: string;
-    icon: string;
-    accent: string;
-    layout: "cards" | "flow" | "terminal" | "document" | "signal";
-  };
+  /** Color of the Discord card's edge. */
+  accent: string;
   stats?: "bot" | "commands";
   buttons: PreviewButton[];
   protected?: boolean;
   translations?: { en?: { title: string; description: string; label: string } };
-  /** Reuse an existing public image; guides do not generate new media. */
+  /** Reuse the artwork of another page. */
   imageSlug?: string;
-  /** Finished artwork in public/link-previews: <slug>.png and animated <slug>.gif. */
-  artwork?: boolean;
 };
 
 export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
@@ -40,7 +33,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description: "Entdecke CloudTIX für Discord: Tickets, Moderation, Teamverwaltung und Musik. Verständliche Anleitungen zur Einrichtung, mit Voraussetzungen und Grenzen.",
     translations: { en: { title: "CloudTIX Discord Bot: Features & Setup", description: "Explore CloudTIX for Discord: tickets, moderation, team management and music. Practical setup guides with requirements and limitations.", label: "Features" } },
     highlights: ["Tickets", "Moderation", "Team", "Musik"], imageSlug: "home",
-    image: { heading: "Dein Discord-Bot.", caption: "Funktionen und Einrichtung.", icon: "book", accent: "#b8b8b8", layout: "cards" },
+    accent: "#b8b8b8",
     buttons: [{ label: "Funktionen ansehen", destination: "/features", icon: "book" }, { label: "Dashboard öffnen", destination: "/dashboard", icon: "settings" }],
   },
   ...PUBLIC_FEATURES.map((feature): LinkPreviewPage => ({
@@ -48,7 +41,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     title: feature.title.de, description: feature.description.de,
     translations: { en: { title: feature.title.en, description: feature.description.en, label: feature.label.en } },
     highlights: [feature.label.de, "Einrichtung"], imageSlug: "home",
-    image: { heading: feature.label.de, caption: "CloudTIX für deinen Discord-Server.", icon: "book", accent: "#b8b8b8", layout: "document" },
+    accent: "#b8b8b8",
     buttons: [{ label: "Anleitung lesen", destination: `/features/${feature.slug}`, icon: "book" }, { label: "Dashboard öffnen", destination: "/dashboard", icon: "settings" }],
   })),
   {
@@ -59,13 +52,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Aktuelle CloudTIX-Zahlen, erfasste historische Messwerte, Wachstumsdiagramme und die Entwicklung unserer Community.",
     highlights: ["Aktuelle Zahlen", "Historischer Verlauf", "Community"],
-    image: {
-      heading: "CloudTIX wächst.",
-      caption: "Zahlen, Verlauf und Entwicklung an einem Ort.",
-      icon: "pulse",
-      accent: "#bc91e3",
-      layout: "signal",
-    },
+    accent: "#bc91e3",
     stats: "bot",
     buttons: [
       { label: "Wachstum ansehen", destination: "/growth", icon: "statistics" },
@@ -80,19 +67,12 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
   {
     slug: "home",
     path: "/",
-    artwork: true,
     label: "Discord-Bot",
     title: "CloudTIX – Discord Bot für Tickets, Moderation & Community",
     description:
       "Verwalte deinen Discord-Server mit CloudTIX: Tickets, AutoMod, Verifizierung, Support-Warteraum, Schichten und Abmeldung. Kostenlos starten und im Dashboard einrichten.",
     highlights: ["Tickets", "Moderation", "Community"],
-    image: {
-      heading: "Dein Server.\nDein Workflow.",
-      caption: "Support und Community an einem Ort.",
-      icon: "ticket",
-      accent: "#a5b4fc",
-      layout: "cards",
-    },
+    accent: "#a5b4fc",
     buttons: [
       {
         label: "Dashboard",
@@ -120,13 +100,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Welche Funktion fehlt dir? Entdecke Vorschläge der Community, stimme ab und bring deine eigene Idee ein.",
     highlights: ["Entdecken", "Abstimmen", "Mitgestalten"],
-    image: {
-      heading: "Deine Idee zählt.",
-      caption: "Gemeinsam die nächsten Funktionen gestalten.",
-      icon: "bulb",
-      accent: "#fcd34d",
-      layout: "flow",
-    },
+    accent: "#fcd34d",
     buttons: [
       {
         label: "Ideen ansehen",
@@ -153,13 +127,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Tickets, Module und Einstellungen für deine Discord-Server: Wähle nach der Anmeldung deinen Server und richte CloudTIX ein.",
     highlights: ["Server wählen", "Module einrichten", "Einstellungen"],
-    image: {
-      heading: "Alles im Griff.",
-      caption: "Deine Server und Funktionen in einer Übersicht.",
-      icon: "dashboard",
-      accent: "#93c5fd",
-      layout: "cards",
-    },
+    accent: "#93c5fd",
     buttons: [
       {
         label: "Dashboard öffnen",
@@ -187,13 +155,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Suche den passenden Slash-Befehl, filtere nach Kategorie und erfahre, was er macht und wie er genutzt wird.",
     highlights: ["Slash-Befehle", "Kategorien", "Suche"],
-    image: {
-      heading: "Ein / reicht.",
-      caption: "Finde den passenden Befehl für deinen Server.",
-      icon: "terminal",
-      accent: "#6ee7b7",
-      layout: "terminal",
-    },
+    accent: "#6ee7b7",
     buttons: [
       {
         label: "Befehle suchen",
@@ -225,13 +187,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
       "Boost-Prämien",
       "Keine Auto-Verlängerung",
     ],
-    image: {
-      heading: "Mehr für\ndeine Server.",
-      caption: "Ticket-KI · Backups · Eigenes Bot-Design",
-      icon: "diamond",
-      accent: "#d8b4fe",
-      layout: "cards",
-    },
+    accent: "#d8b4fe",
     buttons: [
       {
         label: "Boost-Angebote ansehen",
@@ -258,13 +214,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Anleitungen zu Einrichtung, Support-Warteraum, Abmeldung, Schichten, Ticket-KI, Cloudy und Boost-Premium. Mit Suche und direkten Themenlinks.",
     highlights: ["Einrichtung", "Funktionen", "Discord-Rechte"],
-    image: {
-      heading: "Schritt für Schritt.",
-      caption: "Einrichtung, Team-Alltag, Cloudy und Premium.",
-      icon: "book",
-      accent: "#7dd3fc",
-      layout: "document",
-    },
+    accent: "#7dd3fc",
     buttons: [
       {
         label: "Anleitung öffnen",
@@ -291,13 +241,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Server, Website, API und Discord-Bot im Überblick: aktueller Status, tägliche Verfügbarkeit und Messabdeckung für 7, 30 oder 90 Tage. Fehlende Messungen bleiben sichtbar.",
     highlights: ["Systemzustand", "Verlauf", "Verfügbarkeit"],
-    image: {
-      heading: "Was läuft gerade?",
-      caption: "Aktuellen Zustand auf der Statusseite prüfen.",
-      icon: "pulse",
-      accent: "#5eead4",
-      layout: "signal",
-    },
+    accent: "#5eead4",
     buttons: [
       {
         label: "Status prüfen",
@@ -319,13 +263,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Lerne die Menschen kennen, die CloudTIX entwickeln und die Community unterstützen. Erfahre mehr über ihre Aufgaben und offene Teamrollen.",
     highlights: ["Menschen", "Aufgaben", "Mitwirken"],
-    image: {
-      heading: "Menschen hinter\nCloudTIX.",
-      caption: "Entwicklung, Support und Community.",
-      icon: "people",
-      accent: "#f9a8d4",
-      layout: "cards",
-    },
+    accent: "#f9a8d4",
     buttons: [
       {
         label: "Team kennenlernen",
@@ -347,13 +285,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Du möchtest mithelfen? Sieh dir offene Rollen an und erzähle uns in deiner Bewerbung, was dich motiviert und was du mitbringst.",
     highlights: ["Rolle wählen", "Bewerbung senden", "Stand verfolgen"],
-    image: {
-      heading: "Dein Platz\nim Team.",
-      caption: "Bring deine Erfahrung und deine Ideen mit.",
-      icon: "application",
-      accent: "#f0abfc",
-      layout: "flow",
-    },
+    accent: "#f0abfc",
     buttons: [
       {
         label: "Jetzt bewerben",
@@ -381,13 +313,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Wähle einen Server, den du verwalten darfst, und öffne seine Einstellungen. Ein weiterer Server braucht CloudTIX? Lade den Bot direkt ein.",
     highlights: ["Server auswählen", "Bot hinzufügen", "Konfigurieren"],
-    image: {
-      heading: "Deine Server.\nEine Übersicht.",
-      caption: "Wähle aus, wo du CloudTIX einrichten möchtest.",
-      icon: "servers",
-      accent: "#a5b4fc",
-      layout: "cards",
-    },
+    accent: "#a5b4fc",
     buttons: [
       {
         label: "Server auswählen",
@@ -415,13 +341,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Ordne deine Premium-Serverplätze zu und behalte Laufzeit und Boost-Einlösungen im Blick. Deine persönliche Übersicht öffnet sich nach der Anmeldung.",
     highlights: ["Serverplätze", "Laufzeit", "Boost-Einlösungen"],
-    image: {
-      heading: "Dein Premium.\nDeine Plätze.",
-      caption: "Verwalte die Zuordnung zu deinen Servern.",
-      icon: "slots",
-      accent: "#c4b5fd",
-      layout: "cards",
-    },
+    accent: "#c4b5fd",
     buttons: [
       {
         label: "Premium verwalten",
@@ -444,13 +364,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Du möchtest neue Funktionen ausprobieren und Feedback geben? Melde dich mit Discord an und fülle deine Beta-Bewerbung aus.",
     highlights: ["Ausprobieren", "Feedback geben", "Mitentwickeln"],
-    image: {
-      heading: "Teste, was\nals Nächstes kommt.",
-      caption: "Hilf uns mit deinem Feedback.",
-      icon: "flask",
-      accent: "#86efac",
-      layout: "flow",
-    },
+    accent: "#86efac",
     buttons: [
       {
         label: "Für Beta bewerben",
@@ -478,13 +392,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Dein persönlicher Bereich bei CloudTIX. Melde dich mit Discord an und öffne deine Kontoübersicht oder wechsle zu deinen Servern.",
     highlights: ["Kontoübersicht", "Discord-Anmeldung", "Deine Server"],
-    image: {
-      heading: "Dein Konto.\nDein Überblick.",
-      caption: "Direkt mit deinem Discord-Konto verbunden.",
-      icon: "user",
-      accent: "#93c5fd",
-      layout: "cards",
-    },
+    accent: "#93c5fd",
     buttons: [
       {
         label: "Konto öffnen",
@@ -512,13 +420,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Beschreibe deine Idee und erkläre, welchen Nutzen sie für deinen Server hat. Nach der Discord-Anmeldung kannst du deinen Vorschlag einreichen.",
     highlights: ["Problem beschreiben", "Idee erklären", "Vorschlag senden"],
-    image: {
-      heading: "Was fehlt dir?",
-      caption: "Mach aus deinem Vorschlag eine neue Möglichkeit.",
-      icon: "pencil",
-      accent: "#fde68a",
-      layout: "document",
-    },
+    accent: "#fde68a",
     buttons: [
       {
         label: "Vorschlag schreiben",
@@ -541,13 +443,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Finde deine eingereichten Vorschläge wieder und behalte ihren Stand im Blick. Deine persönliche Ideenübersicht ist nach der Anmeldung erreichbar.",
     highlights: ["Eigene Vorschläge", "Stand ansehen", "Weitere Ideen"],
-    image: {
-      heading: "Deine Vorschläge\nim Blick.",
-      caption: "Von der ersten Idee bis zum aktuellen Stand.",
-      icon: "list",
-      accent: "#fdba74",
-      layout: "document",
-    },
+    accent: "#fdba74",
     buttons: [
       {
         label: "Meine Ideen öffnen",
@@ -575,13 +471,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Melde dich über Discord an, um deine Server, dein Konto und deine Vorschläge bei CloudTIX zu verwalten.",
     highlights: ["Mit Discord", "Zum Dashboard", "Zum Konto"],
-    image: {
-      heading: "Mit Discord\ngeht’s weiter.",
-      caption: "Eine Anmeldung für deinen CloudTIX-Bereich.",
-      icon: "login",
-      accent: "#a5b4fc",
-      layout: "flow",
-    },
+    accent: "#a5b4fc",
     buttons: [
       {
         label: "Mit Discord anmelden",
@@ -604,13 +494,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Inhaber, Adresse, E-Mail und Verantwortlicher von CloudTIX auf einen Blick.",
     highlights: ["Inhaber", "Adresse", "E-Mail"],
-    image: {
-      heading: "Wer hinter\nCloudTIX steht.",
-      caption: "Anbieterinformationen und Kontakt.",
-      icon: "contact",
-      accent: "#cbd5e1",
-      layout: "document",
-    },
+    accent: "#cbd5e1",
     buttons: [
       {
         label: "Impressum lesen",
@@ -637,13 +521,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Informiere dich über die Verarbeitung und Nutzung deiner Daten bei CloudTIX sowie über deine Rechte und Kontaktmöglichkeiten.",
     highlights: ["Verarbeitung", "Nutzung", "Deine Rechte"],
-    image: {
-      heading: "Deine Daten.\nDeine Rechte.",
-      caption: "Informationen zum Datenschutz bei CloudTIX.",
-      icon: "shield",
-      accent: "#67e8f9",
-      layout: "document",
-    },
+    accent: "#67e8f9",
     buttons: [
       {
         label: "Datenschutz lesen",
@@ -670,13 +548,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Lies die Regeln und Bedingungen für die Nutzung des Discord-Bots und des Web-Dashboards. Hier findest du den rechtlichen Rahmen für CloudTIX.",
     highlights: ["Nutzung", "Regeln", "Bedingungen"],
-    image: {
-      heading: "Klare Regeln.",
-      caption: "Die Bedingungen für Bot und Dashboard.",
-      icon: "scales",
-      accent: "#d1d5db",
-      layout: "document",
-    },
+    accent: "#d1d5db",
     buttons: [
       {
         label: "Bedingungen lesen",
@@ -698,13 +570,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Sieh dir die öffentliche Auswertung der Honeypot-Moderation an. Die zugehörigen Moderations- und Serverwerte findest du direkt auf der Statistikseite.",
     highlights: ["Honeypot", "Moderation", "Auswertung"],
-    image: {
-      heading: "Moderation\nim Überblick.",
-      caption: "Die öffentliche Honeypot-Auswertung.",
-      icon: "chart",
-      accent: "#fca5a5",
-      layout: "signal",
-    },
+    accent: "#fca5a5",
     buttons: [
       {
         label: "Auswertung öffnen",
@@ -734,22 +600,12 @@ export function previewByPath(path: string): LinkPreviewPage | undefined {
   return LINK_PREVIEW_PAGES.find((page) => page.path === normalized);
 }
 
-function artworkSlug(page: LinkPreviewPage): string | null {
-  const slug = page.imageSlug || page.slug;
-  return previewBySlug(slug)?.artwork ? slug : null;
-}
-
 /** Still image for Open Graph and every service that expects a small file. */
 export function previewImagePath(page: LinkPreviewPage): string {
-  const artwork = artworkSlug(page);
-  if (artwork) return `/link-previews/${artwork}.png?v=${LINK_PREVIEW_VERSION}`;
-  return page.slug === "premium"
-    ? `/premium/opengraph-image?v=${LINK_PREVIEW_VERSION}`
-    : `/link-preview/${page.imageSlug || page.slug}/image?v=${LINK_PREVIEW_VERSION}`;
+  return `/link-previews/${page.imageSlug || page.slug}.png?v=${LINK_PREVIEW_VERSION}`;
 }
 
-/** Discord cards play the animated version when a page has one. */
+/** Discord cards play the animated version of the same artwork. */
 export function previewCardImagePath(page: LinkPreviewPage): string {
-  const artwork = artworkSlug(page);
-  return artwork ? `/link-previews/${artwork}.gif?v=${LINK_PREVIEW_VERSION}` : previewImagePath(page);
+  return previewImagePath(page).replace(".png?", ".gif?");
 }

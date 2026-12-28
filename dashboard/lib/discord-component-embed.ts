@@ -129,7 +129,7 @@ export async function pageComponentEmbed(
   const payload = {
     component: {
       type: 17,
-      accent_color: parseInt(page.image.accent.slice(1), 16),
+      accent_color: parseInt(page.accent.slice(1), 16),
       components: [
         {
           type: 9,

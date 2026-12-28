@@ -59,14 +59,16 @@ test('real middleware forwards only validated URL languages, never trusts suppli
  response=await middleware(request('/not-a-public-page',{'x-cloudtix-public-language':'de','x-cloudtix-public-page':'home'}));assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-language'),null);assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-page'),null);
 });
 
-test('finished artwork exists as a still for Open Graph and an animation for Discord',()=>{
+test('every page has a still for Open Graph and an animation for Discord',()=>{
  const fs=require('node:fs'),path=require('node:path'),file=url=>path.join(__dirname,'../public',url.split('?')[0]);
- for(const page of LINK_PREVIEW_PAGES.filter(p=>p.artwork)){
+ const gifs=new Set();
+ for(const page of LINK_PREVIEW_PAGES){
   const png=fs.readFileSync(file(previewImagePath(page))),gif=fs.readFileSync(file(previewCardImagePath(page)));
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
-  assert.equal(gif.subarray(0,6).toString(),'GIF89a');assert(gif.length<8*1024*1024);
+  assert.equal(gif.subarray(0,6).toString(),'GIF89a');assert(gif.length<4*1024*1024);gifs.add(previewCardImagePath(page));
  }
- assert.match(previewImagePath(previewBySlug('home')),/^\/link-previews\/home\.png\?v=/);
- assert.match(previewCardImagePath(previewBySlug('features-music')),/^\/link-previews\/home\.gif\?v=/);
- assert.equal(previewCardImagePath(previewBySlug('docs')),previewImagePath(previewBySlug('docs')));
+ assert.equal(gifs.size,21);
+ // All dashboard files together have to stay below the upload limit of the hosting plan.
+ const folder=path.join(__dirname,'../public/link-previews');
+ assert(fs.readdirSync(folder).reduce((sum,name)=>sum+fs.statSync(path.join(folder,name)).size,0)<55*1024*1024);
 });

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "34a58bcdbd98c8ef975cb738c6aaa21b90833708",
+   "at": "1798475571",
+   "subject": "Vorschaubild der Startseite auf Englisch und mit wechselnden Farben",
+   "body": "Das animierte Vorschaubild für geteilte Links ist jetzt vollständig englisch. Rahmen und Farbschein wechseln mit jedem Motiv: Blau für Workflow, Gelb für Tickets, Grün für Moderation, Pink für Community. Das Standbild für andere Dienste zeigt das blaue Motiv. Die Farben je Motiv stehen in tools/link_preview_banners.json. Der Generator nutzt je Farbabschnitt eine eigene Palette, damit die Verläufe glatt bleiben.\n\n```diff\n- Die Texte im Bild waren deutsch.\n- Rahmen und Farbschein waren immer weiß und grau.\n+ Alle Texte im Bild sind englisch.\n+ Rahmen und Farbschein wechseln zwischen Blau, Gelb, Grün und Pink.\n```\n\nPrüfungen: TypeScript und sieben SEO-Tests bestanden, Einzelbilder aller vier Motive und Übergänge angesehen. Kein Test in Discord selbst.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHfrfZSrQXHvg4SXyd"
+  },
+  {
    "commit": "53e3b200b995c0f73a264a53e952924c73883488",
    "at": "1798475435",
    "subject": "Animiertes Vorschaubild für geteilte Links zur Startseite",

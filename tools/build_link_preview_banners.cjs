@@ -1,16 +1,18 @@
 // Vorschaubilder für geteilte Links: Kachelwand mit aufspringender Taste.
+// steps: [Text, Motiv, Farbe]. wall: vier Spalten mit je so vielen Motiven wie steps.
 //
 //   node tools/build_link_preview_banners.cjs [slug …]
 //
 // Erzeugt je Seite dashboard/public/link-previews/<slug>.gif (Discord-Karte) und
 // <slug>.png (Standbild für alle anderen Dienste). Texte, Motive und Farben stehen
 // in tools/link_preview_banners.json. Die Motive kommen aus dem Emoji-Paket „mono“.
-// Benötigt Playwright mit Chromium, ffmpeg und die Schrift Inter.
+// Benötigt die installierten Dashboard-Abhängigkeiten, Playwright mit Chromium, ffmpeg, gifsicle und die Schrift Inter.
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
+const sharp = require('../dashboard/node_modules/sharp');
 
 const root = path.resolve(__dirname, '..');
 const sources = path.join(root, 'bot/assets/emojis/cloudtix/mono/sources');
@@ -20,9 +22,14 @@ const COLORS = {
   r: ['#ff7b7b', '#ea2f3d'], g: ['#6cf09c', '#17b257'], y: ['#ffe071', '#f5a50c'],
   o: ['#ffb36b', '#f2661c'], p: ['#ff9be6', '#d63be0'], b: ['#8cc4ff', '#2f7ff0'],
 };
+// Rahmen der großen Taste und Farbschein im Hintergrund.
+const LIGHT = {
+  r: ['#ef4452', '#6b1720'], g: ['#1fbf62', '#0d5530'], y: ['#f5a90f', '#6b4708'],
+  o: ['#f2661c', '#6e2c0a'], p: ['#d946e0', '#5f1c66'], b: ['#3b82f6', '#173a78'],
+};
 const W = 1200, H = 630;
 const FRAMES_PER_STEP = 24, DELAY_CS = 8; // GIF rechnet in Hundertstelsekunden.
-const GIF_WIDTH = 840, COLOR_COUNT = 128, DITHER = 'bayer:bayer_scale=5';
+const GIF_WIDTH = 760, COLOR_COUNT = 128, DITHER = 'bayer:bayer_scale=5';
 
 const uri = (type, data) => `data:${type};base64,${Buffer.from(data).toString('base64')}`;
 function tile(key, color) {
@@ -46,7 +53,7 @@ function scene({page, heroes, wall, logo, W, H}) {
     #hero{position:absolute;left:${CX}px;top:${CY}px} #hero div{position:absolute}
     .brand{position:absolute;left:64px;top:62px;height:44px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:600;letter-spacing:-.4px}
     .brand img{position:static;width:46px;height:46px}
-    h1{position:absolute;left:61px;top:188px;font-size:88px;line-height:1;font-weight:700;letter-spacing:-4px;white-space:nowrap}
+    h1{position:absolute;left:61px;top:188px;font-size:88px;line-height:88px;font-weight:700;letter-spacing:-.045em;white-space:nowrap}
     #pill{position:absolute;left:62px;top:300px;height:104px;border-radius:29px;background:#17181a;box-shadow:inset 0 0 0 1.5px #303237;overflow:hidden}
     .row{position:absolute;left:18px;top:0;height:104px;display:flex;align-items:center;gap:18px;font-size:58px;font-weight:650;letter-spacing:-2.4px;white-space:nowrap;padding-right:28px}
     .row img{position:static;width:70px;height:70px}
@@ -55,6 +62,8 @@ function scene({page, heroes, wall, logo, W, H}) {
   <div class="brand"><img src="${logo}">CloudTIX</div><h1></h1><div id="pill"></div><p></p>`;
   const $ = (q) => document.querySelector(q);
   $('h1').textContent = page.heading;
+  const wide = $('h1').getBoundingClientRect().width;
+  if (wide > 600) $('h1').style.fontSize = `${88 * 600 / wide}px`;
   $('p').textContent = page.caption;
   $('#pill').innerHTML = heroes.map((src, i) => `<div class="row"><img src="${src}"><span>${page.steps[i].text}</span></div>`).join('');
   const rows = [...document.querySelectorAll('.row')];
@@ -107,28 +116,33 @@ function scene({page, heroes, wall, logo, W, H}) {
 }
 
 async function build(browser, slug) {
-  const page = pages[slug];
-  if (!page) throw new Error(`Unbekannte Seite: ${slug}`);
+  if (!pages[slug]) throw new Error(`Unbekannte Seite: ${slug}`);
+  const steps = pages[slug].steps.map(([text, icon, color]) => ({text, icon, color, accent: LIGHT[color][0], glow: LIGHT[color][1]}));
+  const page = {...pages[slug], steps};
+  if (page.wall.length !== 4 * steps.length) throw new Error(`${slug}: wall braucht ${4 * steps.length} Motive`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'link-preview-'));
   const tab = await browser.newPage({viewport: {width: W, height: H}});
   try {
     await tab.evaluate(scene, {
       page, W, H,
       heroes: page.steps.map(({icon, color}) => tile(icon, color)),
-      wall: page.wall.map((column) => column.map((key) => tile(key))),
+      wall: [0, 1, 2, 3].map((i) => page.wall.slice(i * steps.length, (i + 1) * steps.length).map((key) => tile(key))),
       logo: logo(),
     });
     await tab.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].filter((img) => img.src).map((img) => img.decode()));
     });
+    // Der Text darf die Kachelwand nicht berühren.
+    const right = await tab.evaluate(() => Math.max(...[...document.querySelectorAll('h1, p, .row')].map((el) => el.getBoundingClientRect().right)));
+    if (right > 680) throw new Error(`${slug}: Text zu breit (${Math.round(right)} px)`);
     const total = page.steps.length * FRAMES_PER_STEP;
     for (let i = 0; i < total; i++) {
       await tab.evaluate(async (t) => { window.draw(t); await document.querySelector('#hero img').decode(); }, i / FRAMES_PER_STEP);
       await tab.screenshot({path: path.join(tmp, `${String(i).padStart(4, '0')}.png`)});
     }
     fs.mkdirSync(output, {recursive: true});
-    fs.copyFileSync(path.join(tmp, '0000.png'), path.join(output, `${slug}.png`));
+    await sharp(path.join(tmp, '0000.png')).png({palette: true, quality: 95, effort: 10}).toFile(path.join(output, `${slug}.png`));
     // Jeder Farbabschnitt bekommt eine eigene Palette, sonst zeigen die Verläufe Stufen.
     const cuts = [0, ...page.steps.map((_, i) => Math.round((i + 0.65) * FRAMES_PER_STEP)), total];
     const parts = cuts.slice(1).map((end, i) => `[s${i}]trim=start_frame=${cuts[i]}:end_frame=${end},setpts=PTS-STARTPTS,split[f${i}][c${i}];`
@@ -136,7 +150,9 @@ async function build(browser, slug) {
     const labels = (name) => parts.map((_, i) => `[${name}${i}]`).join('');
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', `100/${DELAY_CS}`, '-i', path.join(tmp, '%04d.png'),
       '-filter_complex', `scale=${GIF_WIDTH}:-1:flags=lanczos,split=${parts.length}${labels('s')};${parts.join(';')};${labels('o')}concat=n=${parts.length}:v=1:a=0`,
-      '-loop', '0', path.join(output, `${slug}.gif`)]);
+      '-loop', '0', path.join(tmp, 'full.gif')]);
+    // Ohne diesen Schritt wäre jede Datei mehr als doppelt so groß.
+    execFileSync('gifsicle', ['--no-warnings', '-O3', '--lossy=20', path.join(tmp, 'full.gif'), '-o', path.join(output, `${slug}.gif`)]);
     for (const type of ['png', 'gif']) console.log(`${slug}.${type}: ${fs.statSync(path.join(output, `${slug}.${type}`)).size} Bytes`);
   } finally {
     await tab.close();
