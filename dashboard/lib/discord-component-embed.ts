@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import { brandAsset } from "@/lib/brand";
 import { SUPPORT_INVITE } from "@/lib/legal";
-import { previewImagePath, type LinkPreviewPage } from "@/lib/link-previews";
+import { previewCardImagePath, type LinkPreviewPage } from "@/lib/link-previews";
 import { websiteOrigin } from "@/lib/website";
 
 type PreviewData = {
@@ -155,7 +155,7 @@ export async function pageComponentEmbed(
           items: [
             {
               media: {
-                url: url(previewImagePath(page)),
+                url: url(previewCardImagePath(page)),
               },
               description: page.title,
             },

@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"link-preview-home-tiles",label:"Channel Log · New link preview",
+    summary:"An animated preview when you share the CloudTIX website in Discord.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new look for shared links"},
+      {type:"text",text:"{{emoji:star}} Share the CloudTIX homepage in Discord and the card now shows an animated preview: workflow, tickets, moderation and community, one after another."},
+      {type:"text",text:"{{emoji:check}} Links to our feature pages use the same preview. The buttons below the card stay the same."},
+      {type:"buttons",buttons:[{label:"Open the website",url:"https://cloudtix.vercel.app"}]},
+    ],
+  },
+  {
     id:"mcp-picker-emoji-parity",label:"Channel Log · Dashboard emojis in MCP",
     summary:"Use the same verified emojis in your dashboard and connected assistant.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

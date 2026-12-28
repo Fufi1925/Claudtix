@@ -1,7 +1,7 @@
 import { PUBLIC_FEATURES } from "@/lib/public-feature-content";
 
 /** Public descriptions only; never include account or private server data. */
-export const LINK_PREVIEW_VERSION = "20261030public";
+export const LINK_PREVIEW_VERSION = "20261228tiles";
 
 export type PreviewButton = {
   label: string;
@@ -29,6 +29,8 @@ export type LinkPreviewPage = {
   translations?: { en?: { title: string; description: string; label: string } };
   /** Reuse an existing public image; guides do not generate new media. */
   imageSlug?: string;
+  /** Finished artwork in public/link-previews: <slug>.png and animated <slug>.gif. */
+  artwork?: boolean;
 };
 
 export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
@@ -78,6 +80,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
   {
     slug: "home",
     path: "/",
+    artwork: true,
     label: "Discord-Bot",
     title: "CloudTIX – Discord Bot für Tickets, Moderation & Community",
     description:
@@ -731,8 +734,22 @@ export function previewByPath(path: string): LinkPreviewPage | undefined {
   return LINK_PREVIEW_PAGES.find((page) => page.path === normalized);
 }
 
+function artworkSlug(page: LinkPreviewPage): string | null {
+  const slug = page.imageSlug || page.slug;
+  return previewBySlug(slug)?.artwork ? slug : null;
+}
+
+/** Still image for Open Graph and every service that expects a small file. */
 export function previewImagePath(page: LinkPreviewPage): string {
+  const artwork = artworkSlug(page);
+  if (artwork) return `/link-previews/${artwork}.png?v=${LINK_PREVIEW_VERSION}`;
   return page.slug === "premium"
     ? `/premium/opengraph-image?v=${LINK_PREVIEW_VERSION}`
     : `/link-preview/${page.imageSlug || page.slug}/image?v=${LINK_PREVIEW_VERSION}`;
+}
+
+/** Discord cards play the animated version when a page has one. */
+export function previewCardImagePath(page: LinkPreviewPage): string {
+  const artwork = artworkSlug(page);
+  return artwork ? `/link-previews/${artwork}.gif?v=${LINK_PREVIEW_VERSION}` : previewImagePath(page);
 }

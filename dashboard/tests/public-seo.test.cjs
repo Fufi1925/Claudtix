@@ -1,7 +1,7 @@
 require('./security-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 process.env.NEXTAUTH_URL='https://cloudtix.vercel.app';
-const {LINK_PREVIEW_PAGES,previewBySlug,previewImagePath}=require('../lib/link-previews.ts');
+const {LINK_PREVIEW_PAGES,previewBySlug,previewImagePath,previewCardImagePath}=require('../lib/link-previews.ts');
 const {linkPreviewMetadata}=require('../lib/link-preview-metadata.ts');
 const {publicPageStructuredData,serializeStructuredData}=require('../lib/seo.ts');
 const {publicPageUrl,isLocalizedPublicPath}=require('../lib/public-seo.ts');
@@ -57,4 +57,16 @@ test('real middleware forwards only validated URL languages, never trusts suppli
  response=await middleware(request('/features/music?lang=en',{cookie:'website-language=de'}));assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-language'),'en');
  response=await middleware(request('/features/music?lang=invalid',{'x-cloudtix-public-language':'de'}));assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-language'),'en');
  response=await middleware(request('/not-a-public-page',{'x-cloudtix-public-language':'de','x-cloudtix-public-page':'home'}));assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-language'),null);assert.equal(response.headers.get('x-middleware-request-x-cloudtix-public-page'),null);
+});
+
+test('finished artwork exists as a still for Open Graph and an animation for Discord',()=>{
+ const fs=require('node:fs'),path=require('node:path'),file=url=>path.join(__dirname,'../public',url.split('?')[0]);
+ for(const page of LINK_PREVIEW_PAGES.filter(p=>p.artwork)){
+  const png=fs.readFileSync(file(previewImagePath(page))),gif=fs.readFileSync(file(previewCardImagePath(page)));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
+  assert.equal(gif.subarray(0,6).toString(),'GIF89a');assert(gif.length<8*1024*1024);
+ }
+ assert.match(previewImagePath(previewBySlug('home')),/^\/link-previews\/home\.png\?v=/);
+ assert.match(previewCardImagePath(previewBySlug('features-music')),/^\/link-previews\/home\.gif\?v=/);
+ assert.equal(previewCardImagePath(previewBySlug('docs')),previewImagePath(previewBySlug('docs')));
 });

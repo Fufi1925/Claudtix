@@ -1,0 +1,20 @@
+{
+  "home": {
+    "heading": "Dein Server.",
+    "caption": "Support und Community an einem Ort.",
+    "accent": "#f4f5f7",
+    "glow": "#4a4d55",
+    "steps": [
+      {"text": "Dein Workflow", "icon": "structure", "color": "b"},
+      {"text": "Deine Tickets", "icon": "ticket", "color": "y"},
+      {"text": "Deine Moderation", "icon": "shield", "color": "g"},
+      {"text": "Deine Community", "icon": "members", "color": "p"}
+    ],
+    "wall": [
+      ["bell", "ticket_solved", "giveaway", "bot"],
+      ["protected", "member_add", "trophy", "settings"],
+      ["mic", "warning", "transcript", "love"],
+      ["checklist", "online", "music", "ticket_open"]
+    ]
+  }
+}
