@@ -42,6 +42,8 @@ Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein
 
 Bei Tickets kann der Assistent Panel, Kategorien, Eröffnungsfragen, Bilder und Erinnerungen bearbeiten. Eine Kategorie mit offenen Tickets lässt sich so nicht löschen. Gelöschte Kategorien kommen nicht zurück.
 
+In Nachrichten und auf Link-Buttons kann der Assistent die CloudTIX-Emojis verwenden, auch die 300 aus dem Paket „mono“.
+
 Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst darf, bestimmst nur du im Konto. Gib Zugangsdaten nie in einen Chat ein.
 
 Den CloudTIX-Supportserver können nur Owner aus `OWNER_IDS` mit dem Recht „Server verwalten“ auswählen.
