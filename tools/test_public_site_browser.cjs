@@ -24,7 +24,7 @@ async function acknowledgeNotice(page){
     await page.locator('h1').first().waitFor();await page.waitForFunction(()=>document.documentElement.lang==='de');await page.waitForTimeout(200);
     const layout=await page.evaluate(()=>({width:window.innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>window.innerWidth+1&&getComputedStyle(el).position!=='absolute').slice(0,8).map(el=>({tag:el.tagName,class:el.className}))}));
     assert.ok(layout.scroll<=layout.width+1,`${width}px overflow ${path}: ${JSON.stringify(layout)}`);
-    if(path==='/status'&&width===390){const title=page.getByRole('heading',{name:'Bot bereit · Direktprüfung',exact:true});await title.waitFor();assert.ok((await title.boundingBox()).width>180,'Mobile status text must use the available card width');}
+    if(path==='/status'&&width===390){const title=page.locator('[data-status-overall]:not([data-status-overall="checking"])');await title.waitFor();assert.ok((await title.boundingBox()).width>180,'Mobile status text must use the available card width');}
     visited.push({path,width});
    }
    const application=await page.request.get(origin+'/team/apply',{maxRedirects:0});
@@ -58,7 +58,7 @@ async function acknowledgeNotice(page){
    const refresh=page.getByRole('button',{name:language==='de'?'Verzeichnis aktualisieren':'Refresh directory',exact:true});await refresh.waitFor();await page.getByText('Synthetic directory unavailable',{exact:true}).waitFor();
    fail=false;await refresh.click();await page.getByText('/shift',{exact:true}).waitFor();
    await page.getByRole('checkbox',{name:language==='de'?'Nur mit Slash-Befehl':'Only commands with a slash variant',exact:true}).check();assert.equal(await page.getByText('>purge',{exact:true}).count(),0);assert.ok(commandCalls>=2);
-   await page.goto(origin+'/status',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:language==='de'?'Bot bereit · Direktprüfung':'Bot ready · direct check',exact:true}).waitFor();
+   await page.goto(origin+'/status',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{level:1,name:language==='de'?'Systemstatus':'System status',exact:true}).waitFor();
    const status=await page.request.get(origin+'/api/status?was=history');const value=await status.json();assert.equal(value.data.source,'direct');assert.deepEqual(value.data.slots,[]);assert.equal(value.data.uptime.known,false);
    await page.screenshot({path:process.env.FIXTURE_SCREENSHOT_PREFIX+'-'+language+'.png',fullPage:true});
    await context.close();

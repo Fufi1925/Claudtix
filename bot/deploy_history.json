@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b08f30032bef915487bec4ffe0e9e5aafe42bda6",
+   "at": "1798428550",
+   "subject": "Cloudy kann das 6-7-Meme als verstecktes Extra",
+   "body": "Wer am PC die 6 und innerhalb von fünf Sekunden die 7 drückt, sieht Cloudy das 6-7-Meme machen: beide Arme ausgestreckt, Handflächen nach oben, die Hände wippen im Wechsel wie eine Waage. Über den Händen stehen 6 und 7. Dazu läuft einmalig ein 3,4 Sekunden langer Ruf mit Beat. Beide Tasten gleichzeitig gelten auch.\n\nIn Textfeldern, während der Tour und bei Gewitter passiert nichts. Eine andere Taste dazwischen bricht ab. Ein neuer Durchlauf startet erst nach dem Ende des laufenden. Das Extra steht nicht im Trickmenü. Bei reduzierter Bewegung hält Cloudy nur die Pose.\n\nDer Ton ist selbst erzeugt und kein Ausschnitt aus dem Song „Doot Doot (6 7)“. tools/build_cloudy_67_sound.py baut ihn neu. Anleitung und Channel-Log-Vorlage sind ergänzt.\n\n```diff\n- Die Tasten 6 und 7 hatten bei Cloudy keine Funktion.\n- Cloudys Hände waren immer geschlossene Fäustlinge.\n- Einen Ton gab es nur beim Trick Niesen.\n+ 6 und dann 7 innerhalb von fünf Sekunden löst das 6-7-Meme aus.\n+ Für das Meme streckt Cloudy zwei offene Hände mit den Zahlen 6 und 7 aus.\n+ Ein eigener kurzer Ruf mit Beat läuft im Takt der Hände.\n```\n\nGeprüft: TypeScript ohne Fehler, Produktionsbuild erfolgreich, tools/check_cloudy.cjs vollständig bestanden (acht Handwechsel im Takt, genau ein Ton, keine Auslösung beim Tippen). Im lokalen Produktionsserver auf Startseite und Befehlsseite ausgelöst. Eine Spracherkennung versteht im fertigen Ton beide Male „six seven“; angehört wurde er nicht. Von 274 Dashboard-Tests bestehen 265, einer wird übersprungen. Acht Firewall- und Login-Tests in auth-session.test.cjs brechen in dieser Umgebung ab, ohne die Änderung ebenso.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHdWGQpmujTeBR75RX"
+  },
+  {
    "commit": "f1e3d99a659ed58c9bcc0d0be65b3b4176e0b094",
    "at": "1798426338",
    "subject": "MCP nutzt den vollständigen Emoji-Picker für Text und Buttons",

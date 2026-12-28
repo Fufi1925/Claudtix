@@ -286,7 +286,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Systemstatus",
     title: "CloudTIX Systemstatus",
     description:
-      "Server, Website, API und Discord-Bot im Überblick: aktueller Status, tägliche Verfügbarkeit und Messabdeckung für 7, 30 oder 90 Tage. Fehlende Messungen bleiben sichtbar.",
+      "Server, Website, API und Discord-Bot im Überblick: aktueller Status, tägliche Verfügbarkeit und gemessene Störungen für 7, 30 oder 90 Tage. Fehlende Messungen bleiben sichtbar.",
     highlights: ["Systemzustand", "Verlauf", "Verfügbarkeit"],
     image: {
       heading: "Was läuft gerade?",

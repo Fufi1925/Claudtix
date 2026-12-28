@@ -27,3 +27,18 @@ test('monitor failure falls back privately and old monitor never invents compone
  const route=load('app/api/status/route.ts',imports,{STATUS_BOT_URL:'https://private.test'});let r=await route.GET(req('https://site.test/api/status'));let raw=await r.text();assert.ok(!raw.includes('private'));assert.equal(JSON.parse(raw).source,'direct');
  imports.fetch=async()=>Response.json({state:'online',main:{reachable:true,bot_ready:true,checked_at:now}});const legacy=load('app/api/status/route.ts',imports,{STATUS_BOT_URL:'https://private.test'});r=await legacy.GET(req('https://site.test/api/status'));const data=(await r.json()).data;assert.equal(data.components.server.state,'operational');assert.equal(data.components.bot.state,'operational');assert.equal(data.components.api,undefined);
 });
+test('overall state names the worst confirmed problem and never hides missing checks',()=>{
+ assert.equal(status.overallState(['operational','degraded','down','unknown']),'down');
+ assert.equal(status.overallState(['operational','unknown','operational','operational']),'unknown');
+ assert.equal(status.overallState(['down','down'],true),'maintenance');
+ assert.equal(status.overallState(['operational','operational']),'operational');
+ assert.equal(status.overallState([]),'unknown');
+});
+test('published percentages are cut, not rounded up',()=>{
+ assert.equal(status.flooredPercent(99.99999),99.99);assert.equal(status.flooredPercent(100),100);assert.equal(status.flooredPercent(99.98),99.98);
+});
+test('past disruptions list measured problems only, newest first',()=>{
+ const rows=status.calendarDays(3,now);const day=(i,down,plan)=>({...rows[i],known_seconds:3600,operational_seconds:3600-down-plan,down_seconds:down,maintenance_seconds:plan});
+ const list=status.disruptions({api:[day(0,600,0),day(1,0,0),rows[2]],bot:[rows[0],rows[1],day(2,0,300)]});
+ assert.equal(list.map(entry=>entry.id+':'+entry.state).join(),'bot:maintenance,api:down');
+});

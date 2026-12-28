@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"status-page-rebuild",label:"Channel Log · A new status page",
+    summary:"The status page is rebuilt, with its own layout for phones.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new status page"},
+      {type:"text",text:"{{emoji:check}} The first line now says whether everything is running and names the affected service if it is not."},
+      {type:"text",text:"{{emoji:settings}} On a computer you see every day of the last 7, 30 or 90 days next to each service. On your phone, tap a service to open its calendar. Drag the sheet down to close it."},
+      {type:"text",text:"{{emoji:search}} **Past disruptions** lists what was measured, with the day and the duration. If no measurements exist, the page says so."},
+      {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
+    ],
+  },
+  {
     id:"cloudy-six-seven",label:"Channel Log · Cloudy does the 6-7",
     summary:"A hidden Cloudy extra for your keyboard, with its own sound.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
