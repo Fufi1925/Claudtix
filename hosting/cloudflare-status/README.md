@@ -51,6 +51,26 @@ npx wrangler deploy
 
 Eine Änderung an `worker.js` wird erst mit einer neuen Veröffentlichung aktiv. Ein Git-Push allein genügt nicht.
 
+## Meldungen in Discord
+
+Mit einem Webhook pflegt der Dienst ein Status-Panel und meldet Störungen. Ein eigener Bot ist dafür nicht nötig.
+
+1. In Discord einen Kanal öffnen, in dem nur das Team schreiben darf. **Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → Webhook-URL kopieren**.
+2. Im Cloudflare-Dashboard **Workers & Pages → cloudtix-status → Einstellungen → Variablen und Geheimnisse → Hinzufügen** wählen.
+3. Typ **Secret**, Name `DISCORD_WEBHOOK_URL`, als Wert die kopierte URL. Danach **Bereitstellen**.
+
+Das Panel erscheint nach spätestens zwei Minuten und wird alle fünf Minuten sowie bei jeder Zustandsänderung bearbeitet.
+
+| Secret | Nötig | Bedeutung |
+|---|---|---|
+| `DISCORD_WEBHOOK_URL` | Für Discord | Kanal für Panel und Meldungen |
+| `DISCORD_ALERT_ROLE_ID` | – | Rolle, die bei einer Störung erwähnt wird |
+
+Eine Störung wird gemeldet, wenn sie etwa zwei Minuten anhält. Das Ende folgt nach zwei guten Prüfungen. Kurze Neustarts bleiben still, stehen aber im Verlauf.
+
+> [!IMPORTANT]
+> Wer die Webhook-URL kennt, kann im Kanal schreiben. Nicht in Chats oder ins Repository kopieren. Im Notfall den Webhook in Discord löschen und einen neuen eintragen.
+
 ## Prüfen
 
 ```bash
