@@ -1,4 +1,5 @@
 import type { CloudyAction } from "@/components/cloudy/cloudy-face";
+import { SIX_SEVEN_DURATION } from "@/lib/cloudy-six-seven";
 
 /** Tricks Cloudy performs on the spot. Flights and flips need free space. */
 export const CLOUDY_STAGE_TRICKS = {
@@ -9,9 +10,12 @@ export const CLOUDY_STAGE_TRICKS = {
   sneeze: 1900,
   stretch: 2200,
   waving: 1800,
+  /** Easter egg, deliberately missing from the menu and the idle tricks. */
+  sixseven: SIX_SEVEN_DURATION,
 } as const satisfies Partial<Record<CloudyAction, number>>;
 export type CloudyStageTrick = keyof typeof CLOUDY_STAGE_TRICKS;
-export type CloudyTrick = CloudyStageTrick | "backflip" | "orbit";
+/** Everything the menu offers. */
+export type CloudyTrick = Exclude<CloudyStageTrick, "sixseven"> | "backflip" | "orbit";
 export const CLOUDY_TRICKS: { id: CloudyTrick; label: [string, string] }[] = [
   { id: "backflip", label: ["Salto", "Backflip"] },
   { id: "orbit", label: ["Rundflug", "Loop flight"] },

@@ -1,6 +1,6 @@
 "use client";
 import type { CloudyAccessories } from "@/lib/cloudy";
-import { CloudyBody, CloudyHands } from "./cloudy-body";
+import { CloudyBody, CloudyHands, CloudyOpenHands } from "./cloudy-body";
 import { CloudyClothingArt } from "./cloudy-clothing";
 import { CloudyHatArt, CloudyNightcap } from "./cloudy-hat";
 import { CloudyMaterialDefs, useCloudyPaint } from "./cloudy-materials";
@@ -22,7 +22,8 @@ export type CloudyAction =
   | "dance"
   | "rainbow"
   | "sneeze"
-  | "stretch";
+  | "stretch"
+  | "sixseven";
 
 type Eyes = "open" | "happy" | "closed" | "wink" | "none";
 type Mouth = "smile" | "laugh" | "sad" | "oh" | "none";
@@ -46,6 +47,7 @@ const EXPRESSIONS: Partial<Record<CloudyAction, Expression>> = {
   rainbow: { eyes: "happy", mouth: "laugh", brows: "none" },
   sneeze: { eyes: "closed", mouth: "oh", brows: "none" },
   stretch: { eyes: "closed", mouth: "smile", brows: "none" },
+  sixseven: { eyes: "open", mouth: "laugh", brows: "none" },
 };
 export function cloudyExpression(
   action: CloudyAction,
@@ -126,10 +128,11 @@ export function CloudyFace({
       </defs>
       {action === "rainbow" && <CloudyRainbow />}
       <CloudyClothingArt outfit={outfit} layer="back" />
+      {hands && action === "sixseven" && <CloudyOpenHands skin={skin} />}
       <CloudyBody skin={skin} />
       <CloudyClothingArt outfit={outfit} />
       {accessories?.balloon && <CloudyBalloonArt />}
-      {hands && <CloudyHands skin={skin} />}
+      {hands && action !== "sixseven" && <CloudyHands skin={skin} />}
       <g className="cloudy-features">
       <g transform="translate(0 1)">
         <ellipse className="cloudy-cheek" cx="31" cy="58" rx="8.5" ry="5" fill={fill("blush")} />

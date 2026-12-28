@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "f1e3d99a659ed58c9bcc0d0be65b3b4176e0b094",
+   "at": "1798426338",
+   "subject": "MCP nutzt den vollständigen Emoji-Picker für Text und Buttons",
+   "body": "```diff\n- Der MCP-Filter ließ nur 90 neutral_-Emojis durch.\n- Manuell auswählbare Motive fehlten in Nachrichten und Linkbuttons.\n+ bot_emojis liest alle bestätigten Codes aus /compose/emojis.\n+ search und category grenzen die Auswahl optional ein.\n+ Beide Versandwege nutzen dieselben Keys und behalten animierte Codes bei.\n```\n\nDer Katalog bleibt ohne Filter vollständig. Gespeicherte neutral_-Schlüssel bleiben gültig. Vorschauen ohne gültige ID und ausgemusterte Motive werden nicht eingesetzt. Anleitung, Channel-Log und Regressionstest ergänzen den Fix.\n\nGeprüft mit TypeScript und fünf Picker- und MCP-Tests. Der Vergleich mit dem Infynix-Katalog prüfte alle 417 Einträge und beide Versandwege mit simuliertem Transport. Alle 417 Namen, IDs und Animationsmerkmale wurden mit Discord abgeglichen."
+  },
+  {
    "commit": "b44be495776d08af7f379bd3a82e3f0bcb4758a7",
    "at": "1798421078",
    "subject": "Prüfung des Infynix-Pakets beschleunigen",

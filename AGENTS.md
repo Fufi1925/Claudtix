@@ -193,7 +193,8 @@ Beispiel:
   Die 3D-Optik ist freigegeben. Silhouette und Maße stehen in
   `dashboard/lib/cloudy-shape.ts`; Kleidung darf ihn nicht fülliger machen.
 - Standardlook ist Himmelblau mit Keimling. Er wird nicht im Konto gespeichert.
-- Geräusche nur nach einem Klick des Nutzers abspielen.
+- Geräusche nur nach einem Klick des Nutzers abspielen. Einzige Ausnahme auf
+  Nutzerwunsch: das versteckte 6-7-Extra nach den Tasten `6` und `7`.
 
 # Infynix-Startpakete
 

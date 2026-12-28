@@ -463,6 +463,36 @@
   38%, 58% { transform: translate(3px, -27px) rotate(-40deg); }
 }
 
+/* 6-7: palms up, weighing the numbers. One swap per beat at 140 BPM, 6 first. */
+.is-sixseven .cloudy-float { animation: none; }
+.is-sixseven .cloudy-body { animation: cloudy-67-sway calc(var(--cloudy-action-duration, 3429ms) / 4) ease-in-out 4 both; }
+.is-sixseven .cloudy-hand-left { animation: cloudy-67-left calc(var(--cloudy-action-duration, 3429ms) / 4) ease-in-out 4 both; }
+.is-sixseven .cloudy-hand-right { animation: cloudy-67-right calc(var(--cloudy-action-duration, 3429ms) / 4) ease-in-out 4 both; }
+.cloudy-digit {
+  fill: #fff;
+  stroke: #1c2540;
+  stroke-width: 3.4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 22px/1 system-ui, sans-serif;
+  text-anchor: middle;
+}
+@keyframes cloudy-67-sway {
+  0%, 50%, 100% { transform: scale(1.02, .98); }
+  22% { transform: translateY(-2px) rotate(4deg) scale(.99, 1.02); }
+  72% { transform: translateY(-2px) rotate(-4deg) scale(.99, 1.02); }
+}
+@keyframes cloudy-67-left {
+  0%, 50%, 100% { transform: translateY(0); }
+  22% { transform: translateY(-17px); }
+  72% { transform: translateY(9px); }
+}
+@keyframes cloudy-67-right {
+  0%, 50%, 100% { transform: translateY(0); }
+  22% { transform: translateY(9px); }
+  72% { transform: translateY(-17px); }
+}
+
 .cloudy-pet.is-backflipping .cloudy-float {
   transform-origin: 50% 50%;
   animation: cloudy-flip-lift var(--cloudy-action-duration, 1550ms) linear both;
@@ -641,6 +671,7 @@
 .is-reduced .cloudy-pet .cloudy-body { animation: cloudy-gentle 5s ease-in-out infinite !important; }
 .is-reduced .cloudy-pet[data-home-play] .cloudy-body { animation: none !important; }
 .is-reduced .cloudy-pet:is(.is-waving, .is-proud, .is-stretch) .cloudy-hand-right { transform: translate(4px, -18px) rotate(-20deg); }
+.is-reduced .cloudy-pet.is-sixseven .cloudy-hand-left { transform: translateY(-13px); }
 .is-reduced .cloudy-pet .cloudy-rainbow path { animation: cloudy-fade var(--cloudy-action-duration, 3400ms) ease both; stroke-dashoffset: 0; }
 .is-reduced .cloudy-pet :is(.cloudy-note, .cloudy-sneeze-puff, .cloudy-heart, .cloudy-sparkle) { animation: cloudy-fade 1.3s ease both; }
 @keyframes cloudy-gentle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }

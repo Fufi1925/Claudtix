@@ -35,6 +35,7 @@ createRoot(document.getElementById('root')!).render(<CloudyProvider><main danger
 const server = http.createServer((request, response) => {
   const name = request.url.split('?')[0];
   if (name === '/app.js' || name === '/app.css') { response.setHeader('content-type', name.endsWith('css') ? 'text/css' : 'application/javascript'); return response.end(fs.readFileSync(work + name)); }
+  if (name === '/cloudy-67.mp3') { response.setHeader('content-type', 'audio/mpeg'); return response.end(fs.readFileSync(path.join(root, 'public', name))); }
   const theme = request.url.includes('light') ? 'light' : 'dark';
   response.setHeader('content-type', 'text/html; charset=utf-8');
   response.end(`<!doctype html><html lang="de" data-theme="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><style>*{box-sizing:border-box}button,textarea,input{font-family:inherit}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:${theme === 'light' ? '#f5f7fb' : '#131416'};color:${theme === 'light' ? '#182338' : '#eee'}}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:110px 40px;max-width:1100px;margin:auto;padding:130px 24px}main article{min-height:120px;padding:18px;border:1px solid #8885;border-radius:18px}h2{margin:0;font-size:17px}</style></head><body><div id="root"></div><div id="cloudtix-cloudy-root"></div><script src="/app.js"></script></body></html>`);
@@ -136,6 +137,33 @@ async function sound() {
   await menuPage(page, 'Tricks'); await page.locator('[data-trick="bounce"]').click(); await page.waitForTimeout(200); assert.equal(await page.evaluate(() => window.sounds), 0);
   await menuPage(page, 'Tricks'); await page.locator('[data-trick="sneeze"]').click(); await page.locator('.cloudy-pet.is-sneeze').waitFor(); assert(await page.evaluate(() => window.sounds) >= 4);
   proof.sneeze_sound = +wave.burst.toFixed(2); await page.context().close();
+}
+/** 6 and 7 on the keyboard: hands swap on the beat, one sound, nothing while typing. */
+async function sixSeven() {
+  const page = await open({ viewport: { width: 1280, height: 900 } });
+  await page.evaluate(() => { window.clips = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...args) { window.clips.push([this.buffer.duration, args[1], this.context.state]); return start.apply(this, args); }; });
+  const active = () => page.locator('.cloudy-pet.is-sixseven').count();
+  await page.evaluate(() => { const field = document.createElement('input'); field.id = 'typing'; document.body.append(field); field.focus({ preventScroll: true }); });
+  await page.keyboard.press('6'); await page.keyboard.press('7'); await page.waitForTimeout(200); assert.equal(await active(), 0, 'typing 67 in a field stays typing');
+  await page.evaluate(() => document.querySelector('#typing').remove());
+  await page.keyboard.press('7'); await page.waitForTimeout(400); await page.keyboard.press('6'); await page.keyboard.press('8'); await page.keyboard.press('7'); await page.waitForTimeout(200); assert.equal(await active(), 0);
+  await page.keyboard.press('6'); await page.waitForTimeout(300); await page.keyboard.press('7'); await page.locator('.cloudy-pet.is-sixseven').waitFor({ timeout: 1000 });
+  await page.keyboard.press('6'); await page.keyboard.press('7');
+  if (shots) { await page.waitForTimeout(150); await shot(page, 'six-seven'); }
+  const data = await page.evaluate(async () => {
+    const pet = document.querySelector('.cloudy-pet'), y = side => new DOMMatrix(getComputedStyle(pet.querySelector('.cloudy-hand-' + side)).transform).f, digits = [...pet.querySelectorAll('.cloudy-digit')].map(item => item.textContent).join('');
+    let swaps = 0, last = 0, apart = 0, frames = 0; const begun = performance.now();
+    while (pet.classList.contains('is-sixseven') && performance.now() - begun < 6000) {
+      const gap = y('left') - y('right'); apart = Math.max(apart, Math.abs(gap)); frames++;
+      if (Math.abs(gap) > 10 && Math.sign(gap) !== last) { swaps++; last = Math.sign(gap); }
+      await new Promise(requestAnimationFrame);
+    }
+    return { swaps, apart, frames, digits, left: performance.now() - begun, clips: window.clips, hands: pet.querySelectorAll('.cloudy-hand').length, open: pet.querySelectorAll('.cloudy-digit').length };
+  });
+  assert.equal(data.digits, '67'); assert(data.swaps >= 6 && data.swaps <= 8, JSON.stringify(data)); assert(data.apart > 24); assert(data.left < 3600);
+  assert.equal(data.clips.length, 1, 'a second 6-7 waits for the first'); assert(Math.abs(data.clips[0][0] - 3.43) < .1); assert(data.clips[0][1] < .3); assert.equal(data.clips[0][2], 'running');
+  assert.deepEqual([data.hands, data.open], [2, 0], 'the normal mitts return');
+  proof.six_seven = { swaps: data.swaps, apart: Math.round(data.apart) }; await page.context().close();
 }
 async function flight() {
   const page = await open({ viewport: { width: 1280, height: 900 } });
@@ -296,7 +324,7 @@ async function contrast() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = 'http://127.0.0.1:' + server.address().port;
   const system = ['/usr/bin/chromium', '/opt/pw-browsers/chromium'].find(file => fs.existsSync(file));
   browser = await tool('playwright').chromium.launch({ ...(system ? { executablePath: system } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const only = process.env.CLOUDY_ONLY?.split(','), jobs = { animations, sound, flight, wardrobe, chat, reduced, contrast, phoneSmall: () => phone([320, 568]), phone: () => phone([390, 844]), phoneLight: () => phone([412, 915], 'light', '-light'), landscape: () => phone([844, 390]), tablet: () => phone([768, 1024]) };
+  const only = process.env.CLOUDY_ONLY?.split(','), jobs = { animations, sound, sixSeven, flight, wardrobe, chat, reduced, contrast, phoneSmall: () => phone([320, 568]), phone: () => phone([390, 844]), phoneLight: () => phone([412, 915], 'light', '-light'), landscape: () => phone([844, 390]), tablet: () => phone([768, 1024]) };
   const list = Object.entries(jobs).filter(([name]) => !only || only.includes(name)), failed = [];
   // A small pool keeps frame timing meaningful on small machines.
   const worker = async () => { for (let job; (job = list.shift());) try { await job[1](); } catch (error) { failed.push(`${job[0]}: ${error.stack}`); } };

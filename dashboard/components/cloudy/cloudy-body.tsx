@@ -106,6 +106,18 @@ export function CloudyBody({ skin = "classic" }: { skin?: CloudySkin }) {
   );
 }
 
+function HandShade({ id }: { id: string }) {
+  return (
+    <defs>
+      <radialGradient id={`${id}-hand`} cx=".4" cy=".3" r=".78">
+        <stop offset="0" className="cloudy-tone-light" />
+        <stop offset=".55" className="cloudy-tone-mid" />
+        <stop offset="1" className="cloudy-tone-shade" />
+      </radialGradient>
+    </defs>
+  );
+}
+
 /** Small mitts. Motion CSS moves each one from the shoulder. */
 export function CloudyHands({ skin = "classic" }: { skin?: CloudySkin }) {
   const { id, fill } = useCloudyPaint();
@@ -117,15 +129,36 @@ export function CloudyHands({ skin = "classic" }: { skin?: CloudySkin }) {
   );
   return (
     <g className="cloudy-hands" data-skin={skin}>
-      <defs>
-        <radialGradient id={`${id}-hand`} cx=".4" cy=".3" r=".78">
-          <stop offset="0" className="cloudy-tone-light" />
-          <stop offset=".55" className="cloudy-tone-mid" />
-          <stop offset="1" className="cloudy-tone-shade" />
-        </radialGradient>
-      </defs>
+      <HandShade id={id} />
       {mitt("left", 11)}
       {mitt("right", 112)}
+    </g>
+  );
+}
+
+/** 6-7: both arms reach out from behind, open palms carrying the numbers. */
+export function CloudyOpenHands({ skin = "classic" }: { skin?: CloudySkin }) {
+  const { id, fill } = useCloudyPaint();
+  // Drawn once for the right side; the left one is its mirror image.
+  const palm = (
+    <g fill={fill("hand")} className="cloudy-edge" strokeWidth=".9" strokeLinejoin="round">
+      <path d="M-34-1Q-14 5 1 3.2L2 9.4Q-14 12-34 7Z" />
+      <path d="M0 2.6C2 1.4 5 2.8 9 2.4 13 2 17-1.4 19.6-3.2 22.4-5 24.4-1.8 22 .6 18.6 5.6 13.6 11 7 11 2 11-1.4 7.4 0 2.6Z" />
+      <path d="M4.2 3.4C2.6 0 2.4-3.4 4.4-4.6 6.6-5.6 7.8-2.6 8.6 2.6" />
+      <path d="M13.6 1.4Q15.6 2.6 17.4 1.6M10.8 3.4Q13 5 15.2 4" fill="none" strokeLinecap="round" />
+    </g>
+  );
+  return (
+    <g className="cloudy-hands cloudy-six-seven" data-skin={skin}>
+      <HandShade id={id} />
+      <g className="cloudy-hand cloudy-hand-left">
+        <g transform="translate(4 59) scale(-1.12 1.12)">{palm}</g>
+        <text className="cloudy-digit" x="-12" y="48">6</text>
+      </g>
+      <g className="cloudy-hand cloudy-hand-right">
+        <g transform="translate(118 59) scale(1.12)">{palm}</g>
+        <text className="cloudy-digit" x="134" y="48">7</text>
+      </g>
     </g>
   );
 }

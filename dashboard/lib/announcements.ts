@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"cloudy-six-seven",label:"Channel Log · Cloudy does the 6-7",
+    summary:"A hidden Cloudy extra for your keyboard, with its own sound.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Cloudy knows 6-7"},
+      {type:"text",text:"{{emoji:star}} On a computer, press **6** and then **7** within five seconds. Cloudy holds out both hands and does the 6-7 to a short sound."},
+      {type:"text",text:"{{emoji:check}} Nothing happens while you type in a text field."},
+      {type:"buttons",buttons:[{label:"Try it on the website",url:"https://cloudtix.vercel.app"}]},
+    ],
+  },
+  {
     id:"mcp-picker-emoji-parity",label:"Channel Log · Dashboard emojis in MCP",
     summary:"Use the same verified emojis in your dashboard and connected assistant.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
