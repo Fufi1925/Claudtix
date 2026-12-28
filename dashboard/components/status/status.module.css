@@ -90,9 +90,21 @@
 .rowState[data-state="down"] strong { color: var(--bad); }
 .rowState[data-state="maintenance"] strong { color: var(--plan); }
 .chevron { flex: none; color: var(--ink-2); }
-.rowButton { position: absolute; inset: 0; border: 0; background: transparent; transition: background .25s; }
-.rowButton:active { background: color-mix(in srgb, var(--ink) 9%, transparent); transition-duration: 0s; }
-.page .rowButton:focus-visible { outline-offset: -4px; border-radius: 18px; }
+.rowButton, .rowToggle { position: absolute; inset: 0; border: 0; background: transparent; transition: background .25s; }
+.rowButton:active, .rowToggle:active { background: color-mix(in srgb, var(--ink) 9%, transparent); transition-duration: 0s; }
+.page :is(.rowButton, .rowToggle):focus-visible { outline-offset: -4px; border-radius: 18px; }
+
+.chevron { transition: transform .3s var(--ease); }
+
+/* Details: inline on wide windows, inside the sheet on phones */
+.details { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .34s var(--ease), opacity .25s, visibility 0s .34s; }
+.details[data-open] { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
+.details > div { overflow: hidden; min-height: 0; padding: 0 24px 0 64px; }
+.details dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; padding: 14px 0 6px; }
+.details dl + dl { grid-template-columns: 1fr 1fr; padding-bottom: 22px; }
+.details dt, .explain dt { color: var(--ink-2); font-size: .9375rem; }
+.details dl:first-child dd { font-size: 1.1875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.explain { display: grid; gap: 12px; padding: 0 4px 20px !important; }
 
 /* Range switch */
 .segmented { position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); min-width: 270px; padding: 2px; border-radius: 13px; background: var(--surface-2); }
@@ -187,11 +199,12 @@
 .page .calendar .days button:focus-visible { outline-offset: -3px; }
 
 @media (hover: hover) {
+  .rowToggle:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
   .refresh:hover, .help a:hover { opacity: .85; }
   .more:hover { text-decoration-thickness: 2px; }
 }
 @media (max-width: 759px) {
-  .bars, .barsPending, .wideOnly { display: none; }
+  .bars, .barsPending, .wideOnly, .details, .rowToggle { display: none; }
   .refresh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .refresh { padding: 0; border-radius: 50%; }
   .rowName p, .rowState span { display: none; }
@@ -204,7 +217,8 @@
   .container { width: min(1040px, 100% - 80px); padding: 48px 0 104px; }
   .hero { gap: 18px; padding: 48px 0 72px; }
   .section { padding-bottom: 64px; }
-  .chevron:not(summary *), .rowButton { display: none; }
+  .rowButton { display: none; }
+  .chevron[data-open] { transform: rotate(90deg); }
   .row { padding: 18px 24px 14px; }
   .services > li + li::before { left: 64px; right: 24px; }
   .entries > li { padding-inline: 26px; }
@@ -222,5 +236,5 @@
   .refresh svg[data-busy] { animation: none; opacity: .5; }
   .sheet { animation: fade .2s ease; }
   .sheet[data-closing] { transform: none; opacity: 0; transition: opacity .2s; }
-  .segmented i, .method summary svg, .refresh, .help a { transition: none; }
+  .details, .chevron, .segmented i, .method summary svg, .refresh, .help a { transition: none; }
 }

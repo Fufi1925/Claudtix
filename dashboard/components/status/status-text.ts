@@ -20,6 +20,19 @@ export const ABOUT: Record<ServiceId, Pair> = {
   api: ["Verbindung zwischen Dashboard und Bot", "Link between dashboard and bot"],
   bot: ["Befehle, Tickets und Moderation", "Commands, tickets and moderation"],
 };
+/** What the check really asks, and what a failure means for a server owner. */
+export const CHECKS: Record<ServiceId, Pair> = {
+  server: ["Antwortet der Rechner des Bots auf eine Anfrage?", "Does the bot's machine answer a request?"],
+  website: ["Antwortet diese Website auf eine Anfrage?", "Does this website answer a request?"],
+  api: ["Nimmt der Bot eine angemeldete Anfrage der Website an?", "Does the bot accept an authenticated request from the website?"],
+  bot: ["Ist der Bot gestartet und bei Discord verbunden?", "Is the bot started and connected to Discord?"],
+};
+export const IMPACT: Record<ServiceId, Pair> = {
+  server: ["Bot und Dashboard-Daten sind nicht erreichbar.", "The bot and dashboard data cannot be reached."],
+  website: ["Startseite, Anmeldung und Dashboard laden nicht. Der Bot kann in Discord weiterlaufen.", "The homepage, sign-in and dashboard do not load. The bot can keep running in Discord."],
+  api: ["Das Dashboard kann Einstellungen weder laden noch speichern. Der Bot kann in Discord weiterlaufen.", "The dashboard cannot load or save settings. The bot can keep running in Discord."],
+  bot: ["Befehle, Tickets und Moderation reagieren in Discord nicht.", "Commands, tickets and moderation do not respond in Discord."],
+};
 export const STATES: Record<ServiceState, Pair> = {
   operational: ["Läuft", "Operational"],
   degraded: ["Eingeschränkt", "Degraded"],

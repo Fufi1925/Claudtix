@@ -38,6 +38,7 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === "/api/status") return route.fulfill({ json: answer(url, scenario) });
+    if (url.pathname === "/api/status/metrics") return scenario === "broken" ? route.fulfill({ status: 503, json: { metrics: null } }) : route.fulfill({ json: { metrics: { servers: 137, users: 9697, discord_latency_ms: 118.4 } } });
     return route.continue();
   });
   await page.goto(origin + "/status", { waitUntil: "domcontentloaded" });
@@ -58,6 +59,18 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
   const history = ["healthy", "outage"].includes(scenario);
   assert.equal(await main.locator("[data-history-missing]").count(), history ? 0 : 1, label);
   if (!phone) {
+    const bot = main.locator('[data-service="bot"]'), toggle = bot.locator("button[aria-expanded]");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    const details = bot.locator('[id="status-details-bot"]');
+    await page.waitForFunction(() => document.getElementById("status-details-bot").getBoundingClientRect().height > 80, null, { timeout: 5000 });
+    // Counts belong to a confirmed, running bot only.
+    assert.equal((await details.innerText()).includes("137"), scenario !== "outage", label);
+    if (shots) await page.screenshot({ path: `${shots}/${label}-details.png` });
+    await toggle.focus(); await page.keyboard.press("Enter");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false", label);
+    await page.waitForFunction(() => document.getElementById("status-details-bot").getBoundingClientRect().height < 2, null, { timeout: 5000 });
     assert.equal(await main.locator('[data-day^="api-"]').count(), history ? 90 : 0, label);
     if (history) {
       await main.locator('[data-day="api-89"]').focus();

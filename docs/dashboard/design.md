@@ -70,6 +70,7 @@ Die Seite `/status` liegt in `dashboard/components/status/`. Die Auswertung der 
 |---|---|
 | Kopf | Sagt zuerst, ob alles läuft. Bei einer Störung steht der betroffene Dienst im Satz. |
 | Computer | Alle Tage stehen als Balken neben dem Dienst. Pfeiltasten wechseln den Tag. |
+| Details | Ein Klick auf den Dienst klappt am Computer Messwerte, Prüfung und Folgen eines Ausfalls auf. Das Handy zeigt dasselbe im Blatt. |
 | Handy | Eine Liste ohne Balken. Antippen öffnet ein Blatt mit Kalender und großen Tippflächen. |
 | Zustände | Jeder Zustand hat eine eigene Form und einen Text. Farbe kommt nur dazu. |
 | Messwerte | Nur gemessene Zeit zählt. Prozentwerte werden abgerundet, nie aufgerundet. |
