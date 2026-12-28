@@ -23,9 +23,12 @@ for base_index, base in enumerate(bases):
         project=Path(directory);originals={}
         with zipfile.ZipFile(release/'cpu-update.zip') as archive:
             manifest=json.loads(archive.read('manifest.json'))
+        # Neue Dateien gibt es in alten Staenden nicht. Ein Blick in den Baum
+        # erspart dort einen Git-Aufruf je Datei und Stand.
+        known=set(subprocess.run(['git','ls-tree','-r','-z','--name-only',base],cwd=ROOT,capture_output=True,text=True,check=True).stdout.split('\0'))
         for name,entry in manifest['files'].items():
-            old=subprocess.run(['git','show',base+':'+name],cwd=ROOT,capture_output=True)
-            if old.returncode:continue
+            if name not in known:continue
+            old=subprocess.run(['git','show',base+':'+name],cwd=ROOT,capture_output=True,check=True)
             data=old.stdout
             target=project/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
             if hashlib.sha256(data).hexdigest()!=entry['after']:originals[name]=data

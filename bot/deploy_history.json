@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "69180f04e7759a8cd17ecd9bc8d7ad4ba9b2d6db",
+   "at": "1798419988",
+   "subject": "300 neue Emojis mit Bereichen und Suche in der Emoji-Auswahl",
+   "body": "Neues Emoji-Paket „mono“ mit 300 Motiven für den Serveralltag: Mitglieder, Moderation, Schutz, Tickets, Support, Nachrichten, Kanäle, Rollen, Team, Bewerbungen, Status, Voice, Musik, Server, Shop, Events, Community, Aktionen, Navigation und Technik. 219 Motive sind grau, 81 tragen eine Signalfarbe. Das Paket ist nur zur manuellen Auswahl und ersetzt keine bestehenden Emojis. Der Bot lädt es nach dem Login im Hintergrund hoch, der Start wartet nicht darauf.\n\nDie Emoji-Auswahl im Dashboard hat links eine Leiste mit Bereichen, ein Klick springt dorthin. Auch die älteren Emojis sind in diese Bereiche einsortiert. Die Umschaltung Farbe/Grau entfällt. Die Suche geht über alle Bereiche, versteht Deutsch, Englisch und einzelne Tippfehler und zeigt den besten Treffer oben. Klick oder Enter fügt das Emoji an der Cursorposition ein.\n\nDas Infynix-Paket enthält die neuen Dateien; die Größengrenze des gepackten Quellupdates steigt von 2 auf 6 MB. Channel Log und Anleitungen ergänzt. Sicherung des vorherigen Stands: backup/before-emoji-pack-4dfa07fa.\n\nPrüfungen: TypeScript, neue Tests für Bereiche und Suche, Browsertest des Emoji-Felds sowie Auswahl mit 397 Emojis in Desktop- und Handybreite bestanden. Infynix-Startpaket lokal gebaut, Tests für Quellupdate und Starter bestanden. Bot-Tests ohne neue Fehler; 58 Testdateien, zwei Dashboard-Testdateien und test_cpu_command_release schlagen hier auch auf dem unveränderten Stand fehl. Kein Upload zu Discord und kein Test auf dem Live-Server.\n\n```diff\n- Die Auswahl war nach Farbe und Grau getrennt und hatte grobe Bereiche wie „Oberfläche“ mit 32 Emojis.\n- Die Suche fand nur Emojis im gewählten Reiter und sortierte nicht nach Treffern.\n+ 300 neue Emojis stehen in 20 Bereichen bereit.\n+ Eine Leiste links springt direkt zum gewünschten Bereich.\n+ Die Suche geht über alle Emojis und zeigt den besten Treffer oben.\n+ Enter fügt den besten Treffer in den Text ein.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJA1q6PyjeLPKq1wwi"
+  },
+  {
    "commit": "4dfa07fa79e1fab487aa6aa911f091a7e13779c4",
    "at": "1798410793",
    "subject": "Versehentlich eingecheckte Testdateien entfernen",
