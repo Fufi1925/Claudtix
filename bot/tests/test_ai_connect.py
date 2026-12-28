@@ -365,3 +365,22 @@ async def test_support_owner_pairing_and_revocation(monkeypatch):
         await client("status")
     assert revoked.value.status_code == 403
     assert not (await account("10", "disconnect"))["connected"]
+
+
+@pytest.mark.asyncio
+async def test_bot_emojis_offer_the_mono_pack_but_no_other_manual_extras(monkeypatch):
+    from time import monotonic
+    from utils import application_emojis
+    entries = application_emojis.MANIFEST["emojis"]
+    pending = "mono_party"
+    monkeypatch.setattr(application_emojis, "_cache", lambda _: {
+        e["key"]: {"name": e["name"], "sha256": e["sha256"], "id": "123456789012345678", "animated": e["animated"]}
+        for e in entries if e["key"] != pending})
+    monkeypatch.setattr(ai, "_devices", {"a"*64: ai.Device("", monotonic()+60, None)})
+    codes = await ai.device_call(NS(state=NS(trusted_actor={"service": "public"})),
+                                 ai.DeviceCall(action="bot_emojis", digest="a"*64), NS(application_id=123))
+    mono = {e["key"] for e in entries if e["file"].startswith("mono/")}
+    extras = {e["key"] for e in entries if e.get("manual_only")} - mono
+    assert mono - {pending} <= codes.keys() and "neutral_ticket" in codes
+    assert pending not in codes
+    assert extras and not extras & codes.keys()

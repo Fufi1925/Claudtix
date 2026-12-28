@@ -976,7 +976,8 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
     if data.action == "bot_emojis" and d:
         from utils.application_emojis import catalog
         return {e["key"]: e["discord_code"] for e in catalog(bot.application_id)["emojis"]
-                if e["discord_code"] and not e.get("manual_only")}
+                # The mono pack stays manual_only: a caller has to name its key.
+                if e["discord_code"] and (not e.get("manual_only") or e["file"].startswith("mono/"))}
     if data.action == "public_info":
         return await run_on_bot_loop(_public_feed(bot, data.args.get("topic")))
     if data.action == "initialize":

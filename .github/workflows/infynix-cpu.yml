@@ -26,6 +26,7 @@ on:
       - bot/api/routes/actions.py
       - bot/api/routes/absences.py
       - bot/api/routes/automod.py
+      - bot/api/routes/dashboard_ai.py
       - bot/api/routes/server_stats.py
       - bot/api/routes/servers.py
       - bot/api/routes/servertools.py

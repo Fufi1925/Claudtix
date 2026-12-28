@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"ai-emoji-pack",label:"Channel Log · New emojis for connected AI assistants",
+    summary:"Connected AI assistants can use the 300 new emojis in messages.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:ai}} New emojis for connected AI assistants"},
+      {type:"text",text:"{{emoji:star}} Connected AI assistants can now use the 300 new emojis in messages and on link buttons. Before, they only worked from the dashboard."},
+      {type:"text",text:"{{emoji:check}} The new emojis are only used when you or your assistant pick them. Existing messages and panels stay as they are."},
+      {type:"buttons",buttons:[{label:"Read the guides",url:"https://cloudtix.vercel.app/docs"}]},
+    ],
+  },
+  {
     id:"emoji-pack-search",label:"Channel Log · 300 new emojis and a better search",
     summary:"A new emoji pack, clear sections and a search that puts the best match first.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
