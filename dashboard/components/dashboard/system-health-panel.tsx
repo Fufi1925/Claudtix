@@ -1,14 +1,14 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useState } from "react";
-import {
-  Activity, AlertTriangle, CheckCircle2, Database, FileWarning,
-  HardDrive, Loader2, RefreshCw, ScrollText, Zap,
-} from "lucide-react";
-import { toast } from "sonner";
+/** Zustand: zuerst die Antwort „läuft alles?“, dann jede Verbindung einzeln. */
+
+import React, { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { ago, dateTime, duration, number } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { startVisiblePolling } from "@/lib/visible-polling";
+import { DashboardReloadAction } from "./dashboard-page-header";
+import { DataTable, Empty, Facts, Figures, Loaded, Meter, Notice, Row, Rows, SearchField, Section, Segmented, Split, Stack, Status, useResource, type Tone } from "./admin-ui";
 
 interface HealthPayload {
   bot_ready: boolean;
@@ -29,248 +29,106 @@ interface HealthPayload {
   session_warning: string | null;
   command_errors: Record<string, number>;
 }
+type LogEntry = { time: string; level: string; message: string };
 
-function formatUptime(seconds: number) {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (d) return `${d}d ${h}h`;
-  if (h) return `${h}h ${m}m`;
-  return `${m}m`;
+const latencyTone = (value: number): Tone => value < 200 ? "ok" : value < 500 ? "warn" : "bad";
+const connected = (status: string) => status.trim().split(".").pop()?.toUpperCase() === "CONNECTED";
+
+export function SystemHealthPanel() {
+  useWebsiteLocale();
+  const load = useCallback(() => api.getAdminHealth() as Promise<HealthPayload>, []);
+  const health = useResource(load);
+  const { reload } = health;
+  useEffect(() => {
+    // Der erste Abruf läuft bereits; hier beginnt nur die Wiederholung.
+    let first = true;
+    return startVisiblePolling(async () => {
+      if (first) { first = false; return; }
+      if (!await reload()) throw new Error("unavailable");
+    }, 30000);
+  }, [reload]);
+  return <>
+    <DashboardReloadAction onReload={() => void reload()} busy={health.busy} label="Aktualisieren" />
+    <Loaded resource={health} figures={4} rows={5}>{(data) => <Health data={data} />}</Loaded>
+  </>;
 }
 
-function Card({ title, icon: Icon, children, tone = "neutral" }: {
-  title: string; icon: any; children: React.ReactNode; tone?: "neutral" | "good" | "warn";
-}) {
+function Health({ data }: { data: HealthPayload }) {
+  const shards = Object.entries(data.shard_latency || {}), nodes = Object.entries(data.lavalink_nodes || {});
+  const databases = Object.entries(data.integrity || {}), broken = databases.filter(([, value]) => value !== "ok");
+  const errors = Object.entries(data.command_errors || {}).sort((a, b) => b[1] - a[1]);
+  const incidents = data.discord_incidents || [], failed = data.failed_extensions || [], recovered = data.recovered_extensions || [];
+  const problems = [
+    !data.bot_ready && "Der Bot ist noch nicht vollständig verbunden.",
+    incidents.length > 0 && "Discord meldet eine Störung.",
+    broken.length > 0 && "Mindestens eine Datenbank hat die Prüfung nicht bestanden.",
+    failed.length > 0 && "Mindestens ein Modul ließ sich nicht laden.",
+    data.session_warning,
+  ].filter(Boolean) as string[];
+  const average = shards.length ? Math.round(shards.reduce((sum, [, value]) => sum + value, 0) / shards.length) : null;
   return (
-    <div className={cn(
-  "cloudtix-admin-card bg-[#151515] border rounded-3xl p-4 sm:p-6",
-      tone === "good" && "border-emerald-500/25",
-      tone === "warn" && "border-amber-500/30",
-      tone === "neutral" && "border-slate-800",
-    )}>
-      <div className="flex items-center gap-3 mb-4">
-        <Icon className={cn(
-  "h-5 w-5",
-          tone === "good" ? "text-emerald-400" : tone === "warn" ? "text-amber-400" : "text-primary",
-        )} />
-        <h4 className="font-black text-white text-sm uppercase tracking-wider">{title}</h4>
-      </div>
-      {children}
-    </div>
+    <Stack>
+      {problems.length > 0
+        ? <Notice tone="warn" title="Das braucht Aufmerksamkeit"><ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></Notice>
+        : <Notice tone="ok" title="Alle geprüften Dienste laufen." />}
+      <Figures items={[
+        { label: "Laufzeit", value: duration(data.uptime_seconds || 0) },
+        { label: "Antwortzeit", value: average == null ? "—" : `${number(average)} ms`, tone: average == null ? undefined : latencyTone(average) === "ok" ? undefined : latencyTone(average), note: "Mittel aller Shards" },
+        { label: "Discord", value: incidents.length ? "Gestört" : data.discord_status ? "Erreichbar" : "—", note: <span>{data.discord_status}</span>, tone: incidents.length ? "warn" : undefined },
+        { label: "Letzte Sicherung", value: ago(data.last_backup_at), note: data.last_backup_at ? dateTime(data.last_backup_at) : "Noch keine" },
+      ]} />
+      {incidents.length > 0 && <Section title="Störungen bei Discord"><ul className="adm-form">{incidents.map((incident) => <li key={incident}>{incident}</li>)}</ul></Section>}
+      <Split>
+        <Section title="Shards" flush>
+          {!shards.length ? <Empty title="Die Überwachung ist ausgeschaltet" />
+            : <Rows label="Shards">{shards.map(([id, latency]) => <Row key={id} title={<>Shard {id}</>} meta={<Meter label={`Shard ${id}`} value={latency} max={500} tone={latencyTone(latency)} />}
+              trailing={<Status tone={latencyTone(latency)}>{number(latency)} ms</Status>} />)}</Rows>}
+        </Section>
+        <Section title="Musikserver" hint={nodes.length ? <>{number(data.lavalink_reconnects)} automatische Neuverbindungen</> : undefined} flush>
+          {nodes.length ? <Rows label="Musikserver">{nodes.map(([id, status]) => <Row key={id} title={<span data-no-translate>{id}</span>} trailing={<Status tone={connected(status) ? "ok" : "warn"}>{connected(status) ? "Verbunden" : status}</Status>} />)}</Rows>
+            : <Empty title="Kein Musikserver verbunden">{data.lavalink?.detail || "Prüfe die Lavalink-Konfiguration des Bots."}</Empty>}
+          {nodes.length > 0 && data.lavalink && !data.lavalink.ready && <div style={{ padding: 16 }}><Notice tone="warn">{data.lavalink.detail}</Notice></div>}
+        </Section>
+      </Split>
+      <Split>
+        <Section title="Datenbanken" hint={databases.length ? <>{number(databases.length - broken.length)} von {number(databases.length)} fehlerfrei</> : undefined} flush>
+          {!databases.length ? <Empty title="Noch keine Prüfung gelaufen" />
+            : !broken.length ? <Empty title="Alle Datenbanken sind in Ordnung" />
+              : <Rows label="Auffällige Datenbanken">{broken.map(([name, value]) => <Row key={name} title={<span data-no-translate>{name}</span>} meta={<span data-no-translate>{value}</span>} trailing={<Status tone="bad">Fehler</Status>} />)}</Rows>}
+        </Section>
+        <Section title="Module" flush>
+          {!failed.length ? <Empty title="Alle Module sind geladen">{recovered.length > 0 && <>Nach einem Fehler wieder geladen: {recovered.join(", ")}</>}</Empty>
+            : <Rows label="Nicht geladene Module">{failed.map((name) => <Row key={name} title={<span data-no-translate>{name}</span>} trailing={<Status tone="bad">Nicht geladen</Status>} />)}</Rows>}
+        </Section>
+      </Split>
+      {errors.length > 0 && <Section title="Befehle mit Fehlern" hint="Seit dem letzten Start des Bots." flush>
+        <DataTable label="Befehle mit Fehlern" rows={errors.slice(0, 20)} rowKey={([name]) => name} columns={[
+          { id: "name", label: "Befehl", cell: ([name]) => <code className="adm-code" data-no-translate>{name}</code> },
+          { id: "count", label: "Fehler", align: "end", cell: ([, count]) => number(count) },
+        ]} />
+      </Section>}
+      <Section title="Wartung"><Facts items={[["Entfernte verwaiste Einträge", number(data.last_cleanup_removed)], ["OAuth-Fehler", number(data.oauth_errors)]]} /></Section>
+      {data.flags?.railway_log_watch && <Logs />}
+    </Stack>
   );
 }
 
-export function SystemHealthPanel() {
-  const [health, setHealth] = useState<HealthPayload | null>(null);
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = async (silent = false) => {
-    if (silent) setRefreshing(true);
-    try {
-      const data = await api.getAdminHealth();
-      setHealth(data);
-      if (data.flags?.railway_log_watch) {
-        try {
-          const logData = await api.getAdminLogs(30);
-          setLogs(logData.entries || []);
-        } catch {
-          setLogs([]);
-        }
-      }
-    } catch (err: any) {
-      if (!silent) toast.error(err?.message || "Could not load health data.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    const interval = setInterval(() => load(true), 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 text-primary animate-spin opacity-40" />
-      </div>
-    );
-  }
-
-  if (!health) return <p className="text-slate-500">No health data available.</p>;
-
-  const integrityIssues = Object.entries(health.integrity).filter(([, v]) => v !== "ok");
-  const nodesConnected = Object.values(health.lavalink_nodes).filter((s) =>
-    s.trim().split(".").pop()?.toUpperCase() === "CONNECTED"
-  ).length;
-
+function Logs() {
+  const load = useCallback(async () => ((await api.getAdminLogs(100))?.entries || []) as LogEntry[], []);
+  const logs = useResource(load);
+  const [level, setLevel] = useState<"all" | "error" | "warn">("all");
+  const [query, setQuery] = useState("");
+  const isError = (entry: LogEntry) => entry.level === "ERROR" || entry.level === "CRITICAL";
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-xl font-black text-white">System Health</h3>
-          <p className="text-sm text-slate-400 mt-1">
-            Collected by the monitoring feature flags · uptime {formatUptime(health.uptime_seconds)}
-          </p>
-        </div>
-        <DashboardPrimaryAction><button
-          onClick={() => load(true)}
-          className="flex items-center gap-2 cloudtix-admin-field bg-[#0f0f0f] px-5 py-3 rounded-2xl border border-slate-800 hover:bg-white/[0.06] transition-all"
-        >
-          <RefreshCw className={cn("h-4 w-4 text-primary", refreshing && "animate-spin")} />
-          <span className="text-xs font-black uppercase tracking-widest text-primary">Refresh</span>
-         Systemstatus aktualisieren
-</button></DashboardPrimaryAction>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <Card title="Shards" icon={Activity} tone={health.bot_ready ? "good" : "warn"}>
-          {Object.keys(health.shard_latency).length === 0 ? (
-            <p className="text-sm text-slate-500">Monitor disabled.</p>
-          ) : (
-            <div className="space-y-2">
-              {Object.entries(health.shard_latency).map(([id, latency]) => (
-                <div key={id} className="flex justify-between text-sm">
-                  <span className="text-slate-400">Shard {id}</span>
-                  <span className={cn(
-  "font-bold",
-                    latency < 200 ? "text-emerald-400" : latency < 500 ? "text-amber-400" : "text-red-400",
-                  )}>
-                    {latency} ms
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card title="Lavalink" icon={Zap} tone={nodesConnected > 0 ? "good" : "warn"}>
-          {Object.keys(health.lavalink_nodes).length === 0 ? (
-            <p className="text-sm text-slate-400">{health.lavalink?.detail || "No music server connected. Check the bot's Lavalink configuration."}</p>
-          ) : (
-            <>
-              <div className="space-y-2">
-                {Object.entries(health.lavalink_nodes).map(([id, status]) => (
-                  <div key={id} className="flex justify-between text-sm">
-                    <span className="text-slate-400 truncate">{id}</span>
-                    <span className="font-bold text-slate-200">{status}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="text-[10px] uppercase tracking-widest text-slate-600 mt-3">
-                Failover reconnects: {health.lavalink_reconnects}
-              </p>
-              {health.lavalink && !health.lavalink.ready && (
-                <p className="text-sm text-slate-400 mt-3">{health.lavalink.detail}</p>
-              )}
-            </>
-          )}
-        </Card>
-
-        <Card title="Discord API" icon={Activity} tone={health.discord_incidents.length ? "warn" : "good"}>
-          <p className="text-sm text-slate-200 font-bold">{health.discord_status}</p>
-          {health.discord_incidents.length > 0 && (
-            <ul className="mt-3 space-y-1">
-              {health.discord_incidents.map((incident) => (
-                <li key={incident} className="text-xs text-amber-400">• {incident}</li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Database Integrity" icon={Database} tone={integrityIssues.length ? "warn" : "good"}>
-          {Object.keys(health.integrity).length === 0 ? (
-            <p className="text-sm text-slate-500">Scan disabled or not run yet.</p>
-          ) : integrityIssues.length === 0 ? (
-            <p className="text-sm text-emerald-400 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              All {Object.keys(health.integrity).length} databases OK
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {integrityIssues.slice(0, 6).map(([name, value]) => (
-                <li key={name} className="text-xs text-amber-400">{name}: {value}</li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Backups & Cleanup" icon={HardDrive}>
-          <p className="text-sm text-slate-300">
-            Last backup:{" "}
-            <span className="font-bold">
-              {health.last_backup_at
-                ? new Date(health.last_backup_at * 1000).toLocaleString()
-                : "not run yet"}
-            </span>
-          </p>
-          <p className="text-sm text-slate-300 mt-2">
-            Orphan rows removed: <span className="font-bold">{health.last_cleanup_removed}</span>
-          </p>
-        </Card>
-
-        <Card
-          title="Modules"
-          icon={FileWarning}
-          tone={health.failed_extensions.length ? "warn" : "good"}
-        >
-          {health.failed_extensions.length === 0 ? (
-            <p className="text-sm text-emerald-400 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" /> All modules loaded
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {health.failed_extensions.map((name) => (
-                <li key={name} className="text-xs text-amber-400">✗ {name}</li>
-              ))}
-            </ul>
-          )}
-          {health.recovered_extensions.length > 0 && (
-            <p className="text-[10px] uppercase tracking-widest text-emerald-500 mt-3">
-              Recovered: {health.recovered_extensions.join(", ")}
-            </p>
-          )}
-        </Card>
-      </div>
-
-      {health.session_warning && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-3xl p-5 flex gap-3">
-          <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0" />
-          <p className="text-sm text-amber-200">{health.session_warning}</p>
-        </div>
-      )}
-
-      {logs.length > 0 && (
-        <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl overflow-hidden">
-          <div className="p-6 border-b border-slate-800 flex items-center gap-3">
-            <ScrollText className="h-5 w-5 text-primary" />
-            <h4 className="font-black text-white text-sm uppercase tracking-wider">
-              Recent Warnings &amp; Errors
-            </h4>
-          </div>
-          <div className="max-h-80 overflow-y-auto divide-y divide-slate-800">
-            {logs.map((entry, index) => (
-              <div key={index} className="px-6 py-3 flex gap-4 text-xs">
-                <span className="text-slate-600 shrink-0 font-mono">{entry.time}</span>
-                <span className={cn(
-  "font-black uppercase shrink-0 w-16",
-                  entry.level === "ERROR" || entry.level === "CRITICAL"
-                    ? "text-red-400"
-                    : "text-amber-400",
-                )}>
-                  {entry.level}
-                </span>
-                <span className="text-slate-300 break-all">{entry.message}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
+    <Section title="Meldungen des Bots" actions={<>
+      <SearchField value={query} onChange={setQuery} placeholder="Meldung suchen" />
+      <Segmented label="Stufe" value={level} onChange={setLevel} options={[{ value: "all", label: "Alle" }, { value: "error", label: "Fehler" }, { value: "warn", label: "Warnungen" }]} />
+    </>} flush>
+      <Loaded resource={logs}>{(entries) => {
+        const shown = entries.filter((entry) => (level === "all" || (level === "error") === isError(entry)) && entry.message.toLowerCase().includes(query.trim().toLowerCase()));
+        return shown.length ? <div className="adm-scroll"><Rows label="Meldungen">{shown.map((entry, index) => <Row key={index} title={<span className="adm-code" data-no-translate>{entry.message}</span>} meta={<span data-no-translate>{entry.time}</span>}
+          trailing={<Status tone={isError(entry) ? "bad" : "warn"}>{isError(entry) ? "Fehler" : "Warnung"}</Status>} />)}</Rows></div> : <Empty title="Keine Meldung gefunden" />;
+      }}</Loaded>
+    </Section>
   );
 }

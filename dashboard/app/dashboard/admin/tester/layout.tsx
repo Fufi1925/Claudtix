@@ -1,7 +1,8 @@
 import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { fetchTeamAccess } from "@/lib/guild-auth";
+import { fetchTeamAccess, isConfiguredOwner, isOwnerId } from "@/lib/guild-auth";
+import { AdminContent } from "@/components/dashboard/admin-content";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -23,8 +24,8 @@ export default async function TesterLayout({
   )
     redirect("/dashboard");
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+    <AdminContent configuredOwner={isConfiguredOwner(session.user.id)} ownerId={isOwnerId(session.user.id)} page="tester">
       {children}
-    </div>
+    </AdminContent>
   );
 }

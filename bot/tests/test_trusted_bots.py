@@ -310,8 +310,9 @@ def test_admin_reiter():
           re.search(r'ids:\s*\[[^\]]*"trustedbots"', admin) is not None,
           "ohne Gruppe verschwindet er aus der Leiste")
     check("er ist im TabId-Typ", '| "trustedbots"' in admin)
-    check("er rendert ueber die volle Breite",
-          re.search(r'FULL_WIDTH_TABS[^;]*"trustedbots"', admin, re.S) is not None)
+    check("er liegt nicht in einer Seitenspalte",
+          'FULL_WIDTH_TABS' not in admin,
+          "jeder Reiter nutzt die ganze Breite, eine Ausnahmeliste gibt es nicht mehr")
     check("und wird gerendert",
           'activeTab === "trustedbots" && <TrustedBotsPanel />' in admin)
     check("das Panel ist importiert",
@@ -339,7 +340,7 @@ def test_panel():
     # Wieder die Wirkung, nicht das Wort: `false && !confirm(...)`
     # laesst die Zeile stehen und fragt nie.
     check("das Entfernen fragt nach -- und bricht wirklich ab",
-          re.search(r"if\s*\(\s*\n\s*!localizedConfirm\(", code) is not None,
+          re.search(r"if \(!await confirm\(\{[\s\S]{0,400}?\}\)\) return;", code) is not None,
           "`false && !confirm(` fragt nie")
 
     # Profilbild und Name -- ausdruecklich bestellt.
@@ -348,11 +349,11 @@ def test_panel():
     # stehen und zeigt trotzdem nie ein Bild. Geprueft wird die
     # Bedingung selbst.
     check("das Profilbild wird gezeigt",
-          re.search(r"\{eintrag\.avatar \? \(", code) is not None
-          and "<img" in code,
+          "<Avatar src={eintrag.avatar}" in code,
           "`{false ? (` haelt den Namen und zeigt nichts")
     check("mit einem Platzhalter, wenn es keines gibt",
-          "<Bot className" in code,
+          "name={eintrag.name || eintrag.label}" in code
+          and "setFailed(src)" in read(DASH, "components", "dashboard", "admin-ui.tsx"),
           "ein leerer Kreis ist ehrlicher als ein erfundenes Bild")
     check("der Name steht dabei", "eintrag.name" in code)
 

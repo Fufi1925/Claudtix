@@ -1,25 +1,78 @@
 "use client";
 
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock3, Crown, Infinity as InfinityIcon, Loader2, Search, Server, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+/** Premium direkt für einen Server. Es verbraucht keinen Platz im Konto des Inhabers. */
+
+import React, { useCallback, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { date, number } from "@/lib/admin-format";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
+import { Avatar, Button, Dialog, Empty, Field, Input, Loaded, Pager, Row, Rows, SearchField, Section, Segmented, Setting, Status, Toggle, Toolbar, useAction, useResource } from "./admin-ui";
+
+type Guild = {
+  guild_id: string; name: string; icon: string | null; members: number; owner_user_id: string;
+  state?: { active?: boolean; direct_admin_grant?: boolean; duration_days?: number; expires_at?: number };
+};
+const PAGE = 30;
 
 export function PremiumServerAdmin() {
-  useWebsiteLocale();
-  const [guilds,setGuilds]=useState<any[]>([]),[loading,setLoading]=useState(true),[search,setSearch]=useState("");
-  const [grant,setGrant]=useState<any>(null),[revoke,setRevoke]=useState<any>(null),[days,setDays]=useState("30"),[lifetime,setLifetime]=useState(false),[busy,setBusy]=useState(false);
-  const load=useCallback(async()=>{setLoading(true);try{const data=await api.getAdminPremiumServers();setGuilds(data.guilds||[])}catch(e:any){toast.error(e?.message||"Server konnten nicht geladen werden.")}finally{setLoading(false)}},[]);
-  useEffect(()=>{void load()},[load]);
-  const shown=useMemo(()=>guilds.filter(g=>`${g.name} ${g.guild_id}`.toLowerCase().includes(search.toLowerCase().trim())),[guilds,search]);
-  const submitGrant=async()=>{const value=Number(days);if(!lifetime&&(!Number.isInteger(value)||value<1))return toast.error("Gib mindestens einen Tag ein.");setBusy(true);try{await api.grantAdminPremiumServer(grant.guild_id,value,lifetime);toast.success("Server-Premium wurde vergeben. Der Serverinhaber erhält ein Popup.");setGrant(null);await load()}catch(e:any){toast.error(e?.message||"Premium konnte nicht vergeben werden.")}finally{setBusy(false)}};
-  const submitRevoke=async(deleteSettings:boolean)=>{setBusy(true);try{await api.revokeAdminPremiumServer(revoke.guild_id,deleteSettings);toast.success(deleteSettings?"Premium und alle Premium-Einstellungen wurden entfernt.":"Premium wurde entzogen; Einstellungen bleiben erhalten.");setRevoke(null);await load()}catch(e:any){toast.error(e?.message||"Premium konnte nicht entzogen werden.")}finally{setBusy(false)}};
-  return <div className="space-y-4"><div className="flex flex-col gap-3 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5 sm:flex-row sm:items-center"><div className="flex-1"><h3 className="font-black text-white">Premiumserver verwalten</h3><p className="mt-1 text-xs text-slate-500">Direkte Admin-Freigaben verbrauchen keinen Konto-Platz. Der tatsächliche Serverinhaber wird per Dashboard-Popup informiert.</p></div><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-600"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Server suchen …" className="rounded-xl border border-slate-700 cloudtix-admin-field bg-[#0a0a0a] py-2.5 pl-9 pr-3 text-sm text-white"/></div></div>{loading?<div className="grid min-h-48 place-items-center"><Loader2 className="animate-spin text-amber-300"/></div>:<div className="grid gap-3 lg:grid-cols-2">{shown.map(g=>{const active=g.state?.active;const direct=g.state?.direct_admin_grant;return <article key={g.guild_id} className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-4"><div className="flex gap-3">{g.icon?<img src={g.icon} alt="" className="h-11 w-11 rounded-xl"/>:<span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-800"><Server className="h-5 w-5 text-slate-500"/></span>}<div className="min-w-0 flex-1"><p className="truncate font-black text-white">{g.name}</p><p className="text-xs text-slate-600">{g.guild_id} · {g.members.toLocaleString(websiteLocale())} Mitglieder</p></div><span className={cn("h-fit rounded-full px-2.5 py-1 text-[10px] font-black",active?"bg-emerald-500/10 text-emerald-300":"bg-slate-800 text-slate-500")}>{active?direct?"Admin-Premium":"Konto-Premium":"Free"}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-800 pt-3"><div className="text-xs text-slate-500">{active?<><Clock3 className="mr-1 inline h-3.5 w-3.5"/>{g.state.duration_days===0?"Dauerhaft":`bis ${new Date(g.state.expires_at*1000).toLocaleDateString(websiteLocale())}`}</>:"Keine aktive Freigabe"}</div>{active?<button onClick={()=>setRevoke(g)} className="rounded-lg border border-red-500/25 px-3 py-2 text-xs font-bold text-red-300">Entziehen</button>:<button onClick={()=>{setGrant(g);setDays("30");setLifetime(false)}} className="rounded-lg bg-amber-400 px-3 py-2 text-xs font-black text-black">Premium geben</button>}</div></article>})}</div>}
-  {grant&&<Modal close={()=>setGrant(null)}><Crown className="h-7 w-7 text-amber-300"/><h3 className="mt-4 text-xl font-black text-white">{grant.name} Premium geben</h3><p className="mt-2 text-sm text-slate-400">Der Serverinhaber <strong className="text-white">{grant.owner_user_id}</strong> erhält danach ein eigenes Dashboard-Popup.</p><label className="mt-5 block text-xs font-bold text-slate-500">Beliebige Laufzeit in Tagen</label><input disabled={lifetime} value={days} onChange={e=>setDays(e.target.value)} type="number" min="1" className="mt-2 w-full rounded-xl border border-slate-700 cloudtix-admin-field bg-[#0a0a0a] px-4 py-3 text-white disabled:opacity-40"/><button onClick={()=>setLifetime(v=>!v)} className={cn("mt-3 flex w-full items-center gap-3 rounded-xl border p-3 text-left",lifetime?"border-amber-400/30 bg-amber-400/10":"border-slate-700")}><InfinityIcon className="h-5 w-5 text-amber-300"/><span className="text-sm font-bold text-white">Dauerhaftes Premium</span>{lifetime&&<CheckCircle2 className="ml-auto h-5 w-5 text-emerald-400"/>}</button><div className="mt-5 grid grid-cols-2 gap-2"><button onClick={()=>setGrant(null)} className="rounded-xl border border-slate-700 py-3 text-sm font-bold text-slate-300">Abbrechen</button><button disabled={busy} onClick={submitGrant} className="rounded-xl bg-amber-400 py-3 text-sm font-black text-black">Vergeben</button></div></Modal>}
-  {revoke&&<Modal close={()=>setRevoke(null)}><AlertTriangle className="h-7 w-7 text-red-300"/><h3 className="mt-4 text-xl font-black text-white">Premium von {revoke.name} entziehen?</h3><p className="mt-2 text-sm leading-6 text-slate-400">Wähle ausdrücklich, was mit den vorhandenen Premium-Einstellungen passieren soll.</p><button disabled={busy} onClick={()=>submitRevoke(false)} className="mt-5 w-full rounded-xl border border-blue-500/25 bg-blue-500/[0.06] p-4 text-left"><p className="font-black text-blue-200">Premium entziehen, Einstellungen behalten</p><p className="mt-1 text-xs leading-5 text-slate-400">Premium wird deaktiviert. Alle Konfigurationen und Inhalte bleiben in der Datenbank.</p></button><button disabled={busy} onClick={()=>submitRevoke(true)} className="mt-3 w-full rounded-xl border border-red-500/30 bg-red-500/[0.06] p-4 text-left"><p className="flex items-center gap-2 font-black text-red-300"><Trash2 className="h-4 w-4"/>Premium-Einstellungen endgültig löschen</p><p className="mt-1 text-xs leading-5 text-slate-400">Löscht Design, Backups, Server-Stats, Premium-Custom-Commands, Ticket-KI-Daten, Pull-Daten und Speedrun-Daten dieses Servers aus den Datenbanken.</p></button><button onClick={()=>setRevoke(null)} className="mt-3 w-full rounded-xl border border-slate-700 py-3 text-sm font-bold text-slate-300">Abbrechen</button></Modal>}
-  </div>;
+  const load = useCallback(async () => ((await api.getAdminPremiumServers()).guilds || []) as Guild[], []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "free">("all");
+  const [page, setPage] = useState(1);
+  const [grant, setGrant] = useState<Guild | null>(null);
+  const [revoke, setRevoke] = useState<Guild | null>(null);
+  const [days, setDays] = useState("30");
+  const [lifetime, setLifetime] = useState(false);
+  const [deleteSettings, setDeleteSettings] = useState(false);
+  const guilds = useMemo(() => resource.data || [], [resource.data]);
+  const shown = useMemo(() => guilds.filter((g) => (filter === "all" || Boolean(g.state?.active) === (filter === "active")) && `${g.name} ${g.guild_id}`.toLowerCase().includes(search.toLowerCase().trim())), [guilds, search, filter]);
+  const active = guilds.filter((g) => g.state?.active).length;
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const current = Math.min(page, pages);
+  const valid = lifetime || (/^\d+$/.test(days) && Number(days) >= 1);
+  const submitGrant = async () => {
+    if (grant && await run("grant", () => api.grantAdminPremiumServer(grant.guild_id, Number(days), lifetime), "Server-Premium vergeben. Der Inhaber sieht einen Hinweis im Dashboard.")) { setGrant(null); await resource.reload(); }
+  };
+  const submitRevoke = async () => {
+    if (revoke && await run("revoke", () => api.revokeAdminPremiumServer(revoke.guild_id, deleteSettings), deleteSettings ? "Premium entzogen und Premium-Einstellungen gelöscht." : "Premium entzogen. Die Einstellungen bleiben erhalten.")) { setRevoke(null); await resource.reload(); }
+  };
+  return <>
+    <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Premium-Server aktualisieren" />
+    <Loaded resource={resource} rows={8}>{() => <>
+      <Toolbar>
+        <SearchField value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Server oder Server-ID" />
+        <Segmented label="Premium-Status" value={filter} onChange={(value) => { setFilter(value); setPage(1); }} options={[
+          { value: "all", label: "Alle", count: guilds.length }, { value: "active", label: "Mit Premium", count: active }, { value: "free", label: "Ohne", count: guilds.length - active }]} />
+      </Toolbar>
+      <Section flush>{!shown.length ? <Empty title="Kein Server gefunden" /> : <Rows label="Server">{shown.slice((current - 1) * PAGE, current * PAGE).map((g) => {
+        const state = g.state || {};
+        return <Row key={g.guild_id} lead={<Avatar src={g.icon} name={g.name} size={36} square />} title={<span data-no-translate>{g.name}</span>} meta={`${number(g.members)} Mitglieder`}
+          trailing={<>
+            {state.active && <Status tone="ok">{state.duration_days === 0 ? "Unbegrenzt" : `Bis ${date(state.expires_at)}`}<small className="adm-muted">{state.direct_admin_grant ? "vom Team" : "über ein Konto"}</small></Status>}
+            {state.active ? <Button disabled={Boolean(busy)} onClick={() => { setRevoke(g); setDeleteSettings(false); }}>Entziehen</Button>
+              : <Button disabled={Boolean(busy)} onClick={() => { setGrant(g); setDays("30"); setLifetime(false); }}>Premium geben</Button>}
+          </>} />;
+      })}</Rows>}</Section>
+      <Pager page={current} pages={pages} onPage={setPage} />
+    </>}</Loaded>
+    {grant && <Dialog title={<>Premium für <span data-no-translate>{grant.name}</span></>} description="Der Serverinhaber bekommt einen Hinweis im Dashboard." busy={Boolean(busy)} onClose={() => setGrant(null)}
+      footer={<><Button disabled={Boolean(busy)} onClick={() => setGrant(null)}>Abbrechen</Button><Button tone="primary" busy={Boolean(busy)} disabled={!valid} onClick={() => void submitGrant()}>Vergeben</Button></>}>
+      <div className="adm-form">
+        <Setting title="Unbegrenzt" hint="Läuft nicht ab, bis das Team es entzieht."><Toggle label="Unbegrenzt" checked={lifetime} onChange={setLifetime} /></Setting>
+        {!lifetime && <Field label="Laufzeit in Tagen" error={!valid && "Mindestens ein ganzer Tag."}><Input data-initial-focus inputMode="numeric" value={days} onChange={(event) => setDays(event.target.value.replace(/\D/g, ""))} /></Field>}
+        <p className="adm-muted">Inhaber: <span data-no-translate>{grant.owner_user_id}</span></p>
+      </div>
+    </Dialog>}
+    {revoke && <Dialog title={<>Premium entziehen: <span data-no-translate>{revoke.name}</span></>} busy={Boolean(busy)} onClose={() => setRevoke(null)}
+      footer={<><Button data-initial-focus disabled={Boolean(busy)} onClick={() => setRevoke(null)}>Abbrechen</Button><Button tone="danger" busy={Boolean(busy)} onClick={() => void submitRevoke()}>{deleteSettings ? "Entziehen und löschen" : "Entziehen"}</Button></>}>
+      <div className="adm-choices" role="radiogroup" aria-label="Premium-Einstellungen">
+        {([[false, "Einstellungen behalten", "Premium endet. Konfiguration und Inhalte bleiben gespeichert und gelten wieder, sobald der Server erneut Premium hat."],
+          [true, "Premium-Einstellungen löschen", "Löscht Design, Backups, Server-Stats, eigene Premium-Befehle, Ticket-KI-, Pull- und Speedrun-Daten dieses Servers endgültig."]] as const).map(([value, title, text]) => (
+          <label key={title} data-checked={deleteSettings === value || undefined}><input type="radio" name="premium-settings" checked={deleteSettings === value} disabled={Boolean(busy)} onChange={() => setDeleteSettings(value)} /><span><b>{title}</b><small>{text}</small></span></label>
+        ))}
+      </div>
+    </Dialog>}
+  </>;
 }
-function Modal({children,close}:{children:React.ReactNode,close:()=>void}){
-  useWebsiteLocale();return <div className="fixed inset-0 z-[10030] grid place-items-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"><div className="relative w-full max-w-md rounded-3xl border border-slate-700 cloudtix-admin-card bg-[#151515] p-6 shadow-2xl"><button onClick={close} className="absolute right-4 top-4 text-slate-500 hover:text-white"><X className="h-5 w-5"/></button>{children}</div></div>}

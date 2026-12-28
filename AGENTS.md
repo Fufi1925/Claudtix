@@ -3,7 +3,10 @@
 - Das Produkt heißt ausschließlich **CloudTIX**. Frühere Namen (Oskar-Bot,
   University Bot) nicht mehr in Texten, Oberflächen oder Dokumenten verwenden.
 - Website und Dashboard laufen auf **Vercel** (`cloudtix.vercel.app`).
-- Bot, Schnittstelle, Musikserver und Statusbot laufen auf **Infynix**, dem
+- Der Statusdienst läuft auf **Cloudflare Workers** (Gratisplan), bewusst getrennt
+  von Vercel und Infynix. Quelle ist `hosting/cloudflare-status/`. Die öffentliche
+  Dienstadresse und Konto-IDs nicht ins Repository schreiben.
+- Bot, Schnittstelle und Musikserver laufen auf **Infynix**, dem
   offiziellen Hosting-Partner. **Railway wird nicht mehr genutzt.**
 - Verbindlicher Speicher ist **Aiven PostgreSQL**. Auf Infynix liegen nur
   Arbeits- und Rückfallkopien.
@@ -183,6 +186,23 @@ Beispiel:
 - Gestaltung und Quellenangabe für unslop (CC BY 4.0) stehen in
   `docs/dashboard/design.md`.
 
+# Admin-Dashboard
+
+- Auf Nutzerwunsch vollständig neu gebaut. Der Stand davor ist Commit
+  `95818c4`. Regeln und Dateien stehen in `docs/dashboard/design.md` unter
+  „Admin-Bereich“.
+- Neue oder geänderte Reiter nur aus `admin-ui.tsx` und `admin-workspace.css`
+  bauen. Keine Tailwind-Farben, Verläufe, Karten in Karten oder zusätzlichen
+  Admin-Stylesheets.
+- Reduzierte Bewegung gilt im Admin-Bereich ausdrücklich auch auf dem Desktop.
+  Die Desktop-Regel für Website-Animationen betrifft ihn nicht.
+- Endgültige oder weitreichende Aktionen immer über `useDashboardConfirmation`
+  bestätigen lassen und das Ziel nennen.
+- Nach Änderungen `node tools/check_admin_dashboard.cjs` ausführen und
+  Testdaten in `dashboard/tests/fixtures/admin-dashboard-data.cjs` ergänzen.
+- Diese Grenze gilt auch umgekehrt: Nutzer-Dashboard und öffentliche Website
+  verwenden die `adm-`-Klassen nicht.
+
 # Kein saisonales Design
 
 - Das Weihnachts- und Winterdesign samt Eckschalter, Schneefall und
@@ -198,7 +218,7 @@ Beispiel:
   und Prüfsumme in dieselbe Änderung. Keine Angaben erfinden und nichts als
   rechtssicher bezeichnen.
 - Auf Nutzerwunsch gilt `prefers-reduced-motion` hier auf allen Geräten, auch am
-  Desktop. Das ist die einzige Ausnahme von der Bewegungsregel oben.
+  Desktop. Wie im Admin-Bereich greift die Bewegungsregel oben hier nicht.
 - Der Cookie-Hinweis und der fliegende Cloudy bleiben auf diesen Seiten aus.
 
 # Cloudys Figur

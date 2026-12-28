@@ -68,6 +68,18 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id:"status-history-independent",label:"Channel Log · Status history is back",
+    summary:"The status page records every service again, from a separate host.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:statistics}} Status history is back"},
+      {type:"text",text:"{{emoji:check}} The bot server, website, API and Discord bot are now checked every minute. The status page shows each day and lists past disruptions."},
+      {type:"text",text:"{{emoji:security}} The checks run on a separate host. They keep running if the website or the bot goes down."},
+      {type:"text",text:"Recording starts on December 28, 2026. Earlier days have no measurements and stay marked that way."},
+      {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
+    ],
+  },
+  {
     id:"link-preview-tiles",label:"Channel Log · New link previews",
     summary:"Animated previews when you share a CloudTIX page in Discord.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
@@ -225,6 +237,21 @@ export const ANNOUNCEMENTS: Announcement[] = [
       {type:"text",text:"# {{emoji:settings}} Server plans and role automation"},
       {type:"text",text:"{{emoji:check}} Ask your connected assistant to set up categories, channels, roles and modules together. Review permissions, schedule temporary roles and use activity rules."},
       {type:"text",text:"{{emoji:check}} Compare saved settings with your server, repair differences and review supported undo actions in your account."},
+    ],
+  },
+  {
+    id: "2026-12-admin-rebuild",
+    label: "Channel Log · Admin area",
+    summary: "The team’s admin area, rebuilt from the ground up.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "28.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} The admin area, rebuilt" },
+      { type: "text", text: "**For the CloudTIX team.** Every tab has a new layout, sorted into eight groups. Press Ctrl K anywhere to find a tab, a server or a Discord ID." },
+      { type: "text", text: "{{emoji:security}} **Actions that can’t be undone** now ask first and name who or what they affect. Unsaved changes stay in place when you switch tabs." },
+      { type: "text", text: "{{emoji:check}} **On a phone**, lists open their details as a sheet, and tables turn into readable blocks." },
     ],
   },
   {

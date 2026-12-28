@@ -565,7 +565,9 @@ def test_alles_auf_deutsch():
     """
     print("\nDer Admin-Bereich ist auf Deutsch")
 
-    src = strip_ts(read_dash("components", "dashboard", "admin-content.tsx"))
+    # Die Reiter stehen in admin-content, die Discord-Aktionen in admin-actions.
+    src = strip_ts(read_dash("components", "dashboard", "admin-content.tsx")
+                   + read_dash("components", "dashboard", "admin-actions.tsx"))
 
     # Beschriftungen, die im Bild zu sehen waren.
     for wort in (
@@ -603,13 +605,14 @@ def test_alles_auf_deutsch():
         f"{verdaechtig[:3]}",
     )
 
-    # `needs` traegt die technischen Schluessel. Wurden die roh
-    # angezeigt, stand woertlich "Braucht: channel, amount" da.
+    # Frueher stand woertlich "Braucht: channel, amount" da. Jetzt steht
+    # jede Angabe als eigenes, beschriftetes Feld neben ihrer Aktion.
     check(
-        "die Pflichtfelder werden uebersetzt angezeigt",
-        "BRAUCHT[n]" in src and 'channel: "Kanal"' in src,
-        "sonst steht »Braucht: channel, amount« auf einer deutschen Seite",
+        "die Pflichtfelder sind beschriftete Felder",
+        'label="Kanal"' in src or 'title="Kanal"' in src,
+        "technische Schluessel gehoeren nicht auf eine deutsche Seite",
     )
+    check("und keine rohen Schluessel", "Braucht:" not in src)
 
     # Der Grund landet im Discord-Auditlog und steht dort dauerhaft.
     check(
@@ -620,8 +623,8 @@ def test_alles_auf_deutsch():
 
     # Die technischen Schluessel duerfen NICHT uebersetzt sein --
     # sonst nimmt die API die Aktion nicht mehr an.
-    for aktion in ('action: "ban"', 'action: "purge"',
-                   'action: "create_text_channel"', 'action: "scan_webhooks"'):
+    for aktion in ('action: "ban"', 'act("purge"',
+                   '"create_text_channel"', 'action: "scan_webhooks"'):
         check(f"{aktion} ist unveraendert", aktion in src,
               "die API kennt nur den englischen Schluessel")
 

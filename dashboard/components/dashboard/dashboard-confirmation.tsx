@@ -7,6 +7,7 @@ import { ShieldAlert, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
+import { ConfirmDialog } from "./admin-ui";
 import styles from "./dashboard-confirmation.module.css";
 
 type Copy = string | { de: string; en: string };
@@ -25,8 +26,8 @@ export function useDashboardConfirmation(): Confirm {
   return useContext(Context) ?? fallback;
 }
 
-/** User dashboard only. Navigating away cancels an unanswered request. */
-export function DashboardConfirmationProvider({ children, enabled }: { children: React.ReactNode; enabled: boolean }) {
+/** Navigating away cancels an unanswered request. The admin area uses its own dialog design. */
+export function DashboardConfirmationProvider({ children, surface }: { children: React.ReactNode; surface: "user" | "admin" }) {
   const pathname = usePathname();
   const [request, setRequest] = useState<DashboardConfirmation | null>(null);
   const resolve = useRef<((confirmed: boolean) => void) | null>(null);
@@ -44,12 +45,21 @@ export function DashboardConfirmationProvider({ children, enabled }: { children:
     resolve.current = done;
     setRequest(options);
   }), []);
-  useEffect(() => { finish(false); }, [pathname, enabled, finish]);
+  useEffect(() => { finish(false); }, [pathname, finish]);
   useEffect(() => () => { resolve.current?.(false); resolve.current = null; }, []);
-  return <Context.Provider value={enabled ? ask : null}>
+  return <Context.Provider value={ask}>
     {children}
-    {enabled && request && <ConfirmationDialog request={request} onFinish={finish} />}
+    {request && (surface === "admin" ? <AdminConfirmation request={request} onFinish={finish} /> : <ConfirmationDialog request={request} onFinish={finish} />)}
   </Context.Provider>;
+}
+
+function AdminConfirmation({ request, onFinish }: { request: DashboardConfirmation; onFinish: (confirmed: boolean) => void }) {
+  const { language } = useLanguage();
+  const copy = (value: Copy) => typeof value === "string" ? translateWebsiteText(value, language) : language === "en" ? value.en : value.de;
+  return <ConfirmDialog destructive={request.destructive} onFinish={onFinish}
+    title={request.title ? copy(request.title) : language === "en" ? "Confirm change" : "Änderung bestätigen"}
+    message={copy(request.message)} cancelLabel={language === "en" ? "Cancel" : "Abbrechen"}
+    confirmLabel={request.confirmLabel ? copy(request.confirmLabel) : language === "en" ? "Confirm" : "Bestätigen"} />;
 }
 
 function ConfirmationDialog({ request, onFinish }: { request: DashboardConfirmation; onFinish: (confirmed: boolean) => void }) {

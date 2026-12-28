@@ -107,7 +107,7 @@ def main():
         assert "firewall.is_management_path(firewall_path)" in server
         assert fw.is_management_path("/api/v1/firewall/check")
         panel=(ROOT/"dashboard/components/dashboard/firewall-panel.tsx").read_text(encoding="utf-8")
-        assert "<select" not in panel and "CustomSelect" in panel
+        assert "<select" not in panel and "Select" in panel and "bulkUnbanFirewall" in panel
         assert "bulkUnbanFirewall" in panel and "acknowledgeFirewallIncident" in panel
         # The Grok route may persist a report, but never calls mutation functions.
         route=(ROOT/"bot/api/routes/firewall.py").read_text(encoding="utf-8")

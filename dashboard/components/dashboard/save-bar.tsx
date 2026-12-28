@@ -197,9 +197,14 @@ export function useUnsavedGuard(active: boolean, onBlocked: () => void) {
       blocked.current();
     };
 
+    // Reiter ohne eigene Adresse (Admin-Bereich) fragen vor dem Wechsel an.
+    const onTab = (event: Event) => { event.preventDefault(); blocked.current(); };
+
     window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("dashboard-before-tab", onTab);
     document.addEventListener("click", onClick, true);
     return () => {
+      window.removeEventListener("dashboard-before-tab", onTab);
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };

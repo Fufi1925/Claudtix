@@ -59,6 +59,11 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
     [history, open, sheetRange, minute],
   );
   const measured = !!days && SERVICE_IDS.some((id) => uptime(days[id]).percent !== null);
+  // A short record must not read like a clean record for the whole range.
+  const firstShown = days?.website[0]?.start ?? 0;
+  const firstMeasured = days
+    ? Math.min(...SERVICE_IDS.flatMap((id) => days[id].filter((day) => day.known_seconds > 0).map((day) => day.start)))
+    : 0;
   const historyPending = !history && !historyFailed;
   const entries = days ? disruptions(days) : [];
 
@@ -290,10 +295,15 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
             </p>
           ) : entries.length === 0 ? (
             <p className={styles.note}>
-              {t(
-                `In den letzten ${range} Tagen wurde keine Störung gemessen.`,
-                `No disruption was measured in the last ${range} days.`,
-              )}
+              {firstMeasured && firstMeasured > firstShown
+                ? t(
+                    `Gemessen wird seit ${text.date(firstMeasured)}. Seitdem gab es keine gemessene Störung.`,
+                    `Measurements started on ${text.date(firstMeasured)}. No disruption has been measured since.`,
+                  )
+                : t(
+                    `In den letzten ${range} Tagen wurde keine Störung gemessen.`,
+                    `No disruption was measured in the last ${range} days.`,
+                  )}
             </p>
           ) : (
             <>

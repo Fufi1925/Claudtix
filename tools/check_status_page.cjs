@@ -14,8 +14,8 @@ function answer(url, scenario) {
     const today = Math.floor(now / DAY) * DAY;
     const days = id => Array.from({ length: 90 }, (_, i) => {
       const start = today - (89 - i) * DAY, end = Math.min(start + DAY, now), span = end - start;
-      const down = id === "bot" && i === 71 ? 4500 : 0, degraded = id === "api" && [30, 71, 86].includes(i) ? 1500 : 0;
-      const plan = id === "server" && i === 60 ? 2400 : 0, known = i < 8 ? 0 : span;
+      const old = scenario !== "new", down = old && id === "bot" && i === 71 ? 4500 : 0, degraded = old && id === "api" && [30, 71, 86].includes(i) ? 1500 : 0;
+      const plan = old && id === "server" && i === 60 ? 2400 : 0, known = i < (scenario === "new" ? 89 : 8) ? 0 : span;
       return { start, end, known_seconds: known, down_seconds: down, degraded_seconds: degraded, maintenance_seconds: plan, operational_seconds: known - down - degraded - plan, latency_ms: 90 };
     });
     return { ok: true, data: { source: "monitor", persistent: true, components: Object.fromEntries(ids.map(id => [id, days(id)])) } };
@@ -46,7 +46,7 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
   const notice = page.locator('[aria-labelledby="cookie-hinweis-titel"]');
   await notice.waitFor({ timeout: 6000 }).then(() => page.keyboard.press("Escape")).catch(() => {});
   const main = page.locator("[data-status-page]");
-  const expected = { healthy: "operational", direct: "operational", outage: "down", broken: "unknown" }[scenario];
+  const expected = { healthy: "operational", direct: "operational", outage: "down", broken: "unknown", new: "operational" }[scenario];
   await main.locator(`[data-status-overall="${expected}"]`).waitFor();
   await page.waitForTimeout(900);
 
@@ -56,8 +56,13 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
   assert.deepEqual(small, [], label + ": small targets");
   if (shots) await page.screenshot({ path: `${shots}/${label}.png`, fullPage: true });
 
-  const history = ["healthy", "outage"].includes(scenario);
+  const history = ["healthy", "outage", "new"].includes(scenario);
   assert.equal(await main.locator("[data-history-missing]").count(), history ? 0 : 1, label);
+  if (scenario === "new") {
+    assert.match(await main.locator('[aria-labelledby="status-history"]').innerText(), /Gemessen wird seit/, label);
+    await context.close();
+    return label;
+  }
   if (!phone) {
     const bot = main.locator('[data-service="bot"]'), toggle = bot.locator("button[aria-expanded]");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
@@ -115,7 +120,7 @@ async function run(browser, { width, height = 844, scenario, language = "de", th
       { width: 1366, scenario: "direct" }, { width: 820, scenario: "outage", language: "en" },
       { width: 390, scenario: "healthy" }, { width: 390, scenario: "outage", theme: "light" },
       { width: 390, scenario: "direct", language: "en" }, { width: 320, scenario: "outage", reduced: true },
-      { width: 390, scenario: "broken" },
+      { width: 390, scenario: "broken" }, { width: 1366, scenario: "new" },
     ];
     const done = [];
     // Three pages at a time keep the check short without starving the server.

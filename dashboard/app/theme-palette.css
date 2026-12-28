@@ -68,29 +68,10 @@
   --surface: #f1f4f9;
   --card-border: #d8e0eb;
 }
-:root[data-theme="light"] .cloudtix-admin-shell.cloudtix-admin-shell,
-:root[data-theme="light"] body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
-  --admin-palette-black: #ffffff;
-  --admin-palette-panel: #ffffff;
-  --admin-palette-white: #182338;
-  --admin-palette-gray: #52627a;
-  --admin-palette-line: #d8e0eb;
-  --admin-palette-line-soft: #e5eaf2;
-  --admin-palette-raised: #eef2f7;
-  --cloudtix-admin-card: #ffffff;
-  --cloudtix-admin-field: #f1f4f9;
-  --cloudtix-admin-hover: #eef2f7;
-  --admin-card: #ffffff;
-  --admin-field: #f1f4f9;
-  --admin-border: #d8e0eb;
-  --card: #ffffff;
-  --surface: #f1f4f9;
-  --card-border: #d8e0eb;
-}
-:root[data-theme="light"] :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation) {
+:root[data-theme="light"] .cloudtix-workspace-navigation {
   background: #ffffff;
 }
-:root[data-theme="light"] :is(.cloudtix-workspace-brand, .cloudtix-admin-brand) img,
+:root[data-theme="light"] .cloudtix-workspace-brand img,
 :root[data-theme="light"] :is(header, footer) a img[src*="cloudtix_pf"],
 :root[data-theme="light"] img[src*="cloudtix_pf"]:is([width="32"], [width="38"], [width="40"], [width="126"]) {
   background-color: #172033;
@@ -132,7 +113,6 @@
   color: #182338;
 }
 :root[data-theme="light"] .idea-input::placeholder { color: #607087; }
-:root[data-theme="light"] .discord-id-inspectable:is(:hover, :focus) { color: #2858a5 !important; }
 :root[data-theme="light"] .home-glass { background: rgb(255 255 255 / .9); border-color: #d8e0eb; box-shadow: 0 10px 30px rgb(24 35 56 / .05); }
 :root[data-theme="light"] [class~="bg-clip-text"]:not(:where([data-theme-fixed], [data-theme-fixed] *)) {
   background-image: linear-gradient(135deg, #182338, #53647d);

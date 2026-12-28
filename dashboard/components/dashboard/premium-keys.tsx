@@ -1,1009 +1,196 @@
 "use client";
-import { DashboardToggle } from "@/components/ui/dashboard-toggle";
-
 
 /**
- * Lizenz-Keys — die Verwaltung.
- *
- * Hiess frueher `PremiumAdmin` und war DER Premium-Reiter. Seit der
- * Zusammenlegung ist Premium kontobasiert und kommt aus dem
- * Beta-Antrag; neue Keys werden nicht mehr ausgegeben. Bestehende
- * muessen aber sperrbar und einsehbar bleiben — deshalb lebt dieser
- * Teil weiter, nur eine Ebene tiefer: im neuen Reiter unter einem
- * Abschnitt, den man aufklappt.
- *
- * Was das Layout traegt:
- *
- *   * Die Liste ist der Kern. Alles andere ist eine Zahl darueber
- *     oder ein Formular, das man oeffnet.
- *   * Jedes Feld der API ist erreichbar. Daten und Hash stehen in
- *     einer Zeile, die man aufklappt.
- *   * Mengen-Arbeit laeuft ueber Auswahl, nicht ueber fuenfzig
- *     Bestaetigungen.
- *   * Nichts ist erfunden. Wo etwas unbekannt ist, steht das da.
+ * Lizenz-Keys. Premium hängt heute am Konto; Keys müssen trotzdem einsehbar
+ * und sperrbar bleiben. Gespeichert ist nur ihre Prüfsumme, der Klartext
+ * erscheint deshalb genau einmal nach dem Erstellen.
  */
 
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle, ArrowUpDown, Ban, CheckCircle2, ChevronDown, Copy,
-  Download, KeyRound, Plus, RefreshCw, Search, ShieldCheck, Trash2,
-  Undo2, X,
-} from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import { Download, Plus } from "lucide-react";
 import { toast } from "sonner";
-
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { CountUp, Reveal } from "@/components/ui/reveal";
-
-/* ── types ─────────────────────────────────────────────────────────── */
+import { dateTime, number } from "@/lib/admin-format";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { Button, CopyId, Dialog, Empty, Facts, Field, Figures, Input, Loaded, Notice, Pager, SearchField, Section, Segmented, Select, Status, Tone, Toolbar, copyText, errorText, useAction, useResource } from "./admin-ui";
 
 type KeyState = "active" | "unclaimed" | "expired" | "revoked";
-type Filter = "all" | KeyState;
-type SortBy = "created" | "expires" | "state";
-
 interface KeyRow {
-  key_hash: string;
-  product: string;
-  duration: number;
-  created_at: number | null;
-  created_by: string | null;
-  created_name: string;
-  note: string;
-  redeemed_by: string | null;
-  redeemed_name: string;
-  redeemed_at: number | null;
-  expires_at: number | null;
-  revoked: number;
+  key_hash: string; product: string; duration: number; created_at: number | null; created_by: string | null; created_name: string; note: string;
+  redeemed_by: string | null; redeemed_name: string; redeemed_at: number | null; expires_at: number | null; revoked: number;
 }
-
-/* ── helpers ───────────────────────────────────────────────────────── */
-
-const INPUT =
-  "w-full cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white " +
-  "placeholder:text-slate-600 focus:border-primary/50 focus:outline-none transition-colors";
-
-const STATES: Record<KeyState, { label: string; dot: string; chip: string }> = {
-  active: {
-    label: "Aktiv",
-    dot: "bg-emerald-400",
-    chip: "text-emerald-300 bg-emerald-500/10 border-emerald-500/20",
-  },
-  unclaimed: {
-    label: "Offen",
-    dot: "bg-sky-400",
-    chip: "text-sky-300 bg-sky-500/10 border-sky-500/20",
-  },
-  expired: {
-    label: "Abgelaufen",
-    dot: "bg-slate-500",
-    chip: "text-slate-400 bg-slate-500/10 border-slate-600/20",
-  },
-  revoked: {
-    label: "Gesperrt",
-    dot: "bg-red-400",
-    chip: "text-red-300 bg-red-500/10 border-red-500/20",
-  },
+const STATES: Record<KeyState, { label: string; tone: Tone }> = {
+  active: { label: "Aktiv", tone: "ok" }, unclaimed: { label: "Offen", tone: "info" }, expired: { label: "Abgelaufen", tone: "idle" }, revoked: { label: "Gesperrt", tone: "bad" },
 };
-
-function stateOf(row: KeyRow, now: number): KeyState {
+const ORDER = Object.keys(STATES) as KeyState[];
+const PAGE = 30;
+function stateOf(row: KeyRow): KeyState {
   if (row.revoked) return "revoked";
   if (!row.redeemed_by) return "unclaimed";
-  if (row.expires_at && row.expires_at * 1000 <= now) return "expired";
-  return "active";
+  return row.expires_at && row.expires_at * 1000 <= Date.now() ? "expired" : "active";
 }
-
-function fmtDate(seconds?: number | null): string {
-  if (!seconds) return "—";
-  return new Date(seconds * 1000).toLocaleDateString(websiteLocale(), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function fmtDateTime(seconds?: number | null): string {
-  if (!seconds) return "—";
-  return new Date(seconds * 1000).toLocaleString(websiteLocale(), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-/** "noch 12 Tage", or null when it never ends. */
-function remaining(seconds?: number | null): number | null {
-  if (!seconds) return null;
-  return Math.max(0, Math.ceil((seconds * 1000 - Date.now()) / 86_400_000));
-}
-
-/** Who this key belongs to, in the most useful form available. */
-function ownerLabel(row: KeyRow): string {
-  if (!row.redeemed_by) return "—";
-  return row.redeemed_name
-    ? `${row.redeemed_name} · ${row.redeemed_by}`
-    : row.redeemed_by;
-}
-
-/* ── small pieces ──────────────────────────────────────────────────── */
-
-function Stat({
-  label,
-  value,
-  hint,
-  tone,
-  active,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  tone: string;
-  active?: boolean;
-  onClick?: () => void;
-}) {
-  useWebsiteLocale();
-  // The numbers double as filters — seeing "7 expired" and having to
-  // then find the filter for it is a step nobody should need.
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag
-      onClick={onClick}
-      className={cn(
-        "text-left rounded-2xl border px-4 py-3.5 transition-all",
-        active
-          ? "border-primary/40 bg-primary/[0.08]"
-          : "border-slate-800 cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f]/60",
-        onClick && "hover:border-slate-700"
-      )}
-    >
-      <p className={cn("text-2xl font-black tabular-nums", tone)}>
-        <CountUp value={value} />
-      </p>
-      <p className="text-[11px] text-slate-400 mt-0.5">{label}</p>
-      <p className="text-[10px] text-slate-600 mt-0.5">{hint}</p>
-    </Tag>
-  );
-}
-
-function Panel({
-  icon: Icon,
-  title,
-  subtitle,
-  right,
-  children,
-  tone = "plain",
-}: {
-  icon: any;
-  title: string;
-  subtitle?: string;
-  right?: React.ReactNode;
-  children?: React.ReactNode;
-  tone?: "plain" | "muted";
-}) {
-  useWebsiteLocale();
-  return (
-    <section
-      className={cn(
-        "rounded-3xl border p-5 space-y-4",
-        tone === "muted"
-          ? "border-slate-800/70 cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f]/40"
-          : "border-slate-800 cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f]/60"
-      )}
-    >
-      <header className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-xl bg-primary/10 grid place-items-center shrink-0">
-          <Icon className="h-4 w-4 text-primary" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-white">{title}</h3>
-          {subtitle && (
-            <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>
-          )}
-        </div>
-        {right}
-      </header>
-      {children}
-    </section>
-  );
-}
-
-/* ── the tab ───────────────────────────────────────────────────────── */
+const owner = (row: KeyRow) => row.redeemed_name || row.redeemed_by || "";
 
 export function PremiumKeys() {
-  useWebsiteLocale();
-  const [rows, setRows] = useState<KeyRow[]>([]);
-  const [role, setRole] = useState<any>(null);
-  const [stats, setStats] = useState<any>(null);
-  const [setup, setSetup] = useState({ pepper: true, token: true, url: true });
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-
-  const [filter, setFilter] = useState<Filter>("all");
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async () => {
+    const res = await api.listPremiumKeys(500);
+    return { rows: (res?.keys || []) as KeyRow[], role: res?.role || null, stats: res?.stats || {}, pepper: Boolean(res?.pepper_set), token: Boolean(res?.partner_token_set), url: Boolean(res?.template_url_set) };
+  }, []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [filter, setFilter] = useState<"all" | KeyState>("all");
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<SortBy>("created");
+  const [sortBy, setSortBy] = useState<"created" | "expires" | "state">("created");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [minting, setMinting] = useState(false);
+  const rows = useMemo(() => resource.data?.rows || [], [resource.data]);
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return rows.filter((row) => (filter === "all" || stateOf(row) === filter) && `${row.redeemed_by || ""} ${row.redeemed_name || ""} ${row.note || ""} ${row.key_hash}`.toLowerCase().includes(needle))
+      .sort((a, b) => sortBy === "state" ? ORDER.indexOf(stateOf(a)) - ORDER.indexOf(stateOf(b))
+        // Unbegrenzte Keys laufen nie ab und stehen deshalb hinten.
+        : sortBy === "expires" ? (a.expires_at ?? Number.MAX_SAFE_INTEGER) - (b.expires_at ?? Number.MAX_SAFE_INTEGER) : (b.created_at ?? 0) - (a.created_at ?? 0));
+  }, [rows, filter, query, sortBy]);
+  // Nur was noch in der Liste steht, darf eine Sammelaktion treffen.
+  const chosen = useMemo(() => rows.filter((row) => selected.has(row.key_hash)).map((row) => row.key_hash), [rows, selected]);
+  const allShown = visible.length > 0 && visible.every((row) => selected.has(row.key_hash));
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE));
+  const current = Math.min(page, pages);
+  const pick = (hashes: string[], on: boolean) => setSelected((old) => { const next = new Set(old); hashes.forEach((hash) => on ? next.add(hash) : next.delete(hash)); return next; });
 
-  const [showMint, setShowMint] = useState(false);
+  const runOne = async (row: KeyRow, what: "revoke" | "unrevoke" | "delete") => {
+    if (what !== "unrevoke" && !await confirm(what === "delete"
+      ? { title: "Key endgültig löschen?", message: "Der Eintrag verschwindet samt Verlauf und lässt sich nicht wiederherstellen.", confirmLabel: "Löschen", destructive: true }
+      : { title: "Key sperren?", message: "Premium endet sofort, auch im Template-Bot. Die Sperre lässt sich aufheben.", confirmLabel: "Sperren", destructive: true })) return;
+    if (await run(row.key_hash, () => what === "delete" ? api.deletePremiumKey(row.key_hash) : api.revokePremiumKey(row.key_hash, what === "unrevoke"), (res) => res?.result || "Erledigt.")) await resource.reload();
+  };
+  const runBulk = async (what: "revoke" | "delete") => {
+    const count = chosen.length;
+    if (!count || !await confirm({ title: what === "delete" ? `${count} Keys löschen?` : `${count} Keys sperren?`, confirmLabel: what === "delete" ? "Löschen" : "Sperren", destructive: true,
+      message: what === "delete" ? "Die ausgewählten Einträge verschwinden endgültig." : "Für alle ausgewählten Keys endet Premium sofort." })) return;
+    await run("bulk", async () => {
+      let failed = 0;
+      // Ein Fehler hält die übrigen nicht auf.
+      for (const hash of chosen) try { await (what === "delete" ? api.deletePremiumKey(hash) : api.revokePremiumKey(hash, false)); } catch { failed += 1; }
+      if (failed) toast.warning(`${count - failed} erledigt, ${failed} fehlgeschlagen.`); else toast.success(`${count} Keys bearbeitet.`);
+      setSelected(new Set());
+    });
+    await resource.reload();
+  };
+  const exportCsv = () => {
+    const cell = (value: unknown) => { const text = String(value ?? ""); return `"${(/^[=+@\-\t\r\n]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`; };
+    const lines = visible.map((row) => [STATES[stateOf(row)].label, row.redeemed_by, row.redeemed_name, row.duration === 0 ? "unbegrenzt" : row.duration, dateTime(row.created_at), dateTime(row.redeemed_at), row.expires_at ? dateTime(row.expires_at) : "nie", row.note, row.key_hash].map(cell).join(","));
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + ["status,besitzer_id,besitzer_name,laufzeit_tage,erstellt,eingeloest,laeuft_ab,notiz,hash", ...lines].join("\n")], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `premium-keys-${new Date().toISOString().slice(0, 10)}.csv`; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return <>
+    <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Lizenz-Keys aktualisieren" />
+    <Loaded resource={resource} rows={7} figures={4}>{({ role, stats, pepper, token, url }) => {
+      const problems = [
+        !pepper && ["PREMIUM_KEY_PEPPER", "Ohne diesen Wert lassen sich keine Keys erstellen. Wird er geändert, verfallen alle bisherigen."],
+        !token && ["PREMIUM_PARTNER_TOKEN", "Der Template-Bot kann nicht nachfragen, wer Premium hat."],
+        !url && ["TEMPLATE_BOT_URL", "Sperren wirken im Template-Bot erst nach bis zu fünf Minuten."],
+      ].filter(Boolean) as string[][];
+      return <>
+        {problems.length > 0 && <Notice tone="warn" title="Einrichtung unvollständig"><ul className="adm-bullets">{problems.map(([code, text]) => <li key={code}><span data-no-translate>{code}</span>: <span>{text}</span></li>)}</ul></Notice>}
+        <Figures items={[
+          { label: "Aktiv", value: number(stats.active ?? 0), note: `${stats.lifetime ?? 0} davon unbegrenzt` },
+          { label: "Nicht eingelöst", value: number(stats.unclaimed ?? 0) },
+          { label: "Läuft bald ab", value: number(stats.expiring_soon ?? 0), note: "in 7 Tagen", tone: stats.expiring_soon ? "warn" : undefined, onClick: () => { setFilter("active"); setSortBy("expires"); setPage(1); } },
+          { label: "Neu in 30 Tagen", value: number(stats.created_30d ?? 0), note: `${stats.total ?? 0} insgesamt` },
+        ]} />
+        <p className="adm-muted">Premium-Rolle: {!role?.configured ? "nicht eingerichtet. Die Rollen-ID steht unter Bot-Einstellungen." : role.ok ? <><span data-no-translate>{role.name}</span>, {number(role.members ?? 0)} Mitglieder. Abgleich alle 10 Minuten.</> : role.problem}</p>
+        <Toolbar>
+          <SearchField value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Name, ID, Notiz oder Prüfsumme" label="Keys durchsuchen" />
+          <Select aria-label="Sortierung" value={sortBy} onChange={setSortBy} options={[{ value: "created", label: "Neueste zuerst" }, { value: "expires", label: "Bald ablaufende zuerst" }, { value: "state", label: "Nach Status" }]} />
+          <Button icon={Download} disabled={!visible.length} onClick={exportCsv}>CSV</Button>
+          <Button tone="primary" icon={Plus} onClick={() => setMinting(true)}>Key erstellen</Button>
+        </Toolbar>
+        <Segmented label="Keys filtern" value={filter} onChange={(value) => { setFilter(value); setPage(1); }} options={[{ value: "all", label: "Alle", count: rows.length }, ...ORDER.map((state) => ({ value: state, label: STATES[state].label, count: rows.filter((row) => stateOf(row) === state).length }))]} />
+        <Section flush>
+          {visible.length > 0 && <div className="adm-selectbar">
+            <label className="adm-check"><input type="checkbox" checked={allShown} onChange={() => pick(visible.map((row) => row.key_hash), !allShown)} /><span>{chosen.length ? `${chosen.length} ausgewählt` : `Alle ${visible.length} auswählen`}</span></label>
+            {chosen.length > 0 && <div className="adm-actions"><Button busy={busy === "bulk"} disabled={Boolean(busy)} onClick={() => void runBulk("revoke")}>Sperren</Button><Button tone="danger" disabled={Boolean(busy)} onClick={() => void runBulk("delete")}>Löschen</Button><Button tone="plain" onClick={() => setSelected(new Set())}>Auswahl aufheben</Button></div>}
+          </div>}
+          {!visible.length ? <Empty title={rows.length ? "Kein Key passt" : "Noch kein Key erstellt"} /> : <ul className="adm-rows">{visible.slice((current - 1) * PAGE, current * PAGE).map((row) => {
+            const state = stateOf(row);
+            return <li key={row.key_hash} className="adm-keyrow" data-selected={selected.has(row.key_hash) || undefined}>
+              <label className="adm-check"><input type="checkbox" checked={selected.has(row.key_hash)} aria-label={`Key ${owner(row) || row.key_hash.slice(0, 8)} auswählen`} onChange={() => pick([row.key_hash], !selected.has(row.key_hash))} /></label>
+              <details>
+                <summary><span className="adm-row-text"><b>{owner(row) ? <span data-no-translate>{owner(row)}</span> : "Nicht eingelöst"}</b><small>{row.duration === 0 ? "Unbegrenzt" : `${row.duration} Tage`}{row.note && <> · <span data-no-translate>{row.note}</span></>}</small></span><Status tone={STATES[state].tone}>{STATES[state].label}</Status></summary>
+                <Facts items={[
+                  ["Erstellt", dateTime(row.created_at)], ["Erstellt von", <span key="c" data-no-translate>{row.created_name || row.created_by || "—"}</span>],
+                  ["Eingelöst", dateTime(row.redeemed_at)], ["Eingelöst von", row.redeemed_by ? <CopyId key="r" value={row.redeemed_by} /> : "—"],
+                  ["Läuft ab", row.redeemed_by && !row.expires_at ? "Nie" : dateTime(row.expires_at)], ["Produkt", <span key="p" data-no-translate>{row.product}</span>], ["Prüfsumme", <CopyId key="h" value={row.key_hash} label="Prüfsumme kopieren" />],
+                ]} />
+                <div className="adm-actions" style={{ padding: "12px 0 6px" }}><Button busy={busy === row.key_hash} disabled={Boolean(busy)} onClick={() => void runOne(row, row.revoked ? "unrevoke" : "revoke")}>{row.revoked ? "Sperre aufheben" : "Sperren"}</Button><Button tone="danger" disabled={Boolean(busy)} onClick={() => void runOne(row, "delete")}>Löschen</Button></div>
+              </details>
+            </li>;
+          })}</ul>}
+        </Section>
+        <Pager page={current} pages={pages} onPage={setPage} />
+        {minting && <MintDialog pepper={pepper} onClose={() => setMinting(false)} onCreated={() => void resource.reload()} />}
+      </>;
+    }}</Loaded>
+  </>;
+}
+
+function MintDialog({ pepper, onClose, onCreated }: { pepper: boolean; onClose: () => void; onCreated: () => void }) {
+  const confirm = useDashboardConfirmation();
+  const { busy, run } = useAction();
   const [days, setDays] = useState("30");
   const [count, setCount] = useState("1");
   const [recipient, setRecipient] = useState("");
   const [note, setNote] = useState("");
   const [fresh, setFresh] = useState<string[]>([]);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await api.listPremiumKeys(500);
-      setRows(res?.keys || []);
-      setRole(res?.role || null);
-      setStats(res?.stats || null);
-      setSetup({
-        pepper: Boolean(res?.pepper_set),
-        token: Boolean(res?.partner_token_set),
-        url: Boolean(res?.template_url_set),
-      });
-      // A key that vanished must not stay selected, or a bulk action
-      // would try to touch a row that is no longer there.
-      setSelected((old) => {
-        const alive = new Set((res?.keys || []).map((k: KeyRow) => k.key_hash));
-        return new Set([...old].filter((h) => alive.has(h)));
-      });
-    } catch (err: any) {
-      toast.error(err?.message || "Keys konnten nicht geladen werden.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const now = Date.now();
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const list = rows.filter((row) => {
-      if (filter !== "all" && stateOf(row, now) !== filter) return false;
-      if (!needle) return true;
-      return [row.redeemed_by, row.redeemed_name, row.note, row.key_hash]
-        .filter(Boolean)
-        .some((f) => String(f).toLowerCase().includes(needle));
-    });
-
-    const order: KeyState[] = ["active", "unclaimed", "expired", "revoked"];
-    return [...list].sort((a, b) => {
-      if (sortBy === "state") {
-        return order.indexOf(stateOf(a, now)) - order.indexOf(stateOf(b, now));
-      }
-      if (sortBy === "expires") {
-        // Never-expiring keys last: they are not "soonest".
-        const av = a.expires_at ?? Number.MAX_SAFE_INTEGER;
-        const bv = b.expires_at ?? Number.MAX_SAFE_INTEGER;
-        return av - bv;
-      }
-      return (b.created_at ?? 0) - (a.created_at ?? 0);
-    });
-  }, [rows, filter, query, sortBy, now]);
-
-  const allShownSelected =
-    visible.length > 0 && visible.every((r) => selected.has(r.key_hash));
-
-  const toggleAll = () => {
-    setSelected((old) => {
-      const next = new Set(old);
-      if (allShownSelected) visible.forEach((r) => next.delete(r.key_hash));
-      else visible.forEach((r) => next.add(r.key_hash));
-      return next;
-    });
+  const [problem, setProblem] = useState("");
+  const [copied, setCopied] = useState(false);
+  const duration = Number(days), amount = Number(count);
+  const errors = {
+    days: !/^\d+$/.test(days) || duration > 3650 ? "0 (unbegrenzt) bis 3650 Tage." : "",
+    count: !/^\d+$/.test(count) || amount < 1 || amount > 25 ? "1 bis 25 Keys." : amount > 1 && recipient ? "An eine Person geht immer nur ein Key." : "",
+    recipient: recipient && !/^\d{15,25}$/.test(recipient) ? "Eine Discord-ID hat 15 bis 25 Ziffern." : "",
   };
-
-  const toggleOne = (hash: string) => {
-    setSelected((old) => {
-      const next = new Set(old);
-      next.has(hash) ? next.delete(hash) : next.add(hash);
-      return next;
-    });
+  const close = async () => {
+    if (busy) return;
+    if (fresh.length && !copied && !await confirm({ title: "Keys notiert?", message: "Die Keys lassen sich später nicht mehr anzeigen.", confirmLabel: "Schließen", destructive: true })) return;
+    onClose();
   };
-
-  /* ── actions ─────────────────────────────────────────────────────── */
-
-  const mint = async () => {
-    const duration = Number(days);
-    if (Number.isNaN(duration) || duration < 0 || duration > 3650) {
-      toast.error("Laufzeit: 0 (unbegrenzt) bis 3650 Tage.");
-      return;
-    }
-    const amount = Math.max(1, Math.min(25, Number(count) || 1));
-    if (amount > 1 && recipient.trim()) {
-      toast.error("Mehrere Keys lassen sich nicht an eine Person schicken.");
-      return;
-    }
-    if (recipient.trim() && !/^\d{15,25}$/.test(recipient.trim())) {
-      toast.error("Die Discord-ID besteht nur aus Ziffern.");
-      return;
-    }
-
-    setBusy(true);
+  const mint = () => run("mint", async () => {
+    const made: string[] = [];
+    setProblem("");
     try {
-      const made: string[] = [];
-      for (let i = 0; i < amount; i++) {
-        const res = await api.createPremiumKey({
-          days: duration,
-          user_id: recipient.trim() || undefined,
-          note: note.trim() || undefined,
-        });
+      for (let index = 0; index < amount; index += 1) {
+        const res = await api.createPremiumKey({ days: duration, user_id: recipient || undefined, note: note.trim() || undefined });
         made.push(res.key);
-        if (res.delivery && !["sent", "none"].includes(res.delivery)) {
-          toast.warning(res.result);
-        } else if (res.delivery === "sent") {
-          toast.success(res.result);
-        }
+        if (res.delivery === "sent") toast.success(res.result); else if (res.delivery && res.delivery !== "none") toast.warning(res.result);
       }
-      setFresh(made);
-      if (amount > 1) toast.success(`${amount} Keys erstellt.`);
-      setRecipient("");
-      setNote("");
-      setCount("1");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Key konnte nicht erstellt werden.");
-    } finally {
-      setBusy(false);
+    } catch (error) { setProblem(errorText(error)); throw error; } finally {
+      // Auch bei einem Abbruch dürfen schon erstellte Keys nicht verloren gehen.
+      if (made.length) { setFresh((old) => [...old, ...made]); setCopied(false); onCreated(); }
     }
-  };
-
-  const runOne = async (
-    hash: string,
-    what: "revoke" | "unrevoke" | "delete"
-  ) => {
-    if (what === "delete" && !localizedConfirm("Diesen Key endgültig löschen?")) return;
-    if (
-      what === "revoke" &&
-      !localizedConfirm("Sperren? Premium wird sofort entzogen, auch im Template-Bot.")
-    ) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const res =
-        what === "delete"
-          ? await api.deletePremiumKey(hash)
-          : await api.revokePremiumKey(hash, what === "unrevoke");
-      toast.success(res?.result || "Erledigt.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Fehlgeschlagen.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const runBulk = async (what: "revoke" | "delete") => {
-    const hashes = [...selected];
-    if (hashes.length === 0) return;
-    const word = what === "delete" ? "endgültig löschen" : "sperren";
-    if (!localizedConfirm(`${hashes.length} Keys ${word}?`)) return;
-
-    setBusy(true);
-    let done = 0;
-    let failed = 0;
-    try {
-      for (const hash of hashes) {
-        try {
-          if (what === "delete") await api.deletePremiumKey(hash);
-          else await api.revokePremiumKey(hash, false);
-          done++;
-        } catch {
-          // Keep going: one bad row must not strand the other forty.
-          failed++;
-        }
-      }
-      if (failed) toast.warning(`${done} erledigt, ${failed} fehlgeschlagen.`);
-      else toast.success(`${done} Keys ${what === "delete" ? "gelöscht" : "gesperrt"}.`);
-      setSelected(new Set());
-      await load();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  /** Everything currently shown, as CSV. Never the keys — only hashes. */
-  const exportCsv = () => {
-    const header = [
-      "status", "besitzer_id", "besitzer_name", "laufzeit_tage",
-      "erstellt", "eingeloest", "laeuft_ab", "notiz", "hash",
-    ];
-    const lines = visible.map((row) =>
-      [
-        STATES[stateOf(row, now)].label,
-        row.redeemed_by ?? "",
-        row.redeemed_name ?? "",
-        row.duration === 0 ? "unbegrenzt" : row.duration,
-        fmtDateTime(row.created_at),
-        fmtDateTime(row.redeemed_at),
-        row.expires_at ? fmtDateTime(row.expires_at) : "nie",
-        row.note ?? "",
-        row.key_hash,
-      ]
-        // Quotes doubled and the field wrapped: a note with a comma or a
-        // quote in it would otherwise shift every later column.
-        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-        .join(",")
-    );
-
-    const blob = new Blob(["\uFEFF" + [header.join(","), ...lines].join("\n")], {
-      type: "text/csv;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `premium-keys-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast.success(`${visible.length} Zeilen exportiert.`);
-  };
-
-  /* ── render ──────────────────────────────────────────────────────── */
-
-  const problems = [
-    !setup.pepper && {
-      code: "PREMIUM_KEY_PEPPER",
-      text: "Ohne diesen Wert lassen sich keine Keys erstellen. Wird er " +
-            "später gesetzt, verfallen alle vorher erstellten Keys.",
-    },
-    !setup.token && {
-      code: "PREMIUM_PARTNER_TOKEN",
-      text: "Der Template-Bot kann nicht nachfragen, wer Premium hat.",
-    },
-    !setup.url && {
-      code: "TEMPLATE_BOT_URL",
-      text: "Sperren und Freigeben wirken erst nach bis zu 5 Minuten " +
-            "statt sofort.",
-    },
-  ].filter(Boolean) as { code: string; text: string }[];
-
+  });
   return (
-    <div className="space-y-5">
-      {/* Anything broken belongs at the top, not buried under the list. */}
-      {problems.length > 0 && (
-        <Reveal className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] px-5 py-4">
-          <p className="text-sm font-bold text-amber-300 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4" />
-            Einrichtung unvollständig
-          </p>
-          <ul className="mt-2 space-y-1.5">
-            {problems.map((p) => (
-              <li key={p.code} className="text-[12px] text-slate-400">
-                <code className="text-amber-200/90">{p.code}</code> fehlt
-                &nbsp;&mdash;&nbsp;{p.text}
-              </li>
-            ))}
-          </ul>
-        </Reveal>
-      )}
-
-      <Reveal delay={60} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat
-          label="Aktive Lizenzen"
-          value={stats?.active ?? 0}
-          hint={`${stats?.lifetime ?? 0} davon unbegrenzt`}
-          tone="text-emerald-300"
-          active={filter === "active"}
-          onClick={() => setFilter(filter === "active" ? "all" : "active")}
-        />
-        <Stat
-          label="Nicht eingelöst"
-          value={stats?.unclaimed ?? 0}
-          hint="warten auf einen Käufer"
-          tone="text-sky-300"
-          active={filter === "unclaimed"}
-          onClick={() => setFilter(filter === "unclaimed" ? "all" : "unclaimed")}
-        />
-        <Stat
-          label="Läuft bald ab"
-          value={stats?.expiring_soon ?? 0}
-          hint="in den nächsten 7 Tagen"
-          tone="text-amber-300"
-          active={sortBy === "expires"}
-          onClick={() => setSortBy(sortBy === "expires" ? "created" : "expires")}
-        />
-        <Stat
-          label="Neu (30 Tage)"
-          value={stats?.created_30d ?? 0}
-          hint={`${stats?.total ?? 0} Keys insgesamt`}
-          tone="text-slate-200"
-        />
-      </Reveal>
-
-      <Reveal delay={120}>
-      <Panel
-        icon={ShieldCheck}
-        title="Premium-Rolle"
-        subtitle="Wird alle 10 Minuten mit den gültigen Lizenzen abgeglichen."
-        tone="muted"
-      >
-        {!role?.configured ? (
-          <p className="text-[12px] text-slate-500">
-            Keine Rolle eingestellt. Unter <b>Bot Config &rarr; Premium Role</b>{" "}
-            eine Rollen-ID eintragen.
-          </p>
-        ) : role?.ok ? (
-          <p className="text-[12px] text-emerald-300 flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>
-              <b>{role.name}</b> &mdash; {role.members ?? 0} Mitglieder
-            </span>
-          </p>
-        ) : (
-          <p className="text-[12px] text-amber-300 flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            {role?.problem}
-          </p>
-        )}
-      </Panel>
-      </Reveal>
-
-      {/* Minting is occasional, so it stays folded away by default. */}
-      <Reveal delay={180}>
-      <Panel
-        icon={Plus}
-        title="Key erstellen"
-        subtitle="Ersetzt den früheren /key-Befehl."
-        right={
-          <button
-            onClick={() => setShowMint((v) => !v)}
-            className="px-4 py-2 rounded-xl bg-primary text-[13px] font-semibold hover:brightness-110 transition-all"
-          >
-            {showMint ? "Schließen" : "Neuer Key"}
-          </button>
-        }
-      >
-        {showMint && (
-          <div className="space-y-4 pt-1">
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="pk-days"
-                  className="text-[11px] font-black uppercase tracking-widest text-slate-400"
-                >
-                  Laufzeit (Tage)
-                </label>
-                <input
-                  id="pk-days"
-                  type="number"
-                  min={0}
-                  max={3650}
-                  className={INPUT}
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    ["30", "30 T"],
-                    ["90", "90 T"],
-                    ["365", "1 Jahr"],
-                    ["0", "∞"],
-                  ].map(([value, label]) => (
-                    <button
-                      key={value}
-                      onClick={() => setDays(value)}
-                      className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors",
-                        days === value
-                          ? "bg-primary/15 border-primary/40 text-white"
-                          : "cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:border-slate-700"
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="pk-count"
-                  className="text-[11px] font-black uppercase tracking-widest text-slate-400"
-                >
-                  Anzahl
-                </label>
-                <input
-                  id="pk-count"
-                  type="number"
-                  min={1}
-                  max={25}
-                  className={INPUT}
-                  value={count}
-                  onChange={(e) => setCount(e.target.value)}
-                />
-                <p className="text-[11px] text-slate-500">
-                  Bis 25 auf einmal, z.B. für ein Gewinnspiel.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="pk-user"
-                  className="text-[11px] font-black uppercase tracking-widest text-slate-400"
-                >
-                  Discord-ID (optional)
-                </label>
-                <input
-                  id="pk-user"
-                  className={INPUT}
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                  placeholder="Für DM-Versand"
-                  inputMode="numeric"
-                />
-                <p className="text-[11px] text-slate-500">
-                  Leer lassen, um selbst weiterzugeben.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="pk-note"
-                className="text-[11px] font-black uppercase tracking-widest text-slate-400"
-              >
-                Notiz (optional)
-              </label>
-              <input
-                id="pk-note"
-                className={INPUT}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="z.B. Bestellung #42"
-              />
-            </div>
-
-            <button
-              onClick={mint}
-              disabled={busy || !setup.pepper}
-              className="w-full py-2.5 rounded-xl bg-primary text-[13px] font-semibold hover:brightness-110 disabled:opacity-40 transition-all"
-            >
-              {busy ? "Wird erstellt …" : "Erstellen"}
-            </button>
-          </div>
-        )}
-
-        {/* Shown once. Keys are stored hashed — this is the only moment
-            they can ever be read. */}
-        {fresh.length > 0 && (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-[12px] font-bold text-amber-200">
-                {fresh.length === 1 ? "Neuer Key" : `${fresh.length} neue Keys`}
-                {" "}&mdash; jetzt notieren
-              </p>
-              <button
-                onClick={() => setFresh([])}
-                className="p-1 rounded-lg text-slate-500 hover:text-white transition-colors"
-                aria-label="Ausblenden"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {fresh.map((k) => (
-              <div key={k} className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-sm text-white tracking-widest cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] rounded-lg px-3 py-2 select-all">
-                  {k}
-                </code>
-                <button
-                  onClick={() => {
-                    navigator.clipboard?.writeText(k);
-                    toast.success("Kopiert.");
-                  }}
-                  className="p-2.5 rounded-lg cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 text-slate-400 hover:text-white transition-colors"
-                  aria-label="Key kopieren"
-                >
-                  <Copy className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-            {fresh.length > 1 && (
-              <button
-                onClick={() => {
-                  navigator.clipboard?.writeText(fresh.join("\n"));
-                  toast.success("Alle kopiert.");
-                }}
-                className="text-[11px] font-bold text-amber-200 hover:text-white transition-colors"
-              >
-                Alle {fresh.length} kopieren
-              </button>
-            )}
-            <p className="text-[11px] text-amber-300/80">
-              Keys werden nur verschlüsselt gespeichert und lassen sich
-              später nicht mehr anzeigen.
-            </p>
-          </div>
-        )}
-      </Panel>
-      </Reveal>
-
-      {/* The list is the tab. */}
-      <Reveal delay={240}>
-      <Panel
-        icon={KeyRound}
-        title="Alle Keys"
-        subtitle={`${visible.length} von ${rows.length} angezeigt`}
-        right={
-          <div className="flex items-center gap-1">
-            <button
-              onClick={exportCsv}
-              disabled={visible.length === 0}
-              className="p-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.04] disabled:opacity-30 transition-colors"
-              aria-label="Als CSV exportieren"
-              title="Angezeigte Zeilen als CSV"
-            >
-              <Download className="h-4 w-4" />
-            </button>
-            <button
-              onClick={load}
-              className="p-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.04] transition-colors"
-              aria-label="Neu laden"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-          </div>
-        }
-      >
-        <div className="flex flex-col lg:flex-row gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
-            <input
-              className={cn(INPUT, "pl-10")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Name, Discord-ID, Notiz oder Hash"
-              aria-label="Keys durchsuchen"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ["all", "Alle"],
-                ["active", "Aktiv"],
-                ["unclaimed", "Offen"],
-                ["expired", "Abgelaufen"],
-                ["revoked", "Gesperrt"],
-              ] as [Filter, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setFilter(id)}
-                className={cn(
-                  "px-3 py-2 rounded-lg text-[11px] font-bold border transition-colors",
-                  filter === id
-                    ? "bg-primary/15 border-primary/40 text-white"
-                    : "cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:border-slate-700"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-            <button
-              onClick={() =>
-                setSortBy(
-                  sortBy === "created"
-                    ? "expires"
-                    : sortBy === "expires"
-                    ? "state"
-                    : "created"
-                )
-              }
-              className="px-3 py-2 rounded-lg text-[11px] font-bold border cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:border-slate-700 transition-colors flex items-center gap-1.5"
-              title="Sortierung wechseln"
-            >
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              {sortBy === "created"
-                ? "Neueste"
-                : sortBy === "expires"
-                ? "Ablauf"
-                : "Status"}
-            </button>
-          </div>
-        </div>
-
-        {/* Bulk bar appears only when something is picked. */}
-        {selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/[0.07] px-4 py-2.5">
-            <span className="text-[12px] font-bold text-white">
-              {selected.size} ausgewählt
-            </span>
-            <div className="flex-1" />
-            <button
-              onClick={() => runBulk("revoke")}
-              disabled={busy}
-              className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-amber-500/10 border border-amber-500/25 text-amber-200 hover:bg-amber-500/20 disabled:opacity-40 transition-all"
-            >
-              Sperren
-            </button>
-            <button
-              onClick={() => runBulk("delete")}
-              disabled={busy}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest bg-red-500/10 border border-red-500/25 text-red-200 hover:bg-red-500/20 disabled:opacity-40 transition-all"
-            >
-              Löschen
-            </button>
-            <button
-              onClick={() => setSelected(new Set())}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition-colors"
-            >
-              Auswahl aufheben
-            </button>
-          </div>
-        )}
-
-        {loading ? (
-          <p className="text-[12px] text-slate-500">Wird geladen …</p>
-        ) : visible.length === 0 ? (
-          <p className="text-[12px] text-slate-500">
-            {rows.length === 0
-              ? "Noch keine Keys erstellt."
-              : "Zu dieser Suche gibt es nichts."}
-          </p>
-        ) : (
-          <div className="space-y-1.5">
-            <label className="flex items-center gap-2.5 px-3 text-[11px] text-slate-500 cursor-pointer">
-              <DashboardToggle
-                checked={allShownSelected}
-                onChange={toggleAll}
-                className="accent-primary h-3.5 w-3.5"
-              />
-              Alle {visible.length} angezeigten auswählen
-            </label>
-
-            {visible.map((row, index) => {
-              const state = stateOf(row, now);
-              const meta = STATES[state];
-              const left = remaining(row.expires_at);
-              const isOpen = expanded === row.key_hash;
-
-              return (
-                <Reveal
-                  key={row.key_hash}
-                  // Capped at ten rows' worth: with two hundred keys a
-                  // per-row delay would take half a minute to finish.
-                  delay={Math.min(index, 10) * 35}
-                  className={cn(
-                    "rounded-xl border cloudtix-admin-field cloudtix-workspace-field bg-[#0f0f0f] transition-colors",
-                    selected.has(row.key_hash)
-                      ? "border-primary/40"
-                      : "border-slate-800"
-                  )}
-                >
-                  <div className="flex items-center gap-3 px-3 py-2.5">
-                    <DashboardToggle
-                      checked={selected.has(row.key_hash)}
-                      onChange={() => toggleOne(row.key_hash)}
-                      className="accent-primary h-3.5 w-3.5 shrink-0"
-                      aria-label={`Key von ${ownerLabel(row)} auswählen`}
-                    />
-
-                    <span
-                      className={cn("h-2 w-2 rounded-full shrink-0", meta.dot)}
-                      title={meta.label}
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] text-slate-200 truncate">
-                        {ownerLabel(row)}
-                      </p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {meta.label}
-                        {" · "}
-                        {row.duration === 0
-                          ? "unbegrenzt"
-                          : `${row.duration} Tage`}
-                        {state === "active" && left !== null
-                          ? ` · noch ${left} ${left === 1 ? "Tag" : "Tage"}`
-                          : ""}
-                        {row.note ? ` · ${row.note}` : ""}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <button
-                        onClick={() =>
-                          setExpanded(isOpen ? null : row.key_hash)
-                        }
-                        className="p-1.5 rounded-lg text-slate-600 hover:text-white hover:bg-white/[0.04] transition-colors"
-                        aria-label="Details anzeigen"
-                      >
-                        <ChevronDown
-                          className={cn(
-                            "h-4 w-4 transition-transform",
-                            isOpen && "rotate-180"
-                          )}
-                        />
-                      </button>
-                      <button
-                        onClick={() =>
-                          runOne(
-                            row.key_hash,
-                            row.revoked ? "unrevoke" : "revoke"
-                          )
-                        }
-                        disabled={busy}
-                        className={cn(
-                          "p-1.5 rounded-lg transition-colors disabled:opacity-40",
-                          row.revoked
-                            ? "text-slate-600 hover:text-emerald-300 hover:bg-emerald-500/10"
-                            : "text-slate-600 hover:text-amber-300 hover:bg-amber-500/10"
-                        )}
-                        aria-label={row.revoked ? "Sperre aufheben" : "Sperren"}
-                        title={row.revoked ? "Sperre aufheben" : "Sperren"}
-                      >
-                        {row.revoked ? (
-                          <Undo2 className="h-4 w-4" />
-                        ) : (
-                          <Ban className="h-4 w-4" />
-                        )}
-                      </button>
-                      <button
-                        onClick={() => runOne(row.key_hash, "delete")}
-                        disabled={busy}
-                        className="p-1.5 rounded-lg text-slate-600 hover:text-red-300 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
-                        aria-label="Endgültig löschen"
-                        title="Endgültig löschen"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Everything the API knows, without cluttering the row. */}
-                  {isOpen && (
-                    <Reveal className="border-t border-slate-800/70 px-3 py-3 grid sm:grid-cols-2 gap-x-6 gap-y-2">
-                      {[
-                        ["Status", meta.label],
-                        ["Erstellt", fmtDateTime(row.created_at)],
-                        [
-                          "Erstellt von",
-                          row.created_name || row.created_by || "—",
-                        ],
-                        ["Eingelöst", fmtDateTime(row.redeemed_at)],
-                        [
-                          "Läuft ab",
-                          row.expires_at ? fmtDate(row.expires_at) : "nie",
-                        ],
-                        ["Produkt", row.product],
-                        ["Notiz", row.note || "—"],
-                      ].map(([label, value]) => (
-                        <div key={label} className="flex gap-2 text-[11.5px]">
-                          <span className="text-slate-500 w-28 shrink-0">
-                            {label}
-                          </span>
-                          <span className="text-slate-300 break-words min-w-0">
-                            {value}
-                          </span>
-                        </div>
-                      ))}
-                      <div className="sm:col-span-2 flex gap-2 text-[11.5px]">
-                        <span className="text-slate-500 w-28 shrink-0">
-                          Hash
-                        </span>
-                        <code className="text-slate-500 font-mono break-all min-w-0">
-                          {row.key_hash}
-                        </code>
-                      </div>
-                    </Reveal>
-                  )}
-                </Reveal>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
-      </Reveal>
-    </div>
+    <Dialog title={fresh.length ? "Keys jetzt notieren" : "Key erstellen"} busy={Boolean(busy)} onClose={() => void close()} footer={fresh.length
+      ? <><Button onClick={async () => { if (await copyText(fresh.join("\n"))) setCopied(true); }}>Alle kopieren</Button><Button tone="primary" onClick={() => void close()}>Fertig</Button></>
+      : <><Button disabled={Boolean(busy)} onClick={() => void close()}>Abbrechen</Button><Button tone="primary" busy={Boolean(busy)} disabled={!pepper || Object.values(errors).some(Boolean)} onClick={() => void mint()}>Erstellen</Button></>}>
+      <div className="adm-form">
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        {fresh.length > 0 ? <><p>Gespeichert wird nur eine Prüfsumme. Nach dem Schließen sind die Keys nicht mehr lesbar.</p><ul className="adm-rows">{fresh.map((key) => <li key={key} style={{ padding: "6px 0" }}><CopyId value={key} label="Key kopieren" /></li>)}</ul></> : <>
+          {!pepper && <Notice tone="warn">Auf dem Host fehlt PREMIUM_KEY_PEPPER. Ohne ihn lassen sich keine Keys erstellen.</Notice>}
+          <Field label="Laufzeit in Tagen" hint="0 bedeutet unbegrenzt." error={errors.days}><Input data-initial-focus inputMode="numeric" value={days} onChange={(event) => setDays(event.target.value.replace(/\D/g, ""))} /></Field>
+          <div className="adm-pick" role="radiogroup" aria-label="Häufige Laufzeiten">{[["30", "30 Tage"], ["90", "90 Tage"], ["365", "1 Jahr"], ["0", "Unbegrenzt"]].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={days === value} onClick={() => setDays(value)}>{label}</button>)}</div>
+          <Field label="Anzahl" error={errors.count}><Input inputMode="numeric" value={count} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} /></Field>
+          <Field label="Direkt an Discord-ID schicken" optional hint="Der Bot sendet den Key als Direktnachricht." error={errors.recipient}><Input inputMode="numeric" autoComplete="off" value={recipient} onChange={(event) => setRecipient(event.target.value.replace(/\D/g, ""))} /></Field>
+          <Field label="Notiz" optional><Input value={note} onChange={(event) => setNote(event.target.value)} /></Field>
+        </>}
+      </div>
+    </Dialog>
   );
 }

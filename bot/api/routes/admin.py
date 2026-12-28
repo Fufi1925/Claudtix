@@ -137,6 +137,11 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
     users = sum(g.member_count or 0 for g in getattr(getattr(bot, "_connection", None), "guilds", bot.guilds))
     activity = {"available": False, "days": [], "types": [], "period_days": 90}
 
+    from utils.dashboard_reads import admin_counts
+    counters = await asyncio.to_thread(admin_counts, since, now)
+    recent = []
+    latency = latency_milliseconds(bot.latency, 2)
+
     # Persist lightweight hourly totals. This gives us real growth instead of
     # pretending that Discord account creation time means "new to this bot".
     async with aiosqlite.connect(CONFIG_DB) as db:
@@ -171,6 +176,15 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
                         {"name": row[0], "count": row[1]} for row in await cursor.fetchall()
                     ]
                 activity["available"] = True
+                # Only expose the same broad categories as the summary, never audit details.
+                async with db.execute(
+                    "SELECT created_at, CASE WHEN action GLOB 'coin_*' THEN 'Coins' "
+                    "WHEN action GLOB 'premium_*' THEN 'Premium' WHEN action GLOB 'support_*' THEN 'Support' "
+                    "WHEN action GLOB 'team_*' THEN 'Team' ELSE 'Administration' END "
+                    "FROM admin_audit_log WHERE created_at BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 5",
+                    (audit_since, now),
+                ) as cursor:
+                    recent = [{"at": int(row[0]), "category": row[1]} for row in await cursor.fetchall()]
         except aiosqlite.Error:
             activity = {"available": False, "days": [], "types": [], "period_days": 90}
         await db.execute(
@@ -182,12 +196,29 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
             "SELECT captured_at FROM admin_metric_snapshots ORDER BY captured_at DESC LIMIT 1"
         ) as cursor:
             latest = await cursor.fetchone()
+        await db.execute(
+            "CREATE TABLE IF NOT EXISTS admin_overview_samples ("
+            "captured_at INTEGER PRIMARY KEY, premium INTEGER, blocked INTEGER, latency REAL)"
+        )
         if not latest or now - int(latest[0]) >= 3600:
             await db.execute(
                 "INSERT OR REPLACE INTO admin_metric_snapshots"
                 " (captured_at, servers, users) VALUES (?, ?, ?)",
                 (now, servers, users),
             )
+            await db.execute(
+                "INSERT OR REPLACE INTO admin_overview_samples VALUES (?, ?, ?, ?)",
+                (now, counters["premium_active"], counters["firewall_blocks"], latency),
+            )
+            await db.execute("DELETE FROM admin_overview_samples WHERE captured_at < ?", (now - 2678400,))
+        async with db.execute(
+            "SELECT s.captured_at,s.servers,s.users,m.premium,m.blocked,m.latency "
+            "FROM admin_metric_snapshots s LEFT JOIN admin_overview_samples m USING (captured_at) "
+            "WHERE s.captured_at BETWEEN ? AND ? ORDER BY s.captured_at",
+            (now - 30 * 86400, now),
+        ) as cursor:
+            history = [dict(zip(("at","servers","users","premium","blocked","latency"), row))
+                       for row in await cursor.fetchall()]
         await db.execute(
             "DELETE FROM admin_metric_snapshots WHERE captured_at < ?", (now - 2678400,)
         )
@@ -209,13 +240,13 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
     base_users = int(baseline[1]) if baseline else users
     baseline_at = int(baseline[2]) if baseline else now
 
-    from utils.dashboard_reads import admin_counts
-    counters = await asyncio.to_thread(admin_counts, since, now)
-
     return {
+        "history": history,
+        "recent": recent,
         "period_hours": 24,
         "captured_at": now,
         "baseline_at": baseline_at,
+        "net": {"servers": servers - base_servers, "users": users - base_users},
         "activity": activity,
         "totals": {
             "servers": servers,
@@ -238,7 +269,7 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
             "applications": counters["applications_open"],
         },
         "system": {
-            "api_latency_ms": latency_milliseconds(bot.latency, 2),
+            "api_latency_ms": latency,
             "ready": bool(bot.is_ready()),
             "guilds_available": bool(bot.guilds),
         },

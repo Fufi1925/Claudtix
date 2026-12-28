@@ -49,10 +49,6 @@ import { guildModuleFromHref } from "@/lib/guild-modules";
 import "@/components/dashboard/admin-workspace.css";
 import "@/components/dashboard/workspace.css";
 import "@/components/dashboard/mobile-workspace.css";
-import "@/components/dashboard/admin-accent.css";
-import "@/components/dashboard/admin-polish.css";
-import "@/components/dashboard/admin-reference.css";
-import "@/components/dashboard/admin-palette.css";
 import "@/components/dashboard/dashboard-navigation-design.css";
 import "@/components/dashboard/workspace-sidebar.css";
 import "@/components/dashboard/server-directory.css";
@@ -73,12 +69,13 @@ import "@/components/dashboard/user-sidebar.css";
 import "@/components/dashboard/server-home.css";
 import "@/components/dashboard/premium-design.css";
 import { ServerHomeLoading } from "@/components/dashboard/server-home";
+import { AdminShell, type AdminAccess } from "@/components/dashboard/admin-shell";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const admin = pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/");
   return <UserDashboardScope.Provider value={!admin}>
-    <DashboardConfirmationProvider enabled={!admin}>
+    <DashboardConfirmationProvider surface={admin ? "admin" : "user"}>
       {!admin && <UserDashboardFeedback key={pathname} />}
       <DashboardLayoutContent>{children}</DashboardLayoutContent>
     </DashboardConfirmationProvider>
@@ -128,12 +125,27 @@ function DashboardLayoutContent({
   // True when the user holds a dashboard team role, which unlocks the admin panel.
   const [hasTeamRole, setHasTeamRole] = useState(false);
   // Full team access info, used for the role badge in the sidebar footer.
-  const [teamAccess, setTeamAccess] = useState<{
-    user_id?: string;
-    is_owner: boolean;
-    is_configured_owner?: boolean;
-    roles: Array<{ key: string; label: string; color: string; rank: number }>;
-  } | null>(null);
+  const [teamAccess, setTeamAccess] = useState<AdminAccess | null>(null);
+  // Schlägt die Abfrage fehl, bietet der Admin-Bereich einen neuen Versuch an.
+  const [accessError, setAccessError] = useState(false);
+  const accessRun = useRef(0);
+  // Does this user hold a dashboard role? Decides whether the admin link shows.
+  const loadTeamAccess = React.useCallback(async () => {
+    if (!sessionUserId) return;
+    const run = ++accessRun.current;
+    setAccessError(false);
+    try {
+      const access = await api.getOwnAccess(sessionUserId);
+      if (run !== accessRun.current) return;
+      setTeamAccess({ ...access, user_id: access?.user_id ?? sessionUserId });
+      setHasTeamRole(Boolean(access?.is_owner || (access?.roles?.length ?? 0) > 0));
+    } catch {
+      if (run !== accessRun.current) return;
+      setTeamAccess(null);
+      setHasTeamRole(false);
+      setAccessError(true);
+    }
+  }, [sessionUserId]);
   // Hat dieses Konto Premium? Steht als goldenes Abzeichen unten
   // links, neben der Team-Rolle. Beides kann gleichzeitig gelten:
   // eine Team-Rolle sagt, was jemand DARF, Premium sagt, was er HAT.
@@ -193,20 +205,7 @@ function DashboardLayoutContent({
     };
     fetchNotification();
 
-    // Does this user hold a dashboard role? Decides whether the admin link shows.
-    const fetchTeamRole = async () => {
-      const userId = (session?.user as any)?.id;
-      if (!userId) return;
-      try {
-        const access = await api.getOwnAccess(userId);
-        setTeamAccess(access);
-        setHasTeamRole(Boolean(access?.is_owner || (access?.roles?.length ?? 0) > 0));
-      } catch {
-        setTeamAccess(null);
-        setHasTeamRole(false);
-      }
-    };
-    fetchTeamRole();
+    void loadTeamAccess();
 
     // Premium-Status fuers Abzeichen unten links.
     //
@@ -240,7 +239,7 @@ function DashboardLayoutContent({
         if (entry?.effective) setSupportInvite(entry.effective);
       })
       .catch(() => {});
-  }, [status, session?.user]);
+  }, [status, sessionUserId, loadTeamAccess]);
 
   // The selected Discord server belongs in the navigation itself, as in the
   // reference: back to all servers first, then the server's real icon/name.
@@ -366,6 +365,20 @@ function DashboardLayoutContent({
           : []),
       ];
 
+  if (isAdminRoute) return (
+    <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={null}>
+      <AdminShell chrome={{
+        access: teamAccess, accessError, reloadAccess: () => void loadTeamAccess(),
+        notification: globalNotification, dismissNotification: () => setGlobalNotification(null), maintenance,
+        premium: premium?.aktiv ? premium.probewoche ? "Premium · Probewoche" : premium.tester ? "Premium · Tester" : "Premium" : null,
+        supportInvite,
+      }}>
+        <DashboardDetailsMotion /><RoleImpactReviewHost /><DiscordIdInspector /><CoinPanel />
+        {children}
+      </AdminShell>
+    </CloudyDashboardMotion>
+  );
+
   if (isMonochromeGuildPath(pathname)) return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
       <MonochromeWorkspace items={mainSidebarItems} guild={sidebarGuild} moduleStates={moduleStates}
@@ -373,7 +386,7 @@ function DashboardLayoutContent({
         role={teamAccess?.is_owner ? "Owner" : teamAccess?.roles?.[0]?.label || (language === "de" ? "Mitglied" : "Member")}
         premium={Boolean(premium?.aktiv)} supportInvite={supportInvite} notification={globalNotification}
         supportRequests={pendingSupportRequests} maintenance={maintenance} onClearNotification={() => setGlobalNotification(null)}>
-        <DashboardDetailsMotion /><RoleImpactReviewHost /><DiscordIdInspector /><CoinPanel />
+        <DashboardDetailsMotion /><RoleImpactReviewHost /><CoinPanel />
         {children}
       </MonochromeWorkspace>
     </CloudyDashboardMotion>
@@ -381,10 +394,9 @@ function DashboardLayoutContent({
 
   return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
-    <div data-user-dashboard={!isAdminRoute ? "true" : undefined} className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell ct-user-dashboard", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
+    <div data-user-dashboard="true" className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", "cloudtix-workspace-shell ct-user-dashboard", navigationCollapsed && "is-nav-collapsed")}>
       <DashboardDetailsMotion />
       <RoleImpactReviewHost />
-      <DiscordIdInspector />
       <CoinPanel />
       {/* Liquid Background Elements */}
       {/* Ein ruhiger Schein statt zwei pulsierender Flaechen. */}
@@ -392,8 +404,8 @@ function DashboardLayoutContent({
         <div className="absolute top-[-15%] right-[-10%] h-[45%] w-[45%] rounded-full bg-indigo-600/[0.05] blur-[140px]" />
       </div>
 
-      {!isAdminRoute && <WorkspaceDotField />}
-      {!isAdminRoute && <WorkspaceNavigation
+      <WorkspaceDotField />
+      <WorkspaceNavigation
         items={mainSidebarItems}
         userId={sessionUserId || "guest"}
         collapsed={navigationCollapsed}
@@ -407,26 +419,26 @@ function DashboardLayoutContent({
         role={teamAccess?.is_owner ? "Owner" : teamAccess?.roles?.[0]?.label || "Mitglied"}
         premium={Boolean(premium?.aktiv)}
         supportInvite={supportInvite}
-      />}
+      />
 
       {/* Main Content Area (unchanged) */}
-      <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#1b1b1b] lg:pl-[250px]", isAdminRoute ? "cloudtix-admin-frame" : "cloudtix-workspace-frame")}>
+      <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#1b1b1b] lg:pl-[250px]", "cloudtix-workspace-frame")}>
         {/* Top Navbar (unchanged) */}
         <header className="dashboard-topbar sticky top-2 z-30 mx-3 mb-4 mt-3 flex h-16 isolate items-center justify-between gap-2 rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/78 px-2.5 shadow-[0_22px_70px_rgba(0,0,0,.32)] backdrop-blur-3xl lg:top-4 lg:mx-6 lg:mb-6 lg:mt-4 lg:h-[72px] lg:rounded-[28px] lg:px-4">
           <div className="dashboard-header-decoration pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/35 to-transparent" />
           <div className="dashboard-header-decoration pointer-events-none absolute -top-20 right-28 h-40 w-64 rounded-full bg-blue-600/[.08] blur-3xl" />
           <button
             className="dashboard-workspace-menu-trigger relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
-            aria-label={isAdminRoute ? "Admin-Navigation öffnen" : "Navigation öffnen"}
-            aria-controls={isAdminRoute ? "cloudtix-admin-navigation" : "cloudtix-workspace-navigation"}
+            aria-label="Navigation öffnen"
+            aria-controls="cloudtix-workspace-navigation"
             data-cloudy-nav-toggle
-            aria-expanded={isAdminRoute ? undefined : isSidebarOpen}
-            onClick={() => isAdminRoute ? window.dispatchEvent(new Event("cloudtix-admin-navigation-toggle")) : setIsSidebarOpen(true)}
+            aria-expanded={isSidebarOpen}
+            onClick={() => setIsSidebarOpen(true)}
           >
             <Menu className="h-6 w-6" />
           </button>
 
-          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>}
+          <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>
           {!currentGuildId && <GlobalSearch />}
 
           <div className="relative ml-auto flex items-center gap-1.5 lg:gap-2">
@@ -457,16 +469,16 @@ function DashboardLayoutContent({
                 width={320}
                 minHeight={0}
                 maxHeight={420}
-                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover ct-top-menu")}
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-4">
                     <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-2">
-                      <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{isAdminRoute ? "Broadcast Metrics" : language === "de" ? "Benachrichtigungen" : "Notifications"}</p>
+                      <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{language === "de" ? "Benachrichtigungen" : "Notifications"}</p>
                       <button 
                         hidden={!globalNotification} onClick={() => setGlobalNotification(null)}
                         className="text-[10px] font-bold text-blue-500/60 hover:text-blue-500 transition-colors uppercase"
                       >
-                        {isAdminRoute ? "Clear" : language === "de" ? "Ausblenden" : "Dismiss"}
+                        {language === "de" ? "Ausblenden" : "Dismiss"}
                       </button>
                     </div>
                     
@@ -486,7 +498,7 @@ function DashboardLayoutContent({
                       <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Sparkles className="h-3 w-3 text-blue-500" />
-                          <span className="text-[10px] font-black uppercase text-blue-500 tracking-widest">{isAdminRoute ? "System Broadcast" : language === "de" ? "Systemnachricht" : "System message"}</span>
+                          <span className="text-[10px] font-black uppercase text-blue-500 tracking-widest">{language === "de" ? "Systemnachricht" : "System message"}</span>
                         </div>
                         <p className="text-xs font-medium text-slate-300 leading-relaxed">
                           {globalNotification}
@@ -497,8 +509,7 @@ function DashboardLayoutContent({
                         <div className="h-10 w-10 rounded-full bg-slate-800 flex items-center justify-center mb-3">
                           <Bell className="h-5 w-5 text-slate-600" />
                         </div>
-                        <p className="text-xs font-bold text-slate-500">{isAdminRoute ? "No active broadcasts" : language === "de" ? "Keine neuen Benachrichtigungen" : "No new notifications"}</p>
-                        {isAdminRoute && <p className="text-[10px] font-medium text-slate-600 mt-1 uppercase tracking-widest">Everything is operating normally</p>}
+                        <p className="text-xs font-bold text-slate-500">{language === "de" ? "Keine neuen Benachrichtigungen" : "No new notifications"}</p>
                       </div>
                     ) : null}
                 </div>
@@ -562,7 +573,7 @@ function DashboardLayoutContent({
                 width={224}
                 minHeight={0}
                 maxHeight={420}
-                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover ct-top-menu")}
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-2">
                     <div className="px-4 py-3 border-b border-white/5 mb-2">
@@ -640,7 +651,7 @@ function DashboardLayoutContent({
         </header>
 
         {/* Content Area */}
-        <main className={cn("flex-1 p-3 sm:p-6 lg:p-10 relative z-10", pathname !== "/dashboard/guilds" && "animate-in fade-in duration-700", isAdminRoute ? "cloudtix-admin-main" : "cloudtix-workspace-main")}>
+        <main className={cn("flex-1 p-3 sm:p-6 lg:p-10 relative z-10", pathname !== "/dashboard/guilds" && "animate-in fade-in duration-700", "cloudtix-workspace-main")}>
           <div className={cn("mx-auto min-w-0 w-full", pathname === "/dashboard/guilds" ? "max-w-none" : "max-w-[1600px]")}>
             {maintenance && (
               <div className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">

@@ -14,16 +14,28 @@ Der Admin-Bereich liegt unter `/dashboard/admin`. Was du siehst, hängt von dein
 
 Niemand kann eine Rolle vergeben, die gleich hoch oder höher ist als die eigene.
 
-## Wichtige Werkzeuge
+## Navigation
 
-| Reiter | Zweck |
+| Gruppe | Reiter |
 |---|---|
-| Dashboard-Nutzer | Suchen, Anmeldungen ansehen, sperren |
-| Premium | Konten, Codes, Boost-Prüfungen |
-| Bot & Automationen | Eigene Bots, Musikbots, Bot-Ban |
-| Firewall | Zugriffe beobachten und sperren |
-| Backups | Vollständige Sicherungen, nur Owner mit Authenticator-Code |
-| Louckup | Kontodaten zu einer Discord-ID, nur Owner mit Authenticator-Code |
+| Eingang | Server-Anfragen, Bewerbungen, Ideen, Freigaben, Tester |
+| Betrieb | Systemzustand, System, Nutzung, Berichte, Protokoll, Sicherungen |
+| Server | Alle Server, Homepage-Server, Einstellungen und Kanäle eines Servers, Rundruf, Vorlagen, Speedrun, Design-Freigabe |
+| Nutzer | Mitglieder, Warnungen, Nutzer suchen, Lookup, Dashboard-Nutzer |
+| Team & Zugriff | Team, Ranglisten, Owner, Zugriff, Dashboard-Einstellungen |
+| Bot | Bot-Einstellungen, Funktionen, Ping-Reaktionen, eigene Bots, Musikbots |
+| Schutz & Daten | Firewall, Sicherheitschecks, vertraute Bots, Bot-Sperren, Datenlöschung, Cookie-Hinweis |
+| Premium & KI | Premium, Coins, Claudex, Ticket-KI, Beta |
+
+Zahlen neben einer Gruppe zählen offene Vorgänge. Der Stecknadel-Knopf an einem Reiter heftet ihn oben an.
+
+**Suche:** `Strg K` oder `/` öffnet sie auf jeder Seite. Sie findet Reiter, Server und Discord-IDs.
+
+**Discord-IDs:** Ein Klick auf eine ID zeigt, wer oder was dahintersteckt. Das Symbol daneben kopiert sie.
+
+**Ungespeichertes:** Verlässt du einen Reiter mit offenen Änderungen, bleibt er stehen und zeigt die Speicherleiste.
+
+Lookup und das Herunterladen oder Zurückspielen von Sicherungen verlangen zusätzlich einen Authenticator-Code.
 
 ## Authenticator einrichten
 

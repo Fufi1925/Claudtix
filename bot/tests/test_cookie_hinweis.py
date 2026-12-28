@@ -593,8 +593,9 @@ def test_admin_reiter():
           re.search(r'ids:\s*\[[^\]]*"cookies"', admin) is not None,
           "ohne Gruppe verschwindet er ganz aus der Leiste")
     check("er ist im TabId-Typ", '| "cookies"' in admin)
-    check("er rendert ueber die volle Breite",
-          re.search(r'FULL_WIDTH_TABS[^;]*"cookies"', admin, re.S) is not None)
+    check("er liegt nicht in einer Seitenspalte",
+          'FULL_WIDTH_TABS' not in admin,
+          "jeder Reiter nutzt die ganze Breite, eine Ausnahmeliste gibt es nicht mehr")
     check("er wird gerendert",
           'activeTab === "cookies" && <CookieConsentsPanel />' in admin,
           "sonst ist der Reiter da und der Inhalt leer")
@@ -625,9 +626,10 @@ def test_admin_panel():
         [('dashboard/components/dashboard/cookie-consents-panel.tsx',
           ('api.cookieConsentDelete(',
            'api.cookieConsentDeleteUser(',
-           'localizedConfirm(',
+           'await confirm({',
+           'destructive: true',
            'Art. 17',
-           'websiteLocale()',
+           'dateTime(',
            'AdminLineChart',
            'row.angemeldet'),
           ())]

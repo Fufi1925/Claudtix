@@ -1,80 +1,62 @@
 "use client";
-import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import React from "react";
-import { ArrowDown, ArrowUp, Check, Eye, GripVertical, Loader2, Search, Server, X } from "lucide-react";
+/** Welche Server die Startseite zeigt und in welcher Reihenfolge. */
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { number } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { StickySaveBar, useSaveGuard } from "./save-bar";
+import { Avatar, Empty, IconButton, Loaded, Row, Rows, SearchField, Section, Split, useAction, useResource } from "./admin-ui";
 
 type Guild = { guild_id: string; name: string; icon: string | null; members: number; selected: boolean };
+const LIMIT = 20;
 
 export function HomepageServersAdmin() {
   useWebsiteLocale();
-  const [guilds, setGuilds] = React.useState<Guild[]>([]);
-  const [selected, setSelected] = React.useState<string[]>([]);
-  const [saved, setSaved] = React.useState<string[]>([]);
-  const [query, setQuery] = React.useState("");
-  const [loading, setLoading] = React.useState(true);
-  const [saving, setSaving] = React.useState(false);
-
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.getHomepageServersAdmin();
-      setGuilds(data.guilds || []);
-      setSelected(data.selected || []);
-      setSaved(data.selected || []);
-    } catch (error: any) {
-      toast.error(error?.message || "Die Serverauswahl konnte nicht geladen werden.");
-    } finally { setLoading(false); }
-  }, []);
-  React.useEffect(() => { load(); }, [load]);
-
-  const byId = React.useMemo(() => new Map(guilds.map((guild) => [guild.guild_id, guild])), [guilds]);
-  const available = React.useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return guilds.filter((guild) => !selected.includes(guild.guild_id) && (!needle || guild.name.toLowerCase().includes(needle) || guild.guild_id.includes(needle)));
-  }, [guilds, selected, query]);
-  const dirty = selected.join(",") !== saved.join(",");
-
-  const move = (index: number, direction: -1 | 1) => {
-    const target = index + direction;
-    if (target < 0 || target >= selected.length) return;
-    setSelected((current) => {
-      const next = [...current];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  };
-  const save = async () => {
-    setSaving(true);
-    try {
-      const data = await api.saveHomepageServersAdmin(selected);
-      setSaved(data.selected || selected);
-      toast.success("Homepage-Server wurden gespeichert.");
-    } catch (error: any) {
-      toast.error(error?.message || "Die Auswahl konnte nicht gespeichert werden.");
-    } finally { setSaving(false); }
-  };
-
-  if (loading) return <div className="grid min-h-72 place-items-center rounded-3xl border border-slate-800 cloudtix-admin-card bg-[#151515]"><Loader2 className="h-6 w-6 animate-spin text-blue-400" /></div>;
-
-  return <div className="space-y-5">
-    <section className="overflow-hidden rounded-3xl border border-blue-500/20 bg-gradient-to-br from-blue-500/[.09] via-[#151515] to-[#121212]">
-      <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10"><Eye className="h-5 w-5 text-blue-400" /></span>
-        <div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase tracking-[.2em] text-blue-400">Öffentliche Homepage</p><h2 className="mt-1 text-xl font-black text-white">Durchlaufende Server</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-400">Wähle bis zu 20 Server und bestimme ihre Reihenfolge. Nur diese öffentlichen Angaben erscheinen: Name, Serverbild und Mitgliederzahl.</p></div>
-        <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} fallbackOnly={false} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-500 disabled:opacity-35" />
-      </div>
-      <div className="grid grid-cols-3 border-t border-slate-800 bg-black/10 text-center"><div className="p-4"><p className="text-xl font-black text-white">{selected.length}</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Ausgewählt</p></div><div className="border-x border-slate-800 p-4"><p className="text-xl font-black text-white">20</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Maximum</p></div><div className="p-4"><p className="text-xl font-black text-white">{guilds.length}</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Verfügbar</p></div></div>
-    </section>
-
-    <div className="grid gap-5 xl:grid-cols-[1fr_.9fr]">
-      <section className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-4 sm:p-5"><div className="mb-4"><h3 className="text-sm font-black text-white">Ausgewählte Reihenfolge</h3><p className="mt-1 text-xs text-slate-500">Die erste Karte startet den Lauf.</p></div>{selected.length ? <div className="space-y-2">{selected.map((id, index) => { const guild = byId.get(id); if (!guild) return null; return <div key={id} className="flex items-center gap-3 rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0e0e0e] p-3"><GripVertical className="h-4 w-4 text-slate-700"/><span className="w-5 text-xs font-black tabular-nums text-slate-600">{index + 1}</span>{guild.icon ? <img src={guild.icon} alt="" className="h-10 w-10 rounded-xl object-cover"/> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-800"><Server className="h-4 w-4 text-slate-500"/></span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-white">{guild.name}</p><p className="text-[11px] text-slate-500">{guild.members.toLocaleString(websiteLocale())} Mitglieder</p></div><button onClick={()=>move(index,-1)} disabled={index===0} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-800 text-slate-500 disabled:opacity-25"><ArrowUp className="h-3.5 w-3.5"/></button><button onClick={()=>move(index,1)} disabled={index===selected.length-1} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-800 text-slate-500 disabled:opacity-25"><ArrowDown className="h-3.5 w-3.5"/></button><button onClick={()=>setSelected((current)=>current.filter((value)=>value!==id))} className="grid h-8 w-8 place-items-center rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400"><X className="h-3.5 w-3.5"/></button></div>; })}</div> : <div className="rounded-2xl border border-dashed border-slate-800 px-5 py-12 text-center text-sm text-slate-600">Noch kein Server ausgewählt. Der öffentliche Lauf bleibt verborgen.</div>}</section>
-
-      <section className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-4 sm:p-5"><h3 className="text-sm font-black text-white">Server hinzufügen</h3><div className="relative my-4"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"/><input value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Servername oder ID suchen …" className="w-full rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0e0e0e] py-2.5 pl-10 pr-3 text-sm text-white outline-none focus:border-blue-500/40"/></div><div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">{available.map((guild)=><button key={guild.guild_id} type="button" disabled={selected.length>=20} onClick={()=>setSelected((current)=>[...current,guild.guild_id])} className={cn("flex w-full items-center gap-3 rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0e0e0e] p-3 text-left transition hover:border-blue-500/25",selected.length>=20&&"opacity-40")}>{guild.icon ? <img src={guild.icon} alt="" className="h-9 w-9 rounded-lg object-cover"/> : <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-800"><Server className="h-4 w-4 text-slate-500"/></span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-white">{guild.name}</p><p className="text-[10px] text-slate-600">{guild.members.toLocaleString(websiteLocale())} Mitglieder · {guild.guild_id}</p></div><span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-500/10 text-blue-400"><Check className="h-4 w-4"/></span></button>)}{available.length===0&&<p className="py-10 text-center text-sm text-slate-600">Keine weiteren Server gefunden.</p>}</div></section>
-    </div>
-  </div>;
+  const load = useCallback(() => api.getHomepageServersAdmin() as Promise<{ guilds: Guild[]; selected: string[] }>, []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const saved = useMemo(() => resource.data?.selected || [], [resource.data]);
+  useEffect(() => setSelected(saved), [saved]);
+  const dirty = selected.join() !== saved.join() ? 1 : 0;
+  const guard = useSaveGuard(dirty, "homepage-save-bar");
+  const move = (index: number, step: -1 | 1) => setSelected((old) => { const next = [...old]; [next[index], next[index + step]] = [next[index + step], next[index]]; return next; });
+  const save = () => run("save", async () => {
+    const data = await api.saveHomepageServersAdmin(selected);
+    resource.setData((old) => old && { ...old, selected: data.selected || selected });
+  }, "Startseite gespeichert.");
+  return (
+    <Loaded resource={resource} rows={6}>{(data) => {
+      const guilds = data.guilds || [], byId = new Map(guilds.map((guild) => [guild.guild_id, guild])), needle = query.trim().toLowerCase();
+      const available = guilds.filter((guild) => !selected.includes(guild.guild_id) && (!needle || `${guild.name} ${guild.guild_id}`.toLowerCase().includes(needle)));
+      const full = selected.length >= LIMIT;
+      return <>
+        <Split>
+          <Section title={<>Auf der Startseite <span className="adm-muted adm-num">{selected.length} / {LIMIT}</span></>} hint="Öffentlich sichtbar sind Name, Bild und Mitgliederzahl. Der erste Server beginnt den Lauf." flush>
+            {!selected.length ? <Empty title="Noch kein Server gewählt">Der Bereich bleibt auf der Startseite ausgeblendet.</Empty> : <ol aria-label="Reihenfolge">{selected.map((id, index) => {
+              const guild = byId.get(id);
+              return <li key={id} className="adm-order"><b>{index + 1}</b>
+                <span className="adm-person"><Avatar square src={guild?.icon} name={guild?.name || "?"} size={34} /><span><b data-no-translate>{guild?.name || id}</b><small>{guild ? <>{number(guild.members)} Mitglieder</> : "Bot ist nicht mehr auf diesem Server"}</small></span></span>
+                <span className="adm-actions" style={{ gap: 0, flexWrap: "nowrap" }}>
+                  <IconButton icon={ArrowUp} label={`${guild?.name || id} nach oben`} disabled={index === 0} onClick={() => move(index, -1)} />
+                  <IconButton icon={ArrowDown} label={`${guild?.name || id} nach unten`} disabled={index === selected.length - 1} onClick={() => move(index, 1)} />
+                  <IconButton icon={X} label={`${guild?.name || id} entfernen`} onClick={() => setSelected((old) => old.filter((entry) => entry !== id))} />
+                </span></li>;
+            })}</ol>}
+          </Section>
+          <Section title="Weitere Server" hint={full ? `Höchstens ${LIMIT} Server. Entferne zuerst einen.` : undefined} surface={false} actions={<SearchField value={query} onChange={setQuery} placeholder="Name oder ID" />}>
+            <div className="adm-surface adm-scroll" data-flush style={{ maxHeight: 620 }}>{!available.length ? <Empty title={needle ? "Kein Server gefunden" : "Alle Server sind ausgewählt"} /> : <Rows label="Verfügbare Server">{available.map((guild) => (
+              <Row key={guild.guild_id} lead={<Avatar square src={guild.icon} name={guild.name} size={34} />} title={<span data-no-translate>{guild.name}</span>} meta={<>{number(guild.members)} Mitglieder</>}
+                trailing={<IconButton icon={Plus} tone="default" label={`${guild.name} hinzufügen`} disabled={full} onClick={() => setSelected((old) => [...old, guild.guild_id])} />} />
+            ))}</Rows>}</div>
+          </Section>
+        </Split>
+        <StickySaveBar id="homepage-save-bar" count={dirty} busy={busy === "save"} shake={guard.shake} onSave={() => void save()} onDiscard={() => setSelected(saved)} />
+      </>;
+    }}</Loaded>
+  );
 }

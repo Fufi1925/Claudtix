@@ -174,7 +174,7 @@ def test_shared_module():
           and "useMotionPresence(visible)" in src
           and "aria-hidden={!visible}" in src and "node.inert = !visible" in src)
     check("the listeners are removed again",
-          src.count("removeEventListener") == 2, str(src.count("removeEventListener")))
+          src.count("removeEventListener") == src.count("addEventListener") == 3, str(src.count("removeEventListener")))
 
 
 def test_every_panel():
@@ -306,7 +306,7 @@ def test_dialogs_with_text_fields():
         [('dashboard/components/dashboard/servers-panel.tsx',
           ('closeLeaveDialog',
            'closeRoleDialog',
-           'localizedConfirm(',
+           'await confirm({',
            'setLeaveReason("")',
            'setNewRoleName("")'),
           ()),
