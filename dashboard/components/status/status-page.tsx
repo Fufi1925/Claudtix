@@ -19,7 +19,7 @@ import { DayChart } from "./day-chart";
 import { Segmented } from "./segmented";
 import { ServiceSheet } from "./service-sheet";
 import { StatusGlyph } from "./status-glyph";
-import { ABOUT, NAMES, STATES, statusText } from "./status-text";
+import { ABOUT, CHECKS, IMPACT, NAMES, STATES, statusText } from "./status-text";
 import { HISTORY_DAYS, useStatus } from "./use-status";
 import styles from "./status.module.css";
 
@@ -29,11 +29,12 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
   const { language } = useLanguage();
   const text = useMemo(() => statusText(language), [language]);
   const { t, pick } = text;
-  const { snapshot, history, now, failed, historyFailed, checking, refresh } = useStatus();
+  const { snapshot, history, metrics, now, failed, historyFailed, checking, refresh } = useStatus();
   const [range, setRange] = useState(HISTORY_DAYS);
   // The phone calendar starts with one month so today is visible at once.
   const [sheetRange, setSheetRange] = useState(30);
   const [open, setOpen] = useState<ServiceId | null>(null);
+  const [expanded, setExpanded] = useState<ServiceId | null>(null);
   const [allEntries, setAllEntries] = useState(false);
   const closeSheet = useCallback(() => setOpen(null), []);
 
@@ -105,9 +106,9 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
     0,
     ...SERVICE_IDS.map((id) => snapshot?.components?.[id]?.checked_at ?? 0).filter(Number.isFinite),
   );
-  const checkedLabel = checkedAt
-    ? `${t("Geprüft um", "Checked at")} ${new Date(checkedAt * 1000).toLocaleTimeString(text.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
-    : "";
+  const clock = (unix: number) =>
+    new Date(unix * 1000).toLocaleTimeString(text.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const checkedLabel = checkedAt ? `${t("Geprüft um", "Checked at")} ${clock(checkedAt)}` : "";
 
   const response = (id: ServiceId) => {
     const value = snapshot?.components?.[id]?.latency_ms;
@@ -115,6 +116,36 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
       ? `${Math.round(value)} ms`
       : null;
   };
+  /** Measured values only; anything unknown is left out instead of shown as 0. */
+  const factsOf = (id: ServiceId): [string, string][] => {
+    const facts: [string, string][] = [];
+    const time = response(id);
+    if (time) facts.push([t("Antwortzeit", "Response time"), time]);
+    if (id === "bot" && metrics && stateOf(id) === "operational") {
+      const add = (key: string, label: string, unit = "") => {
+        const value = metrics[key];
+        if (typeof value === "number") facts.push([label, `${Math.round(value).toLocaleString(text.locale)}${unit}`]);
+      };
+      add("discord_latency_ms", t("Verzögerung zu Discord", "Delay to Discord"), " ms");
+      add("servers", t("Discord-Server", "Discord servers"));
+      add("users", t("Nutzer auf diesen Servern", "Users in these servers"));
+    }
+    const at = snapshot?.components?.[id]?.checked_at;
+    if (at && Number.isFinite(at)) facts.push([t("Zuletzt geprüft", "Last checked"), clock(at)]);
+    return facts;
+  };
+  const explain = (id: ServiceId) => (
+    <>
+      <div>
+        <dt>{t("Das prüfen wir", "What we check")}</dt>
+        <dd>{pick(CHECKS[id])}</dd>
+      </div>
+      <div>
+        <dt>{t("Bei einem Ausfall", "During an outage")}</dt>
+        <dd>{pick(IMPACT[id])}</dd>
+      </div>
+    </>
+  );
   const ranges = [7, 30, 90].map((value) => ({ value, label: `${value} ${t("Tage", "days")}` }));
   const rangeLabel = t("Zeitraum", "Time range");
   const noHistory = historyFailed && !measured
@@ -194,7 +225,7 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
                         </span>
                       )}
                     </p>
-                    <ChevronRight className={styles.chevron} size={18} aria-hidden="true" />
+                    <ChevronRight data-open={expanded === id || undefined} className={styles.chevron} size={18} aria-hidden="true" />
                     <button
                       type="button"
                       className={styles.rowButton}
@@ -202,6 +233,32 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
                       aria-haspopup="dialog"
                       aria-label={`${pick(NAMES[id])}, ${label}${share === null ? "" : `, ${text.percent(share)} ${t("verfügbar", "available")}`}. ${t("Details öffnen", "Open details")}`}
                     />
+                    <button
+                      type="button"
+                      className={styles.rowToggle}
+                      onClick={() => setExpanded(expanded === id ? null : id)}
+                      aria-expanded={expanded === id}
+                      aria-controls={`status-details-${id}`}
+                      aria-label={`${pick(NAMES[id])}, ${label}. ${t("Details", "Details")}`}
+                    />
+                  </div>
+                  <div
+                    id={`status-details-${id}`}
+                    className={styles.details}
+                    data-open={expanded === id || undefined}
+                    inert={expanded !== id}
+                  >
+                    <div>
+                      <dl>
+                        {factsOf(id).map(([name, value]) => (
+                          <div key={name}>
+                            <dt>{name}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <dl>{explain(id)}</dl>
+                    </div>
                   </div>
                   {days && share !== null && (
                     <DayChart key={range} id={id} days={days[id]} text={text} variant="bars" />
@@ -351,17 +408,18 @@ export function StatusPage({ supportInvite }: { supportInvite: string }) {
                 {loaded ? pick(STATES[stateOf(open)]) : t("Wird geprüft", "Checking")}
               </dd>
             </div>
-            {response(open) && (
-              <div>
-                <dt>{t("Antwortzeit", "Response time")}</dt>
-                <dd>{response(open)}</dd>
+            {factsOf(open).map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
               </div>
-            )}
+            ))}
             <div>
               <dt>{t("Umfasst", "Covers")}</dt>
               <dd>{pick(ABOUT[open])}</dd>
             </div>
           </dl>
+          <dl className={styles.explain}>{explain(open)}</dl>
           {sheetDays && uptime(sheetDays).percent !== null ? (
             <>
               <Segmented label={rangeLabel} value={sheetRange} options={ranges} onChange={setSheetRange} />

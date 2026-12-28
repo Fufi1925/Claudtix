@@ -50,6 +50,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
       {type:"text",text:"# {{emoji:new}} A new status page"},
       {type:"text",text:"{{emoji:check}} The first line now says whether everything is running and names the affected service if it is not."},
       {type:"text",text:"{{emoji:settings}} On a computer you see every day of the last 7, 30 or 90 days next to each service. On your phone, tap a service to open its calendar. Drag the sheet down to close it."},
+      {type:"text",text:"{{emoji:statistics}} Click a service to see its response time, the last check, what is tested and what an outage would mean for you. The Discord bot also shows its delay to Discord and its server count."},
       {type:"text",text:"{{emoji:search}} **Past disruptions** lists what was measured, with the day and the duration. If no measurements exist, the page says so."},
       {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
     ],

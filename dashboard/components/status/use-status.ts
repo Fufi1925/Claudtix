@@ -23,12 +23,14 @@ async function read<T>(url: string, signal: AbortSignal): Promise<T> {
 export function useStatus() {
   const [snapshot, setSnapshot] = useState<StatusSnapshot | null>(null);
   const [history, setHistory] = useState<StatusHistory | null>(null);
+  const [metrics, setMetrics] = useState<Record<string, number | null> | null>(null);
   const [now, setNow] = useState(0);
   const [failed, setFailed] = useState(false);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [checking, setChecking] = useState(true);
   const status = useRef<AbortController | null>(null);
   const record = useRef<AbortController | null>(null);
+  const extra = useRef<AbortController | null>(null);
   const historyAt = useRef(0);
 
   const loadStatus = useCallback(async () => {
@@ -76,16 +78,38 @@ export function useStatus() {
     record.current = null;
   }, []);
 
+  // Optional extra figures for the bot. Missing values are simply not shown.
+  const loadMetrics = useCallback(async () => {
+    if (extra.current) return;
+    const controller = new AbortController();
+    extra.current = controller;
+    let value: Record<string, number | null> | null = null;
+    try {
+      const response = await fetch("/api/status/metrics", {
+        cache: "no-store",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      });
+      if (response.ok) value = (await response.json()).metrics ?? null;
+    } catch {
+      /* The status itself does not depend on these figures. */
+    }
+    if (controller.signal.aborted) return;
+    setMetrics(value);
+    extra.current = null;
+  }, []);
+
   const refresh = useCallback(() => {
     void loadStatus();
+    void loadMetrics();
     void loadHistory();
-  }, [loadStatus, loadHistory]);
+  }, [loadStatus, loadHistory, loadMetrics]);
 
   useEffect(() => {
     refresh();
     const poll = () => {
       if (document.hidden) return;
       void loadStatus();
+      void loadMetrics();
       if (Date.now() - historyAt.current >= HISTORY_EVERY) void loadHistory();
     };
     const timer = window.setInterval(poll, STATUS_EVERY);
@@ -101,9 +125,10 @@ export function useStatus() {
       document.removeEventListener("visibilitychange", poll);
       status.current?.abort();
       record.current?.abort();
-      status.current = record.current = null;
+      extra.current?.abort();
+      status.current = record.current = extra.current = null;
     };
-  }, [refresh, loadStatus, loadHistory]);
+  }, [refresh, loadStatus, loadHistory, loadMetrics]);
 
-  return { snapshot, history, now, failed, historyFailed, checking, refresh };
+  return { snapshot, history, metrics, now, failed, historyFailed, checking, refresh };
 }
