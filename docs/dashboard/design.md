@@ -78,7 +78,7 @@ Die Seite `/status` liegt in `dashboard/components/status/`. Die Auswertung der 
 
 Angaben auf der Seite sind Messwerte, keine zugesagte Verfügbarkeit. Impressum und Datenschutz bleiben über die Fußzeile mit einem Klick erreichbar. Die Seite selbst speichert nichts im Browser.
 
-Der Verlauf kommt vom Statusbot. Ist er nicht erreichbar, prüft die Website Bot und API direkt; frühere Tage fehlen dann.
+Der Verlauf kommt vom [Statusdienst auf Cloudflare](../../hosting/cloudflare-status/README.md). Ist er nicht erreichbar, prüft die Website Bot und API direkt; frühere Tage fehlen dann.
 
 Prüfung im Browser mit Testdaten gegen einen laufenden Produktionsbuild:
 

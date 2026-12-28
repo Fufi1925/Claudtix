@@ -3,7 +3,10 @@
 - Das Produkt heißt ausschließlich **CloudTIX**. Frühere Namen (Oskar-Bot,
   University Bot) nicht mehr in Texten, Oberflächen oder Dokumenten verwenden.
 - Website und Dashboard laufen auf **Vercel** (`cloudtix.vercel.app`).
-- Bot, Schnittstelle, Musikserver und Statusbot laufen auf **Infynix**, dem
+- Der Statusdienst läuft auf **Cloudflare Workers** (Gratisplan), bewusst getrennt
+  von Vercel und Infynix. Quelle ist `hosting/cloudflare-status/`. Die öffentliche
+  Dienstadresse und Konto-IDs nicht ins Repository schreiben.
+- Bot, Schnittstelle und Musikserver laufen auf **Infynix**, dem
   offiziellen Hosting-Partner. **Railway wird nicht mehr genutzt.**
 - Verbindlicher Speicher ist **Aiven PostgreSQL**. Auf Infynix liegen nur
   Arbeits- und Rückfallkopien.

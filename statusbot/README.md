@@ -2,7 +2,10 @@
 
 # Statusbot
 
-Ein kleiner zweiter Bot, der CloudTIX überwacht. Er läuft auf einem eigenen Infynix-Server, damit er auch dann melden kann, wenn der Hauptbot ausfällt.
+Ein kleiner zweiter Bot, der CloudTIX überwacht. Er braucht einen eigenen Server, damit er auch dann melden kann, wenn der Hauptbot ausfällt.
+
+> [!NOTE]
+> Den Verlauf der Statusseite liefert der [Statusdienst auf Cloudflare](../hosting/cloudflare-status/README.md). Dieser Python-Bot wird nur für Nachrichten in Discord gebraucht.
 
 <p align="center"><img src="../docs/assets/screens/status.webp" alt="Statusseite der Website" width="100%"></p>
 

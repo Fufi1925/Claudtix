@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"status-history-independent",label:"Channel Log · Status history is back",
+    summary:"The status page records every service again, from a separate host.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:statistics}} Status history is back"},
+      {type:"text",text:"{{emoji:check}} The bot server, website, API and Discord bot are now checked every minute. The status page shows each day and lists past disruptions."},
+      {type:"text",text:"{{emoji:security}} The checks run on a separate host. They keep running if the website or the bot goes down."},
+      {type:"text",text:"Recording starts on December 28, 2026. Earlier days have no measurements and stay marked that way."},
+      {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
+    ],
+  },
+  {
     id:"link-preview-tiles",label:"Channel Log · New link previews",
     summary:"Animated previews when you share a CloudTIX page in Discord.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

@@ -15,7 +15,8 @@ CloudTIX besteht aus drei Teilen bei drei Anbietern: der Website auf Vercel, dem
 | Schnittstelle | FastAPI unter `/api/v1` | `bot/api/` |
 | Datenbank | Aiven PostgreSQL | `bot/database/` |
 | Musik | Lavalink 4 | `lavalink/` |
-| Statusbot | Python, eigener Server | `statusbot/` |
+| Statusdienst | Cloudflare Workers mit D1 | `hosting/cloudflare-status/` |
+| Statusbot für Discord | Python, derzeit nicht in Betrieb | `statusbot/` |
 
 Der Browser spricht nie direkt mit dem Bot. Alle Anfragen gehen über die Website.
 

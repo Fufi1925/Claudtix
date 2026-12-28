@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS days (
+  component TEXT NOT NULL,
+  start INTEGER NOT NULL,
+  operational REAL NOT NULL DEFAULT 0,
+  degraded REAL NOT NULL DEFAULT 0,
+  down REAL NOT NULL DEFAULT 0,
+  maintenance REAL NOT NULL DEFAULT 0,
+  latency_sum REAL NOT NULL DEFAULT 0,
+  latency_seconds REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (component, start)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL);

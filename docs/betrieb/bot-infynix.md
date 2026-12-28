@@ -2,7 +2,7 @@
 
 # Bot auf Infynix
 
-[Infynix](https://infynix.de) ist unser Hosting-Partner. Dort laufen der Hauptbot, der Musikserver und der Statusbot.
+[Infynix](https://infynix.de) ist unser Hosting-Partner. Dort laufen der Hauptbot und der Musikserver.
 
 ## Einstellungen im Panel
 
@@ -65,7 +65,7 @@ Eine Vorlage liegt in [`hosting/wispbyte/.env.example`](../../hosting/wispbyte/.
 
 Kurz nach dem Start misst der Bot einmal 60 Sekunden lang seine Auslastung. Der Bericht liegt unter `.cpu-reports/`. Mit `CLOUDTIX_CPU_REPORT_SECONDS=0` schaltest du das ab.
 
-## Musikserver und Statusbot
+## Musikserver und Statusdienst
 
 - [Eigenen Musikserver einrichten](../INFYNIX_LAVALINK_SETUP.md)
-- [Statusbot auf einem zweiten Server](../../hosting/infynix-status/README.md)
+- [Statusdienst auf Cloudflare](../../hosting/cloudflare-status/README.md), getrennt von Infynix
