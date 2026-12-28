@@ -87,6 +87,8 @@ Beispiel:
 
 - 300 zusätzliche, manuell auswählbare Emojis (`manual_only`). Sie ersetzen
   keine bestehenden Emojis. Quelle ist `tools/mono_emojis.json`.
+- Einzige Ausnahme auf Nutzerwunsch: Die Discord-Karten geteilter Website-Links
+  (`dashboard/lib/link-preview-cards.ts`) verwenden dieses Paket fest.
 - Der Großteil bleibt grau. Farbe nur für Motive mit klarer Bedeutung.
 - Jedes Emoji gehört in der Auswahl zu einem Bereich aus
   `dashboard/lib/emoji-search.ts`. Die Suche geht über alle Bereiche und

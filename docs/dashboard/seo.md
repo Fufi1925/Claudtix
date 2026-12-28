@@ -24,9 +24,11 @@ Eine bestimmte Platzierung kann niemand garantieren.
 
 ## Vorschauen in Discord
 
-Teilt jemand einen Link, zeigt Discord eine Karte mit Bild, Text und Knöpfen. Alles dafür steht in `dashboard/lib/link-previews.ts`.
+Teilt jemand einen Link, zeigt Discord eine Karte mit Bild, Text und Knöpfen. Text, Emojis und Knöpfe stehen in `dashboard/lib/link-preview-cards.ts`, Titel und Beschreibung für Suchmaschinen in `dashboard/lib/link-previews.ts`.
 
 - Vorschauen enthalten nur öffentliche Texte und allgemeine Bot-Zahlen.
+- Jede Karte hat eigenen englischen Text und Emojis aus dem Paket „mono“.
+- Zahlen stehen nur auf Karten, deren Seite eigene Werte hat. Fehlt ein Wert, entfällt die Zeile.
 - Auch geschützte Seiten zeigen Fremden nur diese öffentliche Karte.
 - Die Daten dürfen höchstens 3.000 Byte groß sein.
 
@@ -36,6 +38,6 @@ Jede Seite hat ein animiertes Bild für Discord und ein Standbild für andere Di
 2. `node tools/build_link_preview_banners.cjs home` ausführen, statt `home` den `slug` der Seite. Das braucht Playwright, ffmpeg, gifsicle und die Schrift Inter.
 3. `LINK_PREVIEW_VERSION` in `dashboard/lib/link-previews.ts` erhöhen.
 
-Eine neue Seite braucht einen Eintrag in beiden Dateien. Alle Bilder zusammen bleiben unter 55 MB.
+Eine neue Seite braucht einen Eintrag in der Bildliste, in `link-previews.ts` und in `link-preview-cards.ts`. Alle Bilder zusammen bleiben unter 55 MB.
 
 Discord speichert Vorschauen zwischen. Eine Änderung erscheint deshalb oft verspätet.
