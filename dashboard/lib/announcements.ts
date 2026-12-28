@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"status-discord-panel",label:"Channel Log · Live status in Discord",
+    summary:"A live status panel and notices when something is disrupted.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Live status in Discord"},
+      {type:"text",text:"{{emoji:statistics}} Our status channel shows whether the bot server, website, API and Discord bot are running, with availability and response time."},
+      {type:"text",text:"{{emoji:bell}} If something is disrupted for about two minutes, a notice says what is affected. A second one follows once it is over. Short restarts stay silent."},
+      {type:"text",text:"{{emoji:security}} It runs on a separate host and keeps working if the bot goes down."},
+      {type:"buttons",buttons:[{label:"Open the status page",url:"https://cloudtix.vercel.app/status"}]},
+    ],
+  },
+  {
     id:"status-history-independent",label:"Channel Log · Status history is back",
     summary:"The status page records every service again, from a separate host.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

@@ -11,9 +11,9 @@ function database() {
     bind: (...next) => statement(sql, next),
     first: async () => db.prepare(sql).get(...values) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...values) }),
-    run: () => db.prepare(sql).run(...values),
+    run: async () => db.prepare(sql).run(...values), now: () => db.prepare(sql).run(...values),
   });
-  return { prepare: sql => statement(sql), batch: async list => { db.exec("BEGIN"); for (const item of list) item.run(); db.exec("COMMIT"); } };
+  return { prepare: sql => statement(sql), batch: async list => { db.exec("BEGIN"); for (const item of list) item.now(); db.exec("COMMIT"); } };
 }
 const health = (reachable, ready, authenticated, status = 200) => async () => Response.json({ backend_reachable: reachable, backend_ready: ready, backend_authenticated: authenticated, backend_roundtrip_ms: 90 }, { status });
 const states = value => Object.fromEntries(Object.entries(value).map(([id, item]) => [id, item.state]));
@@ -66,4 +66,51 @@ test("public routes are read-only and hide errors", async () => {
   const broken = await worker.fetch(new Request("https://m.test/status.json"), { DB: { prepare() { throw Error("secret detail"); } } });
   assert.equal(broken.status, 503); assert.ok(!(await broken.text()).includes("secret"));
   assert.equal((await worker.fetch(new Request("https://m.test/x"), {})).status, 404);
+});
+
+const HOOK = "https://discord.com/api/webhooks/123456789012345678/" + "a".repeat(68);
+const services = (states = {}) => Object.fromEntries(["server", "website", "api", "bot"].map(id => [id, { state: states[id] || "operational", checked_at: noon, latency_ms: 90 }]));
+function discord() {
+  const calls = []; let next = 100, failure = null;
+  return { calls, fail: value => { failure = value; }, fetch: async (url, init) => {
+    const body = JSON.parse(init.body); calls.push({ method: init.method, url, body, text: JSON.stringify(body.components) });
+    if (failure) { const value = failure; failure = value.once ? null : failure; return Response.json({ code: value.code }, { status: value.status }); }
+    return Response.json({ id: url.match(/messages\/(\d+)/)?.[1] || String(++next) });
+  } };
+}
+test("only real Discord webhook addresses are used", async () => {
+  const { webhook, notify } = await source;
+  assert.equal(webhook(HOOK).id, "123456789012345678"); assert.ok(webhook(" " + HOOK.replace("discord.com", "discordapp.com") + " "));
+  for (const bad of ["", undefined, "http" + HOOK.slice(5), HOOK.replace("discord.com", "discord.com.evil.test"), HOOK + "/../x", HOOK + "?a=1"]) assert.equal(webhook(bad), null);
+  assert.equal(await notify({ DB: null }, services(), noon, () => assert.fail()), null);
+});
+test("one panel is created, refreshed quietly and replaced when somebody deletes it", async () => {
+  const { notify } = await source, api = discord(), env = { DB: database(), DISCORD_WEBHOOK_URL: HOOK, WEBSITE_URL: "https://x.test" };
+  await notify(env, services(), noon, api.fetch); await notify(env, services(), noon + 60, api.fetch);
+  assert.equal(api.calls.length, 1); assert.equal(api.calls[0].method, "POST"); assert.equal(api.calls[0].body.flags, 32768); assert.match(api.calls[0].url, /with_components=true/);
+  assert.match(api.calls[0].text, /All services are running/); assert.deepEqual(api.calls[0].body.allowed_mentions.parse, []);
+  await notify(env, services(), noon + 300, api.fetch); assert.equal(api.calls[1].method, "PATCH");
+  await notify(env, services({ api: "degraded" }), noon + 360, api.fetch); assert.match(api.calls[2].text, /API is disrupted/);
+  api.fail({ status: 404, code: 10008, once: true }); await notify(env, services(), noon + 420, api.fetch);
+  assert.deepEqual(api.calls.slice(3).map(call => call.method), ["PATCH", "POST"]);
+  await notify({ ...env, DISCORD_WEBHOOK_URL: HOOK.replace("1234", "9234") }, services(), noon + 480, api.fetch); assert.equal(api.calls.at(-1).method, "POST");
+});
+test("short restarts stay silent; lasting disruptions are announced once and closed once", async () => {
+  const { notify } = await source, api = discord(), role = "998877665544332211", env = { DB: database(), DISCORD_WEBHOOK_URL: HOOK, WEBSITE_URL: "https://x.test", DISCORD_ALERT_ROLE_ID: role };
+  const posts = () => api.calls.filter(call => call.method === "POST").slice(1);
+  await notify(env, services(), noon, api.fetch);
+  await notify(env, services({ bot: "degraded" }), noon + 60, api.fetch); await notify(env, services(), noon + 120, api.fetch); await notify(env, services(), noon + 180, api.fetch);
+  assert.equal(posts().length, 0);
+  for (const at of [240, 300, 360, 420]) await notify(env, services({ server: "down", api: "down", bot: "unknown" }), noon + at, api.fetch);
+  assert.equal(posts().length, 1); assert.match(posts()[0].text, /Bot server and API are disrupted/); assert.deepEqual(posts()[0].body.allowed_mentions.roles, [role]);
+  await notify(env, services({ api: "degraded" }), noon + 480, api.fetch); await notify(env, services(), noon + 540, api.fetch); assert.equal(posts().length, 1);
+  await notify(env, services(), noon + 600, api.fetch); await notify(env, services(), noon + 660, api.fetch);
+  assert.equal(posts().length, 2); assert.match(posts()[1].text, /running again/); assert.match(posts()[1].text, /5 min/); assert.deepEqual(posts()[1].body.allowed_mentions.roles, []);
+});
+test("a refused announcement is repeated and never stops the monitor", async () => {
+  const { notify } = await source, api = discord(), env = { DB: database(), DISCORD_WEBHOOK_URL: HOOK, WEBSITE_URL: "https://x.test" }, down = services({ website: "down", server: "unknown", api: "unknown", bot: "unknown" });
+  await notify(env, down, noon, api.fetch); api.fail({ status: 429, code: 0 }); await notify(env, down, noon + 120, api.fetch); api.fail(null);
+  await assert.rejects(notify(env, down, noon + 180, async () => { throw Error("network"); }));
+  await notify(env, down, noon + 240, api.fetch);
+  assert.match(api.calls.at(-1).text, /Website is disrupted/); assert.equal(api.calls.at(-1).method, "POST");
 });
