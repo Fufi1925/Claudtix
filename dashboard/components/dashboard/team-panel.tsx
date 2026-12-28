@@ -1,475 +1,102 @@
 "use client";
-import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
-import { WebsiteSelect } from "@/components/ui/website-select";
+/** Dashboard-Team: Mitglieder mit ihren Rollen und der Rollenkatalog. */
 
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle, Check, Loader2, Search, Shield, Trash2, UserPlus, Users, X,
-} from "lucide-react";
-import { toast } from "sonner";
+import React, { useCallback, useMemo, useState } from "react";
+import { UserPlus, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { date, number } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardPrimaryAction, DashboardReloadAction } from "./dashboard-page-header";
+import { Avatar, Button, CopyId, Dialog, Empty, Field, IconButton, Input, Loaded, Notice, Row, Rows, SearchField, Section, Segmented, Select, Status, Toolbar, useAction, useResource } from "./admin-ui";
 
-interface RoleInfo {
-  key: string;
-  label: string;
-  category: string;
-  description: string;
-  rank: number;
-  color: string;
-  permissions: string[];
-  permission_count: number;
-  dangerous_count: number;
-  holders: number;
-}
-
+interface RoleInfo { key: string; label: string; category: string; description: string; rank: number; color: string; permissions: string[]; permission_count: number; dangerous_count: number; holders: number }
 interface MemberInfo {
-  user_id: string;
-  username: string | null;
-  avatar: string | null;
-  highest_rank: number;
-  permission_count: number;
-  roles: Array<{
-    key: string;
-    label: string;
-    color: string;
-    guild_ids: string[];
-    granted_by: string;
-    granted_at: number;
-    note: string;
-  }>;
+  user_id: string; username: string | null; avatar: string | null; highest_rank: number; permission_count: number;
+  roles: Array<{ key: string; label: string; color: string; guild_ids: string[]; granted_by: string; granted_at: number; note: string }>;
 }
+type Data = { roles: RoleInfo[]; categories: string[]; members: MemberInfo[] };
 
 export function TeamPanel({ canAssign = false }: { canAssign?: boolean }) {
-  const [roles, setRoles] = useState<RoleInfo[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [members, setMembers] = useState<MemberInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"team" | "roles">("team");
+  useWebsiteLocale();
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async (): Promise<Data> => {
+    const [roles, members] = await Promise.all([api.getTeamRoles(), api.getTeamMembers()]);
+    return { roles: roles.roles || [], categories: roles.categories || [], members: members.members || [] };
+  }, []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [view, setView] = useState<"team" | "roles">("team");
   const [query, setQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [category, setCategory] = useState("all");
+  const [granting, setGranting] = useState<string | null>(null);
+  const needle = query.trim().toLowerCase();
+  const revoke = async (member: MemberInfo, role: MemberInfo["roles"][number]) => {
+    if (await confirm({ title: "Rolle entziehen?", message: `${member.username || member.user_id} verliert die Rolle „${role.label}“ und die zugehörigen Rechte sofort.`, confirmLabel: "Rolle entziehen", destructive: true })
+      && await run(`${member.user_id}-${role.key}`, () => api.revokeTeamRole(member.user_id, role.key), "Rolle entzogen.")) await resource.reload();
+  };
+  return (
+    <div>
+      {canAssign ? <DashboardPrimaryAction><button type="button" disabled={!resource.data} onClick={() => setGranting("")}><UserPlus size={16} />Rolle vergeben</button></DashboardPrimaryAction>
+        : <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Aktualisieren" />}
+      <Toolbar>
+        <Segmented label="Ansicht" value={view} onChange={(value) => { setView(value); setQuery(""); }} options={[{ value: "team", label: "Mitglieder", count: resource.data?.members.length }, { value: "roles", label: "Rollenkatalog", count: resource.data?.roles.length }]} />
+        <SearchField value={query} onChange={setQuery} placeholder={view === "team" ? "Name, ID oder Rolle" : "Rolle oder Recht"} />
+        {view === "roles" && <Select aria-label="Bereich" value={category} onChange={setCategory} options={[{ value: "all", label: "Alle Bereiche" }, ...(resource.data?.categories || []).map((value) => ({ value, label: value }))]} />}
+      </Toolbar>
+      <div>
+        <Loaded resource={resource} rows={7}>{(data) => {
+          if (view === "team") {
+            const members = data.members.filter((member) => !needle || `${member.username} ${member.user_id} ${member.roles.map((role) => role.label).join(" ")}`.toLowerCase().includes(needle)).sort((a, b) => b.highest_rank - a.highest_rank);
+            return <Section flush>{!members.length ? <Empty title={needle ? "Niemand gefunden" : "Noch niemand im Team"} /> : <Rows label="Team">{members.map((member) => (
+              <Row key={member.user_id} lead={<Avatar src={member.avatar} name={member.username} size={38} />} title={<span data-no-translate>{member.username || "Unbekannter Nutzer"}</span>} meta={<CopyId value={member.user_id} />}
+                trailing={<><span>{number(member.permission_count)} Rechte</span>{canAssign && <Button tone="plain" onClick={() => setGranting(member.user_id)}>Rolle hinzufügen</Button>}</>}>
+                <ul className="adm-role-list">{member.roles.map((role) => <li key={role.key}>
+                  <i className="adm-swatch" style={{ background: role.color }} aria-hidden="true" />
+                  <span><b>{role.label}</b><small>{role.guild_ids.length ? <>nur auf {role.guild_ids.length} {role.guild_ids.length === 1 ? "Server" : "Servern"}</> : "auf allen Servern"} · seit {date(role.granted_at)}{role.note && <> · <span data-no-translate>{role.note}</span></>}</small></span>
+                  {canAssign && <IconButton icon={X} label={`${role.label} entziehen`} busy={busy === `${member.user_id}-${role.key}`} disabled={Boolean(busy)} onClick={() => void revoke(member, role)} />}
+                </li>)}</ul>
+              </Row>
+            ))}</Rows>}</Section>;
+          }
+          const roles = data.roles.filter((role) => (category === "all" || role.category === category) && (!needle || `${role.label} ${role.description} ${role.key} ${role.permissions.join(" ")}`.toLowerCase().includes(needle))).sort((a, b) => b.rank - a.rank);
+          return <Section flush hint="Sortiert nach Rang. Vergeben kann man nur Rollen unterhalb des eigenen Rangs.">{!roles.length ? <Empty title="Keine Rolle gefunden" /> : <Rows label="Rollen">{roles.map((role) => (
+            <Row key={role.key} lead={<i className="adm-swatch" style={{ background: role.color }} aria-hidden="true" />} title={role.label} meta={role.description} trailing={<>{role.dangerous_count > 0 && <Status tone="warn">{role.dangerous_count} kritisch</Status>}<span className="adm-num">Rang {role.rank}</span></>}>
+              <details><summary>{role.permission_count} Rechte, {role.holders} {role.holders === 1 ? "Person" : "Personen"}</summary><div className="adm-tags" data-no-translate>{role.permissions.map((permission) => <code key={permission} className="adm-code">{permission}</code>)}</div></details>
+            </Row>
+          ))}</Rows>}</Section>;
+        }}</Loaded>
+      </div>
+      {granting !== null && resource.data && <Grant data={resource.data} user={granting} onClose={() => setGranting(null)} onDone={() => { setGranting(null); void resource.reload(); }} />}
+    </div>
+  );
+}
 
-  // Assign form
-  const [userId, setUserId] = useState("");
+function Grant({ data, user, onClose, onDone }: { data: Data; user: string; onClose: () => void; onDone: () => void }) {
+  const { busy, run } = useAction();
+  const [userId, setUserId] = useState(user);
   const [roleKey, setRoleKey] = useState("");
+  const [scope, setScope] = useState<"all" | "some">("all");
   const [guildScope, setGuildScope] = useState("");
   const [note, setNote] = useState("");
-
-  const load = async () => {
-    try {
-      const [roleData, memberData] = await Promise.all([
-        api.getTeamRoles(),
-        api.getTeamMembers(),
-      ]);
-      setRoles(roleData.roles || []);
-      setCategories(roleData.categories || []);
-      setMembers(memberData.members || []);
-    } catch (err: any) {
-      toast.error(err?.message || "Could not load the team.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const assign = async () => {
-    const id = userId.trim();
-    if (!/^\d{15,20}$/.test(id)) return toast.error("Please enter a valid Discord user ID.");
-    if (!roleKey) return toast.error("Please pick a role.");
-
-    const guildIds = guildScope
-      .split(",")
-      .map((g) => g.trim())
-      .filter((g) => /^\d{17,20}$/.test(g));
-
-    setBusy(true);
-    try {
-      await api.assignTeamRole(id, roleKey, guildIds, note.trim());
-      toast.success("Role assigned.");
-      setUserId("");
-      setNote("");
-      setGuildScope("");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Assignment failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const revoke = async (id: string, key: string, label: string) => {
-    setBusy(true);
-    try {
-      await api.revokeTeamRole(id, key);
-      toast.success(`${label} removed.`);
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Could not remove the role.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const visibleRoles = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return roles.filter((role) => {
-      if (activeCategory !== "all" && role.category !== activeCategory) return false;
-      if (!needle) return true;
-      return (
-        role.label.toLowerCase().includes(needle) ||
-        role.description.toLowerCase().includes(needle) ||
-        role.key.toLowerCase().includes(needle)
-      );
-    });
-  }, [roles, query, activeCategory]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 text-primary animate-spin opacity-40" />
-      </div>
-    );
-  }
-
+  const role = data.roles.find((entry) => entry.key === roleKey);
+  const ids = useMemo(() => guildScope.split(/[\s,;]+/).filter(Boolean), [guildScope]);
+  // Eine falsche ID darf nie still zu einer Rolle auf allen Servern werden.
+  const wrong = ids.filter((id) => !/^\d{17,20}$/.test(id));
+  const validUser = /^\d{15,20}$/.test(userId), validScope = scope === "all" || ids.length > 0 && !wrong.length;
   return (
-    <section className="space-y-6">
-      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Team aktualisieren" />
-
-      {/* Header */}
-      <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center">
-              <Users className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h3 className="text-xl font-black text-white">Dashboard Team</h3>
-              <p className="text-sm text-slate-400 mt-1">
-                {members.length} people · {roles.length} roles available
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-2 p-1.5 cloudtix-admin-card bg-[#151515]/70 border border-slate-800 rounded-2xl">
-            {(["team", "roles"] as const).map((id) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={cn(
-  "px-5 py-2.5 rounded-xl text-sm font-semibold transition-all",
-                  tab === id ? "bg-primary text-white" : "text-slate-400 hover:text-white"
-                )}
-              >
-                {id === "team" ? "Team" : "Role catalogue"}
-              </button>
-            ))}
-          </div>
-        </div>
+    <Dialog title="Rolle vergeben" busy={Boolean(busy)} onClose={onClose} footer={<>
+      <Button disabled={Boolean(busy)} onClick={onClose}>Abbrechen</Button>
+      <Button tone="primary" busy={Boolean(busy)} disabled={!validUser || !role || !validScope} onClick={async () => { if (await run("grant", () => api.assignTeamRole(userId, roleKey, scope === "all" ? [] : ids, note.trim()), "Rolle vergeben.")) onDone(); }}>Vergeben</Button></>}>
+      <div className="adm-form">
+        <Field label="Discord-ID" error={userId && !validUser && "Eine Nutzer-ID hat 15 bis 20 Ziffern."}><Input data-initial-focus={!user || undefined} inputMode="numeric" maxLength={20} value={userId} onChange={(event) => setUserId(event.target.value.replace(/\D/g, ""))} /></Field>
+        <Field label="Rolle"><Select value={roleKey} onChange={setRoleKey} placeholder="Rolle wählen" options={data.roles.map((entry) => ({ value: entry.key, label: entry.label, group: entry.category }))} /></Field>
+        {role && <Notice tone={role.dangerous_count ? "warn" : "info"} title={<>{role.permission_count} Rechte{role.dangerous_count > 0 && <>, davon {role.dangerous_count} kritisch</>}</>}>{role.description}</Notice>}
+        <div className="adm-field"><span className="adm-small">Gilt auf</span><Segmented label="Gilt auf" value={scope} onChange={setScope} options={[{ value: "all", label: "Allen Servern" }, { value: "some", label: "Bestimmten Servern" }]} /></div>
+        {scope === "some" && <Field label="Server-IDs" hint="Mehrere mit Komma oder Leerzeichen trennen." error={wrong.length > 0 && `Keine gültige Server-ID: ${wrong.join(", ")}`}><Input value={guildScope} onChange={(event) => setGuildScope(event.target.value)} /></Field>}
+        <Field label="Notiz" optional><Input value={note} maxLength={300} placeholder="Zum Beispiel: Probezeit bis Monatsende" onChange={(event) => setNote(event.target.value)} /></Field>
       </div>
-
-      {tab === "team" && (
-        <>
-          {/* Assign */}
-          {canAssign && (
-          <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-8">
-            <h4 className="font-black text-white flex items-center gap-2 mb-6">
-              <UserPlus className="h-5 w-5 text-primary" /> Grant a role
-            </h4>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <label className="block space-y-2">
-                <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  Discord user ID
-                </span>
-                <input
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  placeholder="123456789012345678"
-                  className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </label>
-
-              <label className="block space-y-2">
-                <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  Role
-                </span>
-                <WebsiteSelect
-                  value={roleKey}
-                  onChange={(e) => setRoleKey(e.target.value)}
-                  className="w-full appearance-none cloudtix-admin-field bg-[#0b0b0b] border border-white/10 rounded-2xl px-4 py-3 pr-9 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M19%209l-7%207-7-7%22/%3E%3C/svg%3E')] bg-[length:1.1rem] bg-[right_0.6rem_center] bg-no-repeat cursor-pointer"
-                >
-                  <option value="">Pick a role...</option>
-                  {categories.map((category) => (
-                    <optgroup key={category} label={category}>
-                      {roles
-                        .filter((r) => r.category === category)
-                        .map((r) => (
-                          <option key={r.key} value={r.key}>
-                            {r.label} ({r.permission_count} permissions)
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </WebsiteSelect>
-              </label>
-
-              <label className="block space-y-2">
-                <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  Limit to servers <span className="text-slate-600">(optional)</span>
-                </span>
-                <input
-                  value={guildScope}
-                  onChange={(e) => setGuildScope(e.target.value)}
-                  placeholder="Empty = all servers. Otherwise IDs separated by commas"
-                  className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </label>
-
-              <label className="block space-y-2">
-                <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  Note <span className="text-slate-600">(optional)</span>
-                </span>
-                <input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. trial until end of month"
-                  className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </label>
-            </div>
-
-            {roleKey && (
-              <div className="mt-5 p-4 cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl">
-                {(() => {
-                  const role = roles.find((r) => r.key === roleKey);
-                  if (!role) return null;
-                  return (
-                    <>
-                      <p className="text-sm text-slate-300">{role.description}</p>
-                      <div className="flex flex-wrap gap-3 mt-3 text-[10px] font-black uppercase tracking-widest">
-                        <span className="text-slate-500">Rank {role.rank}</span>
-                        <span className="text-primary">{role.permission_count} permissions</span>
-                        {role.dangerous_count > 0 && (
-                          <span className="text-amber-400 flex items-center gap-1">
-                            <AlertTriangle className="h-3 w-3" />
-                            {role.dangerous_count} destructive
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            )}
-
-            <DashboardPrimaryAction><button
-              onClick={assign}
-              disabled={busy}
-              className="mt-6 w-full py-4 bg-primary rounded-2xl font-semibold text-sm shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-50"
-            >
-              {busy ? "Working..." : "Grant role"}
-            </button></DashboardPrimaryAction>
-          </div>
-          )}
-
-          {/* Members */}
-          <div className="space-y-4">
-            {members.length === 0 && (
-              <p className="text-center text-slate-500 py-12">
-                Nobody has a dashboard role yet.
-              </p>
-            )}
-
-            {members.map((member) => (
-              <div
-                key={member.user_id}
-                className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6"
-              >
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-4">
-                    {member.avatar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={member.avatar}
-                        alt=""
-                        className="h-12 w-12 rounded-2xl border border-white/10"
-                      />
-                    ) : (
-                      <div className="h-12 w-12 rounded-2xl bg-slate-800 flex items-center justify-center">
-                        <Users className="h-5 w-5 text-slate-500" />
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-black text-white">
-                        {member.username || "Unknown user"}
-                      </p>
-                      <code className="text-[11px] text-slate-500 font-mono">
-                        {member.user_id}
-                      </code>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                      Rank {member.highest_rank}
-                    </p>
-                    <p className="text-xs text-primary font-bold mt-1">
-                      {member.permission_count} permissions
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mt-5">
-                  {member.roles.map((role) => (
-                    <span
-                      key={role.key}
-                      className="group inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl text-xs font-bold border"
-                      style={{
-                        color: role.color,
-                        borderColor: `${role.color}40`,
-                        backgroundColor: `${role.color}15`,
-                      }}
-                    >
-                      {role.label}
-                      {role.guild_ids.length > 0 && (
-                        <span className="text-[9px] uppercase opacity-70">
-                          {role.guild_ids.length} server
-                        </span>
-                      )}
-                      {canAssign && (
-                        <button
-                          onClick={() => revoke(member.user_id, role.key, role.label)}
-                          disabled={busy}
-                          className="opacity-40 hover:opacity-100 transition-opacity"
-                          title="Remove role"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </div>
-
-                {member.roles.some((r) => r.note) && (
-                  <p className="text-xs text-slate-500 mt-4">
-                    {member.roles.filter((r) => r.note).map((r) => `${r.label}: ${r.note}`).join(" · ")}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {tab === "roles" && (
-        <>
-          <div className="flex flex-col lg:flex-row gap-4">
-            <label className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search roles..."
-                className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </label>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {["all", ...categories].map((category) => (
-              <button
-                key={category}
-                onClick={() => setActiveCategory(category)}
-                className={cn(
-  "px-4 py-2 rounded-xl text-sm font-semibold transition-all",
-                  activeCategory === category
-                    ? "bg-primary text-white"
-                    : "cloudtix-admin-field bg-[#0f0f0f] text-slate-400 hover:text-white hover:bg-white/[0.06]"
-                )}
-              >
-                {category === "all" ? `All (${roles.length})` : category}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {visibleRoles.map((role) => (
-              <div
-                key={role.key}
-                className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 hover:border-white/10 transition-all"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="h-3 w-3 rounded-full shrink-0"
-                        style={{ backgroundColor: role.color }}
-                      />
-                      <h4 className="font-black text-white">{role.label}</h4>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-600 bg-white/[0.04] px-2 py-0.5 rounded-md">
-                        {role.category}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-400 mt-2">{role.description}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-600">
-                      Rank
-                    </p>
-                    <p className="text-lg font-black text-white">{role.rank}</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 mt-4 text-[10px] font-black uppercase tracking-widest">
-                  <span className="text-primary">{role.permission_count} permissions</span>
-                  {role.dangerous_count > 0 && (
-                    <span className="text-amber-400 flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {role.dangerous_count} destructive
-                    </span>
-                  )}
-                  {role.holders > 0 && (
-                    <span className="text-emerald-400 flex items-center gap-1">
-                      <Check className="h-3 w-3" />
-                      {role.holders} holder{role.holders === 1 ? "" : "s"}
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => setExpanded(expanded === role.key ? null : role.key)}
-                  className="mt-4 text-xs font-bold text-slate-500 hover:text-white transition-colors"
-                >
-                  {expanded === role.key ? "Hide permissions" : "Show permissions"}
-                </button>
-
-                {expanded === role.key && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {role.permissions.map((permission) => (
-                      <code
-                        key={permission}
-                        className="text-[10px] font-mono px-2 py-1 rounded-lg bg-white/[0.04] text-slate-400"
-                      >
-                        {permission}
-                      </code>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {visibleRoles.length === 0 && (
-            <p className="text-center text-slate-500 py-12">No roles match your filter.</p>
-          )}
-        </>
-      )}
-    </section>
+    </Dialog>
   );
 }

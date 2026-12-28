@@ -85,7 +85,7 @@ html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fi
   box-shadow: none; backdrop-filter: none;
 }
 .ct-user-dashboard :is(.dashboard-background-decoration,.dashboard-header-decoration,.cloudtix-workspace-dots,.mono-atmosphere) { display: none; }
-.ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card,.cloudtix-workspace-card,.cloudtix-admin-card,.cloudtix-settings-metrics > div,.cloudtix-workspace-stat,.ct-server-tile,[data-snow-surface],.glass,.admin-glass) {
+.ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card,.cloudtix-workspace-card,.cloudtix-settings-metrics > div,.cloudtix-workspace-stat,.ct-server-tile,[data-snow-surface],.glass,.admin-glass) {
   background: var(--user-card); border-color: var(--user-line); box-shadow: none; backdrop-filter: none;
 }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-server-switch,.cloudtix-workspace-nav-search,.cloudtix-workspace-guild-header,.cloudtix-workspace-note) {

@@ -1,46 +1,20 @@
 "use client";
-import { DashboardHeadingContent, DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+/**
+ * Lookup: alles, was zu einer Discord-ID vorliegt. Der Zugang braucht neben
+ * der Discord-Anmeldung einen Code aus der Authenticator-App und endet nach
+ * zehn Minuten. Mit dem Ende verschwindet auch das angezeigte Ergebnis.
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Clock3,
-  Database,
-  Fingerprint,
-  KeyRound,
-  LayoutDashboard,
-  Loader2,
-  LockKeyhole,
-  Search,
-  Settings,
-  ShieldCheck,
-} from "lucide-react";
+import { Lock } from "lucide-react";
+import { DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
-import { AdminNavigation } from "./admin-navigation";
 import { OwnerLookupResults, type LookupResult } from "./owner-lookup-results";
-import styles from "./owner-louckup.module.css";
+import { Button, Field, Input, LoadError, Notice, SearchField, Section, Skeleton } from "./admin-ui";
 
 const ROOT = "/dashboard/admin/louckup";
-const NAV_TABS = [
-  { id: "overview", label: "Admin-Dashboard", icon: LayoutDashboard },
-  { id: "louckup", label: "Lookup", icon: Fingerprint },
-  {
-    id: "dashboard-settings",
-    label: "Dashboard-Einstellungen",
-    icon: Settings,
-  },
-];
-const NAV_GROUPS = [
-  {
-    name: "Owner-Werkzeuge",
-    icon: ShieldCheck,
-    ids: NAV_TABS.map((tab) => tab.id),
-  },
-];
 
 function validId(value: string) {
   return (
@@ -277,9 +251,9 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
     }
   }
 
-  async function search(event?: React.FormEvent) {
+  async function search(event?: React.FormEvent, shown?: string) {
     event?.preventDefault();
-    const target = id.trim();
+    const target = shown || id.trim();
     if (!validId(target) || !unlocked || busy) return;
     controller.current?.abort();
     const request = new AbortController();
@@ -317,318 +291,43 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
   }
 
   const loading = !access || (mode === "login" ? unlocked : !unlocked);
-  const errorBox = error && (
-    <div className={styles.error} role="alert">
-      {message(error)}
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  if (loading) return (
+    <DashboardTabFrame title="Lookup" description={null} eyebrow={null}>
+      <div data-no-translate>{error ? <LoadError message={message(error)} onRetry={() => void checkAccess()} /> : <Skeleton rows={3} />}</div>
+    </DashboardTabFrame>
+  );
+  if (mode === "login") return (
+    <div className="adm-gate" data-no-translate>
+      <h1>{t("Lookup entsperren", "Unlock Lookup")}</h1>
+      <p>{t("Gib den aktuellen Code aus deiner Authenticator-App ein. Der Zugang gilt zehn Minuten.", "Enter the current code from your authenticator app. Access lasts ten minutes.")}</p>
+      {!access!.configured ? <Notice tone="warn">{message("not_configured")}</Notice> : error && <Notice tone="bad">{message(error)}</Notice>}
+      <form className="adm-form" onSubmit={unlock}>
+        <Field label={t("Sechsstelliger Code", "Six-digit code")} hint={t("Der Code wechselt alle 30 Sekunden.", "The code changes every 30 seconds.")}>
+          <Input ref={codeInput} className="adm-code-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} autoFocus
+            disabled={!access!.configured || busy || coolingDown} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+        </Field>
+        <Button type="submit" tone="primary" busy={busy} disabled={!access!.configured || code.length !== 6 || coolingDown}>
+          {coolingDown ? t(`Noch ${Math.ceil((retryAt - now) / 1000)} Sekunden warten`, `Wait ${Math.ceil((retryAt - now) / 1000)} seconds`) : t("Entsperren", "Unlock")}
+        </Button>
+      </form>
     </div>
   );
   return (
-    <div className={styles.workspace}>
-      <AdminNavigation
-        tabs={NAV_TABS}
-        groups={NAV_GROUPS}
-        active="louckup"
-        role="Owner"
-        onOpen={(tab) =>
-          router.push(tab === "louckup" ? ROOT : `/dashboard/admin#${tab}`)
-        }
-      />
-      <div className={styles.topline}>
-        <Link href="/dashboard/admin">
-          <ArrowLeft size={15} />
-          {t("Zur Administration", "Back to administration")}
-        </Link>
-        <span>
-          <ShieldCheck size={14} />
-          {t("Owner-Werkzeuge", "Owner tools")}
-        </span>
-      </div>
-      {loading ? (
-        <div className={styles.loading}>
-          {errorBox || (
-            <>
-              <Loader2 size={22} className="animate-spin" />
-              <p role="status">
-                {t("Zugriff wird geprüft …", "Checking access …")}
-              </p>
-            </>
-          )}
-          {error && (
-            <button
-              className={styles.secondary}
-              onClick={() => void checkAccess()}
-            >
-              {t("Erneut versuchen", "Try again")}
-            </button>
-          )}
-        </div>
-      ) : mode === "login" ? (
-        <div className={styles.loginLayout}>
-          <div className={styles.loginIntro}>
-            <span className={styles.eyebrow}>
-              {t("CLOUDTIX · LOOKUP", "CLOUDTIX · LOOKUP")}
-            </span>
-            <h1>
-              {t("Ein Zugang.", "One access point.")}
-              <br />
-              <span>{t("Klare Einblicke.", "Clear insights.")}</span>
-            </h1>
-            <p>
-              {t(
-                "Discord-Profile, Bot-Server und freigegebene Kontoverknüpfungen. Ein Recherche-Arbeitsplatz mit nachvollziehbaren Quellen.",
-                "Discord profiles, bot servers and authorized account connections. A research workspace with traceable sources.",
-              )}
-            </p>
-            <div className={styles.loginSteps}>
-              <div>
-                <span>
-                  <Check size={16} />
-                </span>
-                <p>
-                  <strong>{t("Discord-Anmeldung", "Discord sign-in")}</strong>
-                  <small>
-                    {t(
-                      "Dein Owner-Konto wurde bestätigt.",
-                      "Your owner account has been confirmed.",
-                    )}
-                  </small>
-                </p>
-              </div>
-              <div>
-                <span>
-                  <KeyRound size={16} />
-                </span>
-                <p>
-                  <strong>
-                    {t("Authenticator bestätigen", "Confirm authenticator")}
-                  </strong>
-                  <small>
-                    {t(
-                      "Sechsstelliger Code aus deiner App.",
-                      "Six-digit code from your app.",
-                    )}
-                  </small>
-                </p>
-              </div>
-              <div>
-                <span>
-                  <Search size={16} />
-                </span>
-                <p>
-                  <strong>{t("Lookup öffnen", "Open Lookup")}</strong>
-                  <small>
-                    {t("Zugang für zehn Minuten.", "Access for ten minutes.")}
-                  </small>
-                </p>
-              </div>
-            </div>
-          </div>
-          <section
-            className={styles.loginCard}
-            aria-labelledby="lookup-login-title"
-          >
-            <div className={styles.loginIcon}>
-              <Fingerprint size={28} />
-            </div>
-            <span className={styles.eyebrow}>
-              {t("ZWEITER SCHRITT", "SECOND STEP")}
-            </span>
-            <h2 id="lookup-login-title">
-              {t("Bestätige deinen Zugang", "Confirm your access")}
-            </h2>
-            <p>
-              {t(
-                "Öffne deine Authenticator-App und gib den aktuellen Code ein.",
-                "Open your authenticator app and enter the current code.",
-              )}
-            </p>
-            {errorBox}
-            {!access.configured && (
-              <div className={styles.notice}>{message("not_configured")}</div>
-            )}
-            <form onSubmit={unlock}>
-              <label htmlFor="lookup-auth-code">
-                {t("Authenticator-Code", "Authenticator code")}
-              </label>
-              <input
-                ref={codeInput}
-                id="lookup-auth-code"
-                className={styles.code}
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={code}
-                onChange={(event) =>
-                  setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                disabled={!access.configured || busy || coolingDown}
-                placeholder="000000"
-                aria-describedby="lookup-code-hint"
-                autoFocus
-              />
-              <p id="lookup-code-hint" className={styles.hint}>
-                {t(
-                  "Der Code erneuert sich alle 30 Sekunden. Du kannst ihn auch einfügen.",
-                  "The code refreshes every 30 seconds. You can also paste it.",
-                )}
-              </p>
-              <button
-                className={styles.primary}
-                disabled={
-                  !access.configured || code.length !== 6 || busy || coolingDown
-                }
-              >
-                {busy ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <ArrowRight size={17} />
-                )}
-                {coolingDown
-                  ? `${t("Warten", "Wait")} · ${Math.ceil((retryAt - now) / 1000)}s`
-                  : t("Lookup öffnen", "Open Lookup")}
-              </button>
-            </form>
-            <div className={styles.loginFooter}>
-              <LockKeyhole size={15} />
-              {t(
-                "Persönlicher Zugang · Automatische Sperre",
-                "Personal access · Automatic lock",
-              )}
-            </div>
-          </section>
-        </div>
-      ) : (
-        <DashboardTabFrame title="Lookup" description="Gib eine Discord-ID ein und sieh die verfügbaren Profil-, Bot- und OAuth-Informationen." eyebrow="RECHERCHE-WORKSPACE">
-          <header className={styles.heading}>
-            <DashboardHeadingContent><div>
-              <span className={styles.eyebrow}>
-                {t("RECHERCHE-WORKSPACE", "RESEARCH WORKSPACE")}
-              </span>
-              <h1>
-                Lookup<span>.</span>
-              </h1>
-              <p>
-                {t(
-                  "Eine Discord-ID. Alle verfügbaren Quellen im Blick.",
-                  "One Discord ID. All available sources at a glance.",
-                )}
-              </p>
-            </div></DashboardHeadingContent>
-            <div className={styles.access}>
-              <span>
-                <span className={styles.liveDot} />
-                {t("Zugang bestätigt", "Access confirmed")}
-              </span>
-              <p>
-                <Clock3 size={14} />
-                <strong>
-                  {Math.floor(seconds / 60)}:
-                  {String(seconds % 60).padStart(2, "0")}
-                </strong>
-                <button onClick={lock} disabled={operation.current === "lock"}>
-                  <LockKeyhole size={14} />
-                  {t("Sperren", "Lock")}
-                </button>
-              </p>
-            </div>
-          </header>
-          <form id="ct-lookup-search" className={styles.searchBox} onSubmit={search}>
-            <label htmlFor="lookup-discord-id">
-              {t("Discord-Nutzer suchen", "Find a Discord user")}
-            </label>
-            <div>
-              <Search size={21} />
-              <input
-                id="lookup-discord-id"
-                value={id}
-                onChange={(event) =>
-                  setId(event.target.value.replace(/\D/g, "").slice(0, 20))
-                }
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={20}
-                placeholder={t("Discord-ID eingeben …", "Enter a Discord ID …")}
-                disabled={busy}
-              />
-              <DashboardPrimaryAction><button type="submit" form="ct-lookup-search"
-                className={styles.primary}
-                disabled={!validId(id.trim()) || busy}
-              >
-                {busy ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <ArrowRight size={17} />
-                )}
-                {busy
-                  ? t("Suche läuft …", "Searching …")
-                  : t("Nachschlagen", "Look up")}
-              </button></DashboardPrimaryAction>
-            </div>
-            <p>
-              {t(
-                "17–20 Ziffern · Profil, Bot-Metadaten und vorhandene OAuth-Freigaben",
-                "17–20 digits · Profile, bot metadata and existing OAuth authorizations",
-              )}
-            </p>
+    <DashboardTabFrame title="Lookup" description="Profil, Server, freigegebene Konten und Verlauf zu einer Discord-ID." eyebrow={null}>
+      <div className="adm-stack" data-no-translate>
+        <div className="adm-lookup-bar">
+          <form className="adm-lookup" onSubmit={search}>
+            <SearchField value={id} onChange={(value) => setId(value.replace(/\D/g, "").slice(0, 20))} onSubmit={() => void search()} busy={busy} label="Discord-ID" placeholder={t("Discord-ID einer Person", "Discord ID of a person")} />
+            <Button type="submit" tone="primary" disabled={!validId(id.trim()) || busy}>{t("Nachschlagen", "Look up")}</Button>
+            {id && !validId(id) && <p role="status">{t("Eine Discord-ID hat 17 bis 20 Ziffern.", "A Discord ID has 17 to 20 digits.")}</p>}
           </form>
-          {errorBox}
-          {result ? (
-            <OwnerLookupResults
-              key={`${result.profile.user_id}-${result.retrieved_at}`}
-              result={result}
-              onRefresh={() => void search()}
-              busy={busy}
-            />
-          ) : (
-            <section className={styles.empty} aria-live="polite">
-              <div className={styles.emptyIcon}>
-                {busy ? (
-                  <Loader2 size={30} className="animate-spin" />
-                ) : (
-                  <Database size={30} />
-                )}
-              </div>
-              <h2>
-                {busy
-                  ? t("Quellen werden abgerufen", "Retrieving sources")
-                  : t("Starte mit einer Discord-ID", "Start with a Discord ID")}
-              </h2>
-              <p>
-                {busy
-                  ? t(
-                      "Discord, Bot-Daten und freigegebene Konten werden zusammengeführt.",
-                      "Combining Discord, bot data and authorized accounts.",
-                    )
-                  : t(
-                      "Kopiere die Nutzer-ID in Discord über den Entwicklermodus und füge sie oben ein.",
-                      "Copy a user ID in Discord using developer mode and paste it above.",
-                    )}
-              </p>
-              <div className={styles.sourcePreview}>
-                {[
-                  t("Discord-Profil", "Discord profile"),
-                  t("Bot-Server", "Bot servers"),
-                  t("OAuth-Freigaben", "OAuth authorizations"),
-                  t("Öffentliche Quellen", "Public sources"),
-                ].map((label) => (
-                  <span key={label}>
-                    <ShieldCheck size={14} />
-                    {label}
-                  </span>
-                ))}
-              </div>
-              <small>
-                {t(
-                  "Ergebnisse zeigen ihre Quelle und ihren Datenstand. Fehlende Daten sind kein Nachweis, dass nichts existiert.",
-                  "Results show their source and capture time. Missing data is not proof that nothing exists.",
-                )}
-              </small>
-            </section>
-          )}
-        </DashboardTabFrame>
-      )}
-    </div>
+          <p className="adm-session"><span aria-label={t("Verbleibende Zeit", "Time remaining")}>{t("Zugang noch", "Access for")} <b className="adm-num">{clock}</b></span><Button icon={Lock} disabled={operation.current === "lock"} onClick={() => void lock()}>{t("Jetzt sperren", "Lock now")}</Button></p>
+        </div>
+        {error && <Notice tone="bad">{message(error)}</Notice>}
+        {result ? <OwnerLookupResults key={`${result.profile.user_id}-${result.retrieved_at}`} result={result} onRefresh={() => void search(undefined, result.profile.user_id)} busy={busy} />
+          : busy ? <Skeleton rows={6} figures={3} /> : <Section><p className="adm-muted">{t("Jede Angabe nennt ihre Quelle und ihren Stand. In Discord kopierst du eine ID mit Rechtsklick, wenn der Entwicklermodus an ist.", "Every detail names its source and age. In Discord, copy an ID by right-clicking with developer mode on.")}</p></Section>}
+      </div>
+    </DashboardTabFrame>
   );
 }

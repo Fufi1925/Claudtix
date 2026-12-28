@@ -1,52 +1,58 @@
 "use client";
-import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
-import React from "react";
-import { Check, Clock3, RefreshCw, ShieldAlert, X } from "lucide-react";
+/** Löschanträge nach Art. 17 DSGVO. Eine Genehmigung löscht sofort und endgültig. */
+
+import React, { useCallback, useState } from "react";
 import { api } from "@/lib/api";
-import { toast } from "sonner";
+import { ago, dateTime } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardReloadAction } from "./dashboard-page-header";
+import { Button, CopyId, Dialog, Empty, Field, Loaded, Row, Rows, Section, Segmented, Stack, Status, TextArea, useAction, useResource, type Tone } from "./admin-ui";
 
-const labels: Record<string, string> = { undo: "Rücknahmefrist", pending: "Offen", approved: "Genehmigt", rejected: "Abgelehnt", completed: "Gelöscht", cancelled: "Zurückgenommen" };
+const LABELS: Record<string, [string, Tone]> = {
+  undo: ["Rücknahmefrist", "info"], pending: ["Offen", "warn"], approved: ["Genehmigt", "ok"], rejected: ["Abgelehnt", "idle"], completed: ["Gelöscht", "ok"], cancelled: ["Zurückgenommen", "idle"],
+};
 
 export function PrivacyErasureAdmin() {
   useWebsiteLocale();
-  const [items, setItems] = React.useState<any[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [busy, setBusy] = React.useState("");
-  const [reasons, setReasons] = React.useState<Record<string, string>>({});
-
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    try { setItems((await api.listErasureRequests())?.requests ?? []); }
-    catch (error: any) { toast.error(error?.message || "Löschanträge konnten nicht geladen werden."); }
-    finally { setLoading(false); }
-  }, []);
-
-  React.useEffect(() => { load(); }, [load]);
-
-  const decide = async (id: string, action: "approve" | "reject") => {
-    if (action === "approve" && !localizedConfirm("Diesen Antrag genehmigen und die freigegebenen Daten jetzt unwiderruflich löschen?")) return;
-    const reason = reasons[id]?.trim() || "";
-    if (action === "reject" && !reason) { toast.error("Bitte gib einen Ablehnungsgrund ein."); return; }
-    setBusy(id);
-    try {
-      await api.decideErasure(id, action, reason);
-      toast.success(action === "approve" ? "Daten wurden gelöscht und anonymisiert." : "Antrag wurde abgelehnt.");
-      await load();
-    } catch (error: any) { toast.error(error?.message || "Entscheidung fehlgeschlagen."); }
-    finally { setBusy(""); }
+  const confirm = useDashboardConfirmation();
+  const load = useCallback(async () => ((await api.listErasureRequests())?.requests ?? []) as any[], []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const [view, setView] = useState<"open" | "done">("open");
+  const [rejecting, setRejecting] = useState<any>(null);
+  const [reason, setReason] = useState("");
+  const decide = async (item: any, action: "approve" | "reject", text = "") => {
+    if (await run(item.id, () => api.decideErasure(item.id, action, text), action === "approve" ? "Daten wurden gelöscht und anonymisiert." : "Antrag wurde abgelehnt.")) {
+      setRejecting(null); setReason("");
+      await resource.reload();
+    }
   };
-
-  return <div className="space-y-5">
-      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Anfragen aktualisieren" />
-
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 text-xl font-bold text-white"><ShieldAlert className="h-5 w-5 text-red-400" />Datenlöschung</h2><p className="mt-1 text-sm text-slate-500">Anträge nach Art. 17 DSGVO prüfen, genehmigen oder begründet ablehnen.</p></div><button onClick={load} disabled={loading} className="rounded-xl border border-slate-700 p-2.5 text-slate-400 hover:text-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button></div>
-    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-200">Bei einer Genehmigung werden Konto-/Profildaten entfernt oder anonymisiert und Premium entzogen. XP, Voice-Zeit, Serverkonfiguration, vergebene Dashboard-Zugriffe sowie Moderations-, Sicherheits- und erforderliche Nachweisdaten bleiben erhalten.</div>
-    {loading ? <p className="py-12 text-center text-slate-500">Anträge werden geladen…</p> : items.length === 0 ? <p className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] py-12 text-center text-slate-500">Keine Löschanträge vorhanden.</p> : <div className="space-y-3">{items.map(item => <article key={item.id} className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5">
-      <div className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-white">{item.username || "Unbekannter Nutzer"}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${item.status === "pending" ? "bg-amber-400/10 text-amber-300" : item.status === "completed" ? "bg-emerald-400/10 text-emerald-300" : item.status === "rejected" ? "bg-red-400/10 text-red-300" : "bg-slate-700/40 text-slate-400"}`}>{labels[item.status] || item.status}</span></div><p className="mt-1 font-mono text-xs text-slate-500">Discord-ID: {item.user_id}</p><p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600"><Clock3 className="h-3.5 w-3.5" />Beantragt: {new Date(item.requested_at * 1000).toLocaleString(websiteLocale())}</p>{item.reason && <p className="mt-2 text-sm text-red-300">Grund: {item.reason}</p>}</div></div>
-      {item.status === "pending" && <div className="mt-4 border-t border-slate-800 pt-4"><input value={reasons[item.id] || ""} onChange={event => setReasons(old => ({ ...old, [item.id]: event.target.value }))} placeholder="Ablehnungsgrund (nur bei Ablehnung erforderlich)" className="w-full rounded-xl border border-slate-700 bg-black/20 px-4 py-3 text-sm text-white outline-none focus:border-indigo-500" /><div className="mt-3 flex flex-wrap gap-3"><button disabled={busy === item.id} onClick={() => decide(item.id, "approve")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"><Check className="h-4 w-4" />Genehmigen und löschen</button><button disabled={busy === item.id} onClick={() => decide(item.id, "reject")} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-50"><X className="h-4 w-4" />Ablehnen</button></div></div>}
-    </article>)}</div>}
-  </div>;
+  return (
+    <Stack>
+      <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Aktualisieren" />
+      <Loaded resource={resource} rows={4}>{(items) => {
+        const isOpen = (item: any) => item.status === "pending" || item.status === "undo";
+        const shown = items.filter((item) => (view === "open") === isOpen(item));
+        return <Section surface={false} actions={<Segmented label="Anträge" value={view} onChange={setView} options={[{ value: "open", label: "Offen", count: items.filter(isOpen).length }, { value: "done", label: "Erledigt" }]} />}>
+          <div className="adm-surface" data-flush>{!shown.length ? <Empty title={view === "open" ? "Kein offener Löschantrag" : "Noch kein Antrag bearbeitet"} /> : <Rows label="Löschanträge">{shown.map((item) => {
+            const [label, tone] = LABELS[item.status] || [item.status, "idle" as Tone];
+            return <Row key={item.id} title={<span data-no-translate>{item.username || "Unbekannter Nutzer"}</span>} meta={<><CopyId value={String(item.user_id)} /> · beantragt {ago(item.requested_at)} ({dateTime(item.requested_at)}){item.reason && <><br />Grund: <span data-no-translate>{item.reason}</span></>}</>}
+              trailing={<><Status tone={tone}>{label}</Status>{item.status === "pending" && <>
+                <Button disabled={Boolean(busy)} onClick={() => { setReason(""); setRejecting(item); }}>Ablehnen</Button>
+                <Button tone="danger" busy={busy === item.id} disabled={Boolean(busy)} onClick={async () => {
+                  if (await confirm({ title: "Daten endgültig löschen?", message: `Konto- und Profildaten von ${item.username || item.user_id} werden gelöscht oder anonymisiert, Premium wird entzogen. Das lässt sich nicht rückgängig machen.`, confirmLabel: "Genehmigen und löschen", destructive: true })) await decide(item, "approve");
+                }}>Genehmigen und löschen</Button></>}</>} />;
+          })}</Rows>}</div>
+        </Section>;
+      }}</Loaded>
+      <Section title="Was eine Genehmigung bewirkt">
+        <ul className="adm-bullets"><li>Gelöscht oder anonymisiert: Konto- und Profildaten. Premium wird entzogen.</li><li>Erhalten bleiben: XP, Voice-Zeit, Serverkonfiguration, vergebene Dashboard-Zugriffe sowie Moderations-, Sicherheits- und erforderliche Nachweisdaten.</li></ul>
+      </Section>
+      {rejecting && <Dialog size="small" title="Antrag ablehnen" description={rejecting.username || String(rejecting.user_id)} busy={Boolean(busy)} onClose={() => setRejecting(null)} footer={<><Button disabled={Boolean(busy)} onClick={() => setRejecting(null)}>Abbrechen</Button><Button tone="primary" busy={Boolean(busy)} disabled={!reason.trim()} onClick={() => void decide(rejecting, "reject", reason.trim())}>Ablehnen</Button></>}>
+        <Field label="Grund" hint="Der Antragsteller sieht diesen Text."><TextArea data-initial-focus value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} /></Field>
+      </Dialog>}
+    </Stack>
+  );
 }

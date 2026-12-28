@@ -190,6 +190,21 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "2026-12-admin-rebuild",
+    label: "Channel Log · Admin area",
+    summary: "The team’s admin area, rebuilt from the ground up.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "28.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} The admin area, rebuilt" },
+      { type: "text", text: "**For the CloudTIX team.** Every tab has a new layout, sorted into eight groups. Press Ctrl K anywhere to find a tab, a server or a Discord ID." },
+      { type: "text", text: "{{emoji:security}} **Actions that can’t be undone** now ask first and name who or what they affect. Unsaved changes stay in place when you switch tabs." },
+      { type: "text", text: "{{emoji:check}} **On a phone**, lists open their details as a sheet, and tables turn into readable blocks." },
+    ],
+  },
+  {
     id: "2026-12-account-page",
     label: "Channel Log · Your account",
     summary: "A new account page for phone and desktop.",

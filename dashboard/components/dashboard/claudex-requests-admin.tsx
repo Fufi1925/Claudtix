@@ -1,48 +1,73 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { BrainCircuit, Check, RefreshCw, X } from "lucide-react";
+
+/** Anfragen nach zusätzlichen KI-Credits. Jede wird genau einmal entschieden. */
+
+import React, { useCallback, useState } from "react";
+import { Check } from "lucide-react";
 import { api } from "@/lib/api";
 import type { CreditRequest } from "@/lib/claudex";
+import { date, number } from "@/lib/admin-format";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { DashboardReloadAction } from "./dashboard-page-header";
 import { ClaudexDiagnosticsAdmin } from "./claudex-diagnostics-admin";
-import styles from "./claudex.module.css";
+import { Button, CopyId, Empty, Facts, Field, Input, Loaded, Row, Rows, Section, Split, Status, useAction, useResource } from "./admin-ui";
+
+type Decide = (id: string, approve: boolean, amount: number, note: string) => Promise<unknown>;
 
 export function ClaudexRequestsAdmin() {
   const { language } = useLanguage();
   const t = (de: string, en: string) => language === "de" ? de : en;
-  const [requests, setRequests] = useState<CreditRequest[] | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const alive = useRef(true);
-  const writing = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    let cancelled = false;
-    api.claudexRequests().then(data => {if(!cancelled){setRequests(data.requests);setError("");}}).catch(err => {if(!cancelled)setError(err instanceof Error ? err.message : "Request failed.");});
-    return () => {cancelled = true;alive.current = false;};
-  }, [revision]);
-  async function decide(id: string, approve: boolean, amount: number, note: string) {
-    if (writing.current) return;
-    writing.current = true;setBusy(true);setError("");
-    try { const result = await api.decideClaudex(id,approve,amount,note);if(alive.current)setRequests(result.requests); }
-    catch(err){if(alive.current)setError(err instanceof Error ? err.message : "Request failed.");}
-    finally{writing.current=false;if(alive.current)setBusy(false);}
-  }
-  const pending = requests?.filter(item => item.status === "pending") || [];
-  return <section className={styles.page}><header className={styles.intro}><div><div className={styles.eyebrow}>CLAUDEX · {t("VERWALTUNG", "ADMIN")}</div><h1>{t("Claudex KI", "Claudex KI")}</h1><p>{t("Teste den KI-Zugang, prüfe Fehler und verwalte zusätzliche Credits.", "Test AI access, inspect errors and manage extra credits.")}</p></div><button className={styles.secondary} disabled={busy} onClick={() => setRevision(v=>v+1)}><RefreshCw size={16}/>{t("Aktualisieren", "Refresh")}</button></header>{error && <div role="alert" className={styles.error}>{error}</div>}
-    <ClaudexDiagnosticsAdmin/>
-    <div className={styles.grid}><div className={styles.list}>
-      {requests === null && !error && <p className={styles.loading}>{t("Anfragen werden geladen …", "Loading requests …")}</p>}
-      {requests && !pending.length && <div className={styles.empty}>{t("Keine offenen Anfragen. Alles auf dem neuesten Stand.", "No pending requests. You’re all caught up.")}</div>}
-      {pending.map(item => <CreditReview key={item.id} item={item} busy={busy} decide={decide}/>)}
-      {!!requests?.some(item=>item.status!=="pending") && <section className={styles.card}><h2>{t("Entschiedene Anfragen", "Reviewed requests")}</h2>{requests.filter(item=>item.status!=="pending").map(item=><div className={styles.request} key={item.id}><div className={styles.row}><strong>{item.guild_name}</strong><span>{item.status==="approved" ? t("Genehmigt", "Approved") : t("Abgelehnt", "Declined")}</span></div><small>{item.guild_id} · {item.granted.toLocaleString()} Credits · {item.grant_month}</small>{item.note && <p>{item.note}</p>}</div>)}</section>}
-    </div><aside className={`${styles.card} ${styles.sidebar}`}><BrainCircuit size={24}/><div className={styles.rule}/><div className={styles.eyebrow}>{t("Offene Anfragen", "Pending requests")}</div><strong style={{fontSize:48}}>{pending.length}</strong><p className={styles.muted} style={{marginTop:18}}>{t("Basis: 400 Antworten pro Tag und 12.000 pro Monat. Eine Freigabe erhöht das Monatskontingent und die Tagesgrenze um denselben Betrag. Zusatzcredits verfallen zum nächsten UTC-Monat. Jede Anfrage kann nur einmal entschieden werden.", "Base: 400 answers per day and 12,000 per month. A grant increases the monthly allowance and daily limit by the same amount. Bonus credits expire next UTC month. Each request can be decided only once.")}</p></aside></div>
-  </section>;
+  const load = useCallback(async () => (await api.claudexRequests()).requests, []);
+  const resource = useResource(load);
+  const { busy, run } = useAction();
+  const decide: Decide = (id, approve, amount, note) => run(id, async () => resource.setData((await api.decideClaudex(id, approve, amount, note)).requests), approve ? t("Credits gutgeschrieben.", "Credits granted.") : t("Anfrage abgelehnt.", "Request declined."));
+  return (
+    <Split ratio="main">
+      <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Aktualisieren" />
+      <div className="adm-stack" data-no-translate>
+        <Loaded resource={resource} rows={4}>{(requests) => {
+          const pending = requests.filter((item) => item.status === "pending"), done = requests.filter((item) => item.status !== "pending");
+          return <>
+            <Section title={t("Offene Anfragen", "Pending requests")} surface={false}>
+              {!pending.length ? <div className="adm-surface"><Empty title={t("Keine offene Anfrage", "No pending request")} /></div> : <div className="adm-form">{pending.map((item) => <CreditReview key={item.id} item={item} busy={busy} decide={decide} />)}</div>}
+            </Section>
+            {done.length > 0 && <Section title={t("Entschieden", "Decided")} flush><Rows>{done.map((item) => <Row key={item.id} title={item.guild_name} meta={<><CopyId value={String(item.guild_id)} /> · {item.grant_month}{item.note && <><br />{item.note}</>}</>}
+              trailing={<Status tone={item.status === "approved" ? "ok" : "idle"}>{item.status === "approved" ? <>{number(item.granted)} Credits</> : t("Abgelehnt", "Declined")}</Status>} />)}</Rows></Section>}
+          </>;
+        }}</Loaded>
+      </div>
+      <div className="adm-stack">
+        <ClaudexDiagnosticsAdmin />
+        <Section title={t("Kontingent je Server", "Allowance per server")}><div data-no-translate>
+          <Facts items={[[t("Pro Tag", "Per day"), t("400 Antworten", "400 answers")], [t("Pro Monat", "Per month"), t("12.000 Antworten", "12,000 answers")]]} />
+          <p className="adm-small adm-muted" style={{ marginTop: 10 }}>{t("Eine Freigabe erhöht beide Grenzen um denselben Betrag und verfällt zum nächsten UTC-Monat.", "A grant raises both limits by the same amount and expires at the next UTC month.")}</p>
+        </div></Section>
+      </div>
+    </Split>
+  );
 }
 
-function CreditReview({item,busy,decide}:{item:CreditRequest;busy:boolean;decide:(id:string,approve:boolean,amount:number,note:string)=>Promise<void>}) {
-  const {language}=useLanguage();const t=(de:string,en:string)=>language==="de"?de:en;
-  const [amount,setAmount]=useState(item.requested),[note,setNote]=useState("");
-  return <article className={styles.card}><div className={styles.row}><h2>{item.guild_name}</h2><span className={styles.badge}>{item.requested.toLocaleString()} Credits</span></div><div className={styles.muted}>{item.guild_id} · {item.requester} · {new Date(item.created_at*1000).toLocaleDateString(language==="de"?"de-DE":"en-GB",{timeZone:"UTC"})}</div><div className={styles.request}><strong>{t("Warum mehr Credits?", "Why more credits?")}</strong><p>{item.reason}</p><strong>{t("Feedback zum System", "Feedback on the system")}</strong><p>{item.feedback}</p></div><form onSubmit={e=>{e.preventDefault();void decide(item.id,true,amount,note);}}><div className={styles.pair}><label>{t("Credits vergeben", "Credits to grant")}<input aria-label={t("Credits vergeben", "Credits to grant")} type="number" min={1} max={100000} required value={amount} disabled={busy} onChange={e=>setAmount(Number(e.target.value))}/></label><label>{t("Nachricht an den Server", "Note to the server")}<input maxLength={1000} value={note} disabled={busy} onChange={e=>setNote(e.target.value)}/></label></div><div className={styles.actions}><button className={styles.button} disabled={busy}><Check size={15}/>{t("Genehmigen", "Approve")}</button><button type="button" className={styles.secondary} disabled={busy} onClick={()=>void decide(item.id,false,0,note)}><X size={15}/>{t("Ablehnen", "Decline")}</button></div></form></article>;
+function CreditReview({ item, busy, decide }: { item: CreditRequest; busy: string | null; decide: Decide }) {
+  const { language } = useLanguage();
+  const t = (de: string, en: string) => language === "de" ? de : en;
+  const [amount, setAmount] = useState(String(item.requested));
+  const [note, setNote] = useState("");
+  const credits = Number(amount), valid = Number.isInteger(credits) && credits >= 1 && credits <= 100000;
+  return (
+    <article className="adm-surface">
+      <h3 style={{ fontWeight: 600, fontSize: 16 }}>{item.guild_name}</h3>
+      <p className="adm-small adm-muted"><CopyId value={String(item.guild_id)} /> · {item.requester} · {date(item.created_at)}</p>
+      <Facts items={[[t("Gewünscht", "Requested"), `${number(item.requested)} Credits`], [t("Warum", "Why"), <span key="r" className="adm-prose">{item.reason}</span>], ["Feedback", <span key="f" className="adm-prose">{item.feedback}</span>]]} />
+      <form className="adm-form" style={{ marginTop: 14 }} onSubmit={(event) => { event.preventDefault(); if (valid) void decide(item.id, true, credits, note.trim()); }}>
+        <div className="adm-target">
+          <Field label={t("Credits vergeben", "Credits to grant")} error={!valid && t("1 bis 100.000", "1 to 100,000")}><Input type="number" min={1} max={100000} value={amount} disabled={Boolean(busy)} onChange={(event) => setAmount(event.target.value)} /></Field>
+          <Field label={t("Nachricht an den Server", "Note to the server")}><Input maxLength={1000} value={note} disabled={Boolean(busy)} onChange={(event) => setNote(event.target.value)} /></Field>
+        </div>
+        <div className="adm-form-end">
+          <Button disabled={Boolean(busy)} onClick={() => void decide(item.id, false, 0, note.trim())}>{t("Ablehnen", "Decline")}</Button>
+          <Button type="submit" tone="primary" icon={Check} busy={busy === item.id} disabled={!valid || Boolean(busy)}>{t("Gutschreiben", "Grant")}</Button>
+        </div>
+      </form>
+    </article>
+  );
 }

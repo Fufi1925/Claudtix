@@ -12,7 +12,7 @@ def test_line_chart_current_contract():
            'aria-label=',
            'WEBSITE_REDUCED_MOTION_QUERY'),
           ()),
-         ('dashboard/components/dashboard/command-stats-panel.tsx', ('Chart', 'getCommand'), ()),
+         ('dashboard/components/dashboard/command-stats-panel.tsx', ('Ranking', 'getCommand'), ()),
          ('dashboard/lib/website-motion.ts', ('WEBSITE_REDUCED_MOTION_QUERY',), ())]
     )
 

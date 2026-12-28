@@ -9,7 +9,8 @@ Das Dashboard wirkt ruhig, präzise und freundlich: Graphitflächen, dezente Lin
 | Regel | Umsetzung |
 |---|---|
 | Nutzer-Dashboard | Neue Regeln nur unter `ct-user-dashboard` oder `data-user-dashboard="true"` |
-| Admin und öffentliche Website | Eigene Gestaltung, nicht mitändern |
+| Admin-Bereich | Eigenes Design-System, siehe unten |
+| Öffentliche Website | Eigene Gestaltung, nicht mitändern |
 | Bedienelemente | Mindestens 44 Pixel hoch, sichtbarer Fokus, per Tastatur erreichbar |
 | Kennzahlen | Nur echte Daten, keine erfundenen Verläufe |
 | Banner | Schwarz, Grau und Weiß mit bewegten Wolken |
@@ -44,7 +45,7 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 ## Bewegung
 
-Auf dem Desktop laufen die Animationen immer. Auf kleinen Touch-Geräten gilt die Systemeinstellung für reduzierte Bewegung. Die gemeinsame Regel steht in `dashboard/lib/website-motion-policy.json`. In versteckten Browser-Tabs pausiert alles.
+Auf dem Desktop laufen die Animationen immer. Auf kleinen Touch-Geräten gilt die Systemeinstellung für reduzierte Bewegung. Die gemeinsame Regel steht in `dashboard/lib/website-motion-policy.json`. In versteckten Browser-Tabs pausiert alles. Im Admin-Bereich gilt reduzierte Bewegung auf jedem Gerät.
 
 ## Navigation
 
@@ -61,6 +62,35 @@ python tools/build_dom_translations.py --check
 ```
 
 Übersetzungen stehen in `tools/i18n_work/`. Beim ersten Besuch eines Servers fragt das Dashboard nach der Serversprache. Sie gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
+
+## Admin-Bereich
+
+Alle Reiter bestehen aus den Bausteinen in `dashboard/components/dashboard/admin-ui.tsx`. Farben, Abstände und Bewegung stehen ausschließlich in `admin-workspace.css` als `--adm-*`, beide Farbschemata ausdrücklich.
+
+| Thema | Regel |
+|---|---|
+| Flächen | Eine Ebene. Gruppen trennt eine Linie, keine Karte in der Karte. |
+| Farbe | Bedeutet Zustand: in Ordnung, Hinweis, Fehler, Information. Jeder Zustand hat zusätzlich eine Form und einen Text. |
+| Tasten | Höchstens eine gefüllte Taste je Ansicht. Aktualisieren ist nie die gefüllte. |
+| Endgültiges | Fragt vorher nach und nennt das Ziel. Der Fokus liegt auf Abbrechen. |
+| Laden | `useResource` und `Loaded` behandeln Laden, Fehler, leer und veraltet überall gleich. |
+| Liste und Einzelansicht | Breit nebeneinander, schmal als Blatt. |
+| Bewegung | Kurz und nur als Rückmeldung. Reduzierte Bewegung gilt hier auch auf dem Desktop. |
+
+| Datei | Inhalt |
+|---|---|
+| `admin-shell.tsx` | Rahmen und gemeinsamer Zustand |
+| `admin-navigation.tsx` | Seitenleiste, Kopfzeile, Suche, Menüs |
+| `admin-content.tsx` | Reiter, Gruppen, Rechte, Nachladen der Reiter |
+| `admin-actions.tsx` | Aktionen auf Mitglieder, Kanäle, Server und Prüfungen |
+
+Neuer Reiter: in `tabs`, `TAB_GROUPS`, `TAB_PERMISSION` und `admin-tab-details.ts` eintragen. Ohne Recht bleibt er für Team-Rollen unsichtbar.
+
+Prüfung aller Reiter im Browser mit erfundenen Daten, ohne Bilder:
+
+```bash
+node tools/check_admin_dashboard.cjs
+```
 
 ## Statusseite
 

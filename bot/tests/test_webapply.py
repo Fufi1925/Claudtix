@@ -521,18 +521,18 @@ def test_admin_waehlt_server():
     panel = strip_ts(read_dash("components", "dashboard",
                                "applications-admin.tsx"))
 
-    check("je Rolle eine Server-Auswahl", "guild_id: e.target.value" in panel)
+    check("je Rolle eine Server-Auswahl", 'role(entry.key, { guild_id: value === "general" ? "" : value' in panel)
     check("die Rollen richten sich nach dem Server",
-          "config.roles_by_guild?.[ziel]" in panel)
+          "config.roles_by_guild?.[target]" in panel)
     check("beim Serverwechsel wird die Rolle geleert",
           'discord_role_id: ""' in panel,
           "sonst zeigt sie auf eine Rolle, die es dort nicht gibt")
     check("es zeigt an, wohin vergeben wird",
-          "config.effective_guild?.[r.key]" in panel)
+          "config.effective_guild?.[entry.key]" in panel)
     check("und warnt, wenn nirgendwohin",
-          "Kein Server gewählt" in panel)
+          "Ohne Server wird keine Rolle vergeben." in panel)
     check("der allgemeine Server ist eine Auswahl, kein Zahlenfeld",
-          'onChange={(e) => configSpeichern({ guild_id: e.target.value })}'
+          'save({ guild_id: value === "none" ? "" : value })'
           in panel)
 
 

@@ -32,6 +32,12 @@ test("dashboard motion queries include desktop and restrict reduction to touch d
       if (!file.endsWith(".css")) continue;
       const css = fs.readFileSync(file, "utf8");
       if (!css.includes("prefers-reduced-motion")) continue;
+      // Der Admin-Bereich achtet auf jedem Gerät auf reduzierte Bewegung.
+      if (entry.name === "admin-workspace.css") {
+        const own = postcss([plugin()]).process(css, {from:file}).css;
+        assert.ok(own.includes("@media (prefers-reduced-motion: reduce)"), "admin keeps reduced motion on desktop");
+        continue;
+      }
       const root = postcss([plugin()]).process(css, {from:file}).root;
       root.walkAtRules("media", rule => {
         for (const q of postcss.list.comma(rule.params)) {

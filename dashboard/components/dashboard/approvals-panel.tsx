@@ -1,238 +1,67 @@
 "use client";
-import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useState } from "react";
-import { Check, ClipboardList, Loader2, RefreshCw, X } from "lucide-react";
-import { toast } from "sonner";
+/** Eingriffe, die warten, bis eine zweite Person zustimmt. */
+
+import React, { useCallback, useState } from "react";
+import { Check, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { ago } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardReloadAction } from "./dashboard-page-header";
+import { Button, CopyId, Empty, Facts, Loaded, Section, Segmented, Status, useAction, useResource } from "./admin-ui";
 
-interface QueueEntry {
-  id: number;
-  created_at: number;
-  requested_by: string;
-  guild_id: string;
-  action: string;
-  payload: string;
-  status: string;
-}
+interface QueueEntry { id: number; created_at: number; requested_by: string; guild_id: string; action: string; payload: string; status: string }
+type State = "pending" | "approved" | "rejected";
+const ACTIONS: Record<string, string> = { ban: "Mitglied bannen", kick: "Mitglied kicken", delete_channel: "Kanal löschen", delete_role: "Rolle löschen", purge: "Nachrichten löschen", mass_ban: "Mehrere Nutzer bannen" };
+const FIELDS: Record<string, string> = { user_id: "Nutzer", channel_id: "Kanal", role_id: "Rolle", reason: "Grund", amount: "Anzahl", name: "Name", duration_minutes: "Dauer in Minuten", seconds: "Sekunden" };
 
-function timeAgo(unix: number) {
-  if (!unix) return "unknown";
-  const s = Math.floor(Date.now() / 1000) - unix;
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
-
-/**
- * Queue of destructive actions waiting for a second admin to sign off.
- * Only visible while admin_action_approval_queue is switched on.
- */
-export function ApprovalsPanel({
-  currentUserId,
-  canResolve = false,
-}: {
-  currentUserId?: string;
-  canResolve?: boolean;
+export function ApprovalsPanel({ currentUserId, canResolve = false, guilds = [] }: {
+  currentUserId?: string; canResolve?: boolean; guilds?: Array<{ id: string; name: string }>;
 }) {
-  const [entries, setEntries] = useState<QueueEntry[]>([]);
-  const [status, setStatus] = useState<"pending" | "approved" | "rejected">("pending");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<number | null>(null);
-  const [disabled, setDisabled] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const data = await api.getAdminApprovals(status);
-      setEntries(data.entries || []);
-      setDisabled(false);
-    } catch (err: any) {
-      if (String(err?.message || "").includes("disabled")) {
-        setDisabled(true);
-      } else {
-        toast.error(err?.message || "Could not load the queue.");
-      }
-    } finally {
-      setLoading(false);
+  useWebsiteLocale();
+  const confirm = useDashboardConfirmation();
+  const [status, setStatus] = useState<State>("pending");
+  const load = useCallback(async () => {
+    try { return { off: false, entries: ((await api.getAdminApprovals(status)).entries || []) as QueueEntry[] }; }
+    catch (error) {
+      // Die Warteschlange ist eine Funktion, die man einschalten muss.
+      const raw = String((error as { rawDetail?: string }).rawDetail || (error as Error).message || "");
+      if (raw.includes("disabled")) return { off: true, entries: [] };
+      throw error;
     }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
-
+  const resource = useResource(load);
+  const { busy, run } = useAction();
   const resolve = async (entry: QueueEntry, approve: boolean) => {
-    if (!currentUserId) return toast.error("Your session has no user id.");
-    setBusy(entry.id);
-    try {
-      await api.resolveAdminApproval(entry.id, currentUserId, approve);
-      toast.success(approve ? "Approved." : "Rejected.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Could not resolve this entry.");
-    } finally {
-      setBusy(null);
-    }
+    if (!currentUserId) return;
+    if (approve && !await confirm({ title: "Eingriff ausführen?", message: `${ACTIONS[entry.action] || entry.action} wird nach deiner Freigabe sofort ausgeführt.`, confirmLabel: "Freigeben und ausführen", destructive: true })) return;
+    if (await run(`${entry.id}`, () => api.resolveAdminApproval(entry.id, currentUserId, approve), approve ? "Freigegeben." : "Abgelehnt.")) await resource.reload();
   };
-
-  if (disabled) {
-    return (
-      <div className="cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-3xl p-8 flex gap-4">
-        <ClipboardList className="h-6 w-6 text-slate-500 shrink-0" />
-        <div>
-          <h4 className="font-black text-white">Approval queue is off</h4>
-          <p className="text-sm text-slate-400 mt-1">
-            Enable <code className="px-1.5 py-0.5 rounded bg-white/[0.05] font-mono text-xs">
-              admin_action_approval_queue
-            </code>{" "}
-            in the Features tab. Destructive actions are then queued instead of running
-            immediately. With <code className="px-1.5 py-0.5 rounded bg-white/[0.05] font-mono text-xs">
-              two_person_rule
-            </code>{" "}
-            on top, a different admin has to sign them off.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <section className="space-y-6">
-      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Freigaben aktualisieren" />
-
-      <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center">
-              <ClipboardList className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h3 className="text-xl font-black text-white">Approvals</h3>
-              <p className="text-sm text-slate-400 mt-1">
-                Destructive actions waiting for a decision.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-wrap gap-1.5 p-1.5 cloudtix-admin-card bg-[#151515]/70 border border-slate-800 rounded-2xl">
-              {(
-                [
-                  ["pending", "Ausstehend"],
-                  ["approved", "Freigegeben"],
-                  ["rejected", "Abgelehnt"],
-                ] as const
-              ).map(([s, label]) => (
-                <button
-                  key={s}
-                  onClick={() => setStatus(s)}
-                  className={cn(
-  "px-4 py-2 rounded-xl text-sm font-semibold transition-all",
-                    status === s ? "bg-primary text-white" : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={load}
-              className="p-3 rounded-2xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06] transition-all"
-            >
-              <RefreshCw className={cn("h-4 w-4 text-primary", loading && "animate-spin")} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-8 w-8 text-primary animate-spin opacity-40" />
-        </div>
-      ) : entries.length === 0 ? (
-        <p className="text-center text-slate-500 py-12">Nothing {status}.</p>
-      ) : (
-        <div className="space-y-3">
-          {entries.map((entry) => {
-            const ownRequest = entry.requested_by === currentUserId;
-            let payload: any = {};
-            try {
-              payload = JSON.parse(entry.payload || "{}");
-            } catch {
-              /* ignore */
-            }
-
-            return (
-              <div
-                key={entry.id}
-                className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6"
-              >
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <code className="font-black text-white">{entry.action}</code>
-                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-500">
-                        #{entry.id}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-2">
-                      requested by <span className="text-slate-400">{entry.requested_by}</span>
-                      {" · "}server {entry.guild_id}
-                      {" · "}{timeAgo(entry.created_at)}
-                    </p>
-
-                    {Object.keys(payload).length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-3">
-                        {Object.entries(payload)
-                          .filter(([k]) => !["actor", "action", "guild_id"].includes(k))
-                          .filter(([, v]) => v !== "" && v !== null && v !== undefined)
-                          .map(([k, v]) => (
-                            <span
-                              key={k}
-                              className="text-[10px] font-mono px-2 py-1 rounded-lg bg-white/[0.04] text-slate-400"
-                            >
-                              {k}: {String(v).slice(0, 40)}
-                            </span>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {status === "pending" && canResolve && (
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        onClick={() => resolve(entry, true)}
-                        disabled={busy === entry.id || ownRequest}
-                        title={ownRequest ? "You cannot approve your own request" : "Approve"}
-                        className="p-3 rounded-xl bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 hover:bg-emerald-400/20 transition-all disabled:opacity-30"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => resolve(entry, false)}
-                        disabled={busy === entry.id}
-                        className="p-3 rounded-xl bg-red-400/10 text-red-400 border border-red-400/20 hover:bg-red-400/20 transition-all disabled:opacity-30"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {ownRequest && status === "pending" && canResolve && (
-                  <p className="text-[11px] text-amber-400/80 mt-3">
-                    This is your own request — someone else has to approve it.
-                  </p>
-                )}
+    <Section surface={false} actions={<Segmented label="Status" value={status} onChange={setStatus} options={[{ value: "pending", label: "Offen" }, { value: "approved", label: "Freigegeben" }, { value: "rejected", label: "Abgelehnt" }]} />}>
+      <DashboardReloadAction onReload={() => void resource.reload()} busy={resource.busy} label="Aktualisieren" />
+      <Loaded resource={resource} rows={3}>{({ off, entries }) => off
+        ? <div className="adm-surface"><Empty title="Freigaben sind ausgeschaltet">Eingriffe wie Bannen oder Kanal löschen laufen ohne zweite Person. Unter Funktionen schaltest du die Freigabe-Warteschlange ein, dazu optional das Vier-Augen-Prinzip.</Empty></div>
+        : !entries.length ? <div className="adm-surface"><Empty title={status === "pending" ? "Nichts wartet auf eine Freigabe" : "Noch keine Einträge"} /></div>
+          : <div className="adm-form">{entries.map((entry) => {
+            const own = entry.requested_by === currentUserId;
+            let payload: Record<string, unknown> = {};
+            try { payload = JSON.parse(entry.payload || "{}"); } catch { /* Eintrag ohne lesbare Angaben */ }
+            const facts = Object.entries(payload).filter(([key, value]) => !["actor", "action", "guild_id"].includes(key) && value !== "" && value != null);
+            return <article key={entry.id} className="adm-surface adm-decision">
+              <div>
+                <h3>{ACTIONS[entry.action] || <code className="adm-code" data-no-translate>{entry.action}</code>}</h3>
+                <p className="adm-small adm-muted"><span data-no-translate>{guilds.find((guild) => String(guild.id) === entry.guild_id)?.name || entry.guild_id}</span> · {ago(entry.created_at)}</p>
+                <Facts items={[["Angefragt von", <CopyId key="by" value={entry.requested_by} />], ...facts.map(([key, value]): [string, React.ReactNode] => [FIELDS[key] || key, <span key={key} data-no-translate>{String(value).slice(0, 300)}</span>])]} />
               </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+              {status !== "pending" ? <Status tone={status === "approved" ? "ok" : "idle"}>{status === "approved" ? "Freigegeben" : "Abgelehnt"}</Status> : canResolve && <div className="adm-actions">
+                <Button tone="primary" icon={Check} busy={busy === `${entry.id}`} disabled={own || Boolean(busy)} onClick={() => void resolve(entry, true)}>Freigeben</Button>
+                <Button icon={X} disabled={Boolean(busy)} onClick={() => void resolve(entry, false)}>Ablehnen</Button>
+                {own && <p className="adm-small adm-muted">Deine eigene Anfrage muss jemand anderes freigeben.</p>}
+              </div>}
+            </article>;
+          })}</div>}</Loaded>
+    </Section>
   );
 }

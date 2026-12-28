@@ -1,13 +1,13 @@
 "use client";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Coins, Loader2 } from "lucide-react";
+import { Coins } from "lucide-react";
 import { toast } from "sonner";
 import { CoinError, coinRequest } from "@/lib/login-coins";
 import { useCoins } from "@/components/coins/coins-provider";
+import { Button, CopyId, Facts, Field, Input, Notice, Section, Split, TextArea } from "./admin-ui";
 
 type GrantResult = { user_id: string; username: string; amount: number; balance: number; replayed: boolean };
 
@@ -48,39 +48,23 @@ export function CoinsAdmin() {
     } finally { lock.current = false; setBusy(false); }
   }
 
+  const field = (set: (value: string) => void) => (event: { target: { value: string } }) => { set(event.target.value); setResult(null); };
   return (
-    <section className="cloudtix-admin-card mx-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-[#111111] p-5 sm:p-7">
-      <h2 className="flex items-center gap-3 text-xl font-semibold text-white"><Coins size={22} />Coins vergeben</h2>
-      <p className="mt-3 text-sm leading-6 text-neutral-400">Schreibe einem Discord-Nutzer Login-Coins gut. Die Gutschrift erscheint in seinem Verlauf. Die Funktion ist für Bot-Owner reserviert.</p>
-      <form id="ct-primary-form-coins-admin" onSubmit={submit} className="mt-6 grid min-w-0 gap-5">
-        <fieldset disabled={busy} className="grid min-w-0 gap-5 disabled:opacity-60">
-          <label className="grid gap-2 text-sm text-neutral-300">Discord-ID
-            <input required inputMode="numeric" autoComplete="off" pattern="[0-9]{15,22}" maxLength={22} value={userId}
-              onChange={event => { setUserId(event.target.value.replace(/\D/g, "")); setResult(null); }}
-              placeholder="Discord-Nutzer-ID" className="min-w-0 rounded-xl border border-white/15 bg-black p-3 text-white" />
-          </label>
-          <label className="grid gap-2 text-sm text-neutral-300">Anzahl Coins
-            <input required type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={amount}
-              onChange={event => { setAmount(event.target.value); setResult(null); }}
-              placeholder="Zum Beispiel 100" className="min-w-0 rounded-xl border border-white/15 bg-black p-3 text-white" />
-          </label>
-          <label className="grid gap-2 text-sm text-neutral-300">Grund
-            <textarea required maxLength={300} rows={3} value={reason}
-              onChange={event => { setReason(event.target.value); setResult(null); }}
-              placeholder="Zum Beispiel Community-Belohnung" className="min-w-0 rounded-xl border border-white/15 bg-black p-3 text-white" />
-          </label>
-        </fieldset>
-        <p className="text-xs leading-5 text-neutral-400">1 bis 1.000.000 Coins pro Gutschrift. Tagesbonus und Login-Serie werden dadurch nicht verändert. Admin-Gutschriften zählen nicht für die Bestenliste „Verdiente Coins“.</p>
-        {error && <p role="alert" className="rounded-xl border border-red-400/30 p-3 text-sm text-red-300">{error}</p>}
-        {result && <p role="status" className="break-words rounded-xl border border-emerald-400/30 p-4 text-sm text-white">
-          <strong>{result.amount.toLocaleString(locale)} Coins gutgeschrieben.</strong><br />
-          {result.username} · {result.user_id}<br />Neues Guthaben: {result.balance.toLocaleString(locale)} Coins
-        </p>}
-        <DashboardPrimaryAction><button form="ct-primary-form-coins-admin" type="submit" disabled={!valid || busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <Coins size={18} />}
-          {busy ? "Wird gutgeschrieben …" : "Coins gutschreiben"}
-        </button></DashboardPrimaryAction>
-      </form>
-    </section>
+    <Split ratio="main">
+      <Section title="Gutschrift" hint="Erscheint im Verlauf des Nutzers.">
+        <form className="adm-form" onSubmit={submit}>
+          <Field label="Discord-ID" error={userId.length > 0 && !/^\d{15,22}$/.test(userId) && "Eine Discord-ID hat 15 bis 22 Ziffern."}><Input required inputMode="numeric" autoComplete="off" maxLength={22} disabled={busy} value={userId} onChange={(event) => { setUserId(event.target.value.replace(/\D/g, "")); setResult(null); }} /></Field>
+          <Field label="Coins" hint="1 bis 1.000.000 pro Gutschrift."><Input required type="number" inputMode="numeric" min={1} max={1_000_000} step={1} disabled={busy} value={amount} onChange={field(setAmount)} /></Field>
+          <div className="adm-pick" role="group" aria-label="Häufige Beträge">{[50, 100, 500, 1000].map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setAmount(String(value)); setResult(null); }}>{value.toLocaleString(locale)}</button>)}</div>
+          <Field label="Grund"><TextArea required maxLength={300} rows={3} disabled={busy} value={reason} onChange={field(setReason)} placeholder="Zum Beispiel Community-Belohnung" /></Field>
+          {error && <Notice tone="bad" title="Nicht gutgeschrieben">{error}</Notice>}
+          <div className="adm-form-end"><Button type="submit" tone="primary" icon={Coins} busy={busy} disabled={!valid}>{busy ? "Wird gutgeschrieben …" : "Coins gutschreiben"}</Button></div>
+        </form>
+      </Section>
+      <div className="adm-stack">
+        {result && <Section title="Letzte Gutschrift"><div role="status"><Facts items={[["Nutzer", <span key="n" data-no-translate>{result.username}</span>], ["ID", <CopyId key="i" value={result.user_id} />], ["Gutgeschrieben", <b key="a">{result.amount.toLocaleString(locale)}</b>], ["Neues Guthaben", <b key="b">{result.balance.toLocaleString(locale)}</b>]]} /></div></Section>}
+        <Section title="Gut zu wissen"><ul className="adm-bullets"><li>Tagesbonus und Login-Serie bleiben unverändert.</li><li>Gutschriften zählen nicht für die Bestenliste „Verdiente Coins“.</li><li>Eine Gutschrift lässt sich hier nicht zurücknehmen.</li></ul></Section>
+      </div>
+    </Split>
   );
 }

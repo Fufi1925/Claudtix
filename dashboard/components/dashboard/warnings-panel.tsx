@@ -1,255 +1,80 @@
 "use client";
-import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useState } from "react";
-import { AlertCircle, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+/** Verwarnungen eines Servers: verwarnen, nachlesen, zurücknehmen. */
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { UserPicker } from "@/components/dashboard/user-picker";
+import { ago, number } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { EmojiText } from "@/components/dashboard/emoji-field";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { MemberField } from "./admin-member-field";
+import { Button, CopyId, Dialog, Empty, IconButton, Loaded, Row, Rows, SearchField, Section, Select, Status, Toolbar, useAction, useResource } from "./admin-ui";
 
-interface WarnEntry {
-  id: number;
-  moderator_id: string;
-  moderator: string | null;
-  reason: string;
-  created_at: number;
-}
+interface WarnEntry { id: number; moderator_id: string; moderator: string | null; reason: string; created_at: number }
+interface WarnUser { user_id: string; username: string | null; count: number; entries: WarnEntry[] }
 
-interface WarnUser {
-  user_id: string;
-  username: string | null;
-  count: number;
-  entries: WarnEntry[];
-}
-
-function timeAgo(unix: number) {
-  if (!unix) return "";
-  const s = Math.floor(Date.now() / 1000) - unix;
-  if (s < 3600) return `vor ${Math.floor(s / 60)} Min.`;
-  if (s < 86400) return `vor ${Math.floor(s / 3600)} Std.`;
-  return `vor ${Math.floor(s / 86400)} Tagen`;
-}
-
-export function WarningsPanel({ guildId }: { guildId: string }) {
-  const [users, setUsers] = useState<WarnUser[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
-
+export function WarningsPanel({ guilds = [] }: { guilds?: Array<{ id: string; name: string }> }) {
+  useWebsiteLocale();
+  const confirm = useDashboardConfirmation();
+  const [guildId, setGuildId] = useState("");
+  const [query, setQuery] = useState("");
+  const [composing, setComposing] = useState(false);
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
+  useEffect(() => { setGuildId((old) => old || String(guilds[0]?.id || "")); }, [guilds]);
+  const load = useCallback(() => api.getWarnings(guildId) as Promise<{ users: WarnUser[]; total: number }>, [guildId]);
+  const resource = useResource(guildId ? load : null);
+  const { busy, run } = useAction();
 
-  const load = async () => {
-    if (!guildId) return;
-    setLoading(true);
-    try {
-      const data = await api.getWarnings(guildId);
-      setUsers(data.users || []);
-      setTotal(data.total || 0);
-    } catch (err: any) {
-      toast.error(err?.message || "Die Verwarnungen ließen sich nicht laden.");
-    } finally {
-      setLoading(false);
-    }
+  const add = async () => {
+    if (!await run("add", () => api.addWarning(guildId, targetId, reason.trim()), "Verwarnung eingetragen.")) return;
+    setComposing(false); setTargetId(""); setReason("");
+    await resource.reload();
   };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guildId]);
-
-  const addWarning = async () => {
-    if (!targetId) return toast.error("Wähle zuerst ein Mitglied.");
-    if (!reason.trim()) return toast.error("Ohne Grund geht das nicht.");
-    setBusy(true);
-    try {
-      await api.addWarning(guildId, targetId, reason.trim());
-      toast.success("Verwarnung eingetragen.");
-      setTargetId("");
-      setReason("");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Die Verwarnung ließ sich nicht eintragen.");
-    } finally {
-      setBusy(false);
-    }
+  const remove = async (user: WarnUser, entry?: WarnEntry) => {
+    const name = user.username || user.user_id;
+    if (!await confirm({
+      title: entry ? "Verwarnung entfernen?" : "Alle Verwarnungen entfernen?", destructive: true, confirmLabel: "Entfernen",
+      message: entry ? `${name}: ${entry.reason}` : `${name} hat danach keine Verwarnung mehr. Die Einträge lassen sich nicht wiederherstellen.`,
+    })) return;
+    if (await run(entry ? `${entry.id}` : user.user_id, () => entry ? api.removeWarning(guildId, entry.id) : api.clearWarnings(guildId, user.user_id), "Entfernt.")) await resource.reload();
   };
-
-  const removeEntry = async (entryId: number) => {
-    setBusy(true);
-    try {
-      await api.removeWarning(guildId, entryId);
-      toast.success("Verwarnung entfernt.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Die Verwarnung ließ sich nicht entfernen.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const clearUser = async (userId: string) => {
-    setBusy(true);
-    try {
-      await api.clearWarnings(guildId, userId);
-      toast.success("Alle Verwarnungen entfernt.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Das Löschen hat nicht geklappt.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!guildId) {
-    return <p className="text-center text-slate-500 py-12">Wähle zuerst einen Server.</p>;
-  }
-
+  const needle = query.trim().toLowerCase();
   return (
-    <section className="space-y-6">
-      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Warnungen aktualisieren" />
-
-      <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-8">
-        <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-          <h4 className="font-black text-white flex items-center gap-2">
-            <Plus className="h-5 w-5 text-primary" /> Mitglied verwarnen
-          </h4>
-          <button
-            onClick={load}
-            className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06] transition-all"
-          >
-            <RefreshCw className={cn("h-4 w-4 text-primary", loading && "animate-spin")} />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <UserPicker guildId={guildId} value={targetId} onChange={setTargetId} label="Member" />
-          <label className="block space-y-2">
-            <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-              Reason
-            </span>
-            <EmojiText value={reason} onChange={(text: string) => setReason(text)} limit={500} placeholder="What happened?" className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary" />
-            {/* Der Grund geht dem Mitglied per DM zu -- also echter
-                Discord-Text. Die Grenze 500 kommt aus der Route. */}
-
-          </label>
-        </div>
-
-        <DashboardPrimaryAction><button
-          onClick={addWarning}
-          disabled={busy}
-          className="mt-6 w-full py-4 bg-primary rounded-2xl font-semibold text-sm shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-50"
-        >
-          {busy ? "Läuft …" : "Verwarnung hinzufügen"}
-        </button></DashboardPrimaryAction>
-
-        <p className="text-[11px] text-slate-600 mt-3">
-          Das Mitglied bekommt nach Möglichkeit eine Direktnachricht. Der Zähler
-          bleibt mit dem <code>&gt;warn</code>-Befehl des Bots im Gleichstand.
-        </p>
+    <div>
+      <DashboardPrimaryAction><button type="button" disabled={!guildId} onClick={() => setComposing(true)}><Plus size={16} />Mitglied verwarnen</button></DashboardPrimaryAction>
+      <Toolbar>
+        <Select aria-label="Server" literal value={guildId} onChange={setGuildId} placeholder="Server wählen" options={guilds.map((guild) => ({ value: String(guild.id), label: guild.name }))} />
+        <SearchField value={query} onChange={setQuery} placeholder="Name, ID oder Grund" />
+      </Toolbar>
+      <div>
+        {!guildId ? <Section><Empty title="Wähle zuerst einen Server" /></Section> : <Loaded resource={resource} rows={6}>{(data) => {
+          const users = (data.users || []).filter((user) => !needle || `${user.username} ${user.user_id} ${user.entries.map((entry) => entry.reason).join(" ")}`.toLowerCase().includes(needle));
+          return <Section flush>
+            {!users.length ? <Empty title={needle ? "Nichts gefunden" : "Auf diesem Server gibt es keine Verwarnungen"} /> : <Rows label="Verwarnte Mitglieder">{users.map((user) => (
+              <Row key={user.user_id} title={<span data-no-translate>{user.username || user.user_id}</span>} meta={<CopyId value={user.user_id} />}
+                trailing={<><Status tone={user.count >= 3 ? "bad" : "warn"}>{number(user.count)} {user.count === 1 ? "Verwarnung" : "Verwarnungen"}</Status>
+                  <IconButton icon={Trash2} tone="danger" label="Alle entfernen" busy={busy === user.user_id} disabled={Boolean(busy)} onClick={() => void remove(user)} /></>}>
+                {user.entries.length ? <details><summary>Gründe ansehen</summary><Rows>{user.entries.map((entry) => (
+                  <Row key={entry.id} title={<span data-no-translate>{entry.reason}</span>} meta={<><span data-no-translate>{entry.moderator || entry.moderator_id || "Unbekannt"}</span> · {ago(entry.created_at)}</>}
+                    trailing={<IconButton icon={X} label="Verwarnung entfernen" busy={busy === `${entry.id}`} disabled={Boolean(busy)} onClick={() => void remove(user, entry)} />} />
+                ))}</Rows></details> : <p className="adm-small adm-muted">Nur die Anzahl ist bekannt. Diese Verwarnungen sind älter als das Protokoll.</p>}
+              </Row>
+            ))}</Rows>}
+          </Section>;
+        }}</Loaded>}
       </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-7 w-7 text-primary animate-spin opacity-40" />
+      {composing && <Dialog title="Mitglied verwarnen" description="Das Mitglied erhält den Grund als Direktnachricht, sofern es Nachrichten zulässt." busy={busy === "add"} onClose={() => setComposing(false)} footer={<>
+        <Button disabled={busy === "add"} onClick={() => setComposing(false)}>Abbrechen</Button>
+        <Button tone="primary" busy={busy === "add"} disabled={!targetId || !reason.trim()} onClick={() => void add()}>Verwarnen</Button></>}>
+        <div className="adm-form">
+          <MemberField guildId={guildId} value={targetId} onChange={setTargetId} />
+          <div className="adm-field"><span className="adm-small">Grund</span><EmojiText value={reason} onChange={setReason} limit={500} rows={3} showCount inputLabel="Grund" placeholder="Was ist passiert?" className="adm-input" /></div>
         </div>
-      ) : users.length === 0 ? (
-        <p className="text-center text-slate-500 py-12">Auf diesem Server gibt es keine Verwarnungen.</p>
-      ) : (
-        <>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-600">
-            {users.length} {users.length === 1 ? "Mitglied" : "Mitglieder"} · {total}{" "}
-            {total === 1 ? "Verwarnung" : "Verwarnungen"}
-          </p>
-
-          <div className="space-y-3">
-            {users.map((user) => (
-              <div key={user.user_id} className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6">
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <div className="min-w-0">
-                    <p className="font-black text-white truncate">
-                      {user.username || "Unknown member"}
-                    </p>
-                    <code className="text-[11px] text-slate-500 font-mono">{user.user_id}</code>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span
-                      className={cn(
-  "flex items-center gap-1.5 text-sm font-black px-3 py-1.5 rounded-xl border",
-                        user.count >= 3
-                          ? "text-red-400 bg-red-400/10 border-red-400/20"
-                          : "text-amber-400 bg-amber-400/10 border-amber-400/20"
-                      )}
-                    >
-                      <AlertCircle className="h-3.5 w-3.5" />
-                      {user.count}
-                    </span>
-                    <button
-                      onClick={() => clearUser(user.user_id)}
-                      disabled={busy}
-                      className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-slate-500 hover:text-red-400 hover:bg-red-400/10 transition-all disabled:opacity-40"
-                      title="Clear all warnings"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {user.entries.length > 0 && (
-                  <>
-                    <button
-                      onClick={() =>
-                        setExpanded(expanded === user.user_id ? null : user.user_id)
-                      }
-                      className="mt-4 text-xs font-bold text-slate-500 hover:text-white transition-colors"
-                    >
-                      {expanded === user.user_id
-                        ? "Verlauf ausblenden"
-                        : `${user.entries.length} ${user.entries.length === 1 ? "Eintrag" : "Einträge"} zeigen`}
-                    </button>
-
-                    {expanded === user.user_id && (
-                      <div className="mt-3 space-y-2">
-                        {user.entries.map((entry) => (
-                          <div
-                            key={entry.id}
-                            className="flex items-start justify-between gap-3 p-3 cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm text-slate-300 break-words">{entry.reason}</p>
-                              <p className="text-[11px] text-slate-600 mt-1">
-                                by {entry.moderator || entry.moderator_id || "unknown"} ·{" "}
-                                {timeAgo(entry.created_at)}
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => removeEntry(entry.id)}
-                              disabled={busy}
-                              className="text-slate-600 hover:text-red-400 transition-colors shrink-0"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {user.entries.length === 0 && user.count > 0 && (
-                  <p className="text-[11px] text-slate-600 mt-3">
-                    Counter only — these predate the detailed log.
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
+      </Dialog>}
+    </div>
   );
 }

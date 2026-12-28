@@ -132,8 +132,9 @@ module.exports = () => ({
     // compiler too, so a palette update cannot reuse old dark-only CSS.
     result.messages.push({ type: "dependency", plugin: "cloudtix-light-theme", file: __filename, parent: file });
     // Cloudy's own stylesheets define both themes through --cui-* tokens.
+    // The admin dashboard defines both themes itself through --adm-* tokens.
     // The isolated monochrome workspace has a fixed palette, like the Cloudy artwork.
-    if (/theme-palette\.css$|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$/.test(file)) return;
+    if (/theme-palette\.css$|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$|admin-workspace\.css$/.test(file)) return;
     const rules = [];
     root.walkRules(rule => rules.push(rule));
     for (const rule of rules) {

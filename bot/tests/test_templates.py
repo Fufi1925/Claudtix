@@ -1681,9 +1681,10 @@ def test_the_admin_tab_is_wired_up():
     check("er wird gerendert",
           'activeTab === "templates" && <TemplatesAdmin />' in admin)
     check("das Bauteil ist eingebunden",
-          "import { TemplatesAdmin }" in admin)
-    check("er nimmt die volle Breite",
-          '"templates",\n]);' in admin or '"tester", "templates"' in admin)
+          'import("@/components/dashboard/templates-admin")' in admin or 'import("./templates-admin")' in admin)
+    check("er liegt nicht in einer Seitenspalte",
+          'FULL_WIDTH_TABS' not in admin,
+          "jeder Reiter nutzt die ganze Breite, eine Ausnahmeliste gibt es nicht mehr")
 
     api_src = strip_ts(read_dash("lib", "api.ts"))
     for name in ("templateAdminList:", "templateAdminPayload:",

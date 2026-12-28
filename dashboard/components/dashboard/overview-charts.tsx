@@ -1,39 +1,16 @@
 "use client";
 
 /**
- * Der Verlauf über alle Server — für den Admin-Bereich und die
- * Einstiegsseite des Dashboards.
- *
- * ── Warum getrennt von `history-charts.tsx` ─────────────────────────
- *
- * Die Server-Übersicht fragt einen Server, diese Ansicht fragt alle.
- * Das sind zwei Endpunkte mit zwei Berechtigungen — ein gemeinsamer
- * Baustein hätte einen Schalter gebraucht, der entscheidet, welchen
- * er nimmt, und die Berechtigung wäre eine Eigenschaft des Aufrufers
- * geworden statt der Route.
- *
- * Im Adminbereich verwenden alle Zeitreihen dieselbe animierte,
- * geglättete Darstellung aus `admin-line-chart.tsx`.
- *
- * ── Warum „Reichweite“ und nicht „Mitglieder“ ───────────────────────
- *
- * Die Reihe ist die Summe der Mitgliederzahlen aller Server. Wer auf
- * drei Servern ist, steckt dreimal darin. „Mitglieder“ würde als
- * Personenzahl gelesen und wäre dann zu hoch.
+ * Verlauf über alle Server. „Reichweite“ ist die Summe der Mitgliederzahlen:
+ * Wer auf drei Servern ist, zählt dreimal. Deshalb heißt sie nicht Mitglieder.
  */
 
-import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React, { useEffect, useState } from "react";
-import { Loader2, TrendingUp } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { AdminLineChart } from "@/components/dashboard/admin-line-chart";
-
-const ZEITRAEUME: Array<[number, string]> = [
-  [7, "7 Tage"],
-  [30, "30 Tage"],
-  [90, "90 Tage"],
-];
+import { day } from "@/lib/admin-format";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { AdminLineChart } from "./admin-chart";
+import { Empty, LoadError, Section, Segmented, Skeleton, Split } from "./admin-ui";
 
 interface Verlauf {
   days: string[];
@@ -45,158 +22,39 @@ interface Verlauf {
   has_data: boolean;
 }
 
-function tag(iso: string) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(websiteLocale(), {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-}
-
-export function OverviewCharts({ className }: { className?: string }) {
+export function OverviewCharts() {
   useWebsiteLocale();
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState<"7" | "30" | "90">("30");
   const [data, setData] = useState<Verlauf | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [fehler, setFehler] = useState(false);
-
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let abgebrochen = false;
-    setLoading(true);
-    setFehler(false);
-
-    api
-      .getAdminHistory(days)
+    setFailed(false);
+    api.getAdminHistory(Number(days))
       .then((antwort) => {
-        // Nach einem schnellen Wechsel kann die alte Antwort nach der
-        // neuen eintreffen — dann stünde der falsche Zeitraum im Bild.
+        // Nach einem schnellen Wechsel kann die alte Antwort zuletzt eintreffen.
         if (!abgebrochen) setData(antwort);
       })
-      .catch(() => {
-        if (!abgebrochen) {
-          setData(null);
-          setFehler(true);
-        }
-      })
-      .finally(() => {
-        if (!abgebrochen) setLoading(false);
-      });
-
+      .catch(() => { if (!abgebrochen) { setData(null); setFailed(true); } });
     return () => {
       abgebrochen = true;
     };
-  }, [days]);
-
-  const labels = (data?.days || []).map(tag);
-
+  }, [days, attempt]);
+  const labels = (data?.days || []).map(day);
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5 sm:p-6",
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold text-white">
-            <TrendingUp className="h-4 w-4 text-indigo-400" />
-            Verlauf
-          </h2>
-          <p className="mt-1 text-[13px] text-slate-500">
-            Über alle Server zusammen. Eine Unterbrechung heißt: an dem
-            Tag wurde nicht gemessen.
-          </p>
-        </div>
-
-        <div className="flex gap-1 rounded-lg border border-slate-800 cloudtix-admin-card bg-[#101010] p-1">
-          {ZEITRAEUME.map(([wert, label]) => (
-            <button
-              key={wert}
-              type="button"
-              onClick={() => setDays(wert)}
-              aria-pressed={days === wert}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-[12px] transition-colors",
-                days === wert
-                  ? "bg-white/[0.07] font-semibold text-white"
-                  : "text-slate-500 hover:text-slate-300",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="mt-5 flex h-[200px] items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-indigo-400 opacity-50" />
-        </div>
-      ) : fehler || !data ? (
-        <p className="mt-5 text-[13px] text-slate-500">
-          Der Verlauf ließ sich nicht laden. Der Bot antwortet gerade nicht.
-        </p>
-      ) : !data.has_data ? (
-        <div className="mt-5 rounded-xl border border-slate-800 cloudtix-admin-card bg-[#101010] p-5">
-          <p className="text-[14px] text-slate-300">Noch keine Messungen.</p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
-            Der Verlauf beginnt mit dem ersten Schnappschuss — der läuft
-            alle 30 Minuten. Ein Diagramm braucht mindestens zwei Tage.
-            Ohne Volume für <code className="text-slate-400">db/</code> fängt
-            die Zählung nach jedem Deploy von vorn an.
-          </p>
-        </div>
-      ) : (
-        <div className="mt-5 grid gap-4 xl:grid-cols-2">
-          <div>
-            <p className="mb-2 text-[13px] font-semibold text-slate-300">
-              Reichweite
-            </p>
-            <AdminLineChart
-              labels={labels}
-              reihen={[{
-                key: "members",
-                name: "Nutzer auf allen Servern",
-                farbe: "#818cf8",
-                werte: data.members,
-              }]}
-              hoehe={190}
-            />
-          </div>
-
-          <div>
-            <p className="mb-2 text-[13px] font-semibold text-slate-300">
-              Befehle pro Tag
-            </p>
-            <AdminLineChart
-              labels={labels}
-              reihen={[{
-                key: "commands",
-                name: "Aufrufe",
-                farbe: "#f59e0b",
-                werte: data.commands,
-              }]}
-              hoehe={190}
-            />
-          </div>
-
-          <div className="xl:col-span-2">
-            <p className="mb-2 text-[13px] font-semibold text-slate-300">
-              Kommen und Gehen
-            </p>
-            <AdminLineChart
-              labels={labels}
-              reihen={[
-                { key: "joins", name: "Beitritte", farbe: "#22c55e", werte: data.joins },
-                { key: "leaves", name: "Austritte", farbe: "#ef4444", werte: data.leaves },
-              ]}
-              hoehe={210}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+    <Section title="Verlauf" hint="Alle Server zusammen. Eine Lücke bedeutet: an dem Tag wurde nicht gemessen." surface={false}
+      actions={<Segmented label="Zeitraum" value={days} onChange={setDays} options={[{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "90", label: "90 Tage" }]} />}>
+      {failed ? <LoadError message="Der Bot antwortet gerade nicht." onRetry={() => setAttempt((value) => value + 1)} />
+        : !data ? <Skeleton rows={4} />
+          : !data.has_data ? <div className="adm-surface"><Empty title="Noch keine Messungen">Der Bot misst alle 30 Minuten. Ein Verlauf braucht mindestens zwei Tage.</Empty></div>
+            : <div className="adm-stack" style={{ gap: 16 }}>
+              <div className="adm-surface"><h3 className="adm-small adm-muted">Reichweite</h3><AdminLineChart label="Reichweite" labels={labels} series={[{ key: "members", name: "Nutzer auf allen Servern", values: data.members }]} height={230} /></div>
+              <Split className="adm-split-tight">
+                <div className="adm-surface"><h3 className="adm-small adm-muted">Befehle pro Tag</h3><AdminLineChart label="Befehle pro Tag" labels={labels} series={[{ key: "commands", name: "Aufrufe", values: data.commands }]} height={190} /></div>
+                <div className="adm-surface"><h3 className="adm-small adm-muted">Kommen und Gehen</h3><AdminLineChart label="Kommen und Gehen" labels={labels} series={[{ key: "joins", name: "Beitritte", values: data.joins }, { key: "leaves", name: "Austritte", values: data.leaves }]} height={190} /></div>
+              </Split>
+            </div>}
+    </Section>
   );
 }
