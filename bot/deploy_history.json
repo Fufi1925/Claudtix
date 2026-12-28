@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "53e3b200b995c0f73a264a53e952924c73883488",
+   "at": "1798475435",
+   "subject": "Animiertes Vorschaubild für geteilte Links zur Startseite",
+   "body": "Teilt jemand die Startseite in Discord, zeigt die Karte jetzt ein animiertes Bild im Kachelstil: Eine große Taste springt aus der Kachelwand, daneben wechselt der Text zwischen Dein Workflow, Deine Tickets, Deine Moderation und Deine Community. Die Funktionsseiten nutzen dasselbe Bild. Andere Dienste bekommen das Standbild in 1200 x 630. Knöpfe und Texte der Karte bleiben gleich, alle übrigen Seiten behalten ihr Bild.\n\nTexte, Motive und Farben stehen in tools/link_preview_banners.json. node tools/build_link_preview_banners.cjs erzeugt GIF und PNG neu und ist für weitere Seiten vorbereitet. Channel Log und Anleitung sind ergänzt.\n\n```diff\n- Die Startseite zeigte in Discord ein unbewegtes Bild mit Ticketsymbol und drei Stichpunkten.\n+ Die Startseite zeigt in Discord ein animiertes Bild mit vier wechselnden Motiven.\n+ Andere Dienste erhalten ein passendes Standbild.\n+ Weitere Seiten lassen sich über einen Eintrag im selben Stil erzeugen.\n```\n\nPrüfungen: TypeScript und sieben SEO-Tests bestanden, darunter ein neuer für Bildgröße, Format und Zuordnung. Karte für Startseite, Ticketseite und Dokumentation am lokalen Server mit Discord-Kennung abgerufen. Kein Test in Discord selbst. test_announcements.py meldet Fehler bei älteren Einträgen, keinen beim neuen; test_announcement_blocks.py lief hier nicht, weil das Modul discord fehlt.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHfrfZSrQXHvg4SXyd"
+  },
+  {
    "commit": "f1e3d99a659ed58c9bcc0d0be65b3b4176e0b094",
    "at": "1798426338",
    "subject": "MCP nutzt den vollständigen Emoji-Picker für Text und Buttons",

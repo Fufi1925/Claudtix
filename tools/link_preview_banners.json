@@ -1,14 +1,12 @@
 {
   "home": {
-    "heading": "Dein Server.",
-    "caption": "Support und Community an einem Ort.",
-    "accent": "#f4f5f7",
-    "glow": "#4a4d55",
+    "heading": "Your server.",
+    "caption": "Support and community in one place.",
     "steps": [
-      {"text": "Dein Workflow", "icon": "structure", "color": "b"},
-      {"text": "Deine Tickets", "icon": "ticket", "color": "y"},
-      {"text": "Deine Moderation", "icon": "shield", "color": "g"},
-      {"text": "Deine Community", "icon": "members", "color": "p"}
+      {"text": "Your workflow", "icon": "structure", "color": "b", "accent": "#3b82f6", "glow": "#173a78"},
+      {"text": "Your tickets", "icon": "ticket", "color": "y", "accent": "#f5a90f", "glow": "#6b4708"},
+      {"text": "Your moderation", "icon": "shield", "color": "g", "accent": "#1fbf62", "glow": "#0d5530"},
+      {"text": "Your community", "icon": "members", "color": "p", "accent": "#d946e0", "glow": "#5f1c66"}
     ],
     "wall": [
       ["bell", "ticket_solved", "giveaway", "bot"],

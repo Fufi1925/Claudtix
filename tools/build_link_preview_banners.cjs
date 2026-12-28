@@ -22,7 +22,7 @@ const COLORS = {
 };
 const W = 1200, H = 630;
 const FRAMES_PER_STEP = 24, DELAY_CS = 8; // GIF rechnet in Hundertstelsekunden.
-const GIF_WIDTH = 960, COLOR_COUNT = 128, DITHER = 'bayer:bayer_scale=5';
+const GIF_WIDTH = 840, COLOR_COUNT = 128, DITHER = 'bayer:bayer_scale=5';
 
 const uri = (type, data) => `data:${type};base64,${Buffer.from(data).toString('base64')}`;
 function tile(key, color) {
@@ -41,7 +41,7 @@ function scene({page, heroes, wall, logo, W, H}) {
   const CX = 950, CY = 315, PITCH = 142, TILE = 128, TILT = 14, n = heroes.length;
   document.body.innerHTML = `<style>
     *{box-sizing:border-box;margin:0} body{width:${W}px;height:${H}px;overflow:hidden;background:#030303;font-family:Inter;color:#f7f7f8;position:relative}
-    .glow{position:absolute;inset:0;background:radial-gradient(620px 520px at 100% 0,${page.glow},transparent),radial-gradient(620px 330px at 8% 108%,${page.glow},transparent)}
+    .glow{position:absolute;inset:0;background:radial-gradient(620px 520px at 100% 0,var(--glow),transparent),radial-gradient(620px 330px at 8% 108%,var(--glow),transparent)}
     img{position:absolute;display:block} #wall{position:absolute;left:${CX}px;top:${CY}px;transform:rotate(${TILT}deg)}
     #hero{position:absolute;left:${CX}px;top:${CY}px} #hero div{position:absolute}
     .brand{position:absolute;left:64px;top:62px;height:44px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:600;letter-spacing:-.4px}
@@ -68,6 +68,8 @@ function scene({page, heroes, wall, logo, W, H}) {
     $('#wall').append(el);
     cells.push({el, col, row});
   }
+  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const mix = (from, to, share) => `rgb(${rgb(from).map((c, i) => Math.round(c + (rgb(to)[i] - c) * share))})`;
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const ease = (v) => 1 - (1 - clamp(v)) ** 3;
   const back = (v) => { const x = clamp(v) - 1; return 1 + 2.3 * x ** 3 + 1.3 * x ** 2; };
@@ -87,7 +89,7 @@ function scene({page, heroes, wall, logo, W, H}) {
     const box = (el, grow, color) => Object.assign(el.style, {left: `${-body / 2 - grow}px`, top: `${-body / 2 - grow}px`,
       width: `${body + 2 * grow}px`, height: `${body + 2 * grow}px`, borderRadius: `${r + grow}px`, background: color});
     box($('#edge'), ring + edge, '#030303');
-    box($('#ring'), ring, page.accent);
+    box($('#ring'), ring, page.steps[active].accent);
     const img = $('#hero img');
     img.src = heroes[active];
     Object.assign(img.style, {left: `${-size / 2}px`, top: `${-size / 2}px`, width: `${size}px`, height: `${size}px`});
@@ -98,6 +100,8 @@ function scene({page, heroes, wall, logo, W, H}) {
       row.style.visibility = pos === null || Math.abs(pos) >= 1 ? 'hidden' : 'visible';
       if (pos !== null) row.style.transform = `translateY(${pos * 104}px)`;
     });
+    // Der Farbschein blendet mit dem Text zur Farbe des nächsten Motivs über.
+    $('.glow').style.setProperty('--glow', mix(page.steps[prev].glow, page.steps[active].glow, clamp((v + 0.5) / 0.3)));
     $('#pill').style.width = `${widths[prev] + (widths[active] - widths[prev]) * roll}px`;
   };
 }
@@ -125,8 +129,13 @@ async function build(browser, slug) {
     }
     fs.mkdirSync(output, {recursive: true});
     fs.copyFileSync(path.join(tmp, '0000.png'), path.join(output, `${slug}.png`));
+    // Jeder Farbabschnitt bekommt eine eigene Palette, sonst zeigen die Verläufe Stufen.
+    const cuts = [0, ...page.steps.map((_, i) => Math.round((i + 0.65) * FRAMES_PER_STEP)), total];
+    const parts = cuts.slice(1).map((end, i) => `[s${i}]trim=start_frame=${cuts[i]}:end_frame=${end},setpts=PTS-STARTPTS,split[f${i}][c${i}];`
+      + `[c${i}]palettegen=max_colors=${COLOR_COUNT}:stats_mode=full[p${i}];[f${i}][p${i}]paletteuse=dither=${DITHER}:diff_mode=rectangle[o${i}]`);
+    const labels = (name) => parts.map((_, i) => `[${name}${i}]`).join('');
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', `100/${DELAY_CS}`, '-i', path.join(tmp, '%04d.png'),
-      '-filter_complex', `scale=${GIF_WIDTH}:-1:flags=lanczos,split[f][c];[c]palettegen=max_colors=${COLOR_COUNT}:stats_mode=full[p];[f][p]paletteuse=dither=${DITHER}:diff_mode=rectangle`,
+      '-filter_complex', `scale=${GIF_WIDTH}:-1:flags=lanczos,split=${parts.length}${labels('s')};${parts.join(';')};${labels('o')}concat=n=${parts.length}:v=1:a=0`,
       '-loop', '0', path.join(output, `${slug}.gif`)]);
     for (const type of ['png', 'gif']) console.log(`${slug}.${type}: ${fs.statSync(path.join(output, `${slug}.${type}`)).size} Bytes`);
   } finally {
