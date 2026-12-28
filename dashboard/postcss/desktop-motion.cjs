@@ -22,6 +22,8 @@ function scopeMotion(query) {
 module.exports = () => ({
   postcssPlugin: "cloudtix-desktop-motion",
   OnceExit(root) {
+    // Legal pages follow the system setting on every device.
+    if (/[\\/]components[\\/]legal[\\/]/.test(root.source?.input.file || "")) return;
     root.walkAtRules("media", rule => {
       if (!/prefers-reduced-motion/i.test(rule.params)) return;
       rule.params = [...new Set(list.comma(rule.params).flatMap(scopeMotion))].join(", ");

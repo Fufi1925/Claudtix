@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Activity, UserRound } from "lucide-react";
 import { publicTeam, teamActivity, teamProfile } from "@/lib/public-team";
-import { LegalPage } from "@/components/legal-page";
+import { TeamPageShell } from "@/components/team-page-shell";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import { NO_INDEX } from "@/lib/seo";
@@ -33,7 +33,7 @@ export default async function Page(
   ]);
   const name = profile?.name || member.name;
   return (
-    <LegalPage design="profile" title={name} subtitle={member.role}>
+    <TeamPageShell design="profile" title={name} subtitle={member.role}>
       <Link
         href="/team"
         className="inline-flex items-center gap-2 text-sm text-slate-400"
@@ -85,6 +85,6 @@ export default async function Page(
           <ArrowUpRight size={15} />
         </a>
       </article>
-    </LegalPage>
+    </TeamPageShell>
   );
 }

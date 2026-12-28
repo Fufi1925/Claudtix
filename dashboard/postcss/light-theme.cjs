@@ -133,7 +133,7 @@ module.exports = () => ({
     result.messages.push({ type: "dependency", plugin: "cloudtix-light-theme", file: __filename, parent: file });
     // Cloudy's own stylesheets define both themes through --cui-* tokens.
     // The isolated monochrome workspace has a fixed palette, like the Cloudy artwork.
-    if (/theme-palette\.css$|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$/.test(file)) return;
+    if (/theme-palette\.css$|[\\/]components[\\/]legal[\\/]|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$/.test(file)) return;
     const rules = [];
     root.walkRules(rule => rules.push(rule));
     for (const rule of rules) {

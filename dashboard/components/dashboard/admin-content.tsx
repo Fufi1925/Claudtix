@@ -1224,6 +1224,7 @@ export function AdminContent({
           <SiteLink href="/imprint">Impressum</SiteLink>
           <SiteLink href="/privacy">Datenschutz</SiteLink>
           <SiteLink href="/terms">Nutzungsbedingungen</SiteLink>
+          <SiteLink href="/cookies">Cookies</SiteLink>
         </nav>
       </footer>
       <StickySaveBar headerAction={activeTab === "system"}

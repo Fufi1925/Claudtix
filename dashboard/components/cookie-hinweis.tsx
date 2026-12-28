@@ -3,13 +3,6 @@
 /**
  * Der Cookie-Hinweis als Fenster in der Bildschirmmitte.
  *
- * ── Was vorher war ──────────────────────────────────────────────────
- *
- * Nichts. Es gab keinen Hinweis — der Screenshot, der ihn als Leiste
- * am unteren Rand zeigt, stammt von einer anderen Seite. Gebaut ist
- * er hier so, wie der Nutzer ihn wollte: beim Betreten der Startseite
- * mittig, alles dahinter abgedunkelt und unscharf.
- *
  * ── Warum er nicht sofort dasteht ───────────────────────────────────
  *
  * Der Server weiß nicht, ob dieser Browser schon bestätigt hat, ohne
@@ -49,6 +42,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Cookie, ShieldCheck } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 import {
   BESUCHER_COOKIE,
@@ -66,6 +60,8 @@ const OFFEN_SUFFIX = ":offen";
 
 export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}) {
   const { data: session } = useSession();
+  const { language } = useLanguage();
+  const t = (de: string, en: string) => language === "en" ? en : de;
   const graphite = usePathname() === "/new-homepage1173";
 
   // Zwei Zustände, nicht einer: `bereit` heißt „das Cookie ist
@@ -239,6 +235,7 @@ export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}
       aria-modal="true"
       aria-labelledby="cookie-hinweis-titel"
       aria-describedby="cookie-hinweis-text"
+      data-no-translate
     >
       {/* Die abgedunkelte, unscharfe Fläche dahinter. Kein onClick:
           ein Klick daneben darf nichts bestätigen -- man klickt daneben,
@@ -261,21 +258,20 @@ export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}
               id="cookie-hinweis-titel"
               className="text-lg font-bold text-white"
             >
-              {graphite ? "Cookie-Einstellungen" : "Nur technisch notwendige Cookies"}
+              {t("Nur notwendige Cookies", "Only necessary cookies")}
             </h2>
             <p
               id="cookie-hinweis-text"
               className="mt-2 text-[14px] leading-relaxed text-slate-400"
             >
-              Diese Website setzt ausschließlich Cookies, die für Anmeldung
-              und Sicherheit gebraucht werden. Kein Tracking, keine Werbung,
-              keine Weitergabe an Dritte.
+              {t("Diese Website setzt Cookies für Anmeldung, Sicherheit und deine Einstellungen. Werbe- oder Tracking-Cookies gibt es nicht.",
+                "This website sets cookies for sign-in, security and your settings. There are no advertising or tracking cookies.")}
             </p>
           </div>
         </div>
 
-        {/* Details: die tatsächliche Liste. Zugeklappt, weil sie sechs
-            Zeilen lang ist -- aber vorhanden, weil „nur notwendige“
+        {/* Details: die tatsächliche Liste. Zugeklappt, weil sie lang
+            ist -- aber vorhanden, weil „nur notwendige“
             ohne Beleg eine Behauptung bleibt. */}
         <button
           type="button"
@@ -285,7 +281,7 @@ export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}
         >
           <span className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-slate-500" />
-            Details — welche Cookies genau?
+            {t("Alle Cookies anzeigen", "Show all cookies")}
           </span>
           <ChevronDown
             className={
@@ -313,37 +309,33 @@ export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}
                       nennt. Im Browser-Test aufgefallen, nicht im
                       Quelltext. */}
                   <span className="text-[11px] font-semibold tracking-wide text-slate-500">
-                    {eintrag.dauer}
+                    {language === "en" ? eintrag.dauerEn : eintrag.dauer}
                   </span>
                 </div>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-slate-400">
-                  {eintrag.zweck}
+                  {language === "en" ? eintrag.zweckEn : eintrag.zweck}
                 </p>
               </div>
             ))}
             <p className="px-1 pt-1 text-[12px] leading-relaxed text-slate-500">
-              Alle davon sind technisch notwendig — für sie ist nach
-              § 25 Abs. 2 TDDDG keine Einwilligung nötig. Deshalb gibt es
-              hier auch keinen Ablehnen-Knopf: er würde nichts abschalten
-              können, ohne die Anmeldung mit abzuschalten.
+              {t("Diese Cookies brauchen nach § 25 Abs. 2 TDDDG keine Einwilligung. Deshalb gibt es hier nichts abzulehnen.",
+                "Under section 25(2) of the German TDDDG, these cookies do not require consent. That is why there is nothing to decline.")}
             </p>
           </div>
         )}
 
         <div className="mt-6 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            href="/privacy"
-            className="text-[13px] text-slate-500 underline decoration-slate-700 underline-offset-4 transition-colors hover:text-slate-300"
-          >
-            Datenschutzerklärung
-          </Link>
+          <span className="flex flex-wrap gap-x-5">
+            {[["/cookies", t("Cookie-Richtlinie", "Cookie policy")], ["/privacy", t("Datenschutz", "Privacy")]].map(([href, label]) =>
+              <Link key={href} href={href} className="inline-flex min-h-11 items-center text-[13px] text-slate-500 underline decoration-slate-700 underline-offset-4 transition-colors hover:text-slate-300">{label}</Link>)}
+          </span>
           <button
             ref={knopf}
             type="button"
             onClick={bestaetigen}
             className={`px-6 py-3 text-[14px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131318] ${graphite ? "rounded-full bg-neutral-100 text-neutral-950 hover:bg-neutral-200 focus-visible:ring-neutral-300" : "rounded-xl bg-primary text-white hover:bg-primary-hover focus-visible:ring-indigo-400"}`}
           >
-            Verstanden
+            {t("Verstanden", "Got it")}
           </button>
         </div>
       </div>

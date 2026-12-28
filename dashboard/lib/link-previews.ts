@@ -202,7 +202,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Impressum",
     title: "CloudTIX Impressum",
     description:
-      "Inhaber, Adresse, E-Mail und Verantwortlicher von CloudTIX auf einen Blick.",
+      "Wer CloudTIX betreibt: Anbieter, Anschrift, Kontakt und der Weg, rechtswidrige Inhalte zu melden.",
     accent: "#f5a90f",
   },
   {
@@ -211,7 +211,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Datenschutz",
     title: "CloudTIX Datenschutz",
     description:
-      "Informiere dich über die Verarbeitung und Nutzung deiner Daten bei CloudTIX sowie über deine Rechte und Kontaktmöglichkeiten.",
+      "Welche Daten CloudTIX speichert, wofür und wie lange. Und wie du deine Daten herunterlädst oder löschst.",
     accent: "#1fbf62",
   },
   {
@@ -222,6 +222,26 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     description:
       "Lies die Regeln und Bedingungen für die Nutzung des Discord-Bots und des Web-Dashboards. Hier findest du den rechtlichen Rahmen für CloudTIX.",
     accent: "#3b82f6",
+  },
+  {
+    slug: "cookies",
+    path: "/cookies",
+    label: "Cookies",
+    title: "CloudTIX Cookie-Richtlinie",
+    description:
+      "Alle Cookies und Einträge im Browserspeicher der CloudTIX-Website, jeweils mit Zweck und Laufzeit.",
+    accent: "#1fbf62",
+    imageSlug: "privacy",
+  },
+  {
+    slug: "legal",
+    path: "/legal",
+    label: "Rechtliches",
+    title: "CloudTIX Rechtliches im Überblick",
+    description:
+      "Impressum, Datenschutzerklärung, Nutzungsbedingungen und Cookie-Richtlinie von CloudTIX. Mit einer Suche über alle Dokumente.",
+    accent: "#3b82f6",
+    imageSlug: "terms",
   },
   {
     slug: "honeypot",

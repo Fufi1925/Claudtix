@@ -135,15 +135,18 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 4px 24px;
   border-block: 1px solid #ffffff1c;
   border-image: linear-gradient(90deg, transparent, #ffffff26 20%, #ffffff26 80%, transparent) 1;
   background: linear-gradient(90deg, transparent, #ffffff03, transparent);
-  padding-block: 24px;
-  color: #9a9a9a;
-  font-size: 11px;
+  padding-block: 12px;
+  color: #a8a8a8;
+  font-size: 13px;
 }
 .legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   transition: color .2s;
 }
 .legal a:hover {
@@ -241,7 +244,7 @@
   .brand > p { max-width: 400px; }
   .columns h2 { font-size: 9px; margin-bottom: 17px; }
   .columns nav { font-size: 11px; gap: 14px; line-height: 1.6; }
-  .legal { gap: 14px 20px; padding-block: 20px; font-size: 10px; }
+  .legal { gap: 0 20px; padding-block: 10px; }
   .bottom { flex-direction: column; align-items: flex-start; gap: 20px; }
   .wordmark { margin-top: 32px; margin-bottom: -4px; font-size: 16.7vw; }
 }

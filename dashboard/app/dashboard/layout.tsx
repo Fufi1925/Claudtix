@@ -653,6 +653,13 @@ function DashboardLayoutContent({
               </div>
             )}
             {children}
+            {!isAdminRoute && (
+              <nav data-no-translate aria-label={language === "de" ? "Rechtliche Informationen" : "Legal information"} className="mt-12 flex flex-wrap gap-x-6 text-[13px] text-slate-400">
+                {[["/imprint", "Impressum", "Legal notice"], ["/privacy", "Datenschutz", "Privacy"], ["/terms", "Nutzungsbedingungen", "Terms of Service"], ["/cookies", "Cookies", "Cookies"]].map(([href, de, en]) => (
+                  <Link key={href} href={href} className="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">{language === "de" ? de : en}</Link>
+                ))}
+              </nav>
+            )}
           </div>
         </main>
       </div>

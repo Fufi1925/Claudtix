@@ -26,7 +26,7 @@ test("dashboard motion queries include desktop and restrict reduction to touch d
   const path = require("node:path");
   function check(dir) {
     for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-      if (/voice/i.test(entry.name)) continue;
+      if (/voice/i.test(entry.name) || dir.endsWith("components") && entry.name === "legal") continue;
       const file = path.join(dir, entry.name);
       if (entry.isDirectory()) { check(file); continue; }
       if (!file.endsWith(".css")) continue;
@@ -46,4 +46,15 @@ test("dashboard motion queries include desktop and restrict reduction to touch d
     }
   }
   for (const dir of ["app","components"]) check(path.join(__dirname,"..",dir));
+});
+test("legal pages keep the system setting for reduced motion on every device", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const file = path.join(__dirname, "../components/legal/legal.css"), css = fs.readFileSync(file, "utf8");
+  assert.equal(postcss([plugin()]).process(css, {from:file}).css, css);
+  const motion = [];
+  postcss.parse(css).walkDecls(/^(animation|transition|scroll-behavior)$/, decl => {
+    let node = decl.parent; while (node && !(node.type === "atrule" && /prefers-reduced-motion:no-preference/.test(node.params))) node = node.parent;
+    if (!node) motion.push(decl.toString());
+  });
+  assert.deepEqual(motion, []);
 });

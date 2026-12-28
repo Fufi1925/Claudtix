@@ -14,7 +14,7 @@ Der Text war zur Haelfte englisch und beschrieb Dinge, die es nicht
 gibt. Drei davon sind nicht bloss Marketing, sondern **belegbar
 falsch** -- und zwar gegen die eigene Datenschutzerklaerung:
 
-  * „AES-256 encryption": `app/privacy/page.tsx` sagt ausdruecklich,
+  * „AES-256 encryption": `lib/legal-content/privacy.ts` sagt ausdruecklich,
     die Daten lägen in gewoehnlichen SQLite-Dateien und seien *nicht*
     zusaetzlich verschluesselt. Genau diese Behauptung wurde dort
     schon einmal als falsch entfernt -- und stand hier weiter.
@@ -213,7 +213,7 @@ def test_keine_erfundenen_behauptungen():
     # Die drei, die der Datenschutzerklaerung widersprechen.
     for luege, warum in (
         ("AES-256", "die Daten sind NICHT verschluesselt -- steht so in "
-                    "app/privacy/page.tsx"),
+                    "lib/legal-content/privacy.ts"),
         ("edge network", "es laeuft ein Container auf einem Host"),
         ("Neural", "frei erfunden; fuer die Startseite laengst verboten"),
     ):
@@ -227,7 +227,7 @@ def test_keine_erfundenen_behauptungen():
     # Gegenprobe: die Datenschutzerklaerung sagt wirklich das
     # Gegenteil. Ohne diesen Nachweis waere die Regel oben nur eine
     # Behauptung ueber eine Behauptung.
-    privacy = read(os.path.join(DASH, "app", "privacy", "page.tsx"))
+    privacy = read(os.path.join(DASH, "lib", "legal-content", "privacy.ts"))
     check("die Datenschutzerklaerung widerspricht AES-256 ausdruecklich",
           "nicht zusätzlich" in privacy and "verschlüsselt" in privacy,
           "sonst ist unklar, welche Aussage stimmt")

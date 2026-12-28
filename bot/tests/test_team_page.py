@@ -129,7 +129,7 @@ def test_no_open_source_claims():
           "pull request" not in team.lower(),
           "there is nowhere to send one")
 
-    imprint = strip_comments(read(DASHBOARD, "app/imprint/page.tsx"))
+    imprint = strip_comments(read(DASHBOARD, "lib/legal-content/imprint.ts"))
     check("the imprint no longer claims an MIT licence",
           "MIT-Lizenz" not in imprint,
           "an imprint tells people what they may legally do with the "

@@ -46,6 +46,7 @@ Hier findest du jede Anleitung zu CloudTIX. Such dir aus, was du vorhast.
 | [Dashboard](../dashboard/README.md) | Seiten, Proxy und Tests |
 | [Design & Sprache](dashboard/design.md) | Gestaltung, Themen, Übersetzungen |
 | [Cloudy](dashboard/cloudy.md) | Die Begleitwolke und ihr Wissen |
+| [Rechtliche Seiten](dashboard/rechtliches.md) | Texte, Fassungen, Cookies und Prüfung |
 | [SEO & Vorschauen](dashboard/seo.md) | Suchmaschinen und Discord-Links |
 
 ## Grafiken neu erzeugen

@@ -673,30 +673,50 @@
     "title": ["Impressum", "Imprint"],
     "path": "/imprint",
     "text": [
-      "Hier findest du die Anbieterinformationen und angegebenen Kontaktwege.",
-      "Find the provider information and listed contact details here."
+      "Hier steht, wer CloudTIX betreibt, mit Anschrift, E-Mail und Discord-Kontakt. Unter Rechtswidrige Inhalte melden erfährst du, was eine Meldung enthalten soll.",
+      "See who runs CloudTIX, with address, email and Discord contact. Reporting illegal content explains what a report should include."
     ],
-    "source": "dashboard/app/imprint/page.tsx"
+    "source": "dashboard/lib/legal-content/imprint.ts"
   },
   {
     "id": "privacy",
     "title": ["Datenschutz", "Privacy"],
     "path": "/privacy",
     "text": [
-      "Die Datenschutzerklärung beschreibt die im Projekt verwendeten Daten und deine angegebenen Rechte.",
-      "The privacy policy describes the data used by this project and your listed rights."
+      "Die Datenschutzerklärung zeigt, welche Daten CloudTIX speichert, wofür, wie lange und wer sie erhält. Unter Deine Rechte steht, wie du deine Daten herunterlädst oder löschen lässt.",
+      "The privacy policy shows which data CloudTIX stores, why, for how long and who receives it. Your rights explains how to download or delete your data."
     ],
-    "source": "dashboard/app/privacy/page.tsx"
+    "source": "dashboard/lib/legal-content/privacy.ts"
   },
   {
     "id": "terms",
     "title": ["Nutzungsbedingungen", "Terms of use"],
     "path": "/terms",
     "text": [
-      "Lies hier die Bedingungen für CloudTIX und seine angebotenen Funktionen.",
-      "Read the terms for CloudTIX and its offered features here."
+      "Die Regeln für Bot, Website, Dashboard und Premium. Dort stehen auch Boost-Premium, Widerruf, Haftung und Sperren.",
+      "The rules for the bot, website, dashboard and Premium, including Boost Premium, withdrawal, liability and suspensions."
     ],
-    "source": "dashboard/app/terms/page.tsx"
+    "source": "dashboard/lib/legal-content/terms.ts"
+  },
+  {
+    "id": "cookies",
+    "title": ["Cookies und Browserspeicher", "Cookies and browser storage"],
+    "path": "/cookies",
+    "text": [
+      "Die Cookie-Richtlinie listet jedes Cookie und jeden Eintrag im Browserspeicher mit Zweck und Laufzeit. Werbe- oder Tracking-Cookies gibt es nicht.",
+      "The cookie policy lists every cookie and browser storage entry with its purpose and lifetime. There are no advertising or tracking cookies."
+    ],
+    "source": "dashboard/lib/legal-content/cookies.ts"
+  },
+  {
+    "id": "legal",
+    "title": ["Rechtliches im Überblick", "Legal overview"],
+    "path": "/legal",
+    "text": [
+      "Hier findest du Impressum, Datenschutz, Nutzungsbedingungen und Cookies mit einer gemeinsamen Suche.",
+      "Find the legal notice, privacy policy, terms and cookie policy here, with one search across all of them."
+    ],
+    "source": "dashboard/lib/legal-content/index.ts"
   },
   {
     "id": "ideas-new",

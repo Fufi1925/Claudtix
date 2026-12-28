@@ -37,7 +37,9 @@
 .info a { color: #ccc; text-decoration: underline; text-underline-offset: 3px; }
 .info a:hover { color: #fff; }
 .secure { display: flex; align-items: center; gap: 7px; margin-top: 20px; color: #757575; font-size: 10px; }
-.bottom { color: #6f6f6f; font-size: 11px; text-align: center; }
+.bottom { color: #a3a3a3; font-size: 13px; text-align: center; }
+.bottom a { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 8px; }
+.bottom a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .page a:focus-visible, .page button:focus-visible { outline: 2px solid #d4d4d4; outline-offset: 4px; }
 @media (max-width: 1000px) { .layout { gap: 38px; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); } .card { padding: 27px; } .features { gap: 12px; } }
 @media (max-width: 760px) { .page { padding: 112px 22px 35px; } .layout { max-width: 440px; grid-template-columns: 1fr; gap: 30px; } .wordmark { margin-bottom: 25px; } .intro h1 { font-size: 38px; } .introDescription { margin-top: 15px; } .artwork, .features { display: none; } .card { padding: 28px; } }

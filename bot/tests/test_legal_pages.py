@@ -85,75 +85,38 @@ def visible_text(source: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
-PAGES = {
-    "imprint": "app/imprint/page.tsx",
-    "privacy": "app/privacy/page.tsx",
-    "terms": "app/terms/page.tsx",
-}
+CONTENT = "lib/legal-content"
+PAGES = {name: f"{CONTENT}/{name}.ts" for name in ("imprint", "privacy", "terms", "cookies")}
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  Nothing untrue
+#  One layout, one set of texts, one set of operator details
+#
+#  Versions, both languages, links, cookies and retention periods are
+#  checked in dashboard/tests/legal-content.test.cjs.
 # ══════════════════════════════════════════════════════════════════════
 
 
-def test_no_false_claims():
+def test_structure():
     from dashboard_contracts import assert_contracts
     assert_contracts(
-        [('dashboard/app/imprint/page.tsx', ('OPERATOR', 'ADDRESS'), ()),
-         ('dashboard/lib/legal.ts', ('PRIVACY_EMAIL = EMAIL', 'SUPPORT_INVITE'), ()),
-         ('dashboard/app/privacy/page.tsx', ('DSGVO', 'Art. 6', 'HOSTER'), ())]
+        [('dashboard/lib/legal.ts',
+          ('IMPRINT', 'OPERATOR = IMPRINT.operator', 'ADDRESS = IMPRINT.address',
+           'EMAIL = IMPRINT.email', 'PRIVACY_EMAIL = EMAIL', 'SUPPORT_INVITE',
+           'imprintComplete', 'missingFields'), ()),
+         *[(f'dashboard/app/{name}/page.tsx', (f'legalDocument("{name}")', '<LegalPage'), ())
+           for name in PAGES],
+         ('dashboard/lib/legal-content/imprint.ts', ('OPERATOR', 'ADDRESS', 'EMAIL', '§ 5'), ()),
+         ('dashboard/lib/legal-content/privacy.ts', ('DSGVO', 'Art. 6', 'HOSTER', 'EMAIL'), ())]
     )
 
 
 def test_pages_are_german():
-    """
-    The site is German and the imprint is German legalese. Terms and
-    privacy being English marketing copy made them look like decoration
-    rather than the documents people are held to.
-    """
     print("\nThe pages are in German")
-
     for name in ("privacy", "terms"):
         body = strip_comments(read(PAGES[name]))
-        english = ["Data Collection", "User Rights", "Terms of Service",
-                   "Privacy Policy", "Last Modified", "Back to Home"]
-        found = [phrase for phrase in english if phrase in body]
-        check(f"{name}: no English headings left", not found, str(found))
-
-        # A German legal page cites German law.
         check(f"{name}: cites the applicable rules",
-              "DSGVO" in body or "deutsches Recht" in body or "DDG" in body,
-              "")
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Everything comes from one place
-# ══════════════════════════════════════════════════════════════════════
-
-
-def test_single_source_of_truth():
-    from dashboard_contracts import assert_contracts
-    assert_contracts(
-        [('dashboard/lib/legal.ts', ('IMPRINT', 'PRIVACY_EMAIL = EMAIL', 'SUPPORT_INVITE'), ()),
-         ('dashboard/app/imprint/page.tsx', ('OPERATOR', 'ADDRESS', 'EMAIL'), ()),
-         ('dashboard/app/privacy/page.tsx', ('PRIVACY_EMAIL', 'HOSTER'), ())]
-    )
-
-
-def test_required_fields_have_no_fallback():
-    from dashboard_contracts import assert_contracts
-    assert_contracts(
-        [('dashboard/lib/legal.ts',
-          ('IMPRINT',
-           'OPERATOR = IMPRINT.operator',
-           'ADDRESS = IMPRINT.address',
-           'EMAIL = IMPRINT.email',
-           'imprintComplete',
-           'missingFields'),
-          ()),
-         ('dashboard/app/imprint/page.tsx', ('OPERATOR', 'ADDRESS', 'EMAIL', 'ADDRESS'), ())]
-    )
+              "DSGVO" in body or "deutsches Recht" in body, "")
 
 
 def test_support_link_is_configurable():
@@ -206,15 +169,15 @@ def test_privacy_content():
         "the user's rights": "DSGVO",
         "the right to complain": "Art. 77",
         "the legal basis": "Art. 6",
-        "third parties": "Discord Inc.",
+        "third parties": "Wer Daten erhält",
         "the hoster": "HOSTER",
     }
     for label, needle in required.items():
         check(f"it covers {label}", needle in body, f"missing {needle!r}")
 
     # The specific promise that matters most to a server owner.
-    check("it states message content is not stored",
-          "nicht gespeichert" in body or "nicht mitgelesen" in body, "")
+    check("it states there is no general message archive",
+          "Ein allgemeines Archiv gibt es nicht" in body, "")
     # ...and names the one exception honestly. Checked on the substance,
     # not on the word: an "or" over two synonyms passed even when the
     # whole paragraph had been renamed away.
@@ -222,37 +185,25 @@ def test_privacy_content():
     check("and names the logging exception",
           ("Logging" in prose or "Protokoll" in prose)
           and "gelöschte" in prose
-          and "auf eurem eigenen Server" in prose,
+          and "in einen Kanal auf diesem Server" in prose,
           "claiming 'we never store messages' while a logging feature "
           "exists would be the same kind of lie as the AES claim")
     check("and says who is responsible for it",
-          "selbst verantwortlich" in prose,
+          "dafür selbst verantwortlich" in prose,
           "the admin who switches it on is the controller for that data")
 
-    check("it links Discord's own policy",
-          "discord.com/privacy" in body, "")
+    check("Discord's own policy is linked",
+          "discord.com/privacy" in read(PAGES["cookies"]), "")
     check("it says data goes to the USA",
           "USA" in body and "Standardvertragsklauseln" in body,
           "a transfer to a US host needs naming under the GDPR")
 
 
-def test_shared_layout():
-    from dashboard_contracts import assert_contracts
-    assert_contracts(
-        [('dashboard/app/privacy/page.tsx', ('<LegalPage',), ()),
-         ('dashboard/app/terms/page.tsx', ('<LegalPage',), ()),
-         ('dashboard/app/imprint/page.tsx', ('<SiteNav', 'OPERATOR', 'ADDRESS', 'EMAIL'), ())]
-    )
-
-
 def main():
-    test_no_false_claims()
+    test_structure()
     test_pages_are_german()
-    test_single_source_of_truth()
-    test_required_fields_have_no_fallback()
     test_support_link_is_configurable()
     test_privacy_content()
-    test_shared_layout()
 
     print(f"\n{len(failures)} failures")
     for line in failures:

@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"legal-rebuild",label:"Channel Log · New legal pages",
+    summary:"Rewritten legal pages with search, a cookie list and Cloudy.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Legal pages you can actually read"},
+      {type:"text",text:"{{emoji:check}} We rewrote the legal notice, privacy policy and Terms of Service. The privacy policy now says more clearly what CloudTIX stores, for how long and which services receive data."},
+      {type:"text",text:"{{emoji:settings}} The new **cookie policy** lists every cookie and browser storage entry with its purpose and lifetime."},
+      {type:"text",text:"{{emoji:search}} One search covers all documents. You can copy a link to any section, print each page and see which version applies. Phones have their own contents menu."},
+      {type:"text",text:"{{emoji:star}} Cloudy greets you on every page. If your device is set to reduce motion, he stays still."},
+      {type:"buttons",buttons:[{label:"Open legal overview",url:"https://cloudtix.vercel.app/legal"}]},
+    ],
+  },
+  {
     id:"link-preview-tiles",label:"Channel Log · New link previews",
     summary:"Animated previews when you share a CloudTIX page in Discord.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

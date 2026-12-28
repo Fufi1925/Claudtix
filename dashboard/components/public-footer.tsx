@@ -169,6 +169,8 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
           <Link href="/imprint">{copy("Impressum", "Legal notice")}</Link>
           <Link href="/privacy">{copy("Datenschutz", "Privacy")}</Link>
           <Link href="/terms">{copy("Nutzungsbedingungen", "Terms of Service")}</Link>
+          <Link href="/cookies">Cookies</Link>
+          <Link href="/legal">{copy("Rechtliches im Überblick", "Legal overview")}</Link>
           {email && <a href={`mailto:${email}`}>{copy("Kontakt", "Contact")}</a>}
         </nav>
         <div className={styles.bottom}>
