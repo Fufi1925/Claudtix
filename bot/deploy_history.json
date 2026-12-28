@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "76ea78cd53f38932d2ff548fe5e86444ba7d9884",
+   "at": "1798479714",
+   "subject": "Statusdienst auf Cloudflare misst jede Minute und liefert den Verlauf",
+   "body": "Ein neuer Dienst auf Cloudflare Workers prüft Bot-Server, Website, API und Discord-Bot jede Minute und speichert Tageswerte für 90 Tage. Er läuft getrennt von Vercel und Infynix und misst weiter, wenn einer davon ausfällt. Die Statusseite liest ihre Balken, den Kalender und frühere Störungen von dort. Die Aufzeichnung beginnt am 28.12.2026, frühere Tage bleiben ohne Messung.\n\nEin Fehler wird nach zehn Sekunden bestätigt, bevor er zählt. Lücken ab 150 Sekunden gelten als nicht gemessen. Einrichtung und Betrieb stehen in hosting/cloudflare-status/README.md. Der Python-Statusbot bleibt für Discord-Nachrichten erhalten, ist aber nicht in Betrieb.\n\n```diff\n- Der Statusbot sollte auf Infynix laufen, dort gab es keinen Server dafür.\n- Die Statusseite hatte keinen Verlauf.\n+ Der Statusdienst läuft auf Cloudflare Workers im Gratisplan.\n+ Vier Dienste werden jede Minute geprüft und 90 Tage gespeichert.\n+ Die Statusseite zeigt ab dem 28.12.2026 echte Messwerte.\n```\n\nGeprüft: sechs neue Tests für Bewertung, Bestätigung, Tageswechsel, Lücken, Datenformat und öffentliche Pfade bestehen. TypeScript ohne Fehler. Der Dienst hat nach der Veröffentlichung alle vier Dienste als laufend gemessen und gespeichert. Von den Dashboard-Tests brechen acht Firewall- und Login-Tests in dieser Umgebung ab, wie schon zuvor.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgK9Xab56YDGSgYX1uE"
+  },
+  {
    "commit": "5c1345dda7167ea0bd86d2fe7dfcc7008032427d",
    "at": "1798477534",
    "subject": "Aufklappbare Statusdetails und robustere Discord-Karten zusammenführen",
