@@ -8,6 +8,17 @@ on:
       - bot/database/resilience.py
       - bot/database/store.py
       - bot/utils/server_stats_store.py
+      - bot/utils/message_style.py
+      - bot/utils/message_layouts.py
+      - bot/utils/message_colors.py
+      - bot/utils/message_builder.py
+      - bot/utils/owner_voice.py
+      - bot/utils/cv2.py
+      - bot/utils/ai_dashboard.py
+      - bot/utils/ai_server_plan.py
+      - bot/utils/music_bot_runtime.py
+      - bot/assets/emojis/cloudtix/mono/**
+      - bot/games/**
       - bot/utils/bot_permissions.py
       - bot/utils/account_preferences.py
       - bot/utils/advertising_banner.py
