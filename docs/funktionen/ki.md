@@ -62,12 +62,14 @@ Schreib einfach, was du möchtest. Beispiele:
 Gestalte mein Ticket-Panel neu, mit Logo rechts und einem Regeln-Button.
 Füge meinem Ticket-Panel die Themen Bewerbung und Partner hinzu.
 Fasse meine drei Ticket-Panels zu einem zusammen.
+Zeig Mitglieder und Boosts als Server Stats in der Kategorie Infos.
 ```
 
 | Bereich | Was die KI einstellen kann |
 |---|---|
 | Nachrichten, Ticket-Panel, Begrüßung, Abschied, Sticky | Vollständige Components-V2-Designs aus Text, Bildern, Galerien, Abschnitten, Trennlinien und Link-Knöpfen |
 | Ticket-Panel | Bis zu 25 Ticket-Arten in einem Panel, alle in derselben Discord-Kategorie |
+| Server Stats | Zähler ein- und ausschalten, in eine vorhandene Discord-Kategorie legen, Text, Emoji und Rollen-Zähler ändern |
 | Mehrere Panels | Zusammenführen, offene Tickets und Teamrollen bleiben erhalten |
 
 - Stickys unterstützen Text, Bilder, Trennlinien und Link-Knöpfe.

@@ -49,6 +49,8 @@ FIELDS = {
              "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool","layout":"greeting_layout"},
     "nightmode":{"enabled":"bool","start_hour":[0,23],"end_hour":[0,23],"channels":"channels"},
     "autorole":{"bots":"roles","humans":"roles"},
+    "server-stats":{**booleans("humans bots boosts online roles channels"),"category":"discord_category",
+                    "styles":"counter_styles","role_counters":"role_counters"},
     "behaviour": {s.key: {"bool":"bool", "choice":list(s.choices), "number":[s.minimum, s.maximum or 2147483647],
                           "text":1000}[s.kind] for s in guild_settings.SETTINGS if s.key not in ("dj_role","mod_log_channel")},
 }
@@ -94,12 +96,123 @@ def clean_layout(spec, value):
         check(False,reason if re.fullmatch(r"[A-Za-z ]{1,80}",reason) else "Invalid design. See layout in catalog")
 
 
+STATS_HELP = {
+    "about": "Server stats are locked voice channels whose name shows a live number. true creates the counter channel, false deletes only that managed channel",
+    "counters": {"humans": "members without bots", "bots": "bots", "boosts": "server boosts", "online": "online members, Premium",
+                 "roles": "roles, Premium", "channels": "channels, Premium"},
+    "category": "name or ID of an existing Discord category. New counters are created there and existing ones move there once. null moves them out of any category",
+    "styles": "Premium. {counter: {name, emoji}} changes the text before the number, null resets it. Regular emoji only, no custom emoji",
+    "role_counters": "Premium. List of patches {name, role, emoji, enabled, new_name, remove}. An unknown name with role creates a counter for members with that role, up to 20. remove true deletes it",
+}
+
+
+async def stats_state(guild):
+    """Settings of the counters in the same words the AI uses to change them."""
+    from utils import server_stats_store as store
+    settings = await store.get(guild.id)
+    rows = await store.custom_entries(guild.id)
+    category = store.category_of(guild,settings,rows)
+    counters = [{"id":r["id"],"name":r["name"],"emoji":r["emoji"],"role":getattr(guild.get_role(r["role_id"]),"name",None),
+                 "role_id":str(r["role_id"]),"enabled":bool(r["enabled"])} for r in rows]
+    return {**{k:settings[k+"_enabled"] for k in store.LOCAL_KINDS},
+            "category":category.name if category else None, "category_id":str(category.id) if category else None,
+            "styles":{k:{"name":v["name"],"emoji":v["emoji"]} for k,v in (await store.counter_styles(guild.id)).items() if k in store.LOCAL_KINDS},
+            "role_counters":sorted(counters,key=lambda c:c["id"])}
+
+
+def stats_changes(guild, member, state, changes):
+    """The complete result of a patch and the Discord category it names."""
+    import hashlib
+    from api.routes.dashboard_ai import _normal,_unique
+    from utils import server_stats_store as store
+    result, home = dict(changes), None
+    if changes.get("category") is not None:
+        home = discord_category(guild,member,changes["category"])
+        check(home is not None,"Discord category not found",422)
+        result["category"] = home.name
+    if "styles" in changes:
+        try:
+            styles = store.normalize_styles(changes["styles"],store.LOCAL_KINDS)
+        except ValueError:
+            check(False,"Invalid styles. Use counter names with a short name and a regular emoji")
+        result["styles"] = {k:v for k,v in {**state["styles"],**styles}.items() if v is not None}
+    if "role_counters" in changes:
+        rows = [dict(c) for c in state["role_counters"]]
+        touched = set()
+        for patch in changes["role_counters"]:
+            name = patch.get("name")
+            check(isinstance(name,str) and _normal(name) and _normal(name) not in touched,"Use each counter name once")
+            touched.add(_normal(name))
+            hits = [r for r in rows if r["name"]==name.strip()] or [r for r in rows if _normal(r["name"])==_normal(name)]
+            check(len(hits)<=1,"Counter name is ambiguous",422)
+            if "remove" in patch:
+                check(patch["remove"] is True and patch.keys()=={"name","remove"} and hits,"Remove an existing counter by name alone")
+                rows.remove(hits[0])
+                continue
+            if hits:
+                row = hits[0]
+            else:
+                check("role" in patch and "new_name" not in patch,"Unknown counter. Send role to create it")
+                key = "ai-"+hashlib.sha256(name.strip().encode()).hexdigest()[:16]
+                while any(r["id"]==key for r in rows):
+                    key += "x"
+                row = {"id":key,"name":name,"emoji":"","role":None,"role_id":"","enabled":True}
+                rows.append(row)
+            if "role" in patch:
+                role = patch["role"]
+                check(isinstance(role,str) and bool(role.strip()),"Invalid role")
+                role = guild.get_role(int(role if role.isdecimal() and len(role)>=17 else _unique(guild.roles,role)))
+                check(role and not role.is_default(),"Unknown role",422)
+                row.update(role=role.name,role_id=str(role.id))
+            if "new_name" in patch:
+                row["name"] = patch["new_name"]
+            for key in ("emoji","enabled"):
+                if key in patch:
+                    row[key] = patch[key]
+            check(isinstance(row["name"],str) and isinstance(row["emoji"],str) and type(row["enabled"]) is bool,"Invalid role counter")
+        try:
+            clean = store.normalize_custom(rows)
+        except ValueError:
+            check(False,"Invalid role counter. Use a short name and a regular emoji and at most twenty counters")
+        for row,entry in zip(rows,clean):
+            row.update(name=entry["name"],emoji=entry["emoji"])
+        result["role_counters"] = sorted(rows,key=lambda c:c["id"])
+    return result, home
+
+
+async def apply_stats(bot, guild, member, op):
+    from api.routes import server_stats
+    from utils import server_stats_store as store
+    check(member.guild_permissions.manage_channels,"Manage Channels required",403)
+    state = await stats_state(guild)
+    # Names, roles and counters may have changed since approval.
+    desired,home = stats_changes(guild,member,state,op["request"])
+    check(desired==op["changes"] and (str(home.id) if home else None)==op["category_id"],"Counters changed. Refresh first",409)
+    data = {"actor":str(member.id),**{k+"_enabled":desired[k] for k in store.LOCAL_KINDS if k in desired}}
+    if "category" in desired:
+        data["category_id"] = op["category_id"]
+    if "styles" in desired:
+        data["counter_styles"] = {**{k:None for k in state["styles"] if k not in desired["styles"]},**desired["styles"]}
+    if "role_counters" in desired:
+        data["custom_counters"] = [{k:c[k] for k in ("id","name","emoji","role_id","enabled")} for c in desired["role_counters"]]
+    try:
+        result = await server_stats._patch_settings(guild.id,data,bot)
+    except HTTPException as error:
+        reason = str(error.detail)
+        for word,message in (("Premium","Premium required for online, roles, channels, styles and role counters"),
+                             ("höchstens 50","Discord category is full"),("Administrator","Bot lacks Manage Channels"),
+                             ("Rechte","Discord category permission denied"),("Serverrolle","Role of a counter is missing")):
+            check(word not in reason,message,error.status_code)
+        check(False,"Counter channels could not be updated completely. Read again before retrying",error.status_code)
+    return {"warning":"Some counters could not be moved or updated. Check bot permissions"} if result.get("warning") else {}
+
+
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"server_stats":STATS_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -120,6 +233,13 @@ def validate(module, changes):
         elif isinstance(spec,str) and spec in LAYOUTS:
             clean_layout(spec,v)
             valid = True
+        elif spec == "discord_category":
+            valid = v is None or isinstance(v,str) and 0<len(v.strip())<=100
+        elif spec == "counter_styles":
+            valid = isinstance(v,dict) and bool(v)
+        elif spec == "role_counters":
+            valid = isinstance(v,list) and 1<=len(v)<=20 and all(
+                isinstance(x,dict) and not x.keys()-{"name","role","emoji","enabled","new_name","remove"} for x in v)
         elif spec == "ticket_settings":
             valid = isinstance(v,dict) and bool(v) and "@" not in str(v)
         elif spec == "ticket_categories":
@@ -315,6 +435,14 @@ async def snapshot(module, guild, member, bot):
                            "panel_id":str(p["panel_id"]), "channel_id":str(p["channel_id"]) if p.get("channel_id") else None,
                            "categories":[c["name"] for c in p["categories"]]})
         return {"open_tickets":data["open_tickets"], "panels":panels}
+    if module=="server-stats":
+        from api.routes import server_stats
+        from utils import server_stats_store as store
+        counted = await server_stats._payload(bot,guild,await store.get(gid),premium=server_stats._has_premium(gid,str(member.id)))
+        return {**await stats_state(guild),"premium":counted["premium"],"counts":{k:counted["counts"][k] for k in store.LOCAL_KINDS},
+                "counter_channels":{k:v["name"] for k,v in counted["channels"].items() if v["name"]},
+                "module_enabled":await guild_modules.get_enabled(gid,module),
+                "warnings":["Bot permissions block counter channels"] if counted["warning"] else []}
     if module=="sticky":
         rows = (await extras.get_sticky(gid,bot))["entries"]
         return {"entries":[{**{k:v for k,v in row.items() if k in FIELDS[module] or k in ("channel_id","channel_name")},
@@ -427,6 +555,16 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
             check(set(changes)=={"categories"},"Send categories separately")
             row,data = await ticket_panel(guild,member,panel["panel_id"])
             op["category_ops"] = ticket_category_ops(guild,row,changes["categories"],member,data["panels"])
+    if module=="server-stats":
+        state = await stats_state(guild)
+        op["request"] = changes.copy()
+        op["changes"],home = stats_changes(guild,member,state,changes)
+        op["category_id"] = str(home.id) if home else None
+        if "role_counters" in changes:
+            left = {c["id"] for c in op["changes"]["role_counters"]}
+            gone = [c["name"] for c in state["role_counters"] if c["id"] not in left]
+            if gone:
+                op["message"] = "Removes role counters: "+", ".join(gone)
     if module=="sticky":
         check("channel" in changes and ("message" in changes)!=("layout" in changes),"Provide channel and either message or layout")
     if "layout" in changes:
@@ -505,7 +643,9 @@ async def apply(bot, device, op):
                 await verify.store.save_settings(db,gid,{"panel_message_id":message.id,"panel_channel_id":channel.id})
         await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"verification/send_panel {channel.id}")
         return {"module":module,"action":action,"url":message.jump_url,"channel_id":str(channel.id),"primary":primary}
-    if module=="tickets":
+    if module=="server-stats":
+        result = await apply_stats(bot,guild,member,op)
+    elif module=="tickets":
         check(member.guild_permissions.manage_channels,"Manage Channels required",403)
         if "channel_id" in data:
             channel_for(guild,member,data["channel_id"],send=True)
@@ -653,6 +793,8 @@ async def apply(bot, device, op):
     current = next((p for p in saved["panels"] if p["panel_id"]==op.get("panel_id")),{}) if module=="tickets" else saved
     if module in ("tickets","welcome","leave") and "layout" not in op["changes"] and current.get("layout") and hidden.intersection(op["changes"]):
         answer["note"] = "This message uses a Components V2 design. Change layout too, or send layout null for the classic design."
+    if module=="server-stats" and not saved["module_enabled"]:
+        answer["note"] = "Saved, but Server Stats is switched off. Turn the module on so the channels appear."
     return answer
 
 async def inspect_server(bot, device, args):
@@ -745,7 +887,7 @@ async def checked_apply(bot, d, op):
     op["verified"]=after==expected
     result["verified"]=op["verified"]
     check(op["verified"],"Save could not be verified",409)
-    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled","settings"}):
+    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled","settings","styles","role_counters"}):
         try:
             validate(module,before)
         except HTTPException:

@@ -108,6 +108,13 @@ async def prepare(bot,d,args):
             spec=ai.FIELDS[module][field]
             if spec=="channel":
                 reference("voice" if module=="music" else "text",value)
+            elif spec=="discord_category":
+                if value is not None:
+                    reference("category",value)
+            elif spec=="role_counters":
+                for patch in value:
+                    if "role" in patch:
+                        reference("role",patch["role"])
             elif spec in ("roles","channels"):
                 for name in value:
                     reference("role" if spec=="roles" else "text",name)
@@ -229,6 +236,13 @@ async def execute(bot,d,op):
                 step={**step,"changes":{**saved.get(key,{}).get("changes",{}),**step["changes"]}}
             if step.get("module")=="counting" and kind=="settings":
                 step["changes"].pop("current",None)
+                if not step["changes"]:
+                    continue
+            if step.get("module")=="server-stats" and kind=="settings" and "role_counters" in step["changes"]:
+                # A removal is done once and must not be replayed by a later repair.
+                kept=[p for p in step["changes"].pop("role_counters") if "remove" not in p]
+                if kept:
+                    step["changes"]["role_counters"]=kept
                 if not step["changes"]:
                     continue
             saved[key]=step

@@ -50,6 +50,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
       {type:"text",text:"# {{emoji:statistics}} Server stats go where you want"},
       {type:"text",text:"{{emoji:new}} **Pick your category.** Open **Server Stats** in the dashboard, choose an existing Discord category and save. New counters are created right there."},
       {type:"text",text:"{{emoji:check}} **Existing counters move too.** Their channel, text and emoji stay the same. You can still move them by hand in Discord at any time."},
+      {type:"text",text:"{{emoji:settings}} **Your AI can do it too.** Ask your connected AI to turn counters on or off, change their text or put them into a category."},
       {type:"text",text:"{{emoji:security}} **Private stays private.** New counters inside a private category are only visible to members who can see that category."},
     ],
   },
