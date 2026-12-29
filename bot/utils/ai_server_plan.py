@@ -42,8 +42,11 @@ def validate_step(step):
     elif kind=="publish":
         check(step.get("module") in ("tickets","verification","counting") and not step.keys()-{"kind","module","channel","panel"},"Invalid publisher")
     elif kind in ("setup_support","repair_tickets"):
-        check(not step.keys()-{"kind","role","name","channel","panel","description"} and
-              all(isinstance(v,str) and 0<len(v.strip())<=500 for v in step.values()),"Invalid support settings")
+        check(not step.keys()-{"kind","role","name","channel","panel","description","category","separate","types"} and
+              all(isinstance(v,str) and 0<len(v.strip())<=500 for k,v in step.items() if k!="types"),"Invalid support settings")
+        types=step.get("types",["Support"])
+        check(kind=="setup_support" or "types" not in step,"Unexpected types")
+        check(isinstance(types,list) and 1<=len(types)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=80 for n in types),"Invalid ticket types")
         check({"name","channel","role"}<=step.keys() if kind=="setup_support" else "panel" in step,"Missing ticket fields")
     else:
         check(False,"Unsupported server step")
@@ -87,13 +90,15 @@ async def prepare(bot,d,args):
         else:
             _unique(options,name)
 
+    support=[s for s in steps if isinstance(s,dict) and s.get("kind")=="setup_support"]
+    check(len(support)<=1 or all(s.get("separate")=="yes" for s in support),"Use one support setup with types for several topics")
     for step in steps:
         validate_step(step)
         kind=step["kind"]
         for field,target in (("role","role"),("channel","text"),("category","category")):
             if field in step:
-                if kind=="setup_support" and field=="channel":
-                    planned.add(("text",_normal(step[field])))
+                if kind=="setup_support" and field in ("channel","category"):
+                    planned.add((target,_normal(step[field])))
                 else:
                     reference(target,step[field])
         module=step.get("module")
@@ -112,6 +117,8 @@ async def prepare(bot,d,args):
                     check(isinstance(roles,list),"Invalid staff_roles")
                     for name in roles:
                         reference("role",name)
+                    if "discord_category" in patch:
+                        reference("category",patch["discord_category"])
         if kind in ("category","text","voice","role"):
             planned.add((kind,_normal(step["name"])))
     # Bind approval to the existing inventory, including changes to role permissions.

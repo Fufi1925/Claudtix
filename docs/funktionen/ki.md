@@ -54,6 +54,26 @@ Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst 
 
 Den CloudTIX-Supportserver können nur Owner aus `OWNER_IDS` mit dem Recht „Server verwalten“ auswählen.
 
+### Nachrichten und Tickets per KI
+
+Schreib einfach, was du möchtest. Beispiele:
+
+```text
+Gestalte mein Ticket-Panel neu, mit Logo rechts und einem Regeln-Button.
+Füge meinem Ticket-Panel die Themen Bewerbung und Partner hinzu.
+Fasse meine drei Ticket-Panels zu einem zusammen.
+```
+
+| Bereich | Was die KI einstellen kann |
+|---|---|
+| Nachrichten, Ticket-Panel, Begrüßung, Abschied, Sticky | Vollständige Components-V2-Designs aus Text, Bildern, Galerien, Abschnitten, Trennlinien und Link-Knöpfen |
+| Ticket-Panel | Bis zu 25 Ticket-Arten in einem Panel, alle in derselben Discord-Kategorie |
+| Mehrere Panels | Zusammenführen, offene Tickets und Teamrollen bleiben erhalten |
+
+- Stickys unterstützen Text, Bilder, Trennlinien und Link-Knöpfe.
+- Ein Design ersetzt Titel, Text und Bilder des Moduls. Mit **Klassisches Design nutzen** im Dashboard kehrst du zurück.
+- Ein weiteres Panel legt die KI nur an, wenn du es ausdrücklich verlangst.
+
 ## Für Betreiber
 
 | Variable | Verwendung |

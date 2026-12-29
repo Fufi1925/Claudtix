@@ -421,10 +421,17 @@ async def refresh_panels(cog):
         controls=(await cog.create_panel_view_async(guild.id,panel['panel_id']))
         try:
             message=await channel.fetch_message(panel['message_id'])
-            await message.edit(view=Panel(panel['embed_title'] or panel['name'],description[:max(100,3800-len(panel['embed_title'] or panel['name']))],accent=panel['embed_color'] if panel['embed_color'] is not None else 0x5865f2,
-                image_url=panel['embed_image_url'] or None,thumbnail_url=panel['embed_thumbnail_url'] or None,buttons=list(controls.children) if controls else []))
+            accent=panel['embed_color'] if panel['embed_color'] is not None else 0x5865f2
+            buttons=list(controls.children) if controls else []
+            if settings['layout']:
+                from utils import message_layouts
+                view=message_layouts.ticket_view(settings['layout'],buttons,lines if settings['show_capacity'] else (),accent)
+            else:
+                view=Panel(panel['embed_title'] or panel['name'],description[:max(100,3800-len(panel['embed_title'] or panel['name']))],accent=accent,
+                    image_url=panel['embed_image_url'] or None,thumbnail_url=panel['embed_thumbnail_url'] or None,buttons=buttons)
+            await message.edit(view=view,allowed_mentions=discord.AllowedMentions.none())
             cache[panel['panel_id']]=signature
-        except discord.HTTPException:pass
+        except (discord.HTTPException,ValueError):pass
 
 
 def protect_actions(view):

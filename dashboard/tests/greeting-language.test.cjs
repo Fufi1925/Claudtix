@@ -15,6 +15,7 @@ function preview(kind, language, savedLanguage, extra = {}) {
   const none = () => null;
   const icons = new Proxy({}, { get: () => none });
   const imports = {
+    './message-design-notice': { MessageDesignNotice: none },
     '@/lib/message-color': colorModule.exports, './design-color-picker': {MessageColorPicker:()=>null},
     react: React, 'lucide-react': icons, sonner: { toast: {} },
     'next-auth/react': { useSession: () => ({ data: null }) },

@@ -607,10 +607,12 @@ class Welcomer(commands.Cog):
         if greeter is None:
             await ctx.send("The welcome preview is currently unavailable.")
             return
-        banner = await greeter.build_banner(ctx.author)
+        from utils import greet_extras
+        extras = await greet_extras.get(ctx.guild.id)
+        banner = await greeter.build_banner(ctx.author, extras=extras)
         payload = greet_render.message_payload({
             "welcome_type": welcome_type, "welcome_message": welcome_message,
-            "embed_data": embed_data,
+            "embed_data": embed_data, "layout": extras.get("welcome_layout"),
         }, ctx.author, banner)
         if not payload:
             await ctx.send("The welcome message is empty. Please check your configuration.")

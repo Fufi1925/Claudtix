@@ -34,3 +34,28 @@ export async function pickerCodes({ search, category }: EmojiFilters = {}) {
   }
   return Object.fromEntries(entries.map(entry => [emojiKey(entry), entry.raw!]));
 }
+
+const EMOJI = /\{\{emoji:([\w-]+)\}\}/g;
+/** Replace {{emoji:key}} in every text of a call. Returns the problem as text. */
+export function expandEmojis(input: any, codes: Record<string, string>): { value: any } | string {
+  let problem = "";
+  const walk = (value: any, field = "", depth = 0): any => {
+    if (depth > 12) { problem ||= "Arguments are nested too deeply."; return value; }
+    if (typeof value === "string") {
+      if (!value.includes("{{emoji:")) return value;
+      if (/emoji$/.test(field) && !/^\{\{emoji:[\w-]+\}\}$/.test(value)) {
+        problem ||= "Use exactly one emoji key per button.";
+        return value;
+      }
+      const text = value.replace(EMOJI, (_match, key) => Object.hasOwn(codes, key) ? codes[key] : (problem ||= "Unknown emoji. Call bot_emojis and use an exact key.", ""));
+      if (text.includes("{{emoji:")) problem ||= "Unknown emoji. Call bot_emojis and use an exact key.";
+      return text;
+    }
+    if (Array.isArray(value)) return value.map(item => walk(item, field, depth + 1));
+    if (value && typeof value === "object")
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item, key, depth + 1)]));
+    return value;
+  };
+  const value = walk(input);
+  return problem || { value };
+}

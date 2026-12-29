@@ -343,7 +343,10 @@ async def test_welcome(guild_id: int, data: dict, bot: "universitybot" = Depends
         raise HTTPException(503, "Die Begrüßungsvorschau ist gerade nicht verfügbar.")
 
     async def send_preview():
-        banner = await greeter.build_banner(member)
+        from utils import greet_extras
+        extras = await greet_extras.get(guild_id)
+        config["layout"] = extras.get("welcome_layout")
+        banner = await greeter.build_banner(member, extras=extras)
         payload = greet_render.message_payload(config, member, banner)
         if not payload:
             raise HTTPException(400, "Die Begrüßung ist leer.")

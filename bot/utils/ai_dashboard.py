@@ -20,12 +20,12 @@ FIELDS = {
         "milestone_every": [0, 10000], "success_emoji": 64,
     },
     "welcome": {"channel": "channel", "message": 2000, "title": 256, "footer_text": 2048,
-                "author_name": 256, "welcome_type": ["simple", "embed"], "auto_delete_duration": [0, 86400]},
+                "author_name": 256, "welcome_type": ["simple", "embed"], "auto_delete_duration": [0, 86400], "layout": "greeting_layout"},
     "tickets": {"channel": "channel", "name": 100, "panel_type": ["button", "dropdown"],
                 "embed_title": 256, "embed_description": 4000, "select_placeholder": 150,
                 "ticket_welcome_title": 256, "ticket_welcome_message": 1900, "ticket_created_message": 1900,
                 "embed_image_url": "url", "embed_thumbnail_url": "url",
-                "settings": "ticket_settings", "categories": "ticket_categories"},
+                "settings": "ticket_settings", "categories": "ticket_categories", "layout": "ticket_layout"},
     "leveling": {"channel": "channel", "min_xp": [1, 1000], "max_xp": [1, 1000],
                  "cooldown_seconds": [1, 86400], "announce_mode": ["channel", "dm", "off"],
                  "level_message": 1000, "delete_after": [0, 86400], "command_delete_after": [0, 86400],
@@ -34,7 +34,7 @@ FIELDS = {
     "music": {"channel": "channel", "volume": [1, 100], "idle_seconds": [30, 3600],
               "autostart_playlist": [1, 2147483647], **booleans("progress ai_music stay_forever autostart")},
     "tracking":{"channel":"channel"},
-    "sticky":{"channel":"channel","message":1900, "delay_seconds":[1,300],"trigger_count":[1,100],
+    "sticky":{"channel":"channel","message":1900,"layout":"sticky_layout", "delay_seconds":[1,300],"trigger_count":[1,100],
               "auto_delete_after":[0,86400],**booleans("enabled ignore_bots ignore_commands")},
     "discord-control":{"enabled":"bool","channel":"channel","team_role_ids":"roles","sticky_title":80,
                        "sticky_text":500,"review_title":80,"review_text":500},
@@ -46,7 +46,7 @@ FIELDS = {
     "joindm":{"enabled":"bool","title":256,"message":1900,"colour":[0,0xffffff],"footer":1000,
               "delay_seconds":[0,3600],"min_account_days":[0,3650]},
     "leave":{"enabled":"bool","channel":"channel","message":2000,"leave_type":["simple","embed"],
-             "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool"},
+             "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool","layout":"greeting_layout"},
     "nightmode":{"enabled":"bool","start_hour":[0,23],"end_hour":[0,23],"channels":"channels"},
     "autorole":{"bots":"roles","humans":"roles"},
     "behaviour": {s.key: {"bool":"bool", "choice":list(s.choices), "number":[s.minimum, s.maximum or 2147483647],
@@ -55,16 +55,51 @@ FIELDS = {
 ACTIONS = {"send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
 
 
-TICKET_CATEGORY_FIELDS = {"category": "current name", "name": 80, "emoji": 128, "button_style": [1, 4],
+TICKET_CATEGORY_FIELDS = {"category": "current name of an existing ticket type", "add": "true creates a new ticket type, needs name",
+    "discord_category": "name or ID of the existing Discord category that holds the ticket channels. Several types and panels may share one",
+    "name": 80, "emoji": 128, "button_style": [1, 4],
     "staff_roles": "roles", "ticket_welcome_title": 256, "ticket_welcome_message": 1900,
     "settings": "ticket_settings", "remove": "true deletes a category without open tickets"}
+
+
+LAYOUTS = {"ticket_layout": ("tickets",), "greeting_layout": ("banner",), "sticky_layout": ()}
+LAYOUT_HELP = {
+    "about": "Complete Components V2 message as {color, blocks}. Replaces title, text and images of the classic design. null returns to the classic design",
+    "color": "#RRGGBB or none",
+    "blocks": {"text": {"text": "Markdown"}, "divider": {"invisible": "bool", "large": "bool"}, "image": {"url": "https", "description": "optional"},
+               "gallery": {"images": ["up to 10 https links"]}, "section": {"text": "Markdown", "thumbnail": "https link OR", "button": {"label": "", "url": "", "emoji": ""}},
+               "buttons": {"buttons": [{"label": "", "url": "https", "emoji": ""}]},
+               "tickets": "tickets module only, once: position of the working ticket buttons or dropdown. Added at the end if missing",
+               "banner": "welcome and leave only, once: position of the server picture"},
+    "tokens": {"tickets": "{availability} in text lists open and maximum tickets", "welcome and leave": "{user} {user_nick} {server_name} {server_membercount}, {user_avatar} or {server_icon} as image or thumbnail"},
+    "sticky": "text, divider, image and buttons, up to 12 blocks",
+    "limits": "20 blocks, 4000 characters and 40 components including ticket buttons",
+}
+
+
+def clean_layout(spec, value):
+    """The stored form of a design. None means the classic look."""
+    if value is None and spec != "sticky_layout":
+        return None
+    try:
+        if spec == "sticky_layout":
+            from utils import sticky_messages
+            check(isinstance(value,dict),"Invalid design")
+            return sticky_messages.normalize_payload({"color":"none",**value,"kind":"v2"})
+        from utils import message_layouts
+        return message_layouts.normalize(value,slots=LAYOUTS[spec],dynamic=spec=="greeting_layout")
+    except (ValueError,TypeError) as error:
+        import re
+        reason = str(error)
+        check(False,reason if re.fullmatch(r"[A-Za-z ]{1,80}",reason) else "Invalid design. See layout in catalog")
 
 
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
-            "note":"Send categories alone as a list of patches. null in settings restores the default or inherits"},"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
+            "layout":LAYOUT_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -82,6 +117,9 @@ def validate(module, changes):
             valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
         elif spec == "url":
             valid = isinstance(v,str) and len(v)<=500 and (not v or v.startswith("https://"))
+        elif isinstance(spec,str) and spec in LAYOUTS:
+            clean_layout(spec,v)
+            valid = True
         elif spec == "ticket_settings":
             valid = isinstance(v,dict) and bool(v) and "@" not in str(v)
         elif spec == "ticket_categories":
@@ -129,12 +167,46 @@ def merge_ticket_settings(current, patch, category=False):
         check(False,"Invalid ticket settings")
 
 
-def ticket_category_ops(guild, panel, patches):
+def discord_category(guild, member, name=None, panels=()):
+    """The Discord category for ticket channels: the named one or the one tickets already use."""
+    from collections import Counter
+    from api.routes.dashboard_ai import _normal
+    def usable(c):
+        return all(c.permissions_for(m).view_channel and c.permissions_for(m).manage_channels for m in (member,guild.me))
+    if name is not None:
+        check(isinstance(name,str) and bool(name.strip()),"Invalid discord_category")
+        hits = [c for c in guild.categories if str(c.id)==name] or [c for c in guild.categories if _normal(c.name)==_normal(name)]
+        check(len(hits)<=1,"Discord category is ambiguous",422)
+        check(not hits or usable(hits[0]),"Discord category permission denied",403)
+        return hits[0] if hits else None
+    used = Counter(str(c.get("discord_category_id")) for p in panels for c in p["categories"] if c.get("discord_category_id"))
+    for cid,_ in used.most_common():
+        hit = next((c for c in guild.categories if str(c.id)==cid),None)
+        if hit and usable(hit):
+            return hit
+    return None
+
+
+def ticket_category_ops(guild, panel, patches, member=None, panels=()):
     """Resolve category names to IDs and complete rows before anything is written."""
     from api.routes.dashboard_ai import _normal, _unique
     result = []
+    names = {_normal(c["name"]) for c in panel["categories"]}
+    check(len(panel["categories"])+sum(isinstance(p,dict) and "add" in p for p in patches)<=25,"A panel holds up to twenty five ticket types")
     for patch in patches:
         check(not patch.keys()-TICKET_CATEGORY_FIELDS.keys(),"Check category fields against catalog")
+        if "add" in patch:
+            check(patch["add"] is True and "category" not in patch and "remove" not in patch,"Send add with name and without category")
+            name = patch.get("name")
+            check(isinstance(name,str) and _normal(name) and _normal(name) not in names,"Give the new ticket type a unique name")
+            names.add(_normal(name))
+            home = discord_category(guild,member,None,[panel]) or discord_category(guild,member,None,panels)
+            check("discord_category" in patch or home,"Name an existing discord_category")
+            base = {"name":name,"emoji":"","button_style":2,"staff_roles":[],
+                    "discord_category_id":str(home.id) if home else None}
+            result.append({"category_id":None,"before":name.strip(),"add":True,
+                           "data":ticket_category_data(guild,member,base,patch,{"add"})})
+            continue
         selector = patch.get("category")
         check(isinstance(selector,str) and bool(selector.strip()),"Provide the current category name")
         hits = [c for c in panel["categories"] if c["name"]==selector] or \
@@ -149,30 +221,40 @@ def ticket_category_ops(guild, panel, patches):
             result.append(dict(op,remove=True))
             continue
         check(len(patch)>1,"No category changes")
-        data = {k:v for k,v in current.items() if k!="open_tickets"}
-        for key, value in patch.items():
-            if key=="category":
-                continue
-            if key=="button_style":
-                check(type(value) is int and 1<=value<=4,"Invalid button_style")
-            elif key=="staff_roles":
-                check(isinstance(value,list) and 1<=len(value)<=25 and all(isinstance(n,str) and n.strip() for n in value),"Invalid staff_roles")
-                value = [n if n.isdecimal() and len(n)>=17 else _unique(guild.roles,n) for n in value]
-                for rid in value:
-                    role = guild.get_role(int(rid))
-                    check(role and not role.is_default(),"Unknown team role",422)
-            elif key=="settings":
-                check(isinstance(value,dict) and value and "@" not in str(value),"Invalid ticket settings")
-                value = merge_ticket_settings(current.get("settings"),value,True)
-            else:
-                check(isinstance(value,str) and len(value)<=TICKET_CATEGORY_FIELDS[key] and "@" not in value
-                      and "\x00" not in value and (key!="name" or bool(value.strip())),"Invalid "+key)
-                value = value.strip()
-            data[key] = value
-        result.append(dict(op,data=data))
+        base = {k:v for k,v in current.items() if k!="open_tickets"}
+        result.append(dict(op,data=ticket_category_data(guild,member,base,patch,{"category"})))
     removed = sum(bool(o.get("remove")) for o in result)
-    check(removed<len(panel["categories"]),"Keep at least one category")
+    check(removed<len(panel["categories"])+sum(bool(o.get("add")) for o in result),"Keep at least one category")
     return result
+
+
+def ticket_category_data(guild, member, base, patch, skip):
+    from api.routes.dashboard_ai import _unique
+    data = dict(base)
+    for key, value in patch.items():
+        if key in skip:
+            continue
+        if key=="button_style":
+            check(type(value) is int and 1<=value<=4,"Invalid button_style")
+        elif key=="discord_category":
+            home = discord_category(guild,member,value)
+            check(home is not None,"Discord category not found",422)
+            key, value = "discord_category_id", str(home.id)
+        elif key=="staff_roles":
+            check(isinstance(value,list) and 1<=len(value)<=25 and all(isinstance(n,str) and n.strip() for n in value),"Invalid staff_roles")
+            value = [n if n.isdecimal() and len(n)>=17 else _unique(guild.roles,n) for n in value]
+            for rid in value:
+                role = guild.get_role(int(rid))
+                check(role and not role.is_default(),"Unknown team role",422)
+        elif key=="settings":
+            check(isinstance(value,dict) and value and "@" not in str(value),"Invalid ticket settings")
+            value = merge_ticket_settings(base.get("settings"),value,True)
+        else:
+            check(isinstance(value,str) and len(value)<=TICKET_CATEGORY_FIELDS[key] and "@" not in value
+                  and "\x00" not in value and (key!="name" or bool(value.strip())),"Invalid "+key)
+            value = value.strip()
+        data[key] = value
+    return data
 
 
 async def ticket_panel(guild, member, panel_id):
@@ -186,15 +268,17 @@ async def ticket_panel(guild, member, panel_id):
 async def apply_ticket_categories(guild, member, op):
     from api.routes import tickets
     gid, pid = guild.id, int(op["panel_id"])
-    panel,_ = await ticket_panel(guild,member,pid)
+    panel,data = await ticket_panel(guild,member,pid)
     # Resolve again: names, rows and open tickets may have changed since approval.
-    steps = ticket_category_ops(guild,panel,op["changes"]["categories"])
+    steps = ticket_category_ops(guild,panel,op["changes"]["categories"],member,data["panels"])
     check(steps==op["category_ops"],"Categories changed. Refresh first",409)
     for step in steps:
         if step.get("remove"):
             await tickets.delete_category(gid,step["category_id"])
         else:
-            await tickets.upsert_category(gid,pid,dict(step["data"],actor=str(member.id)))
+            saved = await tickets.upsert_category(gid,pid,dict(step["data"],actor=str(member.id)))
+            if step.get("add"):
+                step["category_id"] = saved["category_id"]
     panel,_ = await ticket_panel(guild,member,pid)
     saved = {c["category_id"]:c for c in panel["categories"]}
     for step in steps:
@@ -224,15 +308,17 @@ async def snapshot(module, guild, member, bot):
                 if not channel or not channel.permissions_for(member).view_channel:
                     continue
             panels.append({**{k:p.get(k) for k in ("staff_roles","ticket_questions","settings","posted","embed_color","embed_image_url","embed_thumbnail_url")},
+                           "layout":(p.get("settings") or {}).get("layout"),
                            "category_settings":[{k:v for k,v in c.items() if k not in ("category_id","open_tickets")} for c in p["categories"]],
-                           **{k:p.get(k) for k in FIELDS[module] if k!="channel"},
+                           **{k:p.get(k) for k in FIELDS[module] if k not in ("channel","layout")},
                            "channel_name":getattr(channel,"name",None) if p.get("channel_id") else None,
                            "panel_id":str(p["panel_id"]), "channel_id":str(p["channel_id"]) if p.get("channel_id") else None,
                            "categories":[c["name"] for c in p["categories"]]})
         return {"open_tickets":data["open_tickets"], "panels":panels}
     if module=="sticky":
         rows = (await extras.get_sticky(gid,bot))["entries"]
-        return {"entries":[{k:v for k,v in row.items() if k in FIELDS[module] or k in ("channel_id","channel_name")}
+        return {"entries":[{**{k:v for k,v in row.items() if k in FIELDS[module] or k in ("channel_id","channel_name")},
+                            **({"layout":row["payload"]} if (row.get("payload") or {}).get("kind")=="v2" else {})}
                 for row in rows if (ch:=guild.get_channel(int(row["channel_id"]))) and ch.permissions_for(member).view_channel]}
     if module=="verification":
         from api.routes import verify
@@ -257,7 +343,7 @@ async def snapshot(module, guild, member, bot):
     elif module=="leave":
         from utils import greet_extras
         info = await greet_extras.get(gid)
-        info.update(channel_id=info["leave_channel_id"],enabled=info["leave_enabled"],message=info["leave_message"])
+        info.update(channel_id=info["leave_channel_id"],enabled=info["leave_enabled"],message=info["leave_message"],layout=info["leave_layout"])
     elif module=="welcome":
         cfg = await guilds.get_guild_welcome(gid)
         card = cfg.embed_data
@@ -266,6 +352,8 @@ async def snapshot(module, guild, member, bot):
         if cfg.welcome_type=="embed" and card:
             info.update(message=card.description or cfg.welcome_message, title=card.title,
                         footer_text=card.footer_text, author_name=card.author_name)
+        from utils import greet_extras
+        info["layout"] = (await greet_extras.get(gid))["welcome_layout"]
     elif module=="counting":
         data = await extras.get_counting(gid,bot)
         info = {k:data.get(k) for k in (*FIELDS[module],"next_number","high_score","last_user_name","warnings")}
@@ -302,7 +390,7 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
         source,target = (panel_for(panels,args[k]) for k in ("source","panel"))
         check(source!=target,"Choose different panels")
         copied = {k:source[k] for k in FIELDS["tickets"]
-                  if k not in ("name","channel","embed_image_url","embed_thumbnail_url","settings","categories")
+                  if k not in ("name","channel","embed_image_url","embed_thumbnail_url","settings","categories","layout")
                   and source.get(k) and target.get(k)!=source[k]}
         check(copied,"No populated settings differ")
         args = dict(module=module,action="update",panel=target["panel_id"],changes=copied)
@@ -337,10 +425,15 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
             op["changes"]["settings"] = merge_ticket_settings(panel.get("settings"),changes["settings"])
         if "categories" in changes:
             check(set(changes)=={"categories"},"Send categories separately")
-            row,_ = await ticket_panel(guild,member,panel["panel_id"])
-            op["category_ops"] = ticket_category_ops(guild,row,changes["categories"])
+            row,data = await ticket_panel(guild,member,panel["panel_id"])
+            op["category_ops"] = ticket_category_ops(guild,row,changes["categories"],member,data["panels"])
     if module=="sticky":
-        check("channel" in changes and "message" in changes,"Provide channel and sticky message")
+        check("channel" in changes and ("message" in changes)!=("layout" in changes),"Provide channel and either message or layout")
+    if "layout" in changes:
+        op["changes"]["layout"] = clean_layout(FIELDS[module]["layout"],changes["layout"])
+        if module=="tickets" and "settings" in changes:
+            check("layout" not in changes["settings"],"Send the design as layout")
+            op["changes"]["settings"] = merge_ticket_settings(op["changes"]["settings"],{"layout":op["changes"]["layout"]})
     if action=="create_panel":
         check("name" in changes and not changes.keys()-{"channel","name"},"Create with name and optional channel")
     for key, names in changes.items():
@@ -433,6 +526,9 @@ async def apply(bot, device, op):
                 else:
                     result = await tickets.send_panel(gid,pid,{"actor":actor},bot)
             else:
+                if "layout" in data:
+                    design = data.pop("layout")
+                    data["settings"] = merge_ticket_settings(data.get("settings",panel["settings"]),{"layout":design})
                 result = await tickets.update_panel(gid,pid,dict(data,actor=actor))
     elif module=="counting":
         current = extras.store.counting_get(gid)
@@ -456,6 +552,8 @@ async def apply(bot, device, op):
         cid = data.get("channel_id",config.channel_id)
         if cid:
             channel_for(guild,member,cid,send=True)
+        if "layout" in data:
+            await guilds.patch_greet_extras(gid,{"welcome_layout":data.pop("layout")},actor)
         kind = data.get("welcome_type",config.welcome_type)
         card = config.embed_data.model_dump() if config.embed_data else {}
         for key in ("title","author_name","footer_text"):
@@ -466,9 +564,10 @@ async def apply(bot, device, op):
             data["welcome_message"] = data.pop("message")
             if kind=="embed":
                 card["description"] = data["welcome_message"]
-        if kind=="embed" and card:
+        if data and kind=="embed" and card:
             data["embed_data"] = card
-        await guilds.patch_guild_welcome(gid,guilds.WelcomeUpdate(**data))
+        if data:
+            await guilds.patch_guild_welcome(gid,guilds.WelcomeUpdate(**data))
     elif module=="autorole":
         check(member.guild_permissions.manage_roles and guild.me.guild_permissions.manage_roles,"Manage Roles required",403)
         for group in data.values():
@@ -482,6 +581,8 @@ async def apply(bot, device, op):
     elif module=="sticky":
         ch = channel_for(guild,member,data["channel_id"],send=True)
         check(ch.permissions_for(member).manage_messages,"Manage Messages required",403)
+        if "layout" in data:
+            data["payload"] = data.pop("layout")
         await extras.set_sticky(gid,dict(data,actor=actor),bot)
     elif module=="verification":
         from api.routes import verify
@@ -547,7 +648,12 @@ async def apply(bot, device, op):
         check(all(str(saved.get(k))==str(v) for k,v in data.items()),"Counting save not verified",409)
         if "enabled" in data:
             check(saved["module_enabled"]==data["enabled"],"Counting switch not verified",409)
-    return {"module":module,"action":action,"result":result,"saved":saved}
+    answer = {"module":module,"action":action,"result":result,"saved":saved}
+    hidden = {"message","title","footer_text","author_name","embed_title","embed_description","embed_image_url","embed_thumbnail_url"}
+    current = next((p for p in saved["panels"] if p["panel_id"]==op.get("panel_id")),{}) if module=="tickets" else saved
+    if module in ("tickets","welcome","leave") and "layout" not in op["changes"] and current.get("layout") and hidden.intersection(op["changes"]):
+        answer["note"] = "This message uses a Components V2 design. Change layout too, or send layout null for the classic design."
+    return answer
 
 async def inspect_server(bot, device, args):
     from api.routes.dashboard_ai import CONNECT_MODULES
@@ -695,8 +801,12 @@ async def workflow(bot,d,args,execute=False):
         return workspace(d.owner,"style")
     if action=="checkpoint":
         return workspace(d.owner,"job")
+    lists={k:args[k] for k in ("types","sources") if k in args}
+    check(all(isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=80 for n in v) for v in lists.values()),"Use lists of names")
+    args={k:v for k,v in args.items() if k not in lists}
     changes={k:v.strip() for k,v in args.items() if k!="action" and isinstance(v,str) and v.strip()}
     check(len(changes)==len(args)-1 and all(len(v)<=500 for v in changes.values()),"Invalid fields")
+    changes.update({k:[n.strip() for n in v] for k,v in lists.items()})
     op=dict(type="dashboard",module="assistant",action=action,changes=changes)
     if action=="save_style":
         import re
@@ -715,8 +825,9 @@ async def workflow(bot,d,args,execute=False):
                 return {"untrusted_example":True,"text":message.content,"embeds":[e.to_dict() for e in message.embeds],
                         "components":[c.to_dict() for c in message.components],"url":message.jump_url}
         raise HTTPException(404,"No recent bot post")
-    check(action in ("setup_support","clone_tickets","repair_tickets","event"),"Unknown workflow")
-    check(not changes.keys()-{"name","channel","role","source","panel","description","start"},"Unexpected fields")
+    check(action in ("setup_support","clone_tickets","repair_tickets","merge_tickets","event"),"Unknown workflow")
+    check(not changes.keys()-{"name","channel","role","source","panel","description","start","category","separate","types","sources"},"Unexpected fields")
+    check(("types" not in changes or action=="setup_support") and ("sources" not in changes or action=="merge_tickets"),"Unexpected list")
     check(all(m.guild_permissions.manage_channels for m in (member,me)),"Manage Channels required",403)
     name=changes.get("name","")
     channel_name=changes.get("channel","")
@@ -752,6 +863,8 @@ async def workflow(bot,d,args,execute=False):
               (m.id==guild.owner_id or m.top_role>role) for m in (member,me)),"Role access denied",403)
         op["role_id"]=str(role.id)
     op["message"]="Additional access: administrators, server staff "+", ".join(data["server"]["staff_roles"])
+    if action=="merge_tickets":
+        return await merge_tickets(bot,guild,member,data,visible,changes,op,execute)
     if action=="repair_tickets":
         check("panel" in changes,"Choose panel")
         panel=panel_for(visible,changes["panel"])
@@ -766,12 +879,20 @@ async def workflow(bot,d,args,execute=False):
         await guild_modules.set_enabled(gid,"tickets",True)
         pid=panel["panel_id"]
         if not panel["categories"]:
-            await tickets.upsert_category(gid,pid,dict(actor=actor,name="Support",staff_roles=[str(role.id)]))
+            home=discord_category(guild,member,changes.get("category")) if "category" in changes else discord_category(guild,member,None,data["panels"])
+            home=home or await private_category(guild,member,role,changes.get("category",panel["name"]))
+            await tickets.upsert_category(gid,pid,dict(actor=actor,name="Support",staff_roles=[str(role.id)],discord_category_id=str(home.id)))
         if str(channel.id)!=str(panel["channel_id"]):
             await tickets.update_panel(gid,pid,dict(actor=actor,channel_id=str(channel.id)))
         return await tickets.send_panel(gid,pid,{"actor":actor},bot)
     check(role and name and channel_name,"Provide team role name and panel channel")
     check(not any(_normal(p["name"])==_normal(name) for p in data["panels"]),"Panel already exists",409)
+    check(action!="setup_support" or not visible or _normal(changes.get("separate",""))=="yes",
+          "A ticket panel exists. Add ticket types to it or send separate yes",409)
+    types=changes.get("types",[name])
+    check(len({_normal(n) for n in types})==len(types) and all(_normal(n) for n in types),"Ticket types need different names")
+    home=discord_category(guild,member,changes.get("category")) if "category" in changes else discord_category(guild,member,None,data["panels"])
+    op["discord_category"]=home.name if home else changes.get("category",name)
     source=None
     if action=="clone_tickets":
         check("source" in changes and data["premium_configurable"],"Source and ticket premium required",403)
@@ -787,12 +908,10 @@ async def workflow(bot,d,args,execute=False):
         channel=await guild.create_text_channel(channel_name,reason="CloudTIX ticket panel",
             overwrites={guild.default_role:discord.PermissionOverwrite(view_channel=True,send_messages=False),
                         me:discord.PermissionOverwrite(view_channel=True,send_messages=True,embed_links=True)})
-    category=await guild.create_category(name,overwrites={
-        guild.default_role:discord.PermissionOverwrite(view_channel=False),
-        **{m:discord.PermissionOverwrite(view_channel=True,send_messages=True) for m in (role,member,me)}},reason="CloudTIX support")
+    category=home or await private_category(guild,member,role,changes.get("category",name))
     pid=(await tickets.create_panel(gid,dict(actor=actor,name=name,channel_id=str(channel.id))))["panel_id"]
     mapping={}
-    for c in source["categories"] if source else [{"name":name}]:
+    for c in source["categories"] if source else [{"name":n} for n in types]:
         new=await tickets.upsert_category(gid,pid,dict({k:v for k,v in c.items() if k not in ("category_id","open_tickets")},
             actor=actor,staff_roles=[str(role.id)],discord_category_id=str(category.id)))
         mapping[c.get("category_id")]=new["category_id"]
@@ -805,6 +924,48 @@ async def workflow(bot,d,args,execute=False):
     await guild_modules.set_enabled(gid,"tickets",True)
     result=await tickets.send_panel(gid,pid,{"actor":actor},bot)
     return {"panel_id":str(pid),"channel_id":str(channel.id),"category_id":str(category.id),"result":result}
+
+
+async def private_category(guild,member,role,name):
+    import discord
+    return await guild.create_category(name,overwrites={
+        guild.default_role:discord.PermissionOverwrite(view_channel=False),
+        **{m:discord.PermissionOverwrite(view_channel=True,send_messages=True) for m in (role,member,guild.me)}},reason="CloudTIX support")
+
+
+async def merge_tickets(bot,guild,member,data,visible,changes,op,execute):
+    """Turn several ticket panels into one panel with several ticket types."""
+    from api import ticket_panels
+    from api.routes import tickets
+    check("panel" in changes and "sources" in changes and not changes.keys()-{"panel","sources"},"Choose panel and sources")
+    target=panel_for(visible,changes["panel"])
+    sources=[panel_for(visible,name) for name in changes["sources"]]
+    ids=[p["panel_id"] for p in sources]
+    check(target["panel_id"] not in ids and len(set(ids))==len(ids),"Choose different panels")
+    check(target["channel_id"],"The remaining panel needs a channel")
+    channel_for(guild,member,target["channel_id"],send=True)
+    check(len(target["categories"])+sum(len(p["categories"]) for p in sources)<=25,"A panel holds up to twenty five ticket types")
+    import hashlib,json
+    op.update(panel_id=str(target["panel_id"]),message="Removes panels after moving their ticket types: "+", ".join(p["name"] for p in sources),
+              source_version=hashlib.sha256(json.dumps([target,*sources],sort_keys=True,default=str).encode()).hexdigest())
+    if not execute:return op
+    try:
+        await ticket_panels.merge_panels(await tickets._db(),guild.id,target["panel_id"],ids)
+    except ValueError as error:
+        check(False,str(error).rstrip(".") if "names" in str(error) else "Panels changed. Refresh first",409)
+    result=await tickets.send_panel(guild.id,target["panel_id"],{"actor":str(member.id)},bot)
+    left=[]
+    for panel in sources:
+        if not (panel["channel_id"] and panel["message_id"]):
+            continue
+        try:
+            channel=guild.get_channel(int(panel["channel_id"]))
+            await (await channel.fetch_message(int(panel["message_id"]))).delete()
+        except Exception:
+            left.append(panel["name"])
+    merged,_=await ticket_panel(guild,member,target["panel_id"])
+    return {"panel":target["name"],"ticket_types":[c["name"] for c in merged["categories"]],"removed_panels":[p["name"] for p in sources],
+            "messages_to_delete_by_hand":left,"url":result.get("url")}
 
 
 async def manage_role(bot,d,args,approved=None):

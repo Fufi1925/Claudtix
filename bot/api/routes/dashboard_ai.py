@@ -521,29 +521,19 @@ def _discord_op(args):
     if kind == "post":
         args = {"banner":"none", **args}
         if "layout" in args:
-            from utils import message_builder
+            from utils import message_layouts
             layout = args["layout"]
             if (not isinstance(layout, dict) or set(layout) - {"kind", "color", "blocks"}
                     or layout.get("kind") != "v2" or not isinstance(layout.get("blocks"), list)
-                    or not 1 <= len(layout["blocks"]) <= 8 or args["banner"] != "none"
+                    or not 1 <= len(layout["blocks"]) <= message_layouts.MAX_BLOCKS or args["banner"] != "none"
                     or "image_url" in args or "message" in args):
                 raise HTTPException(400, "Invalid Components V2 layout")
             if not re.fullmatch(r"none|#?[0-9a-fA-F]{6}", str(layout.get("color","none"))):
                 raise HTTPException(400, "Invalid accent color")
-            for block in layout["blocks"]:
-                if not isinstance(block, dict) or set(block) - {"type", "text", "url", "invisible", "buttons"}:
-                    raise HTTPException(400, "Invalid Components V2 block")
-                if block.get("type") == "buttons":
-                    buttons = block.get("buttons")
-                    if (not isinstance(buttons, list) or not 1 <= len(buttons) <= 5
-                            or any(not isinstance(b, dict) or set(b) - {"label", "url", "emoji"} for b in buttons)):
-                        raise HTTPException(400, "Invalid Components V2 buttons")
             try:
-                if len(json.dumps(layout)) > 20000 or message_builder.validate(layout):
-                    raise ValueError
-                message_builder.build(layout)
-            except (TypeError, ValueError, AttributeError, KeyError):
-                raise HTTPException(400, "Invalid Components V2 layout")
+                args["layout"] = message_layouts.normalize(layout)
+            except ValueError as error:
+                raise HTTPException(400, "Invalid Components V2 layout: " + str(error)) from error
         if "image_url" in args:
             from pydantic import HttpUrl, TypeAdapter
             url = args["image_url"]
@@ -784,8 +774,8 @@ async def _discord_action(bot, d, args):
             if args.get("image_url"):
                 options["embed"] = discord.Embed().set_image(url=args["image_url"])
             if "layout" in args:
-                from utils import message_builder
-                options.update(message_builder.build(args["layout"]))
+                from utils import message_layouts
+                options["view"] = message_layouts.build(args["layout"])
                 sent = await channel.send(allowed_mentions=discord.AllowedMentions.none(), **options)
             else:
                 sent = await channel.send(args["message"], files=files, allowed_mentions=discord.AllowedMentions.none(), **options)
@@ -1043,7 +1033,7 @@ async def _device_call(request, data, bot):
             from utils.ai_role_tools import READS as ROLE_READS
             if data.args.get("operation") in ROLE_READS | {"inspect","permissions"}:return result
             prepared=[result]
-        elif action in ("save_style","setup_support","clone_tickets","repair_tickets","event"):
+        elif action in ("save_style","setup_support","clone_tickets","repair_tickets","merge_tickets","event"):
             prepared=[await run_on_bot_loop(ai_dashboard.workflow(bot,d,data.args))]
         elif action=="resume":
             job=await run_on_bot_loop(ai_dashboard.workflow(bot,d,{"action":"checkpoint"}))

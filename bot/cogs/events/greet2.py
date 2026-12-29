@@ -192,7 +192,9 @@ class greet(commands.Cog):
 
             # Actual greetings and previews share the same V2 message payload.
             config = {"welcome_type": welcome_type, "welcome_message": welcome_message, "embed_data": embed_data}
-            banner = await self.build_banner(member)
+            extras = await greet_extras.get(guild.id)
+            config["layout"] = extras.get("welcome_layout")
+            banner = await self.build_banner(member, extras=extras)
             payload = greet_render.message_payload(config, member, banner)
             if not payload:
                 continue

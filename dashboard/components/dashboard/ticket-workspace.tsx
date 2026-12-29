@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageDesignNotice } from "./message-design-notice";
 import { DashboardModal } from "./dashboard-modal";
 
 import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
@@ -1263,6 +1264,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     <TicketSettingsGroup id="messages" title="Nachrichten und Bilder" summary={"Panel, Eröffnungsnachricht und direkte Vorschau"}>
                       {!category && (
                         <Section title="Panel-Nachricht">
+                          {draft.settings?.layout && <MessageDesignNotice blocks={draft.settings.layout.blocks?.length || 0} disabled={busy} onRemove={() => set("layout", undefined)} />}
                           <Field label="Titel">
                             <Text
                               value={draft.embed_title}

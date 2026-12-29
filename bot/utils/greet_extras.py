@@ -63,6 +63,8 @@ DEFAULTS = {
     "leave_type": "embed",
     "leave_embed_data": {},
     "leave_auto_delete_duration": 0,
+    "welcome_layout": None,
+    "leave_layout": None,
 }
 
 
@@ -87,6 +89,8 @@ async def ensure_schema(db) -> None:
         "leave_type": "TEXT DEFAULT 'simple'",
         "leave_embed_data": "TEXT DEFAULT '{}'",
         "leave_auto_delete_duration": "INTEGER DEFAULT 0",
+        "welcome_layout": "TEXT DEFAULT ''",
+        "leave_layout": "TEXT DEFAULT ''",
     }.items():
         if name not in columns:
             await db.execute(f"ALTER TABLE greet_extras ADD COLUMN {name} {declaration}")
@@ -100,7 +104,8 @@ async def get(guild_id: int) -> dict:
         async with db.execute(
             "SELECT welcome_image_enabled, welcome_image_url, leave_enabled,"
             " leave_channel_id, leave_message, leave_image_enabled,"
-            " leave_image_url, leave_type, leave_embed_data, leave_auto_delete_duration"
+            " leave_image_url, leave_type, leave_embed_data, leave_auto_delete_duration,"
+            " welcome_layout, leave_layout"
             " FROM greet_extras WHERE guild_id = ?",
             (guild_id,),
         ) as cursor:
@@ -120,6 +125,8 @@ async def get(guild_id: int) -> dict:
         "leave_type": row[7] or "embed",
         "leave_embed_data": card_data(standard_embed(row[8], "leave"), "leave", row[4]) if (row[7] or "embed") == "embed" else json.loads(row[8] or "{}"),
         "leave_auto_delete_duration": int(row[9] or 0),
+        "welcome_layout": json.loads(row[10]) if row[10] else None,
+        "leave_layout": json.loads(row[11]) if row[11] else None,
     }
 
 
@@ -170,6 +177,12 @@ def validate_update(current: dict, data: dict) -> dict:
         if isinstance(duration, bool) or not isinstance(duration, int) or not 0 <= duration <= 86400:
             raise ValueError("Die Löschzeit muss zwischen 0 und 86400 Sekunden liegen.")
         aktuell["leave_auto_delete_duration"] = duration
+    for schluessel in ("welcome_layout", "leave_layout"):
+        if schluessel in data:
+            from utils import message_layouts
+            wert = data[schluessel]
+            aktuell[schluessel] = message_layouts.normalize(
+                wert, slots=(message_layouts.BANNER,), dynamic=True) if wert is not None else None
 
     return aktuell
 
@@ -189,8 +202,9 @@ async def save(guild_id: int, data: dict) -> dict:
             "INSERT INTO greet_extras (guild_id, welcome_image_enabled,"
             " welcome_image_url, leave_enabled, leave_channel_id,"
             " leave_message, leave_image_enabled, leave_image_url,"
-            " leave_type, leave_embed_data, leave_auto_delete_duration)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            " leave_type, leave_embed_data, leave_auto_delete_duration,"
+            " welcome_layout, leave_layout)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             " ON CONFLICT(guild_id) DO UPDATE SET"
             " welcome_image_enabled = excluded.welcome_image_enabled,"
             " welcome_image_url = excluded.welcome_image_url,"
@@ -201,7 +215,9 @@ async def save(guild_id: int, data: dict) -> dict:
             " leave_image_url = excluded.leave_image_url,"
             " leave_type = excluded.leave_type,"
             " leave_embed_data = excluded.leave_embed_data,"
-            " leave_auto_delete_duration = excluded.leave_auto_delete_duration",
+            " leave_auto_delete_duration = excluded.leave_auto_delete_duration,"
+            " welcome_layout = excluded.welcome_layout,"
+            " leave_layout = excluded.leave_layout",
             (
                 guild_id,
                 int(aktuell["welcome_image_enabled"]),
@@ -214,6 +230,7 @@ async def save(guild_id: int, data: dict) -> dict:
                 aktuell["leave_type"],
                 json.dumps(aktuell["leave_embed_data"]),
                 aktuell["leave_auto_delete_duration"],
+                *(json.dumps(aktuell[key], ensure_ascii=False) if aktuell[key] else "" for key in ("welcome_layout", "leave_layout")),
             ),
         )
         await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, ?)", (guild_id, CARD_DEFAULTS_VERSION))
@@ -258,6 +275,12 @@ def api_settings(settings: dict) -> dict:
 
 def message_payload(settings: dict, member, banner=None) -> dict:
     """The real departure and its preview share every field and image."""
+    if settings.get("leave_layout"):
+        from utils import message_layouts
+        payload = message_layouts.greeting_payload(settings["leave_layout"], member, banner)
+        if settings.get("leave_auto_delete_duration"):
+            payload["delete_after"] = settings["leave_auto_delete_duration"]
+        return payload
     from utils import greet_render
     from utils.panels import Panel, embed_sections
 

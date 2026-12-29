@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageDesignNotice } from "./message-design-notice";
 import { cssColor } from "@/lib/message-color";
 
 import { MessageColorPicker } from "./design-color-picker";
@@ -190,6 +191,24 @@ export function WelcomeForm({
   const [testing, setTesting] = useState(false);
   const lastFocused = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const [welcomeImage, setWelcomeImage] = useState({ enabled: true, url: "" });
+  // A connected AI can store a complete design that replaces these fields.
+  const [design, setDesign] = useState<{ blocks?: unknown[] } | null>(null);
+  const [removingDesign, setRemovingDesign] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.getGreetExtras(guildId).then((value: any) => { if (alive) setDesign(value?.[`${kind}_layout`] || null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [guildId, kind]);
+  const removeDesign = async () => {
+    setRemovingDesign(true);
+    try {
+      await api.saveGreetExtras(guildId, { [`${kind}_layout`]: null });
+      setDesign(null);
+      toast.success(language === "en" ? "Classic design active." : "Klassisches Design aktiv.");
+    } catch (error: any) {
+      toast.error(error?.message || (language === "en" ? "Could not save." : "Speichern fehlgeschlagen."));
+    } finally { setRemovingDesign(false); }
+  };
   useEffect(() => {
     if (kind !== "welcome") return;
     let alive = true;
@@ -335,6 +354,7 @@ export function WelcomeForm({
 
   return (
     <div className={cn("space-y-5", kind === "leave" && "leave-editor")}>
+    {design && <MessageDesignNotice blocks={design.blocks?.length || 0} disabled={saving || testing} pending={removingDesign} onRemove={() => void removeDesign()} />}
     <fieldset disabled={saving || testing} className="min-w-0 space-y-5 border-0 p-0">
     <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
       {/* ══ Form ═══════════════════════════════════════ */}

@@ -18,7 +18,7 @@ DEFAULTS = dict(active=True, prefix='ticket', description='', capacity=50, prior
     auto_unclaim=False, auto_unclaim_seconds=86400, close_after_alert=False,
     auto_claim=False, close_after_request=False, no_auto_close_priority='off',
     welcome_image_url='', welcome_thumbnail_url='', opening_questions=None,
-    closing_questions=[], rating_questions=[])
+    closing_questions=[], rating_questions=[], layout=None)
 
 
 def decode(value):
@@ -39,6 +39,14 @@ def validate(data, *, category=False):
         if value is None and category:
             continue  # Category inherits this field from its panel.
         default = DEFAULTS[key]
+        if key == 'layout':
+            # Components V2 design of the whole panel; categories have none.
+            if category:
+                raise ValueError('Only panels support a design.')
+            if value is not None:
+                from utils import message_layouts
+                clean[key] = message_layouts.normalize(value, slots=(message_layouts.TICKETS,))
+            continue
         if isinstance(default, bool):
             if not isinstance(value, bool):
                 raise ValueError(f'{key} must be true or false.')

@@ -170,6 +170,9 @@ def message_payload(row: dict, member, banner=None) -> dict:
     """One Components-v2 payload for actual joins and dashboard previews."""
     from utils.panels import Panel, embed_sections
 
+    if row.get("layout"):
+        from utils import message_layouts
+        return message_layouts.greeting_payload(row["layout"], member, banner)
     content, embed = render(row, member)
     if content is None and embed is None:
         return {}

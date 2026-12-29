@@ -745,3 +745,55 @@ async def delete_category(
     )
     await db.commit()
     return (cursor.rowcount or 0) > 0
+
+
+async def merge_panels(db: aiosqlite.Connection, guild_id: int, target_id: int, source_ids: list[int]) -> list[dict]:
+    """Move every ticket type of the sources into one panel, all or nothing.
+
+    Category IDs stay the same, so open tickets, transcripts and the ticket AI
+    keep working. What a type took over from its old panel is written into the
+    type itself, otherwise it would silently follow the new panel.
+    """
+    await ensure_schema(db)
+    listed = {panel["panel_id"]: panel for panel in await list_panels(db, guild_id)}
+    target = listed.get(target_id)
+    sources = [listed[pid] for pid in source_ids if pid in listed and pid != target_id]
+    if target is None or len(sources) != len(source_ids) or len(set(source_ids)) != len(source_ids):
+        raise ValueError("Panel not found.")
+    moved = [(panel, category) for panel in sources for category in panel["categories"]]
+    if len(target["categories"]) + len(moved) > 25:
+        raise ValueError("A ticket panel can contain up to 25 categories.")
+    names = [c["name"].casefold() for c in target["categories"]] + [c["name"].casefold() for _, c in moved]
+    if len(set(names)) != len(names):
+        raise ValueError("Ticket types need different names.")
+    try:
+        for panel, category in moved:
+            inherited = {k: v for k, v in {
+                **{k: ticket_settings.DEFAULTS[k] for k in target["settings"]}, **panel["settings"],
+            }.items() if k not in ("layout", "show_capacity")}
+            preferences = {**inherited, **category["settings"]}
+            if not preferences.get("opening_questions"):
+                questions = fragen_fuer_kategorie(panel["ticket_questions"], category["category_id"])
+                if questions:
+                    preferences["opening_questions"] = [
+                        {k: v for k, v in question.items() if k != "category_ids"} for question in questions]
+            title, message = category["ticket_welcome_title"], category["ticket_welcome_message"]
+            if not title and panel["ticket_welcome_title"] != DEFAULT_TICKET_WELCOME_TITLE:
+                title = panel["ticket_welcome_title"]
+            if not message and panel["ticket_welcome_message"] != DEFAULT_TICKET_WELCOME_MESSAGE:
+                message = panel["ticket_welcome_message"]
+            roles = list(dict.fromkeys(category["staff_roles"] + panel["staff_roles"]))
+            await db.execute(
+                "UPDATE ticket_categories SET panel_id=?, notified_roles=?, ticket_welcome_title=?,"
+                " ticket_welcome_message=? WHERE category_id=? AND guild_id=?",
+                (target_id, ",".join(roles), title, message, category["category_id"], guild_id))
+            await ticket_settings.save(db, guild_id, "category", category["category_id"], preferences)
+        for panel in sources:
+            await db.execute("DELETE FROM ticket_panels WHERE panel_id=? AND guild_id=?", (panel["panel_id"], guild_id))
+            await db.execute("DELETE FROM ticket_preferences WHERE guild_id=? AND scope='panel' AND object_id=?",
+                             (guild_id, panel["panel_id"]))
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return sources

@@ -483,8 +483,8 @@ async def publish_panel(guild_id, panel_id, data, bot, destination=None):
             )
 
     description = panel['embed_description'] or 'Choose a category below to create a ticket.'
+    counts = []
     if preferences['show_capacity']:
-        counts = []
         for category in panel['categories']:
             settings = ticket_settings.resolve(panel.get('settings'), category.get('settings'))
             maximum = settings['capacity']
@@ -493,17 +493,25 @@ async def publish_panel(guild_id, panel_id, data, bot, destination=None):
                 counts.append(f"{category_text(category['name'], category['emoji'])}: `{count}/{maximum}` ({round(count / maximum * 100)}%)")
         if counts:
             description = description[:2200] + '\n\n## Ticket availability\n' + '\n'.join(counts)
-    view = Panel(
-        panel["embed_title"] or panel["name"],
-        description[:max(100,3800-len(panel['embed_title'] or panel['name']))],
-        accent=panel["embed_color"] if panel["embed_color"] is not None else ACCENT["brand"],
-        image_url=panel["embed_image_url"] or None,
-        thumbnail_url=panel["embed_thumbnail_url"] or None,
-        buttons=controls,
-    )
+    accent = panel["embed_color"] if panel["embed_color"] is not None else ACCENT["brand"]
+    if preferences['layout']:
+        from utils import message_layouts
+        try:
+            view = message_layouts.ticket_view(preferences['layout'], controls, counts, accent)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="The design has too many components. Use a dropdown or fewer blocks.") from exc
+    else:
+        view = Panel(
+            panel["embed_title"] or panel["name"],
+            description[:max(100,3800-len(panel['embed_title'] or panel['name']))],
+            accent=accent,
+            image_url=panel["embed_image_url"] or None,
+            thumbnail_url=panel["embed_thumbnail_url"] or None,
+            buttons=controls,
+        )
 
     try:
-        message = await channel.send(view=view)
+        message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
     except discord.HTTPException as exc:
         raise HTTPException(
             status_code=400, detail=f"Discord rejected the message: {exc}"

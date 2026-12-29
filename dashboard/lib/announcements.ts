@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"ai-designs-tickets",label:"Channel Log · AI builds full designs and better tickets",
+    summary:"Connected AIs create complete Components V2 messages and keep tickets in one panel.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Your AI builds complete messages"},
+      {type:"text",text:"{{emoji:check}} **Components V2 everywhere.** Your connected AI now designs posts, ticket panels, welcome, goodbye and sticky messages with text, galleries, sections, dividers, images and buttons."},
+      {type:"text",text:"{{emoji:ticket}} **One panel, many topics.** New topics become ticket types in your existing panel and share one Discord category. Before, every topic got its own panel and category."},
+      {type:"text",text:"{{emoji:settings}} **Clean up with one sentence.** Ask your AI to merge your ticket panels. Open tickets, team roles and forms stay as they are."},
+      {type:"text",text:"Want the old look back? Open the module in the dashboard and select **Use classic design**."},
+      {type:"buttons",buttons:[{label:"Connect your AI",url:"https://cloudtix.vercel.app/konto#ki-verbinden"}]},
+    ],
+  },
+  {
     id:"faster-sign-in",label:"Channel Log · Faster sign-in and pages",
     summary:"Sign-in, dashboard and public pages open without long waits.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",

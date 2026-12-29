@@ -7,10 +7,11 @@ const root = path.resolve(__dirname, "..");
 const picker = JSON.parse(fs.readFileSync(0, "utf8"));
 const expected = Object.fromEntries(picker.emojis.filter(e => e.raw && !e.retired)
   .map(e => [e.key.slice(3).toLowerCase(), e.raw]));
-const posts = [];
+const posts = [], dashboard = [];
 const mocks = {
   "@/lib/ai-device": {device: async (_, action, args) => {
     if (action === "discord") posts.push(args);
+    if (action === "dashboard") dashboard.push(args);
     return Response.json({});
   }},
   "@/lib/public-team": {}, "@/lib/internal-claims": {},
@@ -66,5 +67,20 @@ async function list(args) {
   }
   assert.ok((await call("send_components_v2",{channel,text:"{{emoji:missing_key}}" })).error);
   assert.equal(posts.length,2);
+  // A complete design reaches the bot in order; emojis work inside every block.
+  await call("send_components_v2",{channel,color:"#101010",blocks:[
+    {type:"section",text,button:{label,url,emoji}},{type:"gallery",images:[url+"/a.png"]}]});
+  assert.equal(posts.length,3);
+  assert.equal(posts[2].layout.blocks[0].text,expected.mono_bot+" CloudTIX");
+  assert.equal(posts[2].layout.blocks[0].button.emoji,expected.mono_link);
+  assert.equal(posts[2].layout.blocks[1].type,"gallery");
+  assert.ok((await call("send_components_v2",{channel,text,blocks:[{type:"text",text}]})).error);
+  await call("dashboard",{action:"update",module:"tickets",changes:{categories:[{add:true,name:"Bug",emoji}]}});
+  assert.equal(dashboard.at(-1).changes.categories[0].emoji,expected.mono_link);
+  await call("dashboard",{action:"update",module:"tickets",changes:{layout:{blocks:[{type:"text",text},{type:"tickets"}]}}});
+  assert.equal(dashboard.at(-1).changes.layout.blocks[0].text,expected.mono_bot+" CloudTIX");
+  const sent=dashboard.length;
+  assert.ok((await call("dashboard",{action:"update",module:"tickets",changes:{categories:[{add:true,name:"x",emoji:"{{emoji:nope}}"}]}})).error);
+  assert.equal(dashboard.length,sent);
   console.log("Picker parity and both send paths OK:",Object.keys(expected).length);
 })().catch(err=>{console.error(err);process.exitCode=1;});
