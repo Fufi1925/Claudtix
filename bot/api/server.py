@@ -4,6 +4,8 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import ipaddress
 import sqlite3
 from api.storage_errors import is_busy,busy_response
@@ -39,6 +41,7 @@ from utils import dashboard_roles
 from utils import dashboard_access
 from utils import premium_membership
 from utils import firewall
+from utils import io_threads
 from utils.feature_services import record_request
 
 logger = logging.getLogger("api_request_logs")
@@ -57,6 +60,7 @@ DASHBOARD_URL = f"http://127.0.0.1:{DASHBOARD_PORT}"
 async def lifespan(app: FastAPI):
     from utils.security_keys import validate_api_startup
     validate_api_startup()
+    io_threads.install("cloudtix-api-io")
     if api_security.enabled():
         await asyncio.to_thread(api_security.prepare)
         logger.info("PostgreSQL request limits and one-use assertions ready.")
@@ -182,16 +186,31 @@ async def lifespan(app: FastAPI):
 RATE_LIMIT_STANDARD = 60      # requests per minute
 RATE_LIMIT_BOOSTED = 600
 
+# Slow dashboard work must not occupy the threads which admit every request.
+_security_threads = ThreadPoolExecutor(max_workers=4, thread_name_prefix="cloudtix-security")
+
+
+async def security_worker(function, *args):
+    return await asyncio.get_running_loop().run_in_executor(_security_threads, partial(function, *args))
+
+
 async def api_rate_limit(request: Request):
     from fastapi import HTTPException
-    from api.rate_limits import take
+    from api.rate_limits import take, take_read
     claim = getattr(request.state, "trusted_actor", None) or {}
     ip = getattr(request.state, "trusted_client_ip", "unknown")
+    # The website asks once per visit and always from its own address. Counting
+    # that as one visitor would lock out everybody during busy minutes.
+    if claim.get("service") == "oauth" and request.url.path == "/api/v1/firewall/check":
+        return
     limit = RATE_LIMIT_BOOSTED if feature_flags.is_enabled("api_rate_limit_boost") else RATE_LIMIT_STANDARD
     if any(part in request.url.path for part in ("/pull/confirm", "/unlock", "/umzug/")):
         limit = 10
     started = time.perf_counter()
-    retry = await asyncio.to_thread(take, ip, claim.get("actor", ""), request.method, request.url.path, limit)
+    if request.method in ("GET", "HEAD") and limit != 10:
+        retry = take_read(ip, claim.get("actor", ""), request.method, request.url.path, limit)
+    else:
+        retry = await security_worker(take, ip, claim.get("actor", ""), request.method, request.url.path, limit)
     request.state.limit_ms = round((time.perf_counter() - started) * 1000)
     if retry:
         raise HTTPException(429, "Rate limit exceeded", headers={"Retry-After": str(retry)})
@@ -389,7 +408,7 @@ def create_app() -> FastAPI:
         started = time.perf_counter()
         if not await firewall_gate.acquire():
             return busy_response()
-        evaluation = asyncio.create_task(asyncio.to_thread(
+        evaluation = asyncio.create_task(security_worker(
             firewall.evaluate, client_ip, request.method, request.url.path,
             request.headers.get("user-agent", ""),
             request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),

@@ -6,12 +6,25 @@ type DiscordSignInResult =
   | { kind: "unavailable" }
   | { kind: "failed" };
 
+let prepared: Promise<Response> | null = null;
+const requestToken = () => fetch("/api/auth/csrf", { cache: "no-store" });
+
+/** Load the token when the login page opens instead of after the click. */
+export function prepareDashboardDiscordSignIn(): void {
+  if (prepared) return;
+  prepared = requestToken();
+  prepared.catch(() => { prepared = null; });
+}
+
 export async function startDashboardDiscordSignIn(
   destination: string,
   origin: string,
   extendedConsent: boolean,
 ): Promise<DiscordSignInResult> {
-  const csrf = await fetch("/api/auth/csrf", { cache: "no-store" });
+  const early = prepared;
+  prepared = null;
+  const ready = early && await early.catch(() => null);
+  const csrf = ready?.ok ? ready : await requestToken();
   if (csrf.status === 503) return { kind: "unavailable" };
   if (!csrf.ok) return { kind: "failed" };
   const { csrfToken } = await csrf.json();

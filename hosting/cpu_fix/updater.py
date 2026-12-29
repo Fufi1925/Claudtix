@@ -280,6 +280,7 @@ CPU_FILES.update(['bot/assets/emojis/cloudtix/mono/emojis.json',
 
 # Widerruf von Boost-Premium mit Eingangsbestaetigung.
 CPU_FILES.update(['bot/utils/premium_boosts.py', 'bot/cogs/events/premium_boosts.py'])
+CPU_FILES.update(['bot/utils/io_threads.py', 'bot/utils/public_growth.py', 'bot/api/routes/firewall.py'])
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

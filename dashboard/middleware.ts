@@ -3,6 +3,7 @@ import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { fetchSessionRevokedBefore, fetchDashboardBan, fetchAccountSecurity } from "@/lib/auth-checks";
 import { websiteOrigin } from "@/lib/website";
+import { lookupDecision, rememberedDecision, within, type FirewallDecision } from "@/lib/firewall-decision";
 import { previewByPath, previewBySlug } from "@/lib/link-previews";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
 /**
@@ -28,7 +29,7 @@ import { getToken } from "next-auth/jwt";
 import { getAuthSecret } from "@/lib/auth-session";
 import { authErrorPath } from "@/lib/auth-errors";
 import { DASHBOARD_AUTH_VERSION } from "@/lib/discord-oauth";
-import { hasFreshSecurityCheck } from "@/lib/session-security";
+import { hasFreshSecurityCheck, hasRecentSecurityCheck } from "@/lib/session-security";
 
 import {
   BYPASS_COOKIE,
@@ -147,10 +148,19 @@ const authGate = withAuth(
     if (hasFreshSecurityCheck(request.nextauth.token)) return NextResponse.next();
     const issuedAtMs = Number(request.nextauth?.token?.sessionIssuedAtMs || 0);
     let checked: [boolean, { banned: boolean; reason: string }];
-    try { checked = await Promise.all([
-      isSessionValid(String(userId), issuedAtMs),
-      isBanned(String(userId)),
-    ]); } catch { return securityPending(request); }
+    const reads = Promise.all([isSessionValid(String(userId), issuedAtMs), isBanned(String(userId))]);
+    const page = !request.nextUrl.pathname.startsWith("/api/");
+    try {
+      // Pages may open while a slow check is still running: their data and every
+      // change keep the strict check. A finished check always decides.
+      if (page && request.method === "GET" && (opensWithOwnCheck(request) || hasRecentSecurityCheck(request.nextauth.token))) {
+        let failed = false;
+        const quick = await within(reads.catch(() => { failed = true; return null; }));
+        if (quick === "late") return NextResponse.next();
+        if (failed || !quick) return securityPending(request);
+        checked = quick;
+      } else checked = await reads;
+    } catch { return securityPending(request); }
     const [valid, { banned, reason }] = checked;
     if (!valid) {
       if (request.nextUrl.pathname.startsWith("/api/")) {
@@ -258,12 +268,28 @@ function needsAuth(pathname: string, method = "GET"): boolean {
     pathname === "/team/apply" || pathname.startsWith("/Tickets/Transkript/");
 }
 
-async function firewallGate(request: NextRequest): Promise<NextResponse | null> {
+/** Documents that hold no private data until their own strict check passed. */
+function opensWithOwnCheck(request: NextRequest): boolean {
+  if (request.method !== "GET") return false;
+  const path = request.nextUrl.pathname;
+  if (["/dashboard", "/dashboard/guilds", "/konto"].includes(path)) return true;
+  // The guild layout verifies account and server rights before any content.
+  // Partial navigations skip layouts, so they need a recent confirmation.
+  return path.startsWith("/dashboard/guild/") && !request.headers.has("rsc") && !request.headers.has("next-router-state-tree");
+}
+
+/** Signing in grants nothing: the callback and every page check the account. */
+function startsSignIn(request: NextRequest): boolean {
+  return request.method === "POST" && request.nextUrl.pathname === "/api/auth/signin/discord";
+}
+
+async function firewallGate(request: NextRequest, event?: { waitUntil?: (work: Promise<unknown>) => void }): Promise<NextResponse | null> {
   const path = request.nextUrl.pathname;
   if (path.startsWith("/_next/") || path === "/favicon.ico" || path === "/firewall-blocked") return null;
   const key = process.env.DASHBOARD_API_KEY || "";
-  const protectedPage = request.method === "GET" && !path.startsWith("/api/") && needsAuth(path, request.method);
-  const critical = needsAuth(path, request.method) || path.startsWith("/api/owner-louckup") || !["GET", "HEAD"].includes(request.method);
+  const guarded = needsAuth(path, request.method);
+  const protectedPage = request.method === "GET" && !path.startsWith("/api/") && guarded;
+  const critical = guarded || path.startsWith("/api/owner-louckup") || !["GET", "HEAD"].includes(request.method);
   let anonymousPage = false;
   const unavailable = () => critical ? securityPending(request, anonymousPage) : null;
   if (!key) return unavailable();
@@ -280,32 +306,48 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     // Start the independent reads together. authGate still checks the encrypted
     // session, revocation cutoff and ban after an explicit firewall allow.
     // auth-checks shares pending reads and never caches failed checks.
-    if (needsAuth(path, request.method) && token?.sub && token.authVersion === DASHBOARD_AUTH_VERSION &&
+    if (guarded && token?.sub && token.authVersion === DASHBOARD_AUTH_VERSION &&
         !token.sessionRevoked && !hasFreshSecurityCheck(token)) {
-      void fetchAccountSecurity(token.sub).catch(() => undefined);
+      const security = fetchAccountSecurity(token.sub).catch(() => undefined);
+      event?.waitUntil?.(security);
     }
     const actorId = String(token?.sub || "");
-    const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
-    const url = new URL(`${API_BASE_URL}/firewall/check`);
-    const headers: Record<string,string> = { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip };
-    const body = JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
-    headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
-    const isDiscordSignIn = path === "/api/auth/signin/discord" && request.method === "POST";
-    const timeoutMs = isDiscordSignIn ? 8000 :
-      protectedPage || (request.method === "GET" && needsAuth(path)) ||
-      path === "/api/auth/callback/discord" ? 5000 : 1500;
-    const response = await backendFetch(`${API_BASE_URL}/firewall/check`, {
-      method: "POST", cache: "no-store", signal: AbortSignal.timeout(timeoutMs),
-      headers, body,
+    const userAgent = request.headers.get("user-agent") || "";
+    const decisionKey = JSON.stringify([API_BASE_URL, key, ip, country, actorId, request.method, path, userAgent]);
+    const answer = (decision: FirewallDecision) => {
+      if (!decision) return unavailable();
+      if (decision.allowed) return null;
+      if (path.startsWith("/api/")) return NextResponse.json({ detail: decision.reason || "Firewall block", firewall: true }, { status: 403 });
+      const blocked = new URL("/firewall-blocked", request.url);
+      blocked.searchParams.set("reason", (decision.reason || "Anfrage blockiert").slice(0, 180));
+      return NextResponse.rewrite(blocked);
+    };
+    const remembered = rememberedDecision(decisionKey);
+    if (remembered) return answer(remembered);
+    // Public pages, the redirect to the login and the start of a sign-in give
+    // no access. A slow answer applies to the next request instead.
+    const patient = critical && !anonymousPage && !startsSignIn(request) &&
+      !(protectedPage && (opensWithOwnCheck(request) || hasRecentSecurityCheck(token)));
+
+    const lookup = lookupDecision(decisionKey, async () => {
+      const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
+      const url = new URL(`${API_BASE_URL}/firewall/check`);
+      const headers: Record<string,string> = { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip };
+      const body = JSON.stringify({ ip, method: request.method, path, user_agent: userAgent, country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
+      headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
+      const response = await backendFetch(url.toString(), {
+        method: "POST", cache: "no-store", signal: AbortSignal.timeout(critical && request.method !== "GET" && !startsSignIn(request) ? 1500 : 5000),
+        headers, body,
+      });
+      if (!response.ok) return { decision: null, reusable: false };
+      const value = await response.json() as { allowed?: boolean; reason?: string; reusable?: boolean };
+      if (typeof value.allowed !== "boolean") return { decision: null, reusable: false };
+      return { decision: { allowed: value.allowed, reason: value.reason || "" }, reusable: value.reusable === true };
     });
-    if (!response.ok) return unavailable();
-    const decision = await response.json() as { allowed?: boolean; reason?: string };
-    if (decision.allowed === true) return null;
-    if (decision.allowed !== false) return unavailable();
-    if (path.startsWith("/api/")) return NextResponse.json({ detail: decision.reason || "Firewall block", firewall: true }, { status: 403 });
-    const blocked = new URL("/firewall-blocked", request.url);
-    blocked.searchParams.set("reason", (decision.reason || "Anfrage blockiert").slice(0, 180));
-    return NextResponse.rewrite(blocked);
+    event?.waitUntil?.(lookup);
+    if (patient) return answer(await lookup);
+    const decision = await within(lookup);
+    return decision === "late" || (!decision && startsSignIn(request)) ? null : answer(decision);
   } catch { return unavailable(); }
 }
 
@@ -320,7 +362,7 @@ export default async function middleware(request: NextRequest, event: any) {
   // The password action must remain usable even while the bot API is offline.
   if (request.nextUrl.pathname === BYPASS_PATH) return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" } });
   if (maintenanceOn() && request.nextUrl.pathname === "/wartung") return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "X-CloudTIX-Maintenance": "1" } });
-  const firewallResponse = await firewallGate(request);
+  const firewallResponse = await firewallGate(request, event);
   if (firewallResponse) return firewallResponse;
 
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";

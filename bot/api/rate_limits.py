@@ -35,6 +35,34 @@ def _take_probe(window, keys):
         return remaining > 0
 
 
+_read_lock = threading.Lock()
+_reads = {}
+_read_window = 0
+
+
+def take_read(ip, actor, method, path, limit=60, now=None):
+    """Count reads in memory. The public API runs in exactly one process.
+
+    Reads are most of the traffic. Counting each in PostgreSQL made every page
+    wait for one shared lock. Changes and codes keep the shared counters.
+    """
+    global _read_window
+    now = time.time() if now is None else now
+    window = int(now // 60)
+    route = re.sub(r'/[0-9]{1,20}(?=/|$)', '/{id}', path)[:200]
+    keys = ((('ip', ip), max(120, limit * 4)), (('action', ip, actor, method, route), limit))
+    with _read_lock:
+        if window != _read_window:
+            _reads.clear()
+            _read_window = window
+        full = len(_reads) + sum(key not in _reads for key, _ in keys) > MAX_BUCKETS
+        if full or any(_reads.get(key, 0) >= cap for key, cap in keys):
+            return max(1, 60 - int(now % 60))
+        for key, _ in keys:
+            _reads[key] = _reads.get(key, 0) + 1
+    return 0
+
+
 def take(ip, actor, method, path, limit=60, now=None):
     now = time.time() if now is None else now
     window = int(now // 60)

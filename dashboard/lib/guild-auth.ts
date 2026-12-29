@@ -350,6 +350,7 @@ export async function fetchDelegatedGuilds(userId: string): Promise<DelegatedGui
     const res = await backendFetch(`${API_BASE_URL}/guild-access/user/${userId}/guilds`, {
       headers,
       cache: "no-store",
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return [];
     const data = (await res.json()) as { guilds?: DelegatedGuild[] };

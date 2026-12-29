@@ -303,18 +303,18 @@ test('a slow or unavailable firewall still leads anonymous dashboard visitors to
   } finally { global.fetch = previousFetch; }
 });
 
-test('Discord sign-in waits for the firewall and requires a positive decision', async () => {
+test('Discord sign-in respects a denial but never waits for a slow or missing firewall answer', async () => {
   const origin = 'https://dashboard.example.test';
   const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);
   const previousFetch = global.fetch;
   try {
-    for (const [verdict, expected] of [[true, 200], [false, 403], [null, 503]]) {
+    for (const [verdict, expected] of [[true, 200], [false, 403], [null, 200]]) {
       global.fetch = async () => verdict === null
         ? Response.json({}, { status: 503 })
         : Response.json({ allowed: verdict });
-      const response = await middleware(new NextRequest(origin + '/api/auth/signin/discord', { method: 'POST' }));
+      const response = await middleware(new NextRequest(origin + '/api/auth/signin/discord', { method: 'POST', headers: { 'user-agent': 'verdict-' + verdict } }));
       assert.equal(response.status, expected);
-      assert.equal(response.headers.get('x-middleware-next'), verdict === true ? '1' : null);
+      assert.equal(response.headers.get('x-middleware-next'), verdict === false ? null : '1');
     }
   } finally { global.fetch = previousFetch; }
 });
@@ -339,5 +339,121 @@ test('dashboard starts security reads during the firewall check, and still respe
     assert.ok(calls.some(url=>url.includes('/session-valid')));
     assert.ok(calls.some(url=>url.includes('/access/check/')));
     assert.match((await response).headers.get('x-middleware-rewrite'), /firewall-blocked/);
+  } finally { global.fetch = savedFetch; }
+});
+
+const slow = (ms, value) => new Promise(resolve => setTimeout(() => resolve(value), ms));
+test('a slow bot delays neither public pages, the login redirect, the sign-in nor a dashboard document', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware, options } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const value = await encode({ secret: options.secret, token: { sub: '555', sessionIssuedAtMs: Date.now(), authVersion: DASHBOARD_AUTH_VERSION } });
+  const savedFetch = global.fetch, background = [];
+  global.fetch = async url => { await slow(1500); return Response.json(String(url).includes('/firewall/check') ? { allowed: true } : { banned: false, revoked_before_ms: 0 }); };
+  try {
+    const timed = async (req, status) => {
+      const started = performance.now();
+      const response = await middleware(req, { waitUntil: work => background.push(work) });
+      assert.equal(response.status, status, req.nextUrl.pathname);
+      return performance.now() - started;
+    };
+    for (const path of ['/', '/api/auth/csrf', '/api/auth/session']) assert.ok(await timed(new NextRequest(origin + path), 200) < 700, path);
+    assert.ok(await timed(new NextRequest(origin + '/dashboard/guilds'), 307) < 700);
+    assert.ok(await timed(new NextRequest(origin + '/api/auth/signin/discord', { method: 'POST' }), 200) < 700);
+    for (const path of ['/dashboard/guilds', '/konto', '/dashboard/guild/123456789012345678']) assert.ok(await timed(request(origin, cookie(origin, value), path), 200) < 1000, path);
+    // Private data and partial guild navigations still wait for every check.
+    assert.ok(await timed(request(origin, cookie(origin, value), '/api/bot/guilds/'), 200) >= 1400);
+    assert.ok(background.length > 0, 'slow lookups finish after the response');
+    await Promise.all(background);
+  } finally { global.fetch = savedFetch; }
+});
+
+test('a late firewall denial blocks the next request; a late revocation never opens data', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware, options } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const value = await encode({ secret: options.secret, token: { sub: '556', sessionIssuedAtMs: Date.now() - 1000, authVersion: DASHBOARD_AUTH_VERSION } });
+  const savedFetch = global.fetch;
+  try {
+    global.fetch = async () => { await slow(500); return Response.json({ allowed: false, reason: 'Synthetic deny' }); };
+    const visit = () => middleware(new NextRequest(origin + '/premium', { headers: { 'user-agent': 'late-deny' } }));
+    assert.equal((await visit()).headers.get('x-middleware-next'), '1');
+    await slow(400);
+    assert.match((await visit()).headers.get('x-middleware-rewrite'), /firewall-blocked/);
+    global.fetch = async url => {
+      if (String(url).includes('/firewall/check')) return Response.json({ allowed: true });
+      await slow(600); return Response.json({ banned: false, revoked_before_ms: Date.now() });
+    };
+    assert.equal((await middleware(request(origin, cookie(origin, value), '/dashboard/guilds'))).status, 200);
+    assert.equal((await middleware(request(origin, cookie(origin, value), '/api/bot/guilds/'))).status, 401);
+    assert.match((await middleware(request(origin, cookie(origin, value), '/dashboard/guilds'))).headers.get('location'), /SessionRevoked/);
+  } finally { global.fetch = savedFetch; }
+});
+
+test('only answers the bot marks as reusable skip the next firewall lookup', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const savedFetch = global.fetch;
+  try {
+    for (const [reusable, expected] of [[undefined, 2], [true, 1]]) {
+      let calls = 0;
+      global.fetch = async () => { calls++; return Response.json({ allowed: true, reusable }); };
+      for (let i = 0; i < 2; i++) await middleware(new NextRequest(origin + '/team', { headers: { 'user-agent': 'reuse-' + reusable } }));
+      assert.equal(calls, expected);
+    }
+  } finally { global.fetch = savedFetch; }
+});
+
+test('a recent confirmation opens page frames for five minutes and never counts as fresh', () => {
+  const { hasFreshSecurityCheck, hasRecentSecurityCheck } = require('../lib/session-security.ts');
+  const now = Date.now(), token = { sub: '1', authVersion: DASHBOARD_AUTH_VERSION, sessionIssuedAtMs: now - 9e5,
+    securitySubject: '1', securitySessionIssuedAtMs: now - 9e5, securityVerifiedUntilMs: now - 60_000 };
+  assert.equal(hasFreshSecurityCheck(token, now), false);
+  assert.equal(hasRecentSecurityCheck(token, now), true);
+  for (const patch of [{ securityVerifiedUntilMs: now - 300_001 }, { securityVerifiedUntilMs: now + 15_001 }, { sub: '2' }, { sessionRevoked: true }, { securityUnavailable: true }])
+    assert.equal(hasRecentSecurityCheck({ ...token, ...patch }, now), false);
+  assert.equal(hasRecentSecurityCheck(null, now), false);
+});
+
+test('the login page token is reused once and a slow policy read uses the last confirmed selection', async () => {
+  const signin = require('../lib/dashboard-discord-signin.ts');
+  const savedFetch = global.fetch; let tokens = 0;
+  global.fetch = async url => {
+    if (url === '/api/auth/csrf') { tokens++; return Response.json({ csrfToken: 'synthetic' }); }
+    return Response.json({ url: 'https://discord.com/api/oauth2/authorize?x=1' });
+  };
+  try {
+    signin.prepareDashboardDiscordSignIn(); signin.prepareDashboardDiscordSignIn();
+    for (const expected of [1, 2]) {
+      assert.equal((await signin.startDashboardDiscordSignIn('/dashboard', 'https://dashboard.example.test', false)).kind, 'authorize');
+      assert.equal(tokens, expected);
+    }
+    process.env.DASHBOARD_API_KEY = 'synthetic-policy-key';
+    const { configuredOAuthScopes } = require('../lib/dashboard-oauth-policy.ts');
+    global.fetch = async () => Response.json({ scopes: ['identify', 'guilds'] });
+    assert.equal(await configuredOAuthScopes(), 'identify guilds');
+    global.fetch = async () => { await slow(1200); return Response.json({ scopes: ['identify', 'guilds'] }); };
+    const started = performance.now();
+    assert.equal(await configuredOAuthScopes(), 'identify guilds');
+    assert.ok(performance.now() - started < 700);
+    await slow(1200);
+    global.fetch = async () => Response.json({}, { status: 503 });
+    await assert.rejects(configuredOAuthScopes(), /unavailable/);
+  } finally { global.fetch = savedFetch; }
+});
+
+test('only the name shown in the browser skips a slow account check; it never counts as confirmed', async () => {
+  const { options } = load(crypto.randomBytes(32).toString('hex'), 'https://dashboard.example.test', true);
+  const { displayAuthOptions } = require('../lib/auth.ts');
+  const savedFetch = global.fetch;
+  global.fetch = async url => { await slow(900); return Response.json({ banned: String(url).includes('/access/check/'), revoked_before_ms: 0 }); };
+  const token = () => ({ sub: '777', authVersion: DASHBOARD_AUTH_VERSION, sessionIssuedAtMs: Date.now(), accessToken: 'synthetic' });
+  try {
+    const started = performance.now();
+    const shown = await displayAuthOptions.callbacks.jwt({ token: token() });
+    assert.ok(performance.now() - started < 750);
+    const session = await displayAuthOptions.callbacks.session({ session: { user: {} }, token: shown });
+    assert.equal(session.user.id, '777'); assert.equal(session.securityVerifiedUntilMs, 0);
+    assert.equal(session.accessToken, undefined);
+    assert.equal((await options.callbacks.jwt({ token: token() })).sessionRevoked, true);
+    assert.equal((await displayAuthOptions.callbacks.jwt({ token: token() })).sessionRevoked, true, 'a known ban ends the shown session');
   } finally { global.fetch = savedFetch; }
 });

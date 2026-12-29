@@ -53,6 +53,18 @@ https://cloudtix.vercel.app/api/verify/callback
 2. Mit Discord anmelden und einen Server öffnen.
 3. Eine unkritische Einstellung speichern und neu laden.
 
+## Wenn der Bot langsam antwortet
+
+Seiten warten nicht auf den Bot, Daten schon:
+
+| Vorgang | Verhalten |
+|---|---|
+| Öffentliche Seiten, Weg zur Anmeldung, Klick auf Discord | Warten höchstens 0,3 Sekunden auf die Firewall. Eine spätere Sperre gilt ab dem nächsten Aufruf. |
+| Rahmen von Dashboard, Konto und Server | Erscheint sofort, die Kontoprüfung läuft weiter |
+| Daten und Änderungen | Warten immer auf Firewall, Kontosperre und Serverrechte |
+
+Die Antwortzeit des Bots steht unter `/api/status` als `latency_ms`. Liegt sie dauerhaft über 1000, prüfe Auslastung und Protokoll auf Infynix.
+
 ## Grenzen
 
 - Vercel nimmt pro Anfrage höchstens 4,5 MB an. Größere Uploads brauchen einen anderen Weg.

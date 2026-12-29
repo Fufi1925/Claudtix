@@ -1,5 +1,6 @@
 import { fetchAccountSecurity, fetchDashboardBan } from "@/lib/auth-checks";
 import { hasFreshSecurityCheck } from "@/lib/session-security";
+import { within } from "@/lib/firewall-decision";
 import { after } from "next/server";
 import DiscordProvider from "next-auth/providers/discord";
 import { AuthOptions } from "next-auth";
@@ -28,7 +29,7 @@ const DISCORD_CLIENT_SECRET = (
   process.env.DISCORD_CLIENT_SECRET ||
   ""
 ).trim();
-export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContext?: { entryPath: string; userAgent: string }): AuthOptions {
+export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContext?: { entryPath: string; userAgent: string }, displayOnly = false): AuthOptions {
   return {
     providers: [
       DiscordProvider({
@@ -103,7 +104,15 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
           delete token.refreshToken;
         } else if (token.sub && !token.sessionRevoked && !hasFreshSecurityCheck(token)) {
           try {
-            const security = await fetchAccountSecurity(String(token.sub));
+            const check = fetchAccountSecurity(String(token.sub));
+            // The browser only shows the name and picture from this answer. A
+            // slow check changes nothing here and is never counted as passed.
+            if (displayOnly && await within(check, 400) === "late") {
+              const finish = () => check.then(() => undefined, () => undefined);
+              try { after(finish); } catch { void finish(); }
+              return token;
+            }
+            const security = await check;
             const issued = Number(token.sessionIssuedAtMs || Number(token.iat || 0) * 1000);
             token.securityUnavailable = false;
             if (security.banned || (security.revokedBeforeMs > 0 && issued <= security.revokedBeforeMs)) {
@@ -189,3 +198,6 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
 }
 
 export const authOptions = createAuthOptions();
+
+/** Only for GET /api/auth/session. Pages, data and changes use authOptions. */
+export const displayAuthOptions: AuthOptions = createAuthOptions(DISCORD_USER_SCOPES, undefined, true);

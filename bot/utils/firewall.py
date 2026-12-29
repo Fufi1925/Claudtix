@@ -28,9 +28,13 @@ _pruning = False
 # Every API request needs the same rules. Share one read for a moment instead
 # of queueing all requests on the single PostgreSQL snapshot connection.
 POLICY_TTL_SECONDS = 3.0
+# Without a recent change the same rules stay valid longer. Every change runs
+# through _connect() in this process and drops the copy at once.
+POLICY_QUIET_SECONDS = 30.0
 _policy_lock = threading.Lock()
 _policy = None
 _policy_generation = 0
+_policy_changed_at = 0.0
 
 DEFAULTS = {
     "enabled": "1",
@@ -52,10 +56,11 @@ DEFAULTS = {
 
 
 def _connect() -> sqlite3.Connection:
-    global _policy, _policy_generation
+    global _policy, _policy_generation, _policy_changed_at
     # Writers use this connection, so the next evaluation reads fresh rules.
     with _lock:
         _policy = None
+        _policy_changed_at = time.monotonic()
         _policy_generation += 1
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
@@ -111,7 +116,10 @@ def _policy_key():
 
 def _cached_policy(key):
     with _lock:
-        if _policy and _policy[0] == key and time.monotonic() - _policy[1] < POLICY_TTL_SECONDS:
+        now = time.monotonic()
+        # A copy read while a change was being saved must expire quickly.
+        quiet = _policy and _policy[1] - _policy_changed_at > 15
+        if _policy and _policy[0] == key and now - _policy[1] < (max(POLICY_TTL_SECONDS, POLICY_QUIET_SECONDS) if quiet else POLICY_TTL_SECONDS):
             return _policy[2], _policy[3]
     return None
 
@@ -145,6 +153,12 @@ def _read_policy():
         return raw, enabled
     finally:
         _policy_lock.release()
+
+
+def reusable() -> bool:
+    """True when the same visitor gets the same answer for every path and method."""
+    raw, enabled = _read_policy()
+    return raw.get("emergency_mode") != "1" and not any(row["kind"] in {"path", "method"} for row in enabled)
 
 
 def _initialize() -> None:

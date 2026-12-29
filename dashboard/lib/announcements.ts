@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"faster-sign-in",label:"Channel Log · Faster sign-in and pages",
+    summary:"Sign-in, dashboard and public pages open without long waits.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Faster sign-in and pages"},
+      {type:"text",text:"{{emoji:check}} **Continue with Discord** now opens Discord right away. The login page prepares everything while you read."},
+      {type:"text",text:"{{emoji:check}} The dashboard, your account and the team page appear at once. Your servers and numbers follow as soon as the bot answers."},
+      {type:"text",text:"{{emoji:settings}} Your data stays protected. Every setting and every change still passes the full account and server check."},
+      {type:"buttons",buttons:[{label:"Open dashboard",url:"https://cloudtix.vercel.app/dashboard/guilds"}]},
+    ],
+  },
+  {
     id:"boost-withdrawal",label:"Channel Log · Withdraw from Boost Premium",
     summary:"A clear way to withdraw from Boost Premium, with an instant acknowledgement.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"28.12.2026",accent:"#BDBDBD",

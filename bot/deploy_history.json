@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "26fdeb61b0588f14b9350ff8354d5b8dda322c94",
+   "at": "1798567318",
+   "subject": "Anmeldung für abgemeldete Besucher direkt vorbereiten",
+   "body": "```diff\n- Ohne Sitzung führte der Dashboard-Button über die geschützte Serverseite zur Anmeldung.\n+ Die Startseite lädt für Gäste den Login vorab und behält die Serverauswahl als Rücksprungziel.\n```\n\nDer mobile Test des Vorgängers ergab 9 Sekunden bis zum Login. TypeScript und die 15 Konto-Vertragsprüfungen für den neuen Stand sind bestanden."
+  },
+  {
    "commit": "c6b38d7bb14b43e0573cb2ffc777c84eac01896c",
    "at": "1798567055",
    "subject": "Dashboard direkt öffnen und Kontobereiche unabhängig laden",

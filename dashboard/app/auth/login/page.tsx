@@ -9,7 +9,7 @@ import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { loginDestination } from "@/lib/auth-navigation";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
-import { startDashboardDiscordSignIn } from "@/lib/dashboard-discord-signin";
+import { prepareDashboardDiscordSignIn, startDashboardDiscordSignIn } from "@/lib/dashboard-discord-signin";
 import styles from "./login.module.css";
 
 function DiscordIcon() {
@@ -51,6 +51,10 @@ function LoginPanel() {
         : target);
     }
   }, [requested, verified, session?.securityUnavailable]);
+
+  useEffect(() => {
+    if (status === "unauthenticated") prepareDashboardDiscordSignIn();
+  }, [status]);
 
   const continueWithDiscord = async () => {
     if (submitting.current || status === "loading") return;

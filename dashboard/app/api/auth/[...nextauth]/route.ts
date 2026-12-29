@@ -1,8 +1,8 @@
 import { CONSENT_COOKIE, consentToken, consentedScopes } from "@/lib/oauth-consent";
 import { websiteOrigin } from "@/lib/website";
 import NextAuth from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
-import { authOptions, createAuthOptions } from "@/lib/auth";
+import { after, NextRequest, NextResponse } from "next/server";
+import { authOptions, createAuthOptions, displayAuthOptions } from "@/lib/auth";
 import { authErrorPath, discordConsentDeclined } from "@/lib/auth-errors";
 import { configuredOAuthScopes } from "@/lib/dashboard-oauth-policy";
 import { loginDestination } from "@/lib/auth-navigation";
@@ -60,7 +60,8 @@ async function handler(request: NextRequest, context: { params: Promise<{ nextau
       return NextResponse.redirect(new URL(authErrorPath("signin", "OAuthSignin", destination, origin)!, origin));
     }
   }
-  return NextAuth(authOptions)(request, { params });
+  const display = request.method === "GET" && params.nextauth[0] === "session";
+  return NextAuth(display ? displayAuthOptions : authOptions)(request, { params });
 }
 
 export async function GET(
@@ -77,6 +78,12 @@ export async function GET(
     return NextResponse.redirect(
       new URL(errorPath, websiteOrigin(new URL(request.url).origin)),
     );
+  }
+  // The login page asks for this token first. Read the sign-in settings in the
+  // background so they are ready when the visitor presses the Discord button.
+  if ((await context.params).nextauth[0] === "csrf") {
+    try { after(() => configuredOAuthScopes().then(() => undefined, () => undefined)); }
+    catch { /* No request scope in standalone tests. */ }
   }
   return handler(request, context);
 }

@@ -197,9 +197,11 @@ async def analyze_attack(event_id:int):
 
 @router.post("/check")
 def check_request(data:dict):
-    return firewall.evaluate(
+    decision=firewall.evaluate(
         str(data.get("ip") or "unknown"),str(data.get("method") or "GET"),
         str(data.get("path") or "/"),str(data.get("user_agent") or ""),
         str(data.get("country") or ""),str(data.get("actor_id") or ""),
         bool(data.get("actor_is_owner")),False,
     )
+    # Lets the website skip repeats of the same question for a few seconds.
+    return {**decision,"reusable":decision.get("allowed") is True and firewall.reusable()}

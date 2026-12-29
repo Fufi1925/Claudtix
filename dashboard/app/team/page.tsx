@@ -202,7 +202,22 @@ function Block({
   );
 }
 
-export default async function TeamPage() {
+interface TeamData {
+  profiles: Record<string, Profile>;
+  rollen: OffeneRolle[];
+  activity: Record<string, number>;
+}
+
+/** Die Seite steht sofort. Bilder, Zahlen und offene Rollen kommen nach. */
+export default function TeamPage() {
+  return (
+    <React.Suspense fallback={<TeamContent profiles={{}} rollen={[]} activity={{}} />}>
+      <LoadedTeam />
+    </React.Suspense>
+  );
+}
+
+async function LoadedTeam() {
   const team = publicTeam();
 
   // Beide Anfragen nebeneinander. Nacheinander wäre die Seite doppelt
@@ -212,7 +227,11 @@ export default async function TeamPage() {
     loadRollen(),
     teamActivity(),
   ]);
+  return <TeamContent profiles={profiles} rollen={rollen} activity={activity} />;
+}
 
+function TeamContent({ profiles, rollen, activity }: TeamData) {
+  const team = publicTeam();
   const offen = rollen.filter((rolle) => rolle.open);
 
   return (

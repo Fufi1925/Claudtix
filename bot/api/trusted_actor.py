@@ -71,6 +71,10 @@ def authorize_sensitive(request: Request):
         except owner_louckup.AuthError as error:
             raise HTTPException(error.status, 'Owner two-factor confirmation required', headers={'Retry-After': str(error.retry)} if error.retry else None)
         maintenance_security.audit(claim['actor'], '', 'backup_authorized', request.url.path)
+    # The website's firewall question changes nothing, so a repeat is harmless.
+    # Its signature still expires; only the database write per page view is gone.
+    if claim.get('service') == 'oauth' and request.url.path == '/api/v1/firewall/check':
+        return
     if not consume(claim):
         raise HTTPException(409, 'Internal assertion was already used; retry with a fresh request')
 

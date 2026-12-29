@@ -25,10 +25,7 @@ function load({ session = { user: { id: '7' }, accessToken: 'token' }, discordEr
     '@/lib/server-discord-token': { getDiscordAccessToken: async session => session?.accessToken },
     'next/navigation': { redirect: value => { throw new Error('REDIRECT:' + value); } },
     'next-auth/next': { getServerSession: async () => session },
-    '@/lib/api': { api: {
-      listGuilds: () => { calls.push('fleet'); return wait([{ id: '42', member_count: 30, premium: true, premium_frozen: true }, { id: '43', member_count: 12, premium: false }]); },
-      getServerPremium: () => { calls.push('per-guild-premium'); return new Promise(resolve => setTimeout(() => resolve({}), 1500)); },
-    } },
+    '@/lib/server-guild-list': { listBotGuilds: () => { calls.push('fleet'); return wait([{ id: '42', member_count: 30, premium: true, premium_frozen: true }, { id: '43', member_count: 12, premium: false }]); } },
     '@/lib/guild-auth': {
       fetchDelegatedGuilds: () => { calls.push('delegated'); return wait([{ id: '43', name: 'Delegated', member_count: 12 }]); },
       fetchUserGuildsStrict: async () => { calls.push('discord'); await wait(null); if (discordError) throw new Error('Discord unavailable'); return [{ id: '42', name: 'Managed', permissions: '32' }, { id: '99', name: 'Not managed', permissions: '0' }]; },

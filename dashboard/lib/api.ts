@@ -305,7 +305,7 @@ export const api = {
     }),
 
   // Guilds
-  listGuilds: () => request<GuildSummary[]>("/guilds/"),
+  listGuilds: () => request<GuildSummary[]>("/guilds", { signal: AbortSignal.timeout(10_000) }),
   getGuildOwnership: (guildId: string) => request<any>(`/guild-access/${guildId}/ownership`),
   transferGuildOwnership: (guildId: string, userId: string, expectedVersion: number) => request<any>(`/guild-access/${guildId}/ownership`, {
     method:"POST",body:JSON.stringify({user_id:userId,expected_version:expectedVersion}),
@@ -1760,7 +1760,7 @@ export const api = {
     }),
 
   // ── Befehlsverzeichnis ───────────────────────────────────────────────
-  getCommands: () => request<any>("/commands/"),
+  getCommands: () => request<any>("/commands"),
   getBotNumbers: () => request<any>("/bot/numbers"),
 
   // ── Team-Bewerbungen (Website) ───────────────────────────────────────

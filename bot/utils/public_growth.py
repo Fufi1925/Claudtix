@@ -32,7 +32,10 @@ def save_and_read(metrics):
                         date = datetime.fromtimestamp(captured,timezone.utc).date().isoformat()
                         db.execute("INSERT OR REPLACE INTO growth_snapshots VALUES(?,?,?,?)",(date,captured,servers,users))
             except sqlite3.Error: pass
-        db.execute("INSERT OR REPLACE INTO growth_snapshots VALUES(?,?,?,?)", (today,now,metrics["servers"],metrics["users"]))
+        # Every page view used to save today's row again. Ten minutes are enough.
+        saved = db.execute("SELECT captured_at FROM growth_snapshots WHERE day=?", (today,)).fetchone()
+        if not saved or now-int(saved["captured_at"]) >= 600:
+            db.execute("INSERT OR REPLACE INTO growth_snapshots VALUES(?,?,?,?)", (today,now,metrics["servers"],metrics["users"]))
         rows = [dict(row) for row in db.execute("SELECT * FROM growth_snapshots ORDER BY day")]
     since = now-30*86400
     team = [{"id": user_id, "actions": count("SELECT COUNT(*) FROM admin_audit_log WHERE actor=? AND created_at>=?",(user_id,since))} for user_id in TEAM_IDS]

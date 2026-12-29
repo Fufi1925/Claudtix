@@ -425,6 +425,10 @@ KEEP = {'bot/api/routes/personal_voice.py': ['ee159560de9bcf9f9cd27ab3721669dfec
 
 BASES += ['f21a617c30731882823cc39c6aa23646a2181a7c']
 BASES += ['682e1d266ece56e4a74941ae55a9a7075b9abf57']
+
+# Schnellere Zulassung von Anfragen: letzter veroeffentlichter Stand davor.
+FILES += ['bot/utils/io_threads.py', 'bot/utils/public_growth.py', 'bot/api/routes/firewall.py']
+BASES += ['d5598e7b1d25ee77e1c6d8f8464a5dc4241c5994']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

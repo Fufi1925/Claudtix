@@ -554,6 +554,8 @@ async def main():
         # The API thread must know which loop discord.py lives on, otherwise
         # every dashboard action that touches Discord fails with
         # "RuntimeError: Timeout context manager should be used inside a task".
+        from utils import io_threads
+        io_threads.install("cloudtix-bot-io")
         set_bot_loop(asyncio.get_running_loop())
         if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte" and API_ENABLED:
             from hosted_lifecycle import wait_for_api_startup

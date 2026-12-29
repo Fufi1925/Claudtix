@@ -4,7 +4,7 @@ import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
 import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
-import { api } from "@/lib/api";
+import { listBotGuilds } from "@/lib/server-guild-list";
 import { GuildSummary } from "@/types/api";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -37,7 +37,7 @@ export default async function GuildsPage() {
   let botError: string | null = null;
 
   const [botResult, delegatedResult, discordResult] = await Promise.allSettled([
-    api.listGuilds(),
+    listBotGuilds(),
     session.user?.id ? fetchDelegatedGuilds(session.user.id) : Promise.resolve([]),
     fetchUserGuildsStrict(accessToken),
   ]);
