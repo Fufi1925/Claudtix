@@ -8,6 +8,8 @@ Funktionen, die deinen Server lebendig machen.
 
 Sprachkanäle zeigen Mitglieder, Online-Zahlen und mehr als Namen.
 
+- **Kategorie:** Wähle unter **Server Stats** eine vorhandene Discord-Kategorie und speichere. Neue Zähler entstehen dort, vorhandene ziehen einmalig um. Je Kategorie erlaubt Discord 50 Kanäle.
+- Neue Zähler in einer privaten Kategorie sehen nur Mitglieder, die auch die Kategorie sehen. Umgezogene Kanäle behalten ihre Sichtbarkeit.
 - **Eigener Text und Emoji** sowie **eigene Rollen-Zähler** (bis zu 20) benötigen Premium.
 - Kanalnamen können nur normale Emojis zeigen, keine Discord-Custom-Emojis.
 - Discord erlaubt nur wenige Umbenennungen. Neue Zahlen erscheinen deshalb manchmal verzögert.

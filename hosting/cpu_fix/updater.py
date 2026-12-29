@@ -282,6 +282,7 @@ CPU_FILES.update(['bot/assets/emojis/cloudtix/mono/emojis.json',
 CPU_FILES.update(['bot/utils/premium_boosts.py', 'bot/cogs/events/premium_boosts.py'])
 CPU_FILES.update(['bot/utils/io_threads.py', 'bot/utils/public_growth.py', 'bot/api/routes/firewall.py'])
 CPU_FILES.update(['bot/api/ticket_panels.py', 'bot/cogs/commands/welcome.py', 'bot/cogs/events/greet2.py', 'bot/utils/greet_extras.py', 'bot/utils/greet_render.py', 'bot/utils/message_layouts.py'])
+CPU_FILES.update(['bot/utils/template_features.py'])
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

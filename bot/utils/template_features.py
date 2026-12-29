@@ -109,6 +109,7 @@ def prepare_row(key, table, row, *, premium):
     if table == "server_stats":
         from utils import server_stats_store
 
+        row.pop("category_id", None)
         for kind in server_stats_store.GLOBAL_KINDS:
             row[f"{kind}_enabled"] = 0
             row[f"{kind}_channel_id"] = None

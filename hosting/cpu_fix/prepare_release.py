@@ -433,6 +433,10 @@ BASES += ['d5598e7b1d25ee77e1c6d8f8464a5dc4241c5994']
 # Components V2 und gemeinsame Ticket-Panels fuer verbundene KIs.
 FILES += ['bot/api/ticket_panels.py', 'bot/cogs/commands/welcome.py', 'bot/cogs/events/greet2.py', 'bot/utils/greet_extras.py', 'bot/utils/greet_render.py', 'bot/utils/message_layouts.py']
 BASES += ['fc2d25db4c54682dfc7392700b4d196297174a9b']
+
+# Server-Stats in einer vorhandenen Discord-Kategorie.
+FILES += ['bot/utils/template_features.py']
+BASES += ['796dc167f31e00e8d44544bf994887b02fc8e26b']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

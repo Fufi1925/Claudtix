@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"server-stats-category",label:"Channel Log · Server stats in your own category",
+    summary:"Choose an existing Discord category for your server stat channels.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:statistics}} Server stats go where you want"},
+      {type:"text",text:"{{emoji:new}} **Pick your category.** Open **Server Stats** in the dashboard, choose an existing Discord category and save. New counters are created right there."},
+      {type:"text",text:"{{emoji:check}} **Existing counters move too.** Their channel, text and emoji stay the same. You can still move them by hand in Discord at any time."},
+      {type:"text",text:"{{emoji:security}} **Private stays private.** New counters inside a private category are only visible to members who can see that category."},
+    ],
+  },
+  {
     id:"ai-designs-tickets",label:"Channel Log · AI builds full designs and better tickets",
     summary:"Connected AIs create complete Components V2 messages and keep tickets in one panel.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",

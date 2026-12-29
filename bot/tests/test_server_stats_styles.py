@@ -350,6 +350,96 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
             await self.cog._remove_counter_member(member,channel)
             member.move_to.assert_not_awaited()
 
+    def stats_bot(self, guild):
+        return types.SimpleNamespace(get_guild=lambda value: guild, get_cog=lambda value: self.cog)
+
+    async def test_new_counters_are_created_in_the_chosen_category(self):
+        guild, state = self.category_guild()
+        category = guild.get_channel(300)
+        staff, hidden = discord.Object(700), discord.PermissionOverwrite(view_channel=False)
+        inherited = {guild.default_role: hidden, staff: discord.PermissionOverwrite(connect=True, manage_roles=True)}
+        create = AsyncMock(return_value=types.SimpleNamespace(id=900))
+        with patch.object(discord.Guild, "create_voice_channel", create), \
+                patch.object(discord.CategoryChannel, "overwrites", inherited), \
+                patch.object(route, "_payload", AsyncMock(return_value={})):
+            await store.save(100, {"humans_enabled": False})
+            await store.set_channel(100, "humans", None)
+            await route._patch_settings(100, {"bots_enabled": True, "category_id": "300"}, self.stats_bot(guild))
+        sent = create.await_args.kwargs
+        self.assertEqual(sent["category"].id, 300)
+        # A private category stays private and nobody can join the counter.
+        self.assertIs(sent["overwrites"][guild.default_role].view_channel, False)
+        self.assertIs(sent["overwrites"][guild.default_role].connect, False)
+        self.assertIs(sent["overwrites"][staff].connect, False)
+        self.assertIsNone(sent["overwrites"][staff].manage_roles)
+        self.assertTrue(sent["overwrites"][guild.me].manage_channels)
+        self.assertIsNone(hidden.connect)
+        self.assertEqual((await store.get(100))["category_id"], 300)
+        self.assertEqual(category.id, 300)
+
+    async def test_choice_moves_only_managed_counters_once(self):
+        guild, state = self.category_guild()
+        guild.get_channel(400).category_id = None
+        guild.get_channel(401).category_id = None
+        await store.set_channel(100, "humans", 400)
+        moves = []
+
+        async def edit(channel, **kwargs):
+            if "category" in kwargs:
+                moves.append((channel.id, getattr(kwargs["category"], "id", None)))
+                channel.category_id = moves[-1][1]
+
+        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route, "_payload", AsyncMock(return_value={})):
+            bot = self.stats_bot(guild)
+            await route._patch_settings(100, {"category_id": "300"}, bot)
+            self.assertEqual(moves, [(400, 300)])
+            guild.get_channel(400).category_id = None  # moved by hand in Discord
+            await self.cog._sync_guild(guild)
+            await route._patch_settings(100, {"humans_enabled": True}, bot)
+            self.assertEqual(moves, [(400, 300)])
+            guild.get_channel(400).category_id = 300
+            await route._patch_settings(100, {"category_id": None}, bot)
+            self.assertEqual(moves[-1], (400, None))
+        self.assertEqual((await store.get(100))["category_id"], 0)
+
+    async def test_failed_move_is_reported(self):
+        guild, state = self.category_guild()
+        guild.get_channel(400).category_id = None
+        await store.set_channel(100, "humans", 400)
+
+        async def edit(channel, **kwargs):
+            if "category" in kwargs:
+                raise discord.Forbidden(types.SimpleNamespace(status=403, reason="Forbidden"), "no")
+
+        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route, "_payload", AsyncMock(return_value={})):
+            result = await route._patch_settings(100, {"category_id": "300"}, self.stats_bot(guild))
+        self.assertIn("nicht verschoben", result["warning"])
+
+    async def test_bad_or_full_category_saves_nothing(self):
+        guild, state = self.category_guild()
+        bot = self.stats_bot(guild)
+        for value in ("401", "999", "abc", 300, "\u00b2"):
+            with self.subTest(value=value), self.assertRaises(HTTPException) as raised:
+                await route._patch_settings(100, {"category_id": value}, bot)
+            self.assertEqual(raised.exception.status_code, 400)
+        full = [types.SimpleNamespace(id=i) for i in range(1000, 1050)]
+        with patch.object(discord.CategoryChannel, "channels", full), self.assertRaises(HTTPException) as raised:
+            await route._patch_settings(100, {"bots_enabled": True, "category_id": "300"}, bot)
+        self.assertIn("50", raised.exception.detail)
+        settings = await store.get(100)
+        self.assertIsNone(settings["category_id"])
+        self.assertFalse(settings["bots_enabled"])
+        category = types.SimpleNamespace(channels=full, overwrites={})
+        self.assertEqual(self.cog._placement(category, {}), {"overwrites": {}})
+
+    async def test_deleted_or_unset_category(self):
+        guild, state = self.category_guild()
+        await store.set_channel(100, "humans", 400)
+        # Never chosen: follow the category the counters already share.
+        self.assertEqual(store.category_of(guild, await store.get(100), []).id, 300)
+        await store.set_category(100, 999)
+        self.assertIsNone(store.category_of(guild, await store.get(100), []))
+
     async def test_category_channel_keeps_id_category_and_position(self):
         guild, state = self.category_guild()
         await store.set_channel(100, "humans", 400)

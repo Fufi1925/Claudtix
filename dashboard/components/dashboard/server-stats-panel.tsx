@@ -4,6 +4,7 @@ import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { ServerStatsCustom, roleStatsFrom, roleStatName, type RoleStatDraft } from "./server-stats-custom";
 import { ServerStatsStyle, counterStyleChanges, counterName, type CounterStyles, type CounterStyle } from "./server-stats-style";
+import { ChannelPicker } from "@/components/dashboard/pickers";
 import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
@@ -13,6 +14,7 @@ import {
   BarChart3,
   Bot,
   Crown,
+  FolderOpen,
   Globe2,
   Hash,
   Layers3,
@@ -172,10 +174,12 @@ function formFrom(answer: any): Form {
 export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const locale = useWebsiteLocale();
   const t = useWebsiteText();
+  const de = locale.startsWith("de");
   const [data, setData] = useState<any>(null);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [custom, setCustom] = useState<RoleStatDraft[]>([]);
   const [styles, setStyles] = useState<CounterStyles>({});
+  const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -195,8 +199,9 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const customChanges = data ? new Set([...custom, ...previousCustom].map(entry => entry.id)) : new Set<string>();
   const customDirtyCount = Array.from(customChanges).filter(id =>
     JSON.stringify(custom.find(entry => entry.id === id)) !== JSON.stringify(previousCustom.find(entry => entry.id === id))).length;
+  const categoryChanged = !!data && category !== (data.category_id || "");
   const styleChanges = counterStyleChanges(styles, data?.counter_styles || {});
-  const dirtyCount = changedItems.length + customDirtyCount + Object.keys(styleChanges).length;
+  const dirtyCount = changedItems.length + customDirtyCount + Object.keys(styleChanges).length + Number(categoryChanged);
   const styleError = Object.values(styleChanges).some(entry => entry &&
     (!entry.name.trim() || Array.from(entry.name.trim()).length > 60 || /[<>\p{Cc}\p{Cf}]/u.test(entry.name) ||
       Array.from(entry.emoji.trim()).length > 16 || /[<>\p{L}]/u.test(entry.emoji)))
@@ -215,6 +220,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
     setForm(EMPTY_FORM);
     setCustom([]);
     setStyles({});
+    setCategory("");
     api
       .getServerStats(guildId)
       .then((answer) => {
@@ -223,6 +229,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         setForm(formFrom(answer));
         setCustom(roleStatsFrom(answer));
         setStyles(answer.counter_styles || {});
+        setCategory(answer.category_id || "");
       })
       .catch((error) => {
         if (!cancelled)
@@ -249,11 +256,13 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         payload[`${kind}_enabled`] = form[`${kind}_enabled`];
       if (customDirtyCount) payload.custom_counters = custom;
       if (Object.keys(styleChanges).length) payload.counter_styles = styleChanges;
+      if (categoryChanged) payload.category_id = category || null;
       const answer = await api.updateServerStats(guildId, payload);
       setData(answer);
       setForm(formFrom(answer));
       setCustom(roleStatsFrom(answer));
       setStyles(answer.counter_styles || {});
+      setCategory(answer.category_id || "");
       toast.success("Server-Stats wurden aktualisiert.");
     } catch (error: any) {
       toast.error(
@@ -410,6 +419,17 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
       />
       <div className="cloudtix-stats-layout">
         <div className="cloudtix-stats-groups">
+          <SecurityCard icon={FolderOpen} title={de ? "Kategorie" : "Category"}
+            subtitle={de ? "Wähle eine vorhandene Discord-Kategorie für deine Statistikkanäle." : "Choose an existing Discord category for your counter channels."}>
+            <div data-no-translate className="[&_button]:min-h-11">
+              <ChannelPicker guildId={guildId} value={category} onChange={id => setCategory(id || "")}
+                placeholder={de ? "Ohne Kategorie" : "No category"} channelTypes={["4"]} searchable
+                disabled={saving || !data.can_manage_channels} />
+              <p className="cloudtix-security-note mt-3">{de
+                ? "Beim Speichern ziehen vorhandene Statistikkanäle mit um. Du kannst sie danach in Discord frei verschieben."
+                : "Existing counter channels move there when you save. You can still move them freely in Discord."}</p>
+            </div>
+          </SecurityCard>
           <section>
             <div className="cloudtix-security-subheading">
               <div>
@@ -481,7 +501,9 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             subtitle="Vorschau deiner Auswahl. Änderungen erscheinen nach dem Speichern."
           >
             <div className="cloudtix-stats-channel-list">
-              <p>SERVER-STATISTIKEN</p>
+              <p data-no-translate={!categoryChanged && !!data.category_name || undefined}>{categoryChanged
+                ? category ? (de ? "NEUE KATEGORIE" : "NEW CATEGORY") : (de ? "OHNE KATEGORIE" : "NO CATEGORY")
+                : data.category_name || (de ? "OHNE KATEGORIE" : "NO CATEGORY")}</p>
               {selected.length || customSelected.length ? (
                 <>
                 {selected.map((item) => (
@@ -567,7 +589,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             ? "CloudTIX benötigt das Recht „Kanäle verwalten“."
             : customError || styleError
         }
-        onDiscard={() => { setForm(formFrom(data)); setCustom(roleStatsFrom(data)); setStyles(data.counter_styles || {}); }}
+        onDiscard={() => { setForm(formFrom(data)); setCustom(roleStatsFrom(data)); setStyles(data.counter_styles || {}); setCategory(data.category_id || ""); }}
         onSave={save}
       />
     </section>

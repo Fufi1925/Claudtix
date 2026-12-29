@@ -73,14 +73,51 @@ class ServerStats(Cog):
         async with self._locks.setdefault(guild.id, asyncio.Lock()):
             return await self._sync_guild(guild)
 
-    async def configure_guild(self, guild, updates, custom, actor, styles=None):
+    async def configure_guild(self, guild, updates, custom, actor, styles=None, move=False, category_id=None):
         async with self._locks.setdefault(guild.id, asyncio.Lock()):
             await store.save(guild.id, updates)
             if custom is not None:
                 await store.save_custom(guild.id, custom, actor)
             if styles is not None:
                 await store.save_styles(guild.id, styles, actor)
-            return await self._sync_guild(guild)
+            if move:
+                await store.set_category(guild.id, category_id)
+            result = await self._sync_guild(guild)
+            if move:
+                result["unmoved"] = await self._move_counters(guild)
+            return result
+
+    async def _move_counters(self, guild) -> int:
+        """Move managed counters once after an explicit choice. Later manual moves stay."""
+        settings = await store.get(guild.id)
+        custom = await store.custom_entries(guild.id)
+        category = store.category_of(guild, settings, custom)
+        failed = 0
+        for channel in store.counter_channels(guild, settings, custom):
+            if not isinstance(channel, discord.VoiceChannel) or channel.category_id == getattr(category, "id", None):
+                continue
+            try:
+                await channel.edit(category=category, reason="CloudTIX: Kategorie der Server-Stats geändert")
+            except discord.HTTPException as exc:
+                failed += 1
+                print(f"[server_stats] Kanal {channel.id}: Verschieben fehlgeschlagen ({type(exc).__name__})")
+        return failed
+
+    @staticmethod
+    def _placement(category, overwrites: dict) -> dict:
+        """Create inside the category and keep its visibility, still nobody may join."""
+        if category is None or len(category.channels) >= 50:
+            return {"overwrites": overwrites}
+        merged = {}
+        for target, inherited in category.overwrites.items():
+            copy = discord.PermissionOverwrite.from_pair(*inherited.pair())
+            copy.manage_roles = None  # only administrators may pass this on
+            if copy.connect:
+                copy.connect = False
+            merged[target] = copy
+        for target, own in overwrites.items():
+            merged.setdefault(target, discord.PermissionOverwrite()).update(**{k: v for k, v in own if v is not None})
+        return {"overwrites": merged, "category": category}
 
     async def _rename_counter(self, channel, wanted: str) -> None:
         """Keep the saved channel and its placement, even after a category move.
@@ -198,6 +235,8 @@ class ServerStats(Cog):
             guild.me: discord.PermissionOverwrite(view_channel=True, connect=True, manage_channels=True),
         }
 
+        category = store.category_of(guild, settings, custom)
+
         for kind in kinds:
             enabled = settings[f"{kind}_enabled"]
             saved_id = settings[f"{kind}_channel_id"]
@@ -237,7 +276,7 @@ class ServerStats(Cog):
                     raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
                 channel = await guild.create_voice_channel(
                     wanted,
-                    overwrites=overwrites,
+                    **self._placement(category, overwrites),
                     reason="Server-Stats im Dashboard aktiviert",
                 )
                 await store.set_channel(guild.id, kind, channel.id)
@@ -275,7 +314,7 @@ class ServerStats(Cog):
             if channel is None:
                 if not me.guild_permissions.manage_channels:
                     raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
-                channel = await guild.create_voice_channel(wanted, overwrites=overwrites,
+                channel = await guild.create_voice_channel(wanted, **self._placement(category, overwrites),
                     reason="CloudTIX: Eigener Premium-Rollen-Zähler")
                 await store.set_custom_channel(guild.id, entry["id"], channel.id)
                 created.append(f"custom:{entry['id']}")

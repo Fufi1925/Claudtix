@@ -28,6 +28,8 @@ KINDS = LOCAL_KINDS + GLOBAL_KINDS
 DEFAULTS = {
     **{f"{kind}_enabled": False for kind in KINDS},
     **{f"{kind}_channel_id": None for kind in KINDS},
+    # None: never chosen, 0: deliberately without a category.
+    "category_id": None,
 }
 
 DEFAULT_LABELS = {
@@ -172,6 +174,9 @@ async def _initialize_schema(db: aiosqlite.Connection) -> None:
             await db.execute(f"ALTER TABLE server_stats ADD COLUMN {channel} INTEGER")
             columns.add(channel)
 
+    if "category_id" not in columns:
+        await db.execute("ALTER TABLE server_stats ADD COLUMN category_id INTEGER")
+
     # Migration der kurzzeitig ausgelieferten Variante mit `total_*`:
     # Der vorhandene Kanal wird zum Boost-Zähler, statt unverwaltet auf
     # dem Server zurückzubleiben.
@@ -230,7 +235,33 @@ async def get(guild_id: int) -> dict:
         result[f"{kind}_enabled"] = bool(row[f"{kind}_enabled"])
         channel_id = row[f"{kind}_channel_id"]
         result[f"{kind}_channel_id"] = int(channel_id) if channel_id else None
+    result["category_id"] = None if row["category_id"] is None else int(row["category_id"])
     return result
+
+
+async def set_category(guild_id: int, category_id: int | None) -> None:
+    """Remember where counters belong. None means deliberately no category."""
+    await save(guild_id, {})
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("UPDATE server_stats SET category_id=? WHERE guild_id=?", (int(category_id or 0), int(guild_id)))
+        await db.commit()
+
+
+def counter_channels(guild, settings: dict, custom: list[dict]) -> list:
+    """Existing channels of all managed counters."""
+    ids = [settings.get(f"{kind}_channel_id") for kind in KINDS] + [entry["channel_id"] for entry in custom]
+    return [channel for channel in (guild.get_channel(i) for i in ids if i) if channel is not None]
+
+
+def category_of(guild, settings: dict, custom: list[dict]):
+    """The chosen category, else the one all existing counters already share."""
+    chosen = settings.get("category_id")
+    if chosen is None:
+        shared = {getattr(channel, "category_id", None) for channel in counter_channels(guild, settings, custom)}
+        chosen = shared.pop() if len(shared) == 1 else None
+    category = guild.get_channel(chosen) if chosen else None
+    return category if str(getattr(category, "type", "")) == "category" else None
 
 
 async def save(guild_id: int, updates: dict) -> dict:

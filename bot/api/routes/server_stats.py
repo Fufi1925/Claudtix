@@ -86,6 +86,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
             role_counts = await store.role_counts(guild)
         except Exception:
             custom_warning = "Die Rollen-Zähler sind noch nicht verfügbar: Die Mitgliederliste ist unvollständig."
+    category = store.category_of(guild, settings, custom)
     counters = []
     for entry in custom:
         role = guild.get_role(entry["role_id"])
@@ -111,6 +112,8 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         **{f"{kind}_enabled": settings[f"{kind}_enabled"] for kind in store.KINDS},
         "counts": counts,
         "channels": channels,
+        "category_id": str(category.id) if category else None,
+        "category_name": category.name if category else None,
         "can_manage_channels": can_manage,
         "bot_administrator": bot_permissions.administrator(guild),
         "warning": ("Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben." if not can_manage
@@ -163,7 +166,7 @@ async def _patch_settings(guild_id: int, data: dict, bot):
     updates = {key: value for key, value in data.items() if key in allowed}
     if any(not isinstance(value, bool) for value in updates.values()):
         raise HTTPException(400, "Der Aktivierungsstatus muss ein Schalterwert sein.")
-    if not updates and "custom_counters" not in data and "counter_styles" not in data:
+    if not updates and "custom_counters" not in data and "counter_styles" not in data and "category_id" not in data:
         raise HTTPException(400, "Keine Server-Stats-Einstellung übermittelt.")
 
     actor = str(data.get("actor") or "")
@@ -205,19 +208,47 @@ async def _patch_settings(guild_id: int, data: dict, bot):
     if not bot_permissions.allows(guild, "manage_channels"):
         raise HTTPException(403, "Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben.")
 
+    move = "category_id" in data
+    category = None
+    settings = await store.get(guild_id)
+    current = await store.custom_entries(guild_id)
+    if move and data["category_id"]:
+        raw = data["category_id"]
+        category = guild.get_channel(int(raw)) if isinstance(raw, str) and raw.isascii() and raw.isdigit() and len(raw) <= 20 else None
+        if str(getattr(category, "type", "")) != "category":
+            raise HTTPException(400, "Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.")
+        if not bot_permissions.allows(guild, "view_channel", "manage_channels", channel=category):
+            raise HTTPException(403, "In dieser Kategorie fehlen dem Bot die Rechte „Kanal ansehen“ und „Kanäle verwalten“.")
+    elif not move:
+        category = store.category_of(guild, settings, current)
+    if category is not None:
+        # Discord allows 50 channels per category. Check before anything is saved.
+        planned = [settings[f"{kind}_channel_id"] for kind in allowed_kinds
+                   if updates.get(f"{kind}_enabled", settings[f"{kind}_enabled"])]
+        known = {entry["id"]: entry["channel_id"] for entry in current}
+        planned += [known.get(entry["id"]) for entry in (custom if custom is not None else current) if entry["enabled"]]
+        inside = {channel.id for channel in category.channels}
+        existing = {channel.id for channel in store.counter_channels(guild, settings, current)}
+        arriving = sum(1 for i in planned if i not in inside and (move or i not in existing))
+        if arriving and len(inside) + arriving > 50:
+            raise HTTPException(400, "Diese Kategorie ist voll. Discord erlaubt höchstens 50 Kanäle je Kategorie.")
+
     cog = bot.get_cog("ServerStats")
     if cog is None:
         raise HTTPException(503, "Das Server-Stats-Modul ist noch nicht bereit.")
 
     try:
-        await cog.configure_guild(guild, updates, custom, actor, styles=styles)
+        outcome = await cog.configure_guild(guild, updates, custom, actor, styles=styles,
+                                            move=move, category_id=category.id if category else None)
     except Exception as exc:
         raise HTTPException(502, f"Die Statistikkanäle konnten nicht aktualisiert werden: {exc}")
 
     result = await _payload(bot, guild, await store.get(guild_id), premium=premium)
+    if move and (outcome or {}).get("unmoved"):
+        result["warning"] = "Einige Statistikkanäle konnten nicht verschoben werden. Prüfe die Bot-Rechte und speichere die Kategorie erneut oder verschiebe sie in Discord."
     await feature_audit.log_action(
         "server_stats_changed",
         actor=actor,
-        detail=f"guild {guild_id}: {updates}; styles: {list(styles) if styles is not None else 'unchanged'}; custom counters: {len(custom) if custom is not None else 'unchanged'}",
+        detail=f"guild {guild_id}: {updates}; category: {(category.id if category else 'none') if move else 'unchanged'}; styles: {list(styles) if styles is not None else 'unchanged'}; custom counters: {len(custom) if custom is not None else 'unchanged'}",
     )
     return result
