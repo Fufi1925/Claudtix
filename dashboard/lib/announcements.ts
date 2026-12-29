@@ -258,7 +258,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     guilds: [BOT_GUILD_ID], channelLog: true, date: "29.12.2026", accent: "#8e8e93",
     blocks: [
       { type: "text", text: "# {{emoji:server}} Open your dashboard" },
-      { type: "text", text: "The homepage now opens the server list directly and starts loading it in advance for signed-in users." },
+      { type: "text", text: "The homepage prepares the server list for signed-in users. Signed-out visitors go straight to sign-in and return to the server list afterwards." },
       { type: "text", text: "{{emoji:settings}} Account navigation, profile and Premium load independently. Account and dashboard share Discord server requests. If the server list is unavailable, you can retry it." },
     ],
   },

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { useSession } from "next-auth/react";
+import { loginUrl } from "@/lib/auth-navigation";
 import {
   ArrowDown,
   ArrowRight,
@@ -1030,17 +1031,21 @@ export function LiveNumbers({
   );
 }
 
-function DashboardLinkLabel({ copy }: { copy: Copy }) {
+function DashboardLinkLabel({ copy, guest }: { copy: Copy; guest: boolean }) {
   const { pending } = useLinkStatus();
   return <>
-    <span aria-live="polite">{pending ? copy("Server werden geladen …", "Loading servers…") : copy("Dashboard öffnen", "Open dashboard")}</span>
+    <span aria-live="polite">{pending
+      ? guest ? copy("Anmeldung öffnen …", "Opening sign-in…") : copy("Server werden geladen …", "Loading servers…")
+      : copy("Dashboard öffnen", "Open dashboard")}</span>
     <LayoutDashboard aria-hidden size={16} />
   </>;
 }
 
 export function NewHomepage() {
-  const { data: session } = useSession();
-  const canPrefetch = Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked && !session.securityUnavailable);
+  const { data: session, status } = useSession();
+  const guest = status === "unauthenticated";
+  const destination = guest ? loginUrl("/dashboard/guilds") : "/dashboard/guilds";
+  const canPrefetch = guest || Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked && !session.securityUnavailable);
   const { language } = useLanguage();
   const copy: Copy = (de, en) => (language === "en" ? en : de);
   const root = useRef<HTMLElement>(null);
@@ -1153,8 +1158,8 @@ export function NewHomepage() {
               {copy("Zu Discord hinzufügen", "Add to Discord")}
               <ArrowRight size={17} />
             </a>
-            <Link href="/dashboard/guilds" prefetch={canPrefetch} className={styles.secondary}>
-              <DashboardLinkLabel copy={copy} />
+            <Link href={destination} prefetch={canPrefetch} className={styles.secondary}>
+              <DashboardLinkLabel copy={copy} guest={guest} />
             </Link>
           </div>
           <span className={styles.heroFootnote}>
@@ -1485,7 +1490,7 @@ export function NewHomepage() {
                   "Mit Discord anmelden. Deinen Server auswählen.",
                   "Sign in with Discord. Choose your server.",
                 ),
-                href: "/dashboard/guilds",
+                href: destination,
                 icon: LayoutDashboard,
               },
               {

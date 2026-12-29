@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c6b38d7bb14b43e0573cb2ffc777c84eac01896c",
+   "at": "1798567055",
+   "subject": "Dashboard direkt öffnen und Kontobereiche unabhängig laden",
+   "body": "```diff\n- Die Startseite führte über eine zusätzliche geschützte Weiterleitung zur Serverliste.\n- Das Konto wartete auf alle Dienste. Discord-Server wurden doppelt abgefragt.\n+ Angemeldete Nutzer laden die Serverauswahl vorab. Der Button öffnet sie direkt.\n+ Konto und Firewall werden parallel geprüft. Ein Ausfall startet keine neue Discord-Anmeldung.\n+ Kontobereiche laden unabhängig und teilen sich laufende Anfragen.\n```\n\nAuf der Startseite „Dashboard öffnen“ wählen. Während der Navigation zeigt der Button den Ladezustand. Die Prüfung von Sperren und Sitzungswiderrufen beginnt parallel zur Firewall, alle Entscheidungen bleiben erforderlich. Beim vorübergehenden Ausfall der Sicherheitsprüfung öffnet die Serverliste die geschützte Wiederherstellung. Unter „Mein Konto“ stehen Navigation und Einstellungen unabhängig von Discord und Premium bereit. Fehlgeschlagene Serverabfragen lassen sich bei „KI verbinden“ erneut starten.\n\n67 JavaScript-Tests einschließlich OAuth, Zugriffsschutz, Serverauswahl und verzögerter Kontodaten sowie die 15 Konto-Vertragsprüfungen bestanden. Keine Zeitgarantie für externe Dienste."
+  },
+  {
    "commit": "a470872243e86d0ca8382a5998b3b82947376531",
    "at": "1798566334",
    "subject": "Endlosschleife beim Abschluss der Discord-Anmeldung abfangen",

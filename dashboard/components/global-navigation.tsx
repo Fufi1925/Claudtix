@@ -34,6 +34,7 @@ export function GlobalNavigation() {
     Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const showLogin = status !== "loading" && !signedIn;
   const loginHref = loginUrl("/dashboard/guilds");
+  const dashboardHref = status === "unauthenticated" ? loginHref : "/dashboard/guilds";
   const copy = (de: string, en: string) => (language === "en" ? en : de);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -48,7 +49,7 @@ export function GlobalNavigation() {
   const links =
     homepage
       ? [
-          { href: "/dashboard/guilds", label: "Dashboard" },
+          { href: dashboardHref, label: "Dashboard" },
           { href: `${home}#cloudy`, label: "Cloudy" },
           { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
           { href: `${home}#premium`, label: "Premium" },
@@ -62,7 +63,7 @@ export function GlobalNavigation() {
           { href: "/team", label: "Team" },
           { href: "/growth", label: copy("Wachstum", "Growth") },
         ] : [
-          { href: "/dashboard/guilds", label: "Dashboard" },
+          { href: dashboardHref, label: "Dashboard" },
           { href: "/team", label: "Team" },
           { href: "/growth", label: copy("Wachstum", "Growth") },
           {
