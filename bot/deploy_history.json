@@ -1,6 +1,18 @@
 {
  "commits": [
   {
+   "commit": "682e1d266ece56e4a74941ae55a9a7075b9abf57",
+   "at": "1798498892",
+   "subject": "Merge pull request #20 from Fufi1925/claude/stoic-brahmagupta-450003",
+   "body": "Neue Startseite zum Testen unter /new-homepage-2027"
+  },
+  {
+   "commit": "39a9c93207c4c236dab492a9e2890f2b4dc2d6ee",
+   "at": "1798498687",
+   "subject": "Neue Startseite zum Testen unter /new-homepage-2027",
+   "body": "Unter `/new-homepage-2027` steht eine neue Startseite zum Ausprobieren. Die normale Startseite bleibt unverändert, und Suchmaschinen nehmen die Testseite nicht auf.\n\nBeim Scrollen geht es durch die Wolken: Oben steht „CloudTIX“ groß zwischen zwei Wolkenschichten, Cloudy sitzt auf dem Schriftzug. Danach folgen drei Handy-Vorschauen, vier Tasten für die Funktionen, Live-Zahlen, ein Abschnitt für Cloudy, drei Schritte zum Start und häufige Fragen. Handy und PC haben jeweils eine eigene Aufteilung.\n\nSo wird sie benutzt: Ein Klick auf ein seitliches Handy holt es nach vorn. Die Tasten lassen sich an- und ausschalten, das ist nur eine Vorführung und ändert keinen Server. Cloudy hüpft beim Antippen. Die Links der Navigation springen innerhalb der Testseite.\n\n```diff\n- Einen neuen Startseiten-Entwurf gab es nur als Bild.\n- Die Navigation hatte auf jeder Seite einen festen dunklen Rahmen.\n+ /new-homepage-2027 zeigt die neue Startseite für Handy und PC, auf Deutsch und Englisch.\n+ Auf der Testseite liegt die Navigation oben ohne Rahmen über dem Himmel und bekommt ihn beim Scrollen.\n```\n\nGeprüft: TypeScript und Produktionsbuild ohne Fehler. Im Browser mit Breiten von 340 bis 1920 Pixeln kein seitliches Scrollen. Tasten, Handy-Wechsel, Fragen, Cloudy, Navigation und Handy-Menü per Maus, Touch oder Tastatur bedient, dazu reduzierte Bewegung auf dem Handy. Die Startseite `/` zeigt weiter das bisherige Design. Von 307 Node-Tests bestehen 298, einer wird übersprungen, acht Firewall- und Login-Tests brechen in dieser Umgebung wie bisher ab. Bei den Python-Tests schlagen dieselben fehl wie vorher. Safari wurde nicht getestet.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgFeDdeNw82gLFixg61"
+  },
+  {
    "commit": "eaa4bfde9a14730f4e319332ba633cc221fab781",
    "at": "1798497300",
    "subject": "Rechtlicher Bereich neu, Boost-Premium online widerrufen (#19)",

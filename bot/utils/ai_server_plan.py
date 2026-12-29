@@ -16,6 +16,9 @@ def validate_step(step):
             check(isinstance(value,str) and 0<len(value.strip())<=90 and not any(c in value for c in "/@\n\x00"),"Invalid resource name")
         check("category" not in step or kind in ("text","voice"),"Unexpected category")
         check("template" not in step or kind=="role" and step["template"] in ("support","moderator","senior","lead"),"Invalid role template")
+    elif kind=="settings" and step.get("module")=="giveaways":
+        check(set(step)=={"kind","module","changes","id"}, "Choose a giveaway ID and changes")
+        ai.validate("giveaways",step["changes"])
     elif kind=="settings":
         module=step.get("module")
         check(isinstance(module,str) and module in ai.FIELDS and not step.keys()-{"kind","module","changes","panel"},"Unknown module")
@@ -26,6 +29,16 @@ def validate_step(step):
         from api.routes.dashboard_ai import CONNECT_MODULES
         check(set(step)=={"kind","module","enabled"} and isinstance(step["module"],str) and
               step["module"] in CONNECT_MODULES and type(step["enabled"]) is bool,"Invalid module switch")
+    elif kind=="publish" and step.get("module")=="giveaways":
+        check(not step.keys()-{"kind","module","changes","channel","request_id"}, "Invalid giveaway publisher")
+        fields=step.get("changes")
+        check(isinstance(fields,dict) and "prize" in fields and ("channel" in fields) != ("channel" in step),
+              "Choose prize and one channel")
+        ai.validate("giveaways",fields)
+        check(len(fields.get("image_url",""))<=400,"Invalid image_url")
+        if "request_id" in step:
+            key=step["request_id"]
+            check(isinstance(key,str) and 1<=len(key.strip())<=100,"Invalid request ID")
     elif kind=="publish":
         check(step.get("module") in ("tickets","verification","counting") and not step.keys()-{"kind","module","channel","panel"},"Invalid publisher")
     elif kind in ("setup_support","repair_tickets"):
@@ -56,8 +69,51 @@ async def prepare(bot,d,args):
     guild,actor=await principal(bot,d)
     steps=args.get("steps")
     check(isinstance(steps,list) and 1<=len(steps)<=24,"Choose one to twenty four steps")
+    from api.routes.dashboard_ai import _normal, _unique
+    planned = set()
+
+    def reference(kind, name):
+        check(isinstance(name,str) and bool(_normal(name)), "Invalid resource reference")
+        if (kind,_normal(name)) in planned and not name.isdecimal():
+            return
+        if kind=="role":
+            options=guild.roles
+        else:
+            channels={"voice":"voice_channels","category":"categories","text":"text_channels"}
+            options=[c for c in getattr(guild,channels[kind],[])
+                     if all(c.permissions_for(m).view_channel for m in (actor,guild.me))]
+        if name.isdecimal() and len(name)>=17:
+            check(any(str(obj.id)==name for obj in options),"Missing resource",422)
+        else:
+            _unique(options,name)
+
     for step in steps:
         validate_step(step)
+        kind=step["kind"]
+        for field,target in (("role","role"),("channel","text"),("category","category")):
+            if field in step:
+                if kind=="setup_support" and field=="channel":
+                    planned.add(("text",_normal(step[field])))
+                else:
+                    reference(target,step[field])
+        module=step.get("module")
+        if kind=="settings" and module=="giveaways":
+            await ai.prepare(bot,d,dict(action="update",module=module,id=step["id"],changes=step["changes"]))
+        for field,value in step.get("changes",{}).items():
+            spec=ai.FIELDS[module][field]
+            if spec=="channel":
+                reference("voice" if module=="music" else "text",value)
+            elif spec in ("roles","channels"):
+                for name in value:
+                    reference("role" if spec=="roles" else "text",name)
+            elif spec=="ticket_categories":
+                for patch in value:
+                    roles=patch.get("staff_roles",[])
+                    check(isinstance(roles,list),"Invalid staff_roles")
+                    for name in roles:
+                        reference("role",name)
+        if kind in ("category","text","voice","role"):
+            planned.add((kind,_normal(step["name"])))
     # Bind approval to the existing inventory, including changes to role permissions.
     import hashlib
     state=sorted((r.id,r.name,r.permissions.value,r.position) for r in guild.roles)
@@ -133,10 +189,12 @@ async def execute(bot,d,op):
         else:
             args={k:v for k,v in step.items() if k!="kind"}
             args["action"]="update" if kind=="settings" else ("send_rules" if args["module"]=="counting" else "send_panel")
+            if kind=="publish" and args["module"]=="giveaways":
+                args["action"]="create"
             item=await ai.prepare(bot,d,args)
             missing=False
             try:
-                if kind=="settings" and "channel_id" in item:
+                if kind=="settings" and item["module"]!="giveaways" and "channel_id" in item:
                     await ai.snapshot(item["module"],guild,actor,bot)
             except HTTPException as error:
                 if not (error.status_code==404 and error.detail=="Dashboard: Channel unavailable"
@@ -151,10 +209,13 @@ async def execute(bot,d,op):
                 item["verified"]=True
             else:
                 result=await ai.checked_apply(bot,d,item)
+            if item["module"]=="giveaways":
+                report.update(id=result["id"], ends_at=result["ends_at"])
             if result.get("url"):report["url"]=result["url"]
             from api.routes.dashboard_ai import _record
             _record(d,[item],"applied")
-        if kind in ("settings","switch","category","role","text","voice"):
+        # Replaying a giveaway edit can reopen an ended draw or reset its clock.
+        if kind in ("switch","category","role","text","voice") or (kind=="settings" and step["module"]!="giveaways"):
             saved=ai.workspace(d.owner,"blueprint")
             key="|".join(str(step.get(k,"")) for k in ("kind","name","module","panel"))
             if kind=="settings":

@@ -16,7 +16,10 @@ def test_dashboard_ai_is_allowlisted_and_guild_scoped():
     # Check this route's gate, not a call for an unrelated dashboard module.
     gate = bff.split('if (scope === "dashboard-ai") {', 1)[1].split("\n  }", 1)[0]
     assert "if (!session?.user?.id)" in gate
-    assert "await verifyGuildAccess(guildId, await sessionForRequest(request))" in gate
+    assert "const session = await sessionForRequest(request)" in gate
+    assert "const [access, owner] = await Promise.all([" in gate
+    assert "verifyGuildAccess(guildId, session)" in gate
+    assert "managesGuildOnDiscord(guildId, session)" in gate
     assert gate.index("if (!access.allowed)") < gate.index("return { ok: true }")
     assert "deny(access.status, access.reason)" in gate
     assert "x-firewall-actor" in route

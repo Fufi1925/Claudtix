@@ -252,6 +252,18 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "connector-giveaways",
+    label: "Channel Log · Connector giveaways",
+    summary: "Manage giveaways and review server changes across sessions.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "29.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:giveaway}} Giveaways in the connector" },
+      { type: "text", text: "Preview a giveaway before posting. Publish with a join button, live count and automatic draw. List, inspect, edit, end, reroll or cancel it. Reuse the same request ID to prevent duplicate posts." },
+      { type: "text", text: "{{emoji:settings}} Plans check channels and roles. Music settings remain readable after a channel disappears. Button and menu emoji IDs keep every digit." },
+      { type: "text", text: "{{emoji:check}} Clients with private cookies can resume a session. Reconnect to see your server history and undo supported changes." },
+    ],
+  },
+  {
     id: "2026-12-admin-rebuild",
     label: "Channel Log · Admin area",
     summary: "The team’s admin area, rebuilt from the ground up.",

@@ -237,6 +237,10 @@ def _record(d, ops, result):
     del d.history[50:]
     d.restores={k:v for k,v in d.restores.items() if any(i.get("undo")==k for i in d.history)}
 
+    if d.owner:
+        from utils.ai_dashboard import workspace
+        workspace(d.owner,"history",dict(history=d.history,restores=d.restores))
+
 
 AUTOMATIC = {"counting", "leveling", "music", "todo"}
 _devices: dict[str, Device] = {}
@@ -864,6 +868,8 @@ async def _apply_connected(bot, d, ops):
                 report["reason"]=str(error.detail)[:160]
                 raise
             step["outcome"]=report["status"]="applied"
+            if step["module"]=="giveaways":
+                report["output"]=result
             report["verified"]=step.get("verified")
             if batch:
                 ai_dashboard.workspace(d.owner,"job",{"remaining":ops[index+1:],"uncertain":False,"at":int(time.time())})
@@ -965,8 +971,21 @@ async def _public_feed(bot, topic):
     return result
 
 
+def _wire_ids(value):
+    # Discord component dictionaries contain nested integer snowflakes.
+    if isinstance(value, dict):
+        return {k:_wire_ids(v) for k,v in value.items()}
+    if isinstance(value, (list,tuple)):
+        return [_wire_ids(v) for v in value]
+    return str(value) if type(value) is int and value > 2**53-1 else value
+
+
 @router.post("/device")
 async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
+    return _wire_ids(await _device_call(request,data,bot))
+
+
+async def _device_call(request, data, bot):
     if (getattr(request.state, "trusted_actor", None) or {}).get("service") != "public":
         raise HTTPException(403)
     _expire()
@@ -1049,14 +1068,21 @@ async def device_call(request: Request, data: DeviceCall, bot=Depends(get_bot)):
                 raise HTTPException(409,"Restore the same target one step at a time")
         elif action=="steps":
             steps=data.args.get("steps")
-            if not isinstance(steps,list) or not 1<=len(steps)<=8 or not all(isinstance(x,dict) and x.get("action") in ("update","send_panel","send_rules","copy_panel") for x in steps):
+            if not isinstance(steps,list) or not 1<=len(steps)<=8:
                 raise HTTPException(400,"Invalid steps")
+            for step in steps:
+                if not isinstance(step,dict):
+                    raise HTTPException(400,"Invalid steps")
+                actions = (("create","update","end","reroll","cancel") if step.get("module")=="giveaways"
+                           else ("update","send_panel","send_rules","copy_panel"))
+                if step.get("action") not in actions:
+                    raise HTTPException(400,"Invalid steps")
             prepared=[await run_on_bot_loop(ai_dashboard.prepare(bot,d,x)) for x in steps]
         else:
             prepared=[await run_on_bot_loop(ai_dashboard.prepare(bot,d,data.args))]
         op=prepared[0]
         d.tested = True
-        if data.args.get("action")=="read":
+        if action in ("read","preview","list"):
             return op
     if data.action in ("propose", "discord", "dashboard"):
         if d.pending or d.busy:
@@ -1153,6 +1179,9 @@ async def connection(request: Request, guild_id: int, data: dict, bot=Depends(ge
         d = next((item for item in _devices.values() if not item.owner and item.code == code), None)
         if not d or not bot.get_guild(guild_id):
             raise HTTPException(400, "Invalid code or server")
+        from utils.ai_dashboard import workspace
+        saved = workspace(owner,"history")
+        d.history, d.restores = saved.get("history",[]), saved.get("restores",{})
         d.binding = secrets.token_hex(16)
         _ended.pop(owner,None)
         d.mode = "ask"

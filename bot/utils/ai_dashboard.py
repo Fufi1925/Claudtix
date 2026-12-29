@@ -10,6 +10,9 @@ def booleans(keys):
 
 MODE = ["reset", "continue"]
 FIELDS = {
+    "giveaways": {"prize":200,"channel":"channel","winners":[1,20],"duration":[1,86400],
+                  "heading":200,"description":2000,"button_text":80,"button_emoji":32,
+                  "image_url":"url","color":[0,0xffffff]},
     "counting": {
         **booleans("enabled require_alternate delete_wrong allow_chat react_success save_record"),
         "channel": "channel", "current": [0, 2147483647], "mode": MODE,
@@ -60,7 +63,7 @@ TICKET_CATEGORY_FIELDS = {"category": "current name", "name": 80, "emoji": 128, 
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
-    return {"fields":FIELDS, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
+    return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"Send categories alone as a list of patches. null in settings restores the default or inherits"},"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
@@ -272,7 +275,9 @@ async def snapshot(module, guild, member, bot):
         info = await leveling.store.get_settings(await leveling._db(),gid)
     key = channel_key(module)
     result = {k:v for k,v in info.items() if k in FIELDS[module] or k==key or module=="counting"}
-    if info.get(key):
+    if module=="music" and not any(str(c.id)==str(info.get(key)) for c in guild.voice_channels):
+        result.update(channel=None, channel_id=None, warnings=["Voice channel missing or unavailable"])
+    elif info.get(key):
         target = channel_for(guild,member,info[key],module=="music")
         result[key] = str(target.id)
         result["channel_name"] = target.name
@@ -280,7 +285,7 @@ async def snapshot(module, guild, member, bot):
     return result
 
 
-async def prepare(bot, device, args):
+async def prepare(bot, device, args, *, execute_giveaway=False):
     from api.routes.dashboard_ai import _unique
     actor,gid = device.owner
     guild = bot.get_guild(gid)
@@ -289,6 +294,8 @@ async def prepare(bot, device, args):
     check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Manage Server required",403)
     action = args.get("action")
     module = args.get("module")
+    if module=="giveaways":
+        return await giveaway(bot,device,guild,member,args,execute_giveaway)
     if action=="copy_panel" and module=="tickets":
         check(set(args)=={"action","module","source","panel"} and all(isinstance(args[k],str) and args[k].strip() for k in ("source","panel")),"Choose source and target")
         panels = (await snapshot(module,guild,member,bot))["panels"]
@@ -551,9 +558,13 @@ async def inspect_server(bot, device, args):
     check(member.guild_permissions.manage_guild and device.expires>time.monotonic(),"Manage Server required",403)
     action = args["action"]
     if action=="history":
-        return {"history":device.history,"scope":"current session"}
+        return {"history":device.history,"scope":"server and account"}
     if action=="diagnose" and args.get("module","tickets")!="tickets":
         module = args["module"]
+        if module=="giveaways":
+            state = await giveaway(bot,device,guild,member,{"action":"list"})
+            state["module_enabled"] = await guild_modules.get_enabled(gid,module)
+            return {"settings":state,"issues":[] if state["module_enabled"] else ["Disabled"]}
         check(isinstance(module,str) and module in FIELDS,"Unknown module")
         state = await snapshot(module,guild,member,bot)
         issues = list(state.get("warnings") or [])
@@ -613,6 +624,9 @@ def selected(op, state):
 
 
 async def checked_apply(bot, d, op):
+    if op["module"]=="giveaways":
+        args = {k:v for k,v in op.items() if k in ("module","action","id","changes","request_id")}
+        return await prepare(bot,d,args,execute_giveaway=True)
     if op["action"]!="update" or op["module"]=="sticky" or "categories" in op["changes"]:
         return await apply(bot,d,op)
     module=op["module"]
@@ -637,19 +651,29 @@ async def checked_apply(bot, d, op):
     return result
 
 
-def workspace(owner, kind, value=None):
-    """Keep server preferences and per-operator checkpoints separate from credentials."""
-    import os, json, tempfile
+def workspace_path(owner,kind):
+    import os
     from pathlib import Path
     actor,gid=owner
     root=Path(os.getenv("DATA_DIR") or Path.home()/"data")/"ai-workflows"
-    path=root/f"{int(gid)}-{0 if kind=='style' else int(actor)}-{kind}.json"
+    return root/f"{int(gid)}-{0 if kind=='style' else int(actor)}-{kind}.json"
+
+
+def workspace(owner, kind, value=None):
+    """Keep server preferences and per-operator checkpoints separate from credentials."""
+    import os, json, tempfile
+    path = workspace_path(owner,kind)
+    root = path.parent
     if value is None:
         try:
             return json.loads(path.read_text())
         except FileNotFoundError:
             return {}
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
+    if kind=="history" or kind.startswith("giveaway-"):
+        from utils import shared_json
+        shared_json.write(path,value)
+        return value
     with tempfile.NamedTemporaryFile(mode="w",dir=root,delete=False) as f:
         json.dump(value,f)
     os.replace(f.name,path)
@@ -979,3 +1003,100 @@ async def manage_role(bot,d,args,approved=None):
     approved.update(verified=verified,before_role=previous,after_role=current,role_id=rid,role_name=role.name)
     if action!="delete":d.last_role=rid
     return {"operation":action,"role":describe(role),"member_id":op["member_id"],"verified":verified}
+
+
+GIVEAWAY_ACTIONS = ("create", "preview", "list", "read", "update", "end", "reroll", "cancel")
+
+
+async def giveaway(bot, device, guild, member, args, execute=False):
+    """Use the dashboard routes for every Discord mutation, including the draw."""
+    import hashlib
+    import json
+    from api.routes import giveaways as api
+    from api.routes.dashboard_ai import _unique
+
+    actor, gid = device.owner
+    action = args["action"]
+    check(action in GIVEAWAY_ACTIONS, "Invalid giveaway action")
+    check(not args.keys() - {"action","module","changes","channel","id","request_id"}, "Unexpected giveaway field")
+    fields = args.get("changes", {})
+    check(isinstance(fields, dict), "Invalid giveaway fields")
+    fields = fields.copy()
+    if "channel" in args:
+        check("channel" not in fields, "Choose one destination")
+        fields["channel"] = args["channel"]
+    creating = action in ("create", "preview")
+    if creating or action == "update":
+        validate("giveaways", fields)
+        check(len(fields.get("image_url","")) <= 400, "Invalid image_url")
+    else:
+        check(not fields, "Unexpected giveaway changes")
+    mid = args.get("id")
+    if creating or action == "list":
+        check("id" not in args, "Unexpected giveaway ID")
+    else:
+        check(isinstance(mid,str) and mid.isascii() and mid.isdecimal() and 17 <= len(mid) <= 20
+              and 0 < int(mid) < 2**63, "Choose a giveaway ID")
+    request_id = args.get("request_id")
+    check(request_id is None or creating and isinstance(request_id,str) and 1 <= len(request_id.strip()) <= 100,
+          "Invalid request ID")
+    if action == "list":
+        result = await api.list_giveaways(gid, bot)
+        visible = {str(c.id) for c in guild.text_channels
+                   if all(c.permissions_for(m).view_channel for m in (member,guild.me))}
+        rows = [dict(row,id=row["message_id"]) for row in result["giveaways"] if row["channel_id"] in visible]
+        return dict(giveaways=rows, running=sum(row["running"] for row in rows))
+    if creating:
+        check({"prize","channel"} <= fields.keys(), "Choose prize and channel")
+        name = fields["channel"]
+        cid = name if name.isdecimal() else _unique(guild.text_channels,name)
+        fields.update(channel=cid, winners=fields.get("winners",1), duration=fields.get("duration",60))
+    else:
+        check("channel" not in fields, "Cannot move a posted giveaway")
+        record = await api.store.get(await api._db(),gid,int(mid))
+        check(record is not None, "Unknown giveaway",404)
+        cid = str(record["channel_id"])
+    channel_for(guild, member, cid, send=action!="read")
+    if action == "read":
+        return dict(await api.giveaway_detail(gid,int(mid),bot), id=mid)
+    if action=="create":
+        check(await guild_modules.get_enabled(gid,"giveaways"), "Giveaways disabled",409)
+    aliases = {"heading":"title","button_text":"button_label","duration":"duration_minutes",
+               "color":"colour","channel":"channel_id"}
+    data = {aliases.get(k,k):v for k,v in fields.items()}
+    data["actor"] = actor
+    if action == "preview":
+        sample = dict(api.read_fields(data,partial=False), prize=data["prize"], host_id=actor,
+                      winners=data["winners"], ends_at=time.time()+data["duration_minutes"]*60, message_id=0)
+        view = api.build_view(sample,entries=0,guild=guild)
+        return dict(preview=view.to_components(), changes=fields, ends_at=sample["ends_at"])
+    if not execute:
+        return dict(type="dashboard", module="giveaways", action=action, changes=fields,
+                    channel_id=cid, **({"id":mid,"name":f"{record['prize']} · {mid}"} if mid else {}),
+                    **({"request_id":request_id} if request_id else {}))
+    if creating:
+        digest = hashlib.sha256(json.dumps(fields,sort_keys=True).encode()).hexdigest()
+        key = "giveaway-" + hashlib.sha256((request_id or digest).encode()).hexdigest()
+        from utils import shared_json
+        # Reserve across workers before Discord can receive the post.
+        with shared_json.transaction(workspace_path(device.owner,key)):
+            saved = workspace(device.owner,key)
+            if saved and (request_id or time.time()-saved["at"] < 3600):
+                check(saved["digest"]==digest, "Request ID already used",409)
+                check("result" in saved, "Check giveaway list before retry",409)
+                return saved["result"]
+            reservation = workspace(device.owner,key,dict(at=time.time(),digest=digest))
+        result = await api.create_giveaway(gid,data,bot)
+        mid = result["message_id"]
+    elif action == "cancel":
+        result = await api.cancel_giveaway(gid,int(mid),actor,bot)
+    else:
+        handler = {"end":api.end_giveaway,"reroll":api.reroll_giveaway,"update":api.update_giveaway}[action]
+        result = await handler(gid,int(mid),data,bot)
+    if action != "cancel":
+        record = await api.store.get(await api._db(),gid,int(mid))
+    result.update(id=mid,message_id=mid,ends_at=record["ends_at"],
+                  url=f"https://discord.com/channels/{gid}/{cid}/{mid}")
+    if creating:
+        workspace(device.owner,key,dict(reservation,result=result))
+    return result

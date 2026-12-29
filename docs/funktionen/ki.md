@@ -40,6 +40,14 @@ Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein
 2. Der Assistent zeigt einen Code, der fünf Minuten gilt.
 3. Den Code unter [Mein Konto → KI verbinden](https://cloudtix.vercel.app/konto#ki-verbinden) bestätigen und den Server auswählen.
 
+Die Kopplung gilt eine Stunde und endet bei Trennung oder Bot-Neustart. Der Assistent muss seine Sitzungskennung behalten. Bei einer erneuten Initialisierung kann er die Sitzung auch über sein privates Cookie fortsetzen. Für häufig wechselnde Sitzungen kannst du den privaten Connector-Schlüssel aus deinem Konto im Client hinterlegen.
+
+Mit `change_history` siehst du die letzten 50 Aktionen für dein Konto auf diesem Server auch nach erneuter Kopplung. Nur Einträge mit einer Undo-ID lassen sich über `undo_change` zurücknehmen.
+
+Bei Gewinnspielen kannst du zuerst eine Vorschau ohne Veröffentlichung anfordern. Gib Preis, Kanal, Gewinnerzahl und Laufzeit in Minuten an. Überschrift, Beschreibung, Buttontext, Emoji, Bild und Farbe sind optional. In `ask` und `auto` bestätigst du Änderungen im Konto. In `full` werden sie direkt ausgeführt. Verwende bei Wiederholungen dieselbe `request_id`. Ohne Schlüssel fasst CloudTIX identische Aufrufe eine Stunde lang zusammen.
+
+Über den Teilnahmebutton zählt der Bot die Einträge und lost am Ende automatisch aus. Mit der Nachrichten-ID kannst du das Gewinnspiel abfragen, bearbeiten, vorzeitig beenden, neu auslosen oder abbrechen. Eine neue Laufzeit beginnt beim Speichern.
+
 Bei Tickets kann der Assistent Panel, Kategorien, Eröffnungsfragen, Bilder und Erinnerungen bearbeiten. Eine Kategorie mit offenen Tickets lässt sich so nicht löschen. Gelöschte Kategorien kommen nicht zurück.
 
 Zu Beginn fragt CloudTIX bei jeder Änderung nach. Ob der Assistent mehr selbst darf, bestimmst nur du im Konto. Gib Zugangsdaten nie in einen Chat ein.

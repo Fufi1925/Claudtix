@@ -8,12 +8,12 @@ const banner = { type: "string", enum: ["none", "welcome", "welcome-de"] };
 const tools = [
   {
     name:"server_plan",
-    description:"Use for whole-server setup and repairs. preview_plan validates syntax. run_plan performs up to 24 ordered steps, stopping on failure. Create category before text or voice (optional category), role with optional template, settings with module and catalog changes (names supported), switch with module and enabled, setup_support with role/name/channel, repair_tickets with panel, publish with module and optional channel/panel. repair_plan restores drift from your saved settings, switches and missing named resources. It never republishes. Diagnose unsaved modules and supply explicit repair steps for those. Review status before retrying. Do not repeat published steps.",
+    description:"Use for whole-server setup and repairs. preview_plan checks syntax and channel and role references. For giveaways use publish with channel and changes including prize, optional request_id. Use settings with string id to edit an existing giveaway. run_plan performs up to 24 ordered steps, stopping on failure. Create category before text or voice (optional category), role with optional template, settings with module and catalog changes (names supported), switch with module and enabled, setup_support with role/name/channel, repair_tickets with panel, publish with module and optional channel/panel. repair_plan restores drift from your saved settings, switches and missing named resources. It never republishes. Diagnose unsaved modules and supply explicit repair steps for those. Review status before retrying. Do not repeat published steps.",
     inputSchema:{type:"object",required:["action"],additionalProperties:false,properties:{
       action:{type:"string",enum:["preview_plan","run_plan","repair_plan"]},
       steps:{type:"array",minItems:1,maxItems:24,items:{type:"object",required:["kind"],additionalProperties:false,properties:{
         kind:{type:"string",enum:["category","text","voice","role","settings","switch","setup_support","repair_tickets","publish"]},
-        ...Object.fromEntries(["name","category","template","module","panel","channel","role","description"].map(k=>[k,{type:"string"}])),
+        ...Object.fromEntries(["request_id","id","name","category","template","module","panel","channel","role","description"].map(k=>[k,{type:"string"}])),
         enabled:{type:"boolean"},changes:{type:"object",additionalProperties:true}
       }}}
     }}
@@ -31,9 +31,9 @@ const tools = [
   },
   {
     name:"publish_dashboard",
-    description:"Publish a real configured Discord verification panel with a working verify button, ticket panel, or counting rules. Use the configured channel by default or channel by name for an extra copy. Optional panel selects a ticket panel. Check status and return the resulting Discord URL. Never recreate these controls as link buttons.",
+    description:"Create giveaways with channel and changes.prize (reuse request_id on retry). Publish a real configured Discord verification panel with a working verify button, ticket panel, or counting rules. Use the configured channel by default or channel by name for an extra copy. Optional panel selects a ticket panel. Check status and return the resulting Discord URL. Never recreate these controls as link buttons.",
     inputSchema:{type:"object",additionalProperties:false,required:["module"],properties:{
-      module:{type:"string",enum:["verification","tickets","counting"]},channel:{type:"string"},panel:{type:"string"}
+      module:{type:"string",enum:["verification","tickets","counting","giveaways"]},changes:{type:"object"},request_id:{type:"string"},channel:{type:"string"},panel:{type:"string"}
     }},
   },
   {
@@ -61,7 +61,7 @@ const tools = [
   },
   {
     name:"change_history",
-    description:"Read the 50 latest actions in this session. Check verified, failed and skipped steps. Only entries with undo IDs are reversible.",
+    description:"Read the 50 latest actions for this account and server across sessions. Check verified, failed and skipped steps. Only entries with undo IDs are reversible.",
     inputSchema:{type:"object",properties:{},additionalProperties:false},
   },
   {
@@ -71,10 +71,10 @@ const tools = [
   },
   {
     name:"dashboard_steps",
-    description:"Run up to 8 ordered settings steps for existing resources. Read catalog first. All steps are validated before execution. Stop at first error. Check change_history before retrying. Do not combine channel moves with publishing. For new Discord resources use manage_channels separately and verify each result.",
+    description:"For giveaways use create, update, end, reroll or cancel with id for existing messages. Run up to 8 ordered settings steps for existing resources. Read catalog first. All steps are validated before execution. Stop at first error. Check change_history before retrying. Do not combine channel moves with publishing. For new Discord resources use manage_channels separately and verify each result.",
     inputSchema:{type:"object",required:["steps"],additionalProperties:false,properties:{steps:{
       type:"array",minItems:1,maxItems:8,items:{type:"object",required:["module","action"],properties:{
-        module:{type:"string"},action:{type:"string",enum:["update","copy_panel","send_panel","send_rules"]},
+        module:{type:"string"},action:{type:"string",enum:["update","copy_panel","send_panel","send_rules","create","end","reroll","cancel"]},id:{type:"string"},request_id:{type:"string"},
         panel:{type:"string"},channel:{type:"string"},source:{type:"string"},changes:{type:"object",additionalProperties:true}
       }}
     }}},
@@ -129,7 +129,7 @@ const tools = [
   {
     name: "dashboard",
     description:
-      "Read or change real dashboard settings. Start with catalog for allowed fields (bool, enums, numeric ranges, string length limits), read for current values. update patches only changes; channel takes a name. Counting: enabled, channel, mode reset/continue, require_alternate, wrong_number_mode, double_post_mode, delete_wrong, allow_chat, react_success, success_emoji, milestone_every, save_record. current changes the score only on explicit request. send_rules posts a card without clearing history. tickets read includes open_tickets and panels, send_panel supports verification and tickets. For ticket panels update also takes embed_image_url, settings (partial, e.g. auto_alert, auto_team_alert and their _seconds) and categories: a list of patches with category (current name) plus name, emoji, staff_roles, ticket_welcome_title, ticket_welcome_message, settings (opening_questions, welcome_image_url) or remove true. Send categories alone, see catalog. Removing is permanent. Optional channel posts a copy in another channel. Select panel by name when multiple. welcome update with message preserves existing appearance. Respect approval mode. Use propose for other module switches.",
+      "For module giveaways use list, read by string id, preview without posting, create, update, end, reroll and cancel. Supply changes with prize and channel for create or preview, optional winners, duration in minutes, heading, description, button_text, button_emoji, image_url and integer RGB color. Reuse request_id for retries. Updates cannot move messages. Wait for applied and return output.id, url and ends_at. Read or change real dashboard settings. Start with catalog for allowed fields (bool, enums, numeric ranges, string length limits), read for current values. update patches only changes; channel takes a name. Counting: enabled, channel, mode reset/continue, require_alternate, wrong_number_mode, double_post_mode, delete_wrong, allow_chat, react_success, success_emoji, milestone_every, save_record. current changes the score only on explicit request. send_rules posts a card without clearing history. tickets read includes open_tickets and panels, send_panel supports verification and tickets. For ticket panels update also takes embed_image_url, settings (partial, e.g. auto_alert, auto_team_alert and their _seconds) and categories: a list of patches with category (current name) plus name, emoji, staff_roles, ticket_welcome_title, ticket_welcome_message, settings (opening_questions, welcome_image_url) or remove true. Send categories alone, see catalog. Removing is permanent. Optional channel posts a copy in another channel. Select panel by name when multiple. welcome update with message preserves existing appearance. Respect approval mode. Use propose for other module switches.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -138,7 +138,7 @@ const tools = [
         action: {
           type: "string",
           enum: [
-            "catalog",
+            "catalog", "list", "preview", "create", "end", "reroll", "cancel",
             "read",
             "update",
             "send_rules",
@@ -152,7 +152,7 @@ const tools = [
             "counting",
             "tickets",
             "welcome",
-            "music",
+            "music", "giveaways",
             "leveling",
             "sticky",
             "verification",
@@ -166,6 +166,8 @@ const tools = [
           ],
         },
         channel: { type: "string" },
+        id: { type: "string" },
+        request_id: { type: "string" },
         panel: { type: "string" },
         changes: { type: "object", additionalProperties: true },
       },
@@ -351,10 +353,21 @@ export async function POST(req: Request) {
     (!/^[a-f0-9]{64}$/.test(provided) || (stable && stable !== provided))
   )
     return new Response(null, { status: 400 });
+  // Reuse a private transport cookie only on headerless re-initialization.
+  // Never infer an account from IP, client name or user agent.
+  const resume = !provided && !stable && method === "initialize"
+    ? req.headers.get("cookie")?.match(/(?:^|; *)__Host-ct-mcp=([a-f0-9]{64})(?:;|$)/)?.[1]
+    : undefined;
   const session = stable || provided;
   try {
     if (method === "initialize") {
-      const sid = session || randomBytes(32).toString("hex");
+      let sid = session;
+      if (resume) {
+        const check = await device(resume, "initialize", { resume_only: true });
+        if (check.ok) sid = resume;
+        else if (check.status !== 404) return error(-32000, "Unable to resume session.");
+      }
+      sid ||= randomBytes(32).toString("hex");
       const res = await device(sid, "initialize", {
         resume_only: Boolean(provided && !stable),
       });
@@ -379,7 +392,9 @@ export async function POST(req: Request) {
           serverInfo: { name: "CloudTIX", version: "1.0.0" },
           instructions,
         },
-        { "Mcp-Session-Id": sid },
+        { "Mcp-Session-Id": sid, ...(!stable && !provided ? {
+          "Set-Cookie": `__Host-ct-mcp=${sid}; Path=/; Max-Age=3900; Secure; HttpOnly; SameSite=Strict`
+        } : {}) },
       );
     }
     if (!/^[a-f0-9]{64}$/.test(session))
@@ -430,7 +445,7 @@ export async function POST(req: Request) {
     }
     if (tool==="publish_dashboard") {
       tool="dashboard";
-      args={...args,action:args.module==="counting"?"send_rules":"send_panel"};
+      args={...args,action:args.module==="giveaways"?"create":args.module==="counting"?"send_rules":"send_panel"};
     }
     if (tool==="server_workflow" || tool==="server_plan") tool="dashboard";
     if (workflows.has(tool)) {

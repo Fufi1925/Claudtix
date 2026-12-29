@@ -8,6 +8,9 @@
   },
   "account": "https://cloudtix.vercel.app/konto#ki-verbinden",
   "rules": [
+    "Use dashboard with module giveaways and action preview (no post), create, list, read, update, end, reroll or cancel. Use the message ID as a string id for existing giveaways. For preview/create supply changes.prize and changes.channel. Optional changes include winners, duration in minutes, heading, description, button_text, button_emoji, image_url and color (integer RGB). Update duration restarts the timer. The channel cannot be changed.",
+    "Use a unique request_id per intended giveaway and reuse it for retries. Without a key, identical creates for the same account and guild are deduplicated for one hour. dashboard_steps accepts giveaway writes. server_plan publish and publish_dashboard create a real giveaway. Wait for approval in ask and auto. After applied return output.id, url and ends_at (Unix seconds).",
+    "Keep Discord IDs as decimal strings. change_history retains the latest 50 entries for the paired account and server. Keep a private cookie jar for headerless reinitialization or use the private connector credential.",
     "Use the CloudTIX MCP connector. If unavailable, explain how to add the connector. A URL alone cannot grant access.",
     "Reuse the same private MCP session on initialize. Clients without persistent sessions may use the private Bearer credential generated in Account before pairing. Never ask for credentials in chat. Ask is the default. Changing client or restarting the bot may require pairing again.",
     "Call status. Give the user the single-use code and account URL. Never share headers, credentials or session IDs. Codes expire in five minutes.",

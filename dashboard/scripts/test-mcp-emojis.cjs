@@ -40,6 +40,16 @@ async function list(args) {
   return JSON.parse((await call("bot_emojis",args)).result.content[0].text);
 }
 (async () => {
+  const init = cookie => POST(new Request("https://example.test/api/mcp", {
+    method:"POST", headers:{"content-type":"application/json",cookie},
+    body:JSON.stringify({jsonrpc:"2.0",id:2,method:"initialize",params:{}})
+  }));
+  const first = await init("");
+  const cookie = first.headers.get("set-cookie").split(";")[0];
+  const sid = first.headers.get("mcp-session-id");
+  assert.ok(sid);
+  assert.equal((await init(cookie)).headers.get("mcp-session-id"),sid);
+  assert.notEqual((await init("")).headers.get("mcp-session-id"),sid);
   assert.deepEqual(await list({}),expected);
   assert.ok(expected.mono_bot && expected.mono_link && expected.neutral_ticket);
   assert.equal((await list({search:"mono_bot"})).mono_bot,expected.mono_bot);

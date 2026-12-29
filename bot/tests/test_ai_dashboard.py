@@ -10,7 +10,8 @@ from utils import ai_dashboard as dashboard
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch,tmp_path):
+    monkeypatch.setenv("DATA_DIR",str(tmp_path))
     async def direct(coro):
         return await coro
     monkeypatch.setattr(bridge,"run_on_bot_loop",direct)
@@ -41,7 +42,7 @@ def client(monkeypatch):
             args=dict(action=action,**({} if module=="assistant" else {"module":module}),**kwargs)),bot)
     async def approve():
         return await bridge.connection(request,42,dict(action="approve",revision=d.revision),bot)
-    return NS(call=call,approve=approve,d=d,channel=channel,perms=perms)
+    return NS(call=call,approve=approve,d=d,channel=channel,perms=perms,guild=guild,bot=bot,request=request)
 
 
 @pytest.mark.asyncio
@@ -615,3 +616,124 @@ async def test_ticket_panel_settings_merge_and_image(client,ticket_store):
     for bad in ({"embed_image_url":"http://example.org/a.gif"},{"settings":{"auto_alert_seconds":5}}):
         with pytest.raises(HTTPException):
             await client.call("update","tickets",changes=bad)
+
+
+@pytest.mark.asyncio
+async def test_connector_giveaway(client,monkeypatch):
+    import aiosqlite
+    from api.routes import giveaways as api
+    mid = 1586921152117477436
+    msg = NS(id=mid, jump_url="link", edit=AsyncMock(), delete=AsyncMock())
+    client.channel.send.return_value = msg
+    client.channel.fetch_message = AsyncMock(return_value=msg)
+    client.guild.get_member = lambda _: None
+    client.bot.add_view = lambda *a,**kw: None
+    await dashboard.guild_modules.set_enabled(42,"giveaways",True)
+    fields = dict(prize="Poster",channel="counting",winners=2,duration=15,
+                  heading="Draw",description="{prize}",button_text="Join",button_emoji="🎉",
+                  color=123,image_url="https://example.org/a.png")
+    async with aiosqlite.connect(":memory:") as db:
+        await api.store.ensure_schema(db)
+        monkeypatch.setattr(api,"_db",AsyncMock(return_value=db))
+        preview = await client.call("preview","giveaways",changes=fields)
+        assert "giveaway_join_0" in str(preview["preview"])
+        client.channel.send.assert_not_awaited()
+        client.d.mode="auto"
+        step=dict(module="giveaways",action="create",changes=fields,request_id="poster")
+        assert (await client.call("steps","assistant",steps=[step]))["status"]=="pending"
+        await client.approve()
+        output=client.d.output
+        assert output["id"]==str(mid) and output["url"].endswith(str(mid)) and output["ends_at"]
+        assert "giveaway_join_"+str(mid) in str(msg.edit.await_args.kwargs["view"].to_components())
+        client.d.mode="full"
+        retry=await client.call("create","giveaways",changes=fields,request_id="poster")
+        assert retry["output"]==output
+        client.d.mode="ask"
+        plan=[dict(kind="publish",module="giveaways",changes=fields,request_id="poster")]
+        assert (await client.call("run_plan","assistant",steps=plan))["status"]=="pending"
+        await client.approve()
+        report=client.d.output["steps"][0]
+        assert report["id"]==output["id"] and report["ends_at"]==output["ends_at"]
+        edits=[dict(kind="settings",module="giveaways",id=str(mid),changes={"button_text":"Enter"})]
+        await client.call("run_plan","assistant",steps=edits)
+        await client.approve()
+        assert (await client.call("read","giveaways",id=str(mid)))["button_label"]=="Enter"
+        assert not dashboard.workspace(client.d.owner,"blueprint")
+        client.channel.send.assert_awaited_once()
+        assert (await client.call("list","giveaways"))["running"]==1
+        assert not (await client.call("diagnose","giveaways"))["issues"]
+        client.d.mode="ask"
+        await client.call("update","giveaways",id=str(mid),changes={"heading":"New"})
+        await client.approve()
+        assert (await client.call("read","giveaways",id=str(mid)))["title"]=="New"
+        for entrant in (101,102,103):
+            await api.store.add_entry(db,mid,entrant)
+        assert (await client.call("read","giveaways",id=str(mid)))["entry_count"]==3
+        monkeypatch.setattr(api,"_announce",AsyncMock())
+        for action in ("end","reroll","cancel"):
+            await client.call(action,"giveaways",id=str(mid))
+            await client.approve()
+            assert client.d.output["id"]==str(mid)
+
+
+@pytest.mark.asyncio
+async def test_missing_music_and_plan_resources(client,monkeypatch):
+    from api.routes import music
+    client.guild.voice_channels=[]
+    monkeypatch.setattr(music,"_db",AsyncMock())
+    monkeypatch.setattr(music.store,"get_settings",AsyncMock(return_value=dict(channel_id=88,volume=42)))
+    saved=await client.call("read","music")
+    assert saved["channel"] is None and saved["warnings"] and saved["volume"]==42
+    assert (await client.call("diagnose","music"))["issues"]
+    for module,changes in [("welcome",dict(channel="kanal-gibt-es-nicht")),
+                           ("autorole",dict(humans=["1586921152117477436"]))]:
+        with pytest.raises(HTTPException):
+            await client.call("preview_plan","assistant",steps=[dict(kind="settings",module=module,changes=changes)])
+    steps=[dict(kind="text",name="prizes"),dict(kind="publish",module="giveaways",
+           channel="prizes",changes={"prize":"Poster"})]
+    assert (await client.call("preview_plan","assistant",steps=steps))["steps"]==steps
+    client.channel.send.assert_not_awaited()
+
+
+def test_nested_component_ids():
+    component={"options":[{"emoji":{"id":1586921152117477436}}]}
+    assert bridge._wire_ids(component)["options"][0]["emoji"]["id"]=="1586921152117477436"
+
+
+@pytest.mark.asyncio
+async def test_history_repairing(client,monkeypatch):
+    data={"42":{"allow_chat":True}}
+    monkeypatch.setattr(extras.store,"counting_load",lambda:data)
+    monkeypatch.setattr(extras.store,"counting_save_all",lambda updated:None)
+    await client.call("update","counting",changes={"allow_chat":False})
+    await client.approve()
+    key=client.d.history[0]["undo"]
+    assert key and not dashboard.workspace(("2",42),"history")
+    await bridge.connection(client.request,42,dict(action="disconnect"),client.bot)
+    fresh=bridge.Device("ABC",monotonic()+300)
+    bridge._devices["a"*64]=fresh
+    await bridge.connection(client.request,42,dict(action="pair",code="ABC"),client.bot)
+    assert (await client.call("history","assistant"))["history"][0]["undo"]==key
+    await client.call("undo","assistant",id=key)
+    await bridge.connection(client.request,42,dict(action="approve",revision=fresh.revision),client.bot)
+    assert data["42"]["allow_chat"]
+
+@pytest.mark.asyncio
+async def test_pairing_clock(client,monkeypatch):
+    clock=1000
+    monkeypatch.setattr(bridge,"time",NS(monotonic=lambda:clock))
+    device=bridge.Device("ABC",clock+300)
+    bridge._devices["a"*64]=device
+    await bridge.connection(client.request,42,dict(action="pair",code="ABC"),client.bot)
+    clock+=1200
+    status=bridge.DeviceCall(action="status",digest="a"*64)
+    assert (await bridge.device_call(client.request,status,client.bot))["status"]=="connected"
+    assert device.expires-clock==2400
+    other=bridge.DeviceCall(action="initialize",digest="b"*64)
+    await bridge.device_call(client.request,other,client.bot)
+    other.action="status"
+    assert "code" in await bridge.device_call(client.request,other,client.bot)
+    clock+=2400
+    with pytest.raises(HTTPException) as expired:
+        await bridge.device_call(client.request,status,client.bot)
+    assert expired.value.status_code==404

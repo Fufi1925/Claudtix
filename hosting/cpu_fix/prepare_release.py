@@ -424,6 +424,7 @@ BASES += ['6c6e8b9bf51d63428d25073d8ed21684defc2d79']
 KEEP = {'bot/api/routes/personal_voice.py': ['ee159560de9bcf9f9cd27ab3721669dfeccc7cd2e5f51230b82744ecbc1f090d']}
 
 BASES += ['f21a617c30731882823cc39c6aa23646a2181a7c']
+BASES += ['682e1d266ece56e4a74941ae55a9a7075b9abf57']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
