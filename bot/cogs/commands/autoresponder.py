@@ -12,6 +12,7 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+from utils import message_style
 import asyncio
 import discord
 from utils.emoji import CROSS, TICK
@@ -144,7 +145,8 @@ class AutoResponder(commands.Cog):
                 row = await cursor.fetchone()
 
         if row:
-            await message.channel.send(row[0])
+            with message_style.own_design():
+                await message.channel.send(row[0])
 
 async def setup(bot):
     await bot.add_cog(AutoResponder(bot))

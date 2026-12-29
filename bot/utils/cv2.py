@@ -32,12 +32,22 @@ def build_container(*items, accent_color=None):
     return container
 
 
+def heading(title):
+    """The same heading on every card, whatever markup the caller added."""
+    text = str(title or "").strip()
+    if not text or "\n" in text or text.startswith("#"):
+        return text or "\u200b"
+    if text.startswith("**") and text.endswith("**") and text.count("**") == 2:
+        text = text[2:-2]
+    return f"### {text}"
+
+
 class CV2(LayoutView):
     """Quick helper: CV2("Title", "section1", "section2", ...)"""
     def __init__(self, title, *sections):
         super().__init__(timeout=None)
         container = build_container(
-            TextDisplay(f"**{title}**"),
+            TextDisplay(heading(title)),
             *[item for s in sections for item in (Separator(visible=True), TextDisplay(str(s)))]
         )
         self.add_item(container)
@@ -81,7 +91,7 @@ class CV2Embed(CV2):
             sections.append(f"*{self._footer}*")
             
         container = build_container(
-            TextDisplay(f"**{self._title}**"),
+            TextDisplay(heading(self._title)),
             *[item for s in sections for item in (Separator(visible=True), TextDisplay(str(s)))]
         )
         self.add_item(container)

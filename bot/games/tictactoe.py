@@ -19,7 +19,7 @@ import asyncio
 
 import discord
 from discord.ext import commands
-from utils.emoji import ERROR
+from utils import emoji as icons
 
 from .utils import DiscordColor, DEFAULT_COLOR
 from utils.panels import from_embed
@@ -30,19 +30,19 @@ class Tictactoe:
     TicTacToe Game
     """
 
-    BLANK: ClassVar[str] = "⬛"
-    CIRCLE: ClassVar[str] = "⭕"
-    CROSS: ClassVar[str] = ERROR
+    BLANK: ClassVar[str] = icons.CT_MONO_DISC_EMPTY
+    CIRCLE: ClassVar[str] = icons.CT_MONO_MARK_O
+    CROSS: ClassVar[str] = icons.CT_MONO_MARK_X
     _conversion: ClassVar[dict[str, tuple[int, int]]] = {
-        "1️⃣": (0, 0),
-        "2️⃣": (0, 1),
-        "3️⃣": (0, 2),
-        "4️⃣": (1, 0),
-        "5️⃣": (1, 1),
-        "6️⃣": (1, 2),
-        "7️⃣": (2, 0),
-        "8️⃣": (2, 1),
-        "9️⃣": (2, 2),
+        icons.CT_MONO_ONE: (0, 0),
+        icons.CT_MONO_TWO: (0, 1),
+        icons.CT_MONO_THREE: (0, 2),
+        icons.CT_MONO_FOUR: (1, 0),
+        icons.CT_MONO_FIVE: (1, 1),
+        icons.CT_MONO_SIX: (1, 2),
+        icons.CT_MONO_SEVEN: (2, 0),
+        icons.CT_MONO_EIGHT: (2, 1),
+        icons.CT_MONO_NINE: (2, 2),
     }
 
     _WINNERS: ClassVar[tuple[tuple[tuple[int, int], ...], ...]] = (
@@ -68,15 +68,15 @@ class Tictactoe:
         self.message: Optional[discord.Message] = None
 
         self._controls: list[str] = [
-            "1️⃣",
-            "2️⃣",
-            "3️⃣",
-            "4️⃣",
-            "5️⃣",
-            "6️⃣",
-            "7️⃣",
-            "8️⃣",
-            "9️⃣",
+            icons.CT_MONO_ONE,
+            icons.CT_MONO_TWO,
+            icons.CT_MONO_THREE,
+            icons.CT_MONO_FOUR,
+            icons.CT_MONO_FIVE,
+            icons.CT_MONO_SIX,
+            icons.CT_MONO_SEVEN,
+            icons.CT_MONO_EIGHT,
+            icons.CT_MONO_NINE,
         ]
 
         self.emoji_to_player: dict[discord.User, str] = {
@@ -94,7 +94,7 @@ class Tictactoe:
         return board
 
     def make_embed(self, *, game_over: bool = False) -> discord.Embed:
-        embed = discord.Embed(color=discord.Color.random())
+        embed = discord.Embed(color=discord.Color(0xC7C7CC))
         if game_over:
             status = f"{self.winner.mention} won!" if self.winner else "Tie"
             embed.description = f"**Game over**\n{status}"
@@ -136,7 +136,7 @@ class Tictactoe:
         ctx: commands.Context[commands.Bot],
         *,
         timeout: Optional[float] = None,
-        embed_color: DiscordColor = discord.Color.random(),
+        embed_color: DiscordColor = discord.Color(0xC7C7CC),
         remove_reaction_after: bool = False,
         **kwargs,
     ) -> discord.Message:

@@ -459,7 +459,8 @@ async def list_hooks(ctx: Context):
 @client.command()
 async def reaction(ctx: Context):
     """See how fast you can react to the correct emoji."""
-    emojis = ["🍪", "🎉", "🧋", "🍒", "🍑", "💸", "🌙", "💕"]
+    from utils.emoji import REACTION_TEST_EMOJIS
+    emojis = list(REACTION_TEST_EMOJIS)
     correct_emoji = random.choice(emojis)
     random.shuffle(emojis)
     

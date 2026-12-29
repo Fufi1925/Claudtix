@@ -1,5 +1,6 @@
 """One bounded FIFO includes the provider request AND Discord delivery."""
 from __future__ import annotations
+from utils import message_style
 from utils import guild_owner
 import asyncio
 from dataclasses import dataclass
@@ -92,7 +93,8 @@ class AIChat(commands.Cog):
             fresh=await store.settings(job.guild.id)
             if not fresh['enabled'] or str(fresh['channel_id'])!=str(job.channel.id) or not guild_modules.is_enabled(job.guild.id,'ai-chat'):raise service.ChatError('disabled')
             if await store.memory_version(job.guild.id,job.user_id)!=memory_version:raise service.ChatError('context_reset')
-            await job.send(response)
+            with message_style.chat():
+                await job.send(response)
             delivered=billable
             if billable:await store.record_turn(job.guild.id,job.user_id,job.channel.id,job.text,response,fresh['history_pairs'],expected_version=memory_version)
         finally:

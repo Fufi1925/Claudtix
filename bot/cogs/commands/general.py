@@ -12,6 +12,7 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+from utils.message_style import as_embed
 import asyncio
 import discord
 from utils.emoji import CROSS, ICON_BROWSER, TICK, ZHUMAN, ZPEOPLE, ZWARNING, universitybotCONNECTION, universitybotLINKS
@@ -75,7 +76,7 @@ class AvatarView(View):
         ephemeral=True
       )
     else:
-      embed = interaction.message.embeds[0]
+      embed = as_embed(interaction.message)
       embed.set_image(url=self.member.guild_avatar.url)
       await interaction.response.edit_message(view=from_embed(embed))
 
@@ -87,7 +88,7 @@ class AvatarView(View):
         ephemeral=True
       )
     else:
-      embed = interaction.message.embeds[0]
+      embed = as_embed(interaction.message)
       embed.set_image(url=self.banner_url)
       await interaction.response.edit_message(view=from_embed(embed))
 

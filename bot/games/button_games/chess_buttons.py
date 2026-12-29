@@ -146,7 +146,7 @@ class BetaChess(Chess):
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
 
         embed = await self.make_embed()
         self.view = ChessView(self, timeout=timeout)

@@ -128,7 +128,7 @@ class BetaTictactoe(Tictactoe):
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.button_style = button_style
         self.win_button_style = win_button_style
 

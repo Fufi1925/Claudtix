@@ -230,7 +230,7 @@ class Twenty48:
         for num in (2048, 4096, 8192):
             if num in flattened:
                 if num == 2048:
-                    self.embed = discord.Embed(description="", color=discord.Color.random())
+                    self.embed = discord.Embed(description="", color=discord.Color(0xC7C7CC))
                 self.embed.description += f"⭐: Congrats! You hit **{num}**!\n"
 
                 if num == self.win_at:
@@ -375,7 +375,7 @@ class Twenty48:
             if lost:
                 self.embed = discord.Embed(
                     description="Game Over! You lost.",
-                    color=discord.Color.random(),
+                    color=discord.Color(0xC7C7CC),
                 )
 
             if self._render_image:

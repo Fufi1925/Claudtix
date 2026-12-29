@@ -1,4 +1,5 @@
 """Single Sticky publisher for dashboard and command-created messages."""
+from utils import message_style
 import asyncio
 import logging
 from collections import defaultdict
@@ -78,7 +79,8 @@ class StickyMessageListener(commands.Cog):
             raise ValueError("Fehlende Kanalrechte: " + ", ".join(permission["missing_permissions"]))
         kwargs = message_builder.build(payload)
         kwargs["allowed_mentions"] = discord.AllowedMentions.all() if payload.get("allow_mentions") else discord.AllowedMentions.none()
-        message = await channel.send(**kwargs)
+        with message_style.own_design():
+            message = await channel.send(**kwargs)
         old_id = row.get("last_message_id")
         if old_id:
             try:

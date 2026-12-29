@@ -12,6 +12,7 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+from utils.emoji import CT_MONO_CARD_HIT as HIT, CT_MONO_CARD_STAND as STAND
 import discord
 from discord.ext import commands
 import os
@@ -155,7 +156,7 @@ class Blackjack(commands.Cog):
 
             def check(reaction: discord.Reaction, user: Union[discord.Member, discord.User]) -> bool:
                 return all((
-                    str(reaction.emoji) in ("🇸", "🇭"),
+                    str(reaction.emoji) in (STAND, HIT),
                     user == ctx.author,
                     user != self.bot.user,
                     reaction.message == msg
@@ -177,11 +178,11 @@ class Blackjack(commands.Cog):
 
                 msg = await out_table(
                     title="Your Turn",
-                    description=f"Your hand: {player_score}\nDealer's hand: {dealer_score}"
+                    description=f"Your hand: {player_score}\nDealer's hand: {dealer_score}\n\n{HIT} Hit  {STAND} Stand"
                 )
 
-                await msg.add_reaction("🇭")
-                await msg.add_reaction("🇸")
+                await msg.add_reaction(HIT)
+                await msg.add_reaction(STAND)
 
                 try:
                     reaction, _ = await self.bot.wait_for('reaction_add', timeout=60, check=check)
@@ -189,12 +190,12 @@ class Blackjack(commands.Cog):
                     await msg.delete()
                     return
 
-                if str(reaction.emoji) == "🇭":
+                if str(reaction.emoji) == HIT:
                     player_hand.append(deck.pop())
                     await msg.delete()
                     continue
 
-                elif str(reaction.emoji) == "🇸":
+                elif str(reaction.emoji) == STAND:
                     standing = True
                     break
 

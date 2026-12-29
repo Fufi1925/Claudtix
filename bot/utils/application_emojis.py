@@ -26,6 +26,10 @@ for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.j
     pack_path = ASSETS / relative_manifest
     if pack_path.exists():
         MANIFEST["emojis"].extend(json.loads(pack_path.read_text(encoding="utf-8"))["emojis"])
+CUSTOM = re.compile(r"<a?:[A-Za-z0-9_]{1,32}:[0-9]{5,22}>")
+_automatic_path = ASSETS / "mono/map.json"
+AUTOMATIC = json.loads(_automatic_path.read_text(encoding="utf-8")) if _automatic_path.exists() else {"keys": {}, "constants": {}, "unicode": {}}
+AUTOMATIC_TARGETS = {target for group in ("keys", "constants", "unicode") for target in AUTOMATIC[group].values()}
 API = "https://discord.com/api/v10"
 _VERIFIED_APP_ENV = "CLOUDTIX_VERIFIED_EMOJI_APPLICATION_ID"
 _retirement_path = ASSETS / "retirement.json"
@@ -136,6 +140,11 @@ def load_collection(application_id=None):
             collection[entry["replaces"]] = collection[entry["key"]]
         for semantic_key in entry.get("replaces_keys", []):
             collection[semantic_key] = collection[entry["key"]]
+    # The bot's own messages use the mono pack. An emoji that Discord does not
+    # know yet keeps the previous artwork until its upload is confirmed.
+    for key, target in AUTOMATIC["keys"].items():
+        if CUSTOM.fullmatch(collection.get(target, "")):
+            collection[key] = collection[target]
     return collection
 
 
@@ -147,6 +156,9 @@ def apply_constants(namespace, collection):
             continue
         for constant in entry["constants"]:
             namespace[constant] = value
+    for constant, target in AUTOMATIC["constants"].items():
+        if CUSTOM.fullmatch(collection.get(target, "")):
+            namespace[constant] = collection[target]
 
 
 def catalog(application_id=None, *, dashboard_only=True):
@@ -244,6 +256,7 @@ async def sync_from_token(token, *, reset_verification=True):
         # The active player/support icons come first, then optional artwork and
         # the current neutral dashboard pack. Historical sets cannot consume a hosted bot's startup budget.
         upload_entries = sorted((entry for entry in MANIFEST["emojis"] if not _retired(entry)), key=lambda entry: (
+            -2 if entry["key"] in AUTOMATIC_TARGETS else
             -1 if entry["file"].startswith(("help-gray/", "v2c/", "sound/")) else
             0 if entry["file"].startswith("playback/") else
             1 if entry["file"].startswith(("cloudy/", "partnership/")) else
@@ -254,7 +267,7 @@ async def sync_from_token(token, *, reset_verification=True):
         ))
         for entry in upload_entries:
             emoji = existing.get(entry["name"])
-            # 300 selectable extras must not delay the gateway login. The
+            # The large mono pack must not delay the gateway login. The
             # panel worker uploads them in the background after startup.
             if emoji is None and reset_verification and entry["file"].startswith("mono/"):
                 continue

@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils import emoji as icons
 from typing import Optional, ClassVar
 import random
 import asyncio
@@ -78,20 +79,10 @@ class MemoryButton(discord.ui.Button["MemoryView"]):
 
 class MemoryView(BaseView):
     board: list[list[str]]
-    DEFAULT_ITEMS: ClassVar[list[str]] = [
-        "🥝",
-        "🍓",
-        "🍹",
-        "🍋",
-        "🥭",
-        "🍎",
-        "🍊",
-        "🍍",
-        "🍑",
-        "🍇",
-        "🍉",
-        "🥬",
-    ]
+    DEFAULT_ITEMS: ClassVar[list[str]] = [getattr(icons, "CT_MONO_" + key) for key in (
+        "CHERRIES", "ORANGE", "AVOCADO", "PEPPER", "CARROT", "COOKIE",
+        "ICE_CREAM", "COFFEE", "PIZZA", "BURGER", "FISH", "FLOWER",
+    )]
 
     def __init__(
         self,
@@ -177,9 +168,9 @@ class MemoryGame:
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.embed = discord.Embed(
-            description="**Memory Game**", color=discord.Color.random()
+            description="**Memory Game**", color=discord.Color(0xC7C7CC)
         )
         self.embed.add_field(name="\u200b", value="Moves: `0`")
 

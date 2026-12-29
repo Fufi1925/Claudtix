@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils import emoji as icons
 from typing import Optional, Union
 import asyncio
 
@@ -23,9 +24,11 @@ from discord.ext import commands
 from .utils import DiscordColor, DEFAULT_COLOR
 from utils.panels import from_embed
 
-RED = "🔴"
-BLUE = "🔵"
-BLANK = "⬛"
+RED = icons.CT_MONO_DISC_RED
+BLUE = icons.CT_MONO_DISC_BLUE
+BLANK = icons.CT_MONO_DISC_EMPTY
+DIGITS = (icons.CT_MONO_ONE, icons.CT_MONO_TWO, icons.CT_MONO_THREE, icons.CT_MONO_FOUR,
+          icons.CT_MONO_FIVE, icons.CT_MONO_SIX, icons.CT_MONO_SEVEN)
 
 
 class ConnectFour:
@@ -38,15 +41,7 @@ class ConnectFour:
         self.blue_player = blue
 
         self.board: list[list[str]] = [[BLANK for _ in range(7)] for _ in range(6)]
-        self._controls: tuple[str, ...] = (
-            "1️⃣",
-            "2️⃣",
-            "3️⃣",
-            "4️⃣",
-            "5️⃣",
-            "6️⃣",
-            "7️⃣",
-        )
+        self._controls: tuple[str, ...] = DIGITS
 
         self.turn = self.red_player
         self.message: Optional[discord.Message] = None
@@ -64,15 +59,15 @@ class ConnectFour:
         }
 
     def board_string(self) -> str:
-        board = "1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣\n"
+        board = "".join(DIGITS) + "\n"
         for row in self.board:
             board += "".join(row) + "\n"
         return board
 
     def make_embed(self, *, status: bool) -> discord.Embed:
-        embed = discord.Embed(color=discord.Color.random())
+        embed = discord.Embed(color=discord.Color(0xC7C7CC))
         if not status:
-            embed.description = f"**Turn:** {self.turn.name}\n**Piece:** `{self.player_to_emoji[self.turn]}`"
+            embed.description = f"**Turn:** {self.turn.name}\n**Piece:** {self.player_to_emoji[self.turn]}"
         else:
             status_ = f"{self.winner} won!" if self.winner else "Tie"
             embed.description = f"**Game over**\n{status_}"
@@ -154,7 +149,7 @@ class ConnectFour:
         ctx: commands.Context[commands.Bot],
         *,
         timeout: Optional[float] = None,
-        embed_color: DiscordColor = discord.Color.random(),
+        embed_color: DiscordColor = discord.Color(0xC7C7CC),
         remove_reaction_after: bool = False,
         **kwargs,
     ) -> discord.Message:
@@ -177,7 +172,7 @@ class ConnectFour:
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
 
         embed = self.make_embed(status=False)
         self.message = await ctx.send(self.board_string(), **kwargs, view=from_embed(embed))

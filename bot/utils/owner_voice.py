@@ -1,4 +1,5 @@
 """Private prefix-only voice unlock. Unauthorised messages have no side effects."""
+from utils.emoji import SUCCESS
 import logging
 import re
 
@@ -46,7 +47,7 @@ async def _unmute_bot(message):
         # Wavelink has no VoiceClient.is_connected(); use Discord's voice-state API.
         if getattr(state, "self_mute", False) or getattr(state, "self_deaf", False):
             await guild.change_voice_state(channel=channel, self_mute=False, self_deaf=False)
-        await message.add_reaction("✅")
+        await message.add_reaction(SUCCESS)
     except discord.Forbidden:
         await message.reply("CloudTIX fehlen Discord-Rechte, um die serverseitige Stummschaltung aufzuheben.", mention_author=False)
     except (discord.HTTPException, discord.ClientException):
@@ -98,7 +99,7 @@ async def handle_message(message, bot):
             overwrite.update(**dict.fromkeys(flags, True))
             await channel.set_permissions(message.author, overwrite=overwrite,
                                           reason="Private OWNER_IDS voice unlock")
-        await message.add_reaction("✅")
+        await message.add_reaction(SUCCESS)
     except (discord.HTTPException, discord.ClientException):
         logging.getLogger(__name__).warning("Owner voice unlock incomplete: guild=%s user=%s; bot channel permissions required",
                                             message.guild.id, message.author.id)

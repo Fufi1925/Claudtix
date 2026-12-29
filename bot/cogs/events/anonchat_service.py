@@ -9,6 +9,7 @@ Verbindung zwischen FastAPI- und Discord-Eventloop hängen bleiben.
 
 from __future__ import annotations
 
+from utils import message_style
 import logging
 import time
 
@@ -200,7 +201,8 @@ class AnonymousChatService(Cog):
             ),
             accent_color=discord.Color.red(),
         ))
-        return await channel.send(view=view)
+        with message_style.own_design():
+            return await channel.send(view=view)
 
     async def _send(self, channel, settings: dict, content: str, files: list):
         allowed_mentions = (
@@ -242,11 +244,12 @@ class AnonymousChatService(Cog):
         try:
             alias = settings.get("alias") or "Anonym"
             body = f"**{alias}:**\n{content}" if content else f"**{alias}**"
-            return await channel.send(
-                body,
-                files=files or None,
-                allowed_mentions=allowed_mentions,
-            )
+            with message_style.own_design():
+                return await channel.send(
+                    body,
+                    files=files or None,
+                    allowed_mentions=allowed_mentions,
+                )
         except Exception:
             logger.exception("Fallback send failed in channel %s", channel.id)
             raise

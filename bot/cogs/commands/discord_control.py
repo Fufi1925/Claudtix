@@ -1,4 +1,5 @@
 """Private Roblox profile confirmation and role-gated Discord review."""
+from utils.emoji import SUCCESS
 import asyncio
 from collections import defaultdict
 from hashlib import sha256
@@ -411,7 +412,7 @@ class DiscordControl(commands.Cog):
                 if action == "accept":
                     emoji_id = config["reaction_emoji_id"]
                     emoji = guild.get_emoji(int(emoji_id)) if emoji_id else None
-                    await original.add_reaction(emoji or "✅")
+                    await original.add_reaction(emoji or SUCCESS)
                     try:
                         await interaction.message.delete()
                     except discord.NotFound:

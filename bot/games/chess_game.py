@@ -45,7 +45,7 @@ class Chess:
         return "white" if self.turn == self.white else "black"
 
     async def make_embed(self) -> discord.Embed:
-        embed = discord.Embed(title="Chess Game", color=discord.Color.random())
+        embed = discord.Embed(title="Chess Game", color=discord.Color(0xC7C7CC))
         embed.description = f"**Turn:** `{self.turn}`\n**Color:** `{self.get_color()}`\n**Check:** `{self.board.is_check()}`"
         embed.set_image(url=f"{self.BASE_URL}{self.board.board_fen()}")
 
@@ -112,7 +112,7 @@ class Chess:
         Optional[discord.Message]
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
 
         embed = await self.make_embed()
         self.message = await ctx.send(**kwargs, view=from_embed(embed))

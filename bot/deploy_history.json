@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "edf126e40af79cfa5a274d35f69cdba029c4e141",
+   "at": "1798582154",
+   "subject": "Verbundene KIs steuern Server-Stats samt vorhandener Discord-Kategorie",
+   "body": "Verbundene KIs konnten Server Stats bisher nur ein- oder ausschalten. Jetzt\nsteht ihnen das ganze Modul über das MCP offen.\n\n- Zähler für Nutzer, Bots, Boosts, Online, Rollen und Kanäle ein- und\n  ausschalten.\n- Alle Zähler in eine vorhandene Discord-Kategorie legen oder herausnehmen,\n  auch innerhalb eines Serverplans mit gerade angelegter Kategorie.\n- Text und Emoji der Zähler ändern und Rollen-Zähler anlegen, bearbeiten oder\n  entfernen (Premium).\n- Die Werkzeugbeschreibung weist die KI an, dafür keine normalen\n  Sprachkanäle anzulegen.\n- Freigabe im Konto, Serverrechte, Premium-Grenzen und die Kontrolle nach dem\n  Speichern gelten wie bei den anderen Modulen. Ein Wechsel der Kategorie\n  lässt sich rückgängig machen.\n\nBenutzung: der KI schreiben, zum Beispiel „Zeig Mitglieder und Boosts als\nServer Stats in der Kategorie Infos“. Anleitung in docs/funktionen/ki.md, der\nChannel Log „Server stats in your own category“ nennt die KI mit. Wirksam nach\ndem Einspielen des Infynix-Pakets, die KI danach neu verbinden.\n\n```diff\n- Verbundene KI kann Server Stats nur ein- oder ausschalten\n- Kategorie der Zähler für die KI nicht erreichbar\n+ KI schaltet einzelne Zähler und legt sie in eine vorhandene Kategorie\n+ KI ändert Text, Emoji und Rollen-Zähler\n+ Wechsel der Kategorie per KI rückgängig machbar\n```\n\nDurchgeführte Prüfungen (lokal, ohne echten Discord-Server und ohne echte KI):\n\n- 126 Python-Tests zur KI-Anbindung bestanden, darunter neue Tests zu Anlegen,\n  Umziehen, Freigabe, Rückgängig, Premium und voller Kategorie.\n- 320 Dashboard-Tests, TypeScript und Produktions-Build bestanden.\n- Alle 279 Python-Testdateien ausgeführt, keine neuen Fehlschläge gegenüber\n  dem vorherigen Stand.\n- Infynix-Paket gebaut, Starter-Tests und bekannte Vorgänger geprüft.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgKBd6Mr9b2jqxiUJ9h"
+  },
+  {
    "commit": "785f3da960fc349ffa7fb470503f4f4700fa82a7",
    "at": "1798581337",
    "subject": "Server-Stats in einer vorhandenen Discord-Kategorie anlegen",

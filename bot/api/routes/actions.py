@@ -12,6 +12,8 @@ happened instead of silently succeeding.
 
 from __future__ import annotations
 
+from utils import message_style
+from utils.emoji import CELEBRATE
 import json
 import re
 from typing import TYPE_CHECKING
@@ -151,7 +153,7 @@ async def send_verification_panel(
             or f"Willkommen bei **{guild.name}**.\n"
             "Verifiziere dich mit einem Klick über Discord OAuth2."
         ),
-        accent=_colour(data.get("color")).value if data.get("color") else ACCENT["brand"],
+        accent=message_colors.chosen(_colour(data.get("color"))) if data.get("color") else ACCENT["brand"],
         buttons=[oauth_button],
     )
 
@@ -235,7 +237,7 @@ async def send_ticket_panel(guild_id: int, data: dict, bot: "universitybot" = De
     panel = Panel(
         row[1] or "Support",
         row[2] or "Open a ticket and the team will help you.",
-        accent=_colour(row[3]).value if row[3] else ACCENT["brand"],
+        accent=message_colors.chosen(_colour(row[3])) if row[3] else ACCENT["brand"],
         buttons=list(view.children),
     )
 
@@ -424,7 +426,8 @@ async def send_message(guild_id: int, data: dict, bot: "universitybot" = Depends
                 else ACCENT["brand"],
             ))
         else:
-            message = await channel.send(content=content[:2000])
+            with message_style.own_design():
+                message = await channel.send(content=content[:2000])
     except discord.Forbidden:
         raise HTTPException(status_code=403, detail=f"The bot may not post in #{channel.name}.")
     except discord.HTTPException as exc:
@@ -607,7 +610,7 @@ async def create_giveaway(guild_id: int, data: dict, bot: "universitybot" = Depe
         "🎉 Giveaway",
         f"### {prize}",
         (
-            f"React with 🎉 to enter.\n"
+            f"React with {CELEBRATE} to enter.\n"
             f"**Winners:** {winners}\n"
             f"**Ends:** <t:{int(ends_at)}:R>"
         ),
@@ -616,7 +619,7 @@ async def create_giveaway(guild_id: int, data: dict, bot: "universitybot" = Depe
 
     try:
         message = await channel.send(view=panel)
-        await message.add_reaction("🎉")
+        await message.add_reaction(CELEBRATE)
     except discord.Forbidden:
         raise HTTPException(
             status_code=403,
@@ -696,7 +699,7 @@ async def end_giveaway(
     # Collect entrants from the reaction.
     users = []
     for reaction in message.reactions:
-        if str(reaction.emoji) == "🎉":
+        if str(reaction.emoji) in ("🎉", CELEBRATE):
             users = [u async for u in reaction.users() if not u.bot]
             break
 

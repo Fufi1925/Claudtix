@@ -23,6 +23,7 @@ aborting the whole restore.
 
 from __future__ import annotations
 
+from utils import message_colors
 import asyncio
 import os
 import sqlite3
@@ -190,7 +191,7 @@ async def _repost_tickets(bot, guild) -> dict[str, Any] | None:
         panel = Panel(
             row[2] or "Support",
             row[3] or "Open a ticket and the team will help you.",
-            accent=int(row[4]) if row[4] else ACCENT["brand"],
+            accent=message_colors.chosen(int(row[4]) if row[4] else None, ACCENT["brand"]),
             buttons=list(view.children),
         )
         message = await channel.send(view=panel)

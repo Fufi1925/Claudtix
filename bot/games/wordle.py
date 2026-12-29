@@ -138,11 +138,11 @@ class Wordle:
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
 
         buf = await self.render_image()
 
-        embed = discord.Embed(title="Wordle!", color=discord.Color.random())
+        embed = discord.Embed(title="Wordle!", color=discord.Color(0xC7C7CC))
         embed.set_image(url="attachment://wordle.png")
         embed.set_footer(text='Say "stop" to cancel the game!')
 
@@ -178,7 +178,7 @@ class Wordle:
 
                 await self.message.delete()
 
-                embed = discord.Embed(title="Wordle!", color=discord.Color.random())
+                embed = discord.Embed(title="Wordle!", color=discord.Color(0xC7C7CC))
                 embed.set_image(url="attachment://wordle.png")
 
                 self.message = await ctx.send(file=discord.File(buf, "wordle.png"), view=from_embed(embed))

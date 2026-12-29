@@ -243,7 +243,7 @@ def build_view(settings: dict, member, guild):
     view = Panel(
         fill(settings.get("title"), member, guild) or "Willkommen",
         *sections,
-        accent=settings.get("colour", DEFAULTS["colour"]),
+        accent=message_colors.chosen(settings.get("colour"), DEFAULTS["colour"]),
         image_url=settings.get("image_url") or None,
         buttons=buttons,
     )

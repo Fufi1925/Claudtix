@@ -119,7 +119,7 @@ class CountryGuesser:
         embed = discord.Embed(
             title="Guess that country!",
             description=f"```fix\n{self.get_blanks()}\n```",
-            color=discord.Color.random(),
+            color=discord.Color(0xC7C7CC),
         )
         embed.add_field(
             name="\u200b",
@@ -162,12 +162,12 @@ class CountryGuesser:
         ctx: commands.Context[commands.Bot],
         *,
         timeout: Optional[float] = 100.0,
-        embed_color: DiscordColor = discord.Color.random(),
+        embed_color: DiscordColor = discord.Color(0xC7C7CC),
     ) -> discord.Message:
         file = await self.get_country()
 
         self.timeout = timeout
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.embed = self.get_embed()
         self.embed.set_footer(text="send your guess within 100 seconds into the chat now!")
 

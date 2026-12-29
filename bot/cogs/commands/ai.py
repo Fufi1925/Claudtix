@@ -1,3 +1,4 @@
+from utils import message_style
 from utils import guild_locale
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║                                                                  ║
@@ -1108,9 +1109,11 @@ Support server: https://discord.gg/F3TedBAVZT"""
         """Split long messages and send them"""
         if len (content )<=2000 :
             if reply_to :
-                await reply_to .reply (content ,allowed_mentions =allowed_mentions )
+                with message_style.chat():
+                    await reply_to .reply (content ,allowed_mentions =allowed_mentions )
             else :
-                await channel .send (content ,allowed_mentions =allowed_mentions )
+                with message_style.chat():
+                    await channel .send (content ,allowed_mentions =allowed_mentions )
         else :
 
             parts =[]
@@ -1126,9 +1129,11 @@ Support server: https://discord.gg/F3TedBAVZT"""
 
             for i ,part in enumerate (parts ):
                 if i ==0 and reply_to :
-                    await reply_to .reply (part ,allowed_mentions =allowed_mentions )
+                    with message_style.chat():
+                        await reply_to .reply (part ,allowed_mentions =allowed_mentions )
                 else :
-                    await channel .send (part ,allowed_mentions =allowed_mentions )
+                    with message_style.chat():
+                        await channel .send (part ,allowed_mentions =allowed_mentions )
 
 
     async def get_fact (self ,ctx ,topic :Optional [str ]):

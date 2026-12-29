@@ -35,6 +35,9 @@ export const EMOJI_SECTIONS: EmojiSection[] = [
   { name: "Aktionen", en: "Actions", icon: "edit" },
   { name: "Navigation", en: "Navigation", icon: "right" },
   { name: "Technik & Bot", en: "Technology & bot", icon: "bot" },
+  { name: "Spiele", en: "Games", icon: "dice" },
+  { name: "Stimmung & Essen", en: "Mood & food", icon: "laughing" },
+  { name: "Symbole", en: "Objects", icon: "package" },
   { name: "Partnerschaft", en: "Partnership", icon: "partner_ticket" },
   { name: "Cloudy", en: "Cloudy", icon: "cloudy_on_duty" },
 ];

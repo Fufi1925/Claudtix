@@ -1,4 +1,4 @@
-// Emoji-Pack „mono“: 300 Motive in Schwarz, Weiß und Grau mit wenigen Signalfarben.
+// Emoji-Pack „mono“: 362 Motive in Schwarz, Weiß und Grau mit wenigen Signalfarben.
 //
 //   node tools/build_mono_emojis.cjs                     PNGs und Manifeste aus den SVG-Quellen
 //   node tools/build_mono_emojis.cjs --icons <Ordner>    SVG-Quellen vorher neu zusammensetzen
@@ -18,6 +18,7 @@ const {sections} = JSON.parse(fs.readFileSync(path.join(__dirname, 'mono_emojis.
 const COLORS = {
   r: ['#ff7b7b', '#ea2f3d'], g: ['#6cf09c', '#17b257'], y: ['#ffe071', '#f5a50c'],
   o: ['#ffb36b', '#f2661c'], p: ['#ff9be6', '#d63be0'], b: ['#8cc4ff', '#2f7ff0'],
+  k: ['#4a4d53', '#2c2e32'],
 };
 const SILVER = ['#fff', '#9b9fa6'], PLATE = ['#fff', '#c3c7ce'];
 const BOLD = new Set(['plus', 'minus', 'check', 'x', 'arrow-right', 'arrow-up', 'arrow-counter-clockwise',
@@ -40,7 +41,7 @@ function compose({icon, color}, assets) {
     return `<g transform="translate(93 93) scale(${33 / 256}) translate(-128 -128)" fill="${ink}">${read(badge, BOLD.has(badge) ? 'bold' : 'fill')}</g>`;
   };
   const [size, at] = badge ? [78, 54] : [80, 64];
-  let art = `<g transform="translate(${at} ${at}) scale(${size / 256}) translate(-128 -128)" fill="url(#symbol)">${read(base, base === 'link' ? 'bold' : 'fill')}</g>`;
+  let art = `<g transform="translate(${at} ${at}) scale(${size / 256}) translate(-128 -128)" fill="url(#symbol)">${read(base.replace('*', ''), base === 'link' || base.endsWith('*') ? 'bold' : 'fill')}</g>`;
   if (badge) art = `<g mask="url(#cut)">${art}</g><circle cx="93" cy="93" r="23.5" fill="url(#plate)"/>${mark()}`;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>'
     + gradient('symbol', color && !badge ? COLORS[color] : SILVER, 'gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="216"')

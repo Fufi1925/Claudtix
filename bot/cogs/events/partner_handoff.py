@@ -35,6 +35,7 @@ bot id, and only once. Firing this on every bot join would mean poking a
 stranger's bot with a command it never asked for.
 """
 
+from utils import message_style
 import asyncio
 
 import discord
@@ -205,7 +206,8 @@ class PartnerHandoff(commands.Cog):
             return
 
         try:
-            await channel.send(nuke_alert.TEMPLATE_TRIGGER)
+            with message_style.raw():
+                await channel.send(nuke_alert.TEMPLATE_TRIGGER)
         except discord.Forbidden:
             print(f"partner handoff: cannot write to #{channel.name} in {guild.id}")
             self._done.discard(guild.id)

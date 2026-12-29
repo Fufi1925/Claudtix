@@ -37,12 +37,16 @@ MANUAL_NAMES = {entry["name"] for entry in applications.MANIFEST["emojis"]
 _names = {}
 _ids = {}
 _fallbacks = {}
+_unicode = {}
 _revision = ""
+_DESIGN = ":mono-components-v2-1"
+_EMOJI = re.compile("(?<!\u200d)(?:" + "|".join(sorted(map(re.escape, applications.AUTOMATIC["unicode"]), key=len, reverse=True))
+                    + ")[\ufe0f\U0001f3fb-\U0001f3ff]*(?!\u200d)") if applications.AUTOMATIC["unicode"] else None
 
 
 def refresh_mapping():
     """Adopt new IDs after retries; old imports remain mapped at send time."""
-    global _names, _ids, _fallbacks, _revision
+    global _names, _ids, _fallbacks, _unicode, _revision
     collection = applications.load_collection()
     previous = {name: getattr(icons, name, None) for entry in applications.MANIFEST["emojis"] for name in entry["constants"]}
     icons.EMOJIS = collection
@@ -57,7 +61,7 @@ def refresh_mapping():
     # Native emoji constants copied by `from utils.emoji import ...` must also
     # change after a delayed upload. Match both the symbol and its old value.
     for module_name, module in list(sys.modules.items()):
-        if module is None or not module_name.startswith(("cogs.", "utils.", "core.")):
+        if module is None or not module_name.startswith(("cogs.", "utils.", "core.", "games.", "api.")):
             continue
         for name, old in previous.items():
             if isinstance(vars(module).get(name), str) and vars(module)[name] == old:
@@ -91,13 +95,36 @@ def refresh_mapping():
             if isinstance(replacement, str) and CUSTOM.fullmatch(replacement):
                 ids[old[2]] = replacement
                 names[old[1]] = replacement
+    _unicode = {symbol: collection[target] for symbol, target in applications.AUTOMATIC["unicode"].items()
+                if CUSTOM.fullmatch(collection.get(target, ""))}
     _names, _ids, _fallbacks = names, ids, fallbacks
     from utils.links import dashboard_url
-    _revision = hashlib.sha256((json.dumps(collection, sort_keys=True) + ':public-links-v2:' + dashboard_url()).encode()).hexdigest()
+    _revision = hashlib.sha256((json.dumps(collection, sort_keys=True) + ':public-links-v2:' + dashboard_url() + _DESIGN).encode()).hexdigest()
 
 
 def replace_custom(text):
     return CUSTOM.sub(lambda match: _ids.get(match[2], _names.get(match[1], match[0]) if match[1].startswith("ct_") else match[0]), str(text))
+
+
+def _plain(symbol):
+    return re.sub("[\ufe0f\U0001f3fb-\U0001f3ff]", "", str(symbol))
+
+
+def replace_unicode(text):
+    """Plain emojis become app emojis. Code and links are never touched."""
+    if not _unicode or _EMOJI is None:
+        return text
+    text = re.sub("([0-9])\ufe0f\u20e3", "\\1\u20e3", text)
+    parts = re.split(r"(`+[^`]*`+|https?://\S+)", text)
+    for index in range(0, len(parts), 2):
+        parts[index] = _EMOJI.sub(lambda m: _unicode.get(_plain(m[0]), m[0]), parts[index])
+    return "".join(parts)
+
+
+def ready():
+    """All artwork the bot uses by itself is available on Discord."""
+    collection = applications.load_collection()
+    return all(CUSTOM.fullmatch(str(collection.get(target, ""))) for target in applications.AUTOMATIC_TARGETS)
 
 
 def text_markers(text):
@@ -117,10 +144,10 @@ def text_markers(text):
         if match:
             custom = CUSTOM.fullmatch(match[2])
             if custom and (custom[1] in MANUAL_NAMES or custom[1].startswith("ct_help_")):
-                lines.append(line)
+                lines.append(replace_unicode(line))
                 continue
             if custom and custom[2] not in _ids and not (custom[1].startswith("ct_") and custom[1] in _names):
-                lines.append(line)
+                lines.append(replace_unicode(line))
                 continue
             label = CUSTOM.sub("", match[4]).replace("**", "").replace("__", "").strip()
             label = re.sub(r"\s+🆕.*$", "", label).strip()
@@ -132,7 +159,7 @@ def text_markers(text):
                 line = f"{match[1]}{marker}{match[3]}{match[4]}{match[5] or ''}"
         if CUSTOM.fullmatch(str(getattr(icons, "NEW", ""))):
             line = line.replace("🆕", icons.NEW)
-        lines.append(line)
+        lines.append(replace_unicode(line))
     return "".join(lines)
 
 
@@ -145,14 +172,47 @@ def emoji_payload(value, label=""):
     replacement = (replace_custom(old) if value.get("name") in MANUAL_NAMES or str(value.get("name")).startswith("ct_help_")
                    else icons.help_category_emoji(label) or replace_custom(old))
     if replacement == old:
-        replacement = _fallbacks.get(old, old)
+        replacement = _unicode.get(_plain(old)) or _fallbacks.get(old, old)
     match = CUSTOM.fullmatch(str(replacement))
     return {"id": match[2], "name": match[1], "animated": str(replacement).startswith("<a:")} if match else value
 
 
-def normalize(payload):
+def _control(node):
+    """Discord shows app emojis in labels only through the emoji field."""
+    label = node.get("label")
+    if isinstance(label, str) and node.get("type") in (None, 2) and _EMOJI and ("value" in node or node.get("type") == 2):
+        found = _EMOJI.match(label.strip())
+        if found and _unicode.get(_plain(found[0])):
+            rest = label.strip()[found.end():].strip()
+            if not node.get("emoji"):
+                node["emoji"] = emoji_payload({"name": found[0]})
+            if rest:
+                node["label"] = rest
+            elif node.get("type") == 2:
+                node.pop("label")
+    if isinstance(node.get("placeholder"), str) and _EMOJI:
+        node["placeholder"] = _EMOJI.sub("", node["placeholder"]).strip() or node["placeholder"]
+
+
+def normalize(payload, own=False):
     """Work on serialized payloads; callback IDs, roles and URLs stay intact."""
     result = copy.deepcopy(payload)
+    if own:
+        # An owner's emojis stay. Only artwork Discord no longer has is renewed.
+        def renew(node):
+            if isinstance(node, list):
+                return [renew(item) for item in node]
+            if isinstance(node, dict):
+                emoji = node.get("emoji")
+                value = {key: item if key in ("url", "custom_id", "emoji") else renew(item) for key, item in node.items()}
+                if isinstance(emoji, dict) and emoji.get("name") in applications.RETIRED_NAMES:
+                    value["emoji"] = emoji_payload(emoji)
+                return value
+            if isinstance(node, str):
+                return CUSTOM.sub(lambda m: _names.get(m[1], m[0]) if m[1] in applications.RETIRED_NAMES else m[0], node)
+            return node
+        return renew(result)
+    before = _text_size(result)
     from utils.links import migrate_public_links
     def support_controls(node):
         if isinstance(node, list):
@@ -169,6 +229,7 @@ def normalize(payload):
             for child in node:
                 walk(child)
         elif isinstance(node, dict):
+            _control(node)
             if "emoji" in node:
                 node["emoji"] = emoji_payload(node["emoji"], node.get("label", ""))
             for key, value in list(node.items()):
@@ -194,10 +255,22 @@ def normalize(payload):
                             if CUSTOM.fullmatch(replacement):
                                 pattern = rf"(?m)^(• ){symbol}( \*\*(?:{label}):\*\* {mention})"
                                 node[key] = re.sub(pattern, lambda m: m[1] + replacement + m[2], node[key])
-                elif isinstance(value, (list, dict)):
+                elif isinstance(value, (list, dict)) and key != "emoji":
                     walk(value)
     walk(result)
+    if _text_size(result) > 4000 >= before:
+        # App emojis need more characters. A long text stays complete instead.
+        return copy.deepcopy(payload)
     return result
+
+
+def _text_size(node):
+    if isinstance(node, list):
+        return sum(map(_text_size, node))
+    if not isinstance(node, dict):
+        return 0
+    own = len(str(node.get("content") or "")) if node.get("type") == 10 else 0
+    return own + sum(_text_size(value) for value in node.values() if isinstance(value, (list, dict)))
 
 
 async def schema(db):
@@ -332,7 +405,10 @@ async def refresh_panels(bot, guild_id=None, protected=None):
                     continue
                 if message.content:
                     old["content"] = message.content
-                new = normalize(old)
+                from utils import message_style
+                art = {item.get("custom_id", "") for item in message_style._walk(old["components"])}
+                custom = any(str(key).startswith("cloudtix:custom:") for key in art)
+                new = normalize(old, custom)
                 locale_guild = gid or getattr(getattr(channel, "guild", None), "id", None)
                 if locale_guild:
                     from utils import guild_i18n, guild_locale
@@ -341,6 +417,11 @@ async def refresh_panels(bot, guild_id=None, protected=None):
                     for item in getattr(view_store, "_views", {}).get(int(mid), {}).values():
                         copy_values.update(guild_i18n.protect(getattr(item, "view", None)))
                     new = guild_i18n.payload(new, guild_locale.language(locale_guild), copy_values)
+                new, classic = message_style.convert({**new, "flags": message.flags.value}, edit=False, dm=not locale_guild)
+                new.pop("flags", None)
+                if classic is not None and new.get("components"):
+                    # An embed becomes a card. Discord needs both old parts cleared.
+                    new = {"content": None, "embeds": [], "components": new["components"], "flags": message_style.V2}
                 if new != old:
                     patch = {key: value for key, value in new.items() if value != old.get(key)}
                     patch["allowed_mentions"] = {"parse": []}
@@ -375,6 +456,7 @@ async def worker(bot):
     await bot.wait_until_ready()
     await asyncio.sleep(10)
     discovered_at = 0
+    started = time.monotonic()
     while not bot.is_closed():
         try:
             active = [entry for entry in applications.MANIFEST["emojis"] if not applications._retired(entry)]
@@ -394,8 +476,11 @@ async def worker(bot):
                     await db.executemany("INSERT OR IGNORE INTO panel_channels (channel_id) VALUES (?)", [(cid,) for cid in channels])
                     await db.commit()
                 discovered_at = time.monotonic()
-            await discover_recent(bot)
-            await refresh_panels(bot)
+            # Old panels change once, after every new emoji is on Discord. After
+            # ten minutes a missing upload no longer holds the others back.
+            if ready() or time.monotonic() - started > 600:
+                await discover_recent(bot)
+                await refresh_panels(bot)
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -409,6 +494,10 @@ def install(bot):
     refresh_mapping()
     original = bot.http.request
     pending_refs = set()
+
+    def own():
+        from utils import message_style
+        return message_style.mode() == "own"
 
     def panel_payload(value):
         if not isinstance(value, dict):
@@ -427,7 +516,7 @@ def install(bot):
             if part.get("name") == "payload_json":
                 value = json.loads(part["value"])
                 if panel_payload(value):
-                    part = dict(part, value=json.dumps(normalize(value)))
+                    part = dict(part, value=json.dumps(normalize(value, own())))
             updated.append(part)
         return updated
 
@@ -453,7 +542,7 @@ def install(bot):
         payload = kwargs.get("json")
         form = kwargs.get("form")
         if managed and panel_payload(payload):
-            kwargs["json"] = normalize(payload)
+            kwargs["json"] = normalize(payload, own())
         elif managed and form:
             kwargs["form"] = form_payload(form)
         result = await original(route, **kwargs)
@@ -473,7 +562,7 @@ def install(bot):
     async def webhook_request(route, *args, **kwargs):
         managed = route.method in ("POST", "PATCH")
         if managed and panel_payload(kwargs.get("payload")):
-            kwargs["payload"] = normalize(kwargs["payload"])
+            kwargs["payload"] = normalize(kwargs["payload"], own())
         if managed and kwargs.get("multipart"):
             kwargs["multipart"] = form_payload(kwargs["multipart"])
         result = await original_adapter(route, *args, **kwargs)

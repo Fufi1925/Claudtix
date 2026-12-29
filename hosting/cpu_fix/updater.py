@@ -284,6 +284,42 @@ CPU_FILES.update(['bot/utils/io_threads.py', 'bot/utils/public_growth.py', 'bot/
 CPU_FILES.update(['bot/api/ticket_panels.py', 'bot/cogs/commands/welcome.py', 'bot/cogs/events/greet2.py', 'bot/utils/greet_extras.py', 'bot/utils/greet_render.py', 'bot/utils/message_layouts.py'])
 CPU_FILES.update(['bot/utils/template_features.py'])
 
+# Alle Bot-Nachrichten in Components V2 mit dem Paket mono.
+MONO_EXTRA = '''
+wink laughing happy dizzy shocked unimpressed melting sad skull brain dice eight_ball six seven
+eight nine gold silver bronze disc_red disc_blue disc_empty mark_x mark_o rock paper scissors
+card_hit card_stand cherries orange avocado pepper carrot cookie ice_cream coffee pizza burger fish
+flower panda premium books anonymous car mouse thunder palette fingerprint id_card mobile moon money
+bank package trend_down sword autoplay language slow_connection medium_connection
+'''.split()
+CPU_FILES.update(['bot/assets/emojis/cloudtix/mono/map.json',
+    'bot/api/panel_restore.py',
+    'bot/api/routes/applications.py',
+    'bot/api/routes/compose.py',
+    'bot/api/routes/giveaways.py',
+    'bot/cogs/commands/applications.py',
+    'bot/cogs/commands/autoresponder.py',
+    'bot/cogs/commands/blackjack.py',
+    'bot/cogs/commands/leveling.py',
+    'bot/cogs/events/anonchat_service.py',
+    'bot/cogs/events/partner_handoff.py',
+    'bot/cogs/events/stickymessage.py',
+    'bot/cogs/events/todo.py',
+    'bot/games/chess_game.py',
+    'bot/games/connect_four.py',
+    'bot/games/country_guess.py',
+    'bot/games/reaction_test.py',
+    'bot/games/rps.py',
+    'bot/games/tictactoe.py',
+    'bot/games/twenty_48.py',
+    'bot/games/typeracer.py',
+    'bot/utils/cv2.py',
+    'bot/utils/joindm_store.py',
+    'bot/utils/message_builder.py',
+    'bot/utils/message_colors.py',
+    'bot/utils/message_style.py',
+    *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EXTRA)])
+
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024
 

@@ -197,7 +197,7 @@ class NumberSlider:
 
         self.view = SlideView(self, timeout=timeout)
         self.embed = discord.Embed(
-            description="Slide the tiles back in ascending order!", color=discord.Color.random()
+            description="Slide the tiles back in ascending order!", color=discord.Color(0xC7C7CC)
         )
         self.embed.add_field(name="\u200b", value="Moves: `0`")
 

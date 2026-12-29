@@ -88,15 +88,28 @@ Beispiel:
 
 # Emoji-Paket „mono“ und Emoji-Auswahl
 
-- 300 zusätzliche, manuell auswählbare Emojis (`manual_only`). Sie ersetzen
-  keine bestehenden Emojis. Quelle ist `tools/mono_emojis.json`.
-- Einzige Ausnahme auf Nutzerwunsch: Die Discord-Karten geteilter Website-Links
-  (`dashboard/lib/link-preview-cards.ts`) verwenden dieses Paket fest.
+- 362 Emojis. Quelle ist `tools/mono_emojis.json`. `manual_only` bleibt gesetzt,
+  damit die Auswahl im Dashboard sie weiter als eigene Motive führt.
+- Auf Nutzerwunsch verwendet der Bot dieses Paket überall automatisch:
+  Nachrichten, Panels, Antworten, DMs, Knöpfe und Reaktionen. Die Zuordnung alter
+  Emojis steht in `bot/assets/emojis/cloudtix/mono/map.json`. Neue Emojis im
+  Bot-Text dort eintragen, `bot/tests/test_message_style.py` prüft das.
+- Von Serverbetreibern selbst geschriebene Texte behalten ihre Emojis
+  (`message_style.own_design`).
 - Der Großteil bleibt grau. Farbe nur für Motive mit klarer Bedeutung.
 - Jedes Emoji gehört in der Auswahl zu einem Bereich aus
   `dashboard/lib/emoji-search.ts`. Die Suche geht über alle Bereiche und
   stellt den besten Treffer nach oben.
 - Sicherung davor: `backup/before-emoji-pack-4dfa07fa`. Nicht verschieben.
+
+# Aussehen aller Bot-Nachrichten
+
+- Jede Nachricht geht als Components V2 raus. `bot/utils/message_style.py` baut
+  alte Texte und Embeds beim Versand um und passt alte Panels nach dem Start an.
+- Hauptfarbe ist das CloudTIX-Grau `0xC7C7CC`. Direktnachrichten haben keinen
+  Farbstreifen. Von Serverbetreibern gewählte Farben bleiben.
+- Klassisch bleiben nur Auslöser für andere Bots, echte Webhooks mit eigenem
+  Namen, Umfragen und Nachrichten, die nur aus einem Link mit Vorschau bestehen.
 
 # Cloudy-Animationen im Dashboard
 

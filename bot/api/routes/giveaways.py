@@ -13,6 +13,7 @@ dashboard never ended on its own.
 
 from __future__ import annotations
 
+from utils import message_colors
 import asyncio
 import time as _time
 from typing import TYPE_CHECKING
@@ -205,7 +206,7 @@ def build_view(
     return Panel(
         title,
         *sections,
-        accent=record.get("colour") if record.get("colour") is not None else ACCENT["giveaway"],
+        accent=message_colors.chosen(record.get("colour"), ACCENT["giveaway"]),
         image_url=record.get("image_url") or None,
         buttons=buttons,
     )

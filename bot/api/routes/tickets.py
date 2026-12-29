@@ -12,6 +12,7 @@ once and aborted midway when one column was missing.
 """
 
 from __future__ import annotations
+from utils import message_colors
 from utils import guild_owner
 from utils.component_emojis import category_text
 
@@ -493,7 +494,7 @@ async def publish_panel(guild_id, panel_id, data, bot, destination=None):
                 counts.append(f"{category_text(category['name'], category['emoji'])}: `{count}/{maximum}` ({round(count / maximum * 100)}%)")
         if counts:
             description = description[:2200] + '\n\n## Ticket availability\n' + '\n'.join(counts)
-    accent = panel["embed_color"] if panel["embed_color"] is not None else ACCENT["brand"]
+    accent = message_colors.chosen(panel["embed_color"], ACCENT["brand"])
     if preferences['layout']:
         from utils import message_layouts
         try:

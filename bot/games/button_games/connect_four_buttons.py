@@ -108,7 +108,7 @@ class BetaConnectFour(ConnectFour):
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.button_style = button_style
 
         self.view = ConnectFourView(self, timeout=timeout)

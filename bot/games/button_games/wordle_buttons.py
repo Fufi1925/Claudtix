@@ -138,7 +138,7 @@ class BetaWordle(Wordle):
         discord.Message
             returns the game message
         """
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.player = ctx.author
 
         buf = await self.render_image()

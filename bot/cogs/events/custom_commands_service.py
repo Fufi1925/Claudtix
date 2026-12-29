@@ -1,6 +1,7 @@
 """Runtime listener for dashboard-defined text and slash commands."""
 
 from __future__ import annotations
+from utils import message_style
 from utils import message_colors
 
 import asyncio
@@ -159,11 +160,13 @@ class CustomCommandsService(Cog):
                 if message_data.get("components_v2"):
                     text = None
                 if not sent:
-                    await interaction.response.send_message(text or None, ephemeral=ephemeral, **kwargs)
+                    with message_style.own_design():
+                        await interaction.response.send_message(text or None, ephemeral=ephemeral, **kwargs)
                     published = await interaction.original_response() if getattr(kwargs.get("view"), "_cloudtix_panel_token", None) else None
                     sent = True
                 else:
-                    published = await interaction.followup.send(text or None, ephemeral=ephemeral, wait=True, **kwargs)
+                    with message_style.own_design():
+                        published = await interaction.followup.send(text or None, ephemeral=ephemeral, wait=True, **kwargs)
                 await self.panels.bind(published, kwargs)
             await self._run_actions(current, interaction.user, interaction.guild, interaction.channel, arguments, send, values)
             if not sent and not interaction.response.is_done():
@@ -276,10 +279,12 @@ class CustomCommandsService(Cog):
             if payload.get("components_v2"):
                 text = None
             if not sent and not interaction.response.is_done():
-                await interaction.response.send_message(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), **kwargs)
+                with message_style.own_design():
+                    await interaction.response.send_message(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), **kwargs)
                 published = await interaction.original_response() if getattr(kwargs.get("view"), "_cloudtix_panel_token", None) else None
             else:
-                published = await interaction.followup.send(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), wait=True, **kwargs)
+                with message_style.own_design():
+                    published = await interaction.followup.send(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), wait=True, **kwargs)
             await self.panels.bind(published, kwargs)
             sent = True
 
@@ -372,13 +377,15 @@ class CustomCommandsService(Cog):
                     await send(text, action)
                 elif kind == "dm" and (text or has_message):
                     kwargs = await self._reply_options(action, member, guild, channel, arguments, variables)
-                    published = await member.send(text or None, _university_dm_custom_copy=True, **kwargs)
+                    with message_style.own_design():
+                        published = await member.send(text or None, _university_dm_custom_copy=True, **kwargs)
                     await self.panels.bind(published, kwargs)
                 elif kind == "send_channel" and (text or has_message):
                     target = guild.get_channel_or_thread(int(action.get("channel_id", 0) or 0))
                     if target is not None:
                         kwargs = await self._reply_options(action, member, guild, target, arguments, variables)
-                        published = await target.send(text or None, allowed_mentions=discord.AllowedMentions(users=True, roles=True, everyone=False), **kwargs)
+                        with message_style.own_design():
+                            published = await target.send(text or None, allowed_mentions=discord.AllowedMentions(users=True, roles=True, everyone=False), **kwargs)
                         await self.panels.bind(published, kwargs)
                 elif kind in ("add_role", "remove_role"):
                     role = guild.get_role(int(action.get("role_id", 0) or 0))
@@ -451,12 +458,13 @@ class CustomCommandsService(Cog):
                 message_data = (action or {}).get("message") if isinstance((action or {}).get("message"), dict) else {}
                 if message_data.get("components_v2"):
                     text = None
-                published = await message.channel.send(
-                    text or None,
-                    allowed_mentions=discord.AllowedMentions(
-                        users=True, roles=True, everyone=False, replied_user=False
-                    ), **kwargs,
-                )
+                with message_style.own_design():
+                    published = await message.channel.send(
+                        text or None,
+                        allowed_mentions=discord.AllowedMentions(
+                            users=True, roles=True, everyone=False, replied_user=False
+                        ), **kwargs,
+                    )
                 await self.panels.bind(published, kwargs)
             await self._run_actions(
                 entry, message.author, message.guild, message.channel, arguments, send

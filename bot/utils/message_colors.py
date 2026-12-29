@@ -40,3 +40,18 @@ def discord_colour(value):
     if value is None or is_none(value):
         return None
     return value if isinstance(value, discord.Colour) else discord.Colour(value)
+
+
+def chosen(value, fallback=None):
+    """A colour a server owner picked stays, even if the bot once used it too.
+
+    The former blurple default is stored on many servers without anybody having
+    chosen it, so it follows the bot's current grey like every other default.
+    """
+    from utils.message_style import HOUSE
+    if value is None:
+        return fallback
+    number = getattr(value, "value", value)
+    if isinstance(number, int) and number in HOUSE and number != 0x5865F2:
+        return number ^ 1  # one step of blue: invisible, but not a house colour
+    return number

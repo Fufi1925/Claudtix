@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils import emoji as icons
 import asyncio
 import random
 from typing import ClassVar, Optional
@@ -28,7 +29,7 @@ from utils.panels import from_embed
 class RockPaperScissors:
     message: discord.Message
 
-    OPTIONS: ClassVar[tuple[str, str, str]] = ("\U0001faa8", "\U00002702", "\U0001f4f0")
+    OPTIONS: ClassVar[tuple[str, str, str]] = (icons.CT_MONO_ROCK, icons.CT_MONO_SCISSORS, icons.CT_MONO_PAPER)
     BEATS: ClassVar[dict[str, str]] = {
         OPTIONS[0]: OPTIONS[1],
         OPTIONS[1]: OPTIONS[2],
@@ -80,7 +81,7 @@ class RockPaperScissors:
         embed = discord.Embed(
             title="Rock Paper Scissors",
             description="React to play!",
-            color=discord.Color.random(),
+            color=discord.Color(0xC7C7CC),
         )
         self.message = await ctx.send(view=from_embed(embed))
 

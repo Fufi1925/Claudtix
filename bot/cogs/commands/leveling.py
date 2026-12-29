@@ -27,6 +27,7 @@ in `utils/rank_card.py`, so the dashboard runs the same code.
 
 from __future__ import annotations
 
+from utils import message_colors
 import logging
 import time
 
@@ -198,7 +199,7 @@ class Leveling(commands.Cog):
                 card = Panel(
                     "Level aufgestiegen",
                     text,
-                    accent=settings.get("embed_color", ACCENT["success"]),
+                    accent=message_colors.chosen(settings.get("embed_color"), ACCENT["success"]),
                     image_url=settings.get("level_image") or None,
                 )
 
@@ -292,7 +293,7 @@ class Leveling(commands.Cog):
         data = await store.get_user(self.connection, ctx.guild.id, member.id)
         rank = await store.get_rank(self.connection, ctx.guild.id, member.id)
         level, into, needed = store.progress(data["xp"])
-        accent = settings.get("embed_color", ACCENT["brand"])
+        accent = message_colors.chosen(settings.get("embed_color"), ACCENT["brand"])
 
         if settings.get("card_style") == "image":
             avatar_bytes = None
@@ -357,7 +358,7 @@ class Leveling(commands.Cog):
             ctx,
             rank_card.render_leaderboard_panel(
                 guild_name=ctx.guild.name, entries=entries, names=names,
-                accent=settings.get("embed_color", ACCENT["brand"]),
+                accent=message_colors.chosen(settings.get("embed_color"), ACCENT["brand"]),
             ),
             settings=settings,
         )
@@ -396,7 +397,7 @@ class Leveling(commands.Cog):
             f"`{ctx.prefix}level reward add <level> <@rolle>`\n"
             f"`{ctx.prefix}level setxp <@user> <xp>` · `{ctx.prefix}level reset <@user>`\n\n"
             "Alles davon geht auch im Dashboard.",
-            accent=settings.get("embed_color", ACCENT["brand"]),
+            accent=message_colors.chosen(settings.get("embed_color"), ACCENT["brand"]),
         ), settings=settings)
 
     async def write(self, ctx, **updates):
@@ -595,7 +596,7 @@ class Leveling(commands.Cog):
             f"**Nachrichten gezählt:** {stats['messages']:,}\n"
             f"**Höchstes Level:** {stats['top_level']}\n"
             f"**Spitzenreiter:** {leader}".replace(",", "."),
-            accent=settings.get("embed_color", ACCENT["brand"]),
+            accent=message_colors.chosen(settings.get("embed_color"), ACCENT["brand"]),
         ), settings=settings)
 
     @level.command(name="setlevel", description="Ein Mitglied auf ein Level setzen.")
@@ -685,7 +686,7 @@ class Leveling(commands.Cog):
         )
         await self.reply(ctx, Panel(
             "Belohnungen", "\n".join(lines), stacking,
-            accent=settings.get("embed_color", ACCENT["brand"]),
+            accent=message_colors.chosen(settings.get("embed_color"), ACCENT["brand"]),
         ), settings=settings)
 
     @reward.command(name="add", description="Rolle für ein Level festlegen.")

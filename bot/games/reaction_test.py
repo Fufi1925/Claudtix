@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils.emoji import CURSOR
 from typing import Optional
 import time
 import random
@@ -31,7 +32,7 @@ class ReactionGame:
     Reaction Game
     """
 
-    def __init__(self, emoji: str = "🖱️") -> None:
+    def __init__(self, emoji: str = CURSOR) -> None:
         self.emoji = emoji
 
     async def wait_for_reaction(
@@ -76,7 +77,7 @@ class ReactionGame:
         embed = discord.Embed(
             title="Reaction Game",
             description=f"React with {self.emoji} when the embed is edited!",
-            color=discord.Color.random(),
+            color=discord.Color(0xC7C7CC),
         )
 
         self.message = await ctx.send(view=from_embed(embed))

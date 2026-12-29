@@ -437,6 +437,43 @@ BASES += ['fc2d25db4c54682dfc7392700b4d196297174a9b']
 # Server-Stats in einer vorhandenen Discord-Kategorie.
 FILES += ['bot/utils/template_features.py']
 BASES += ['796dc167f31e00e8d44544bf994887b02fc8e26b']
+
+# Alle Bot-Nachrichten in Components V2 mit dem Paket mono.
+MONO_EXTRA = '''
+wink laughing happy dizzy shocked unimpressed melting sad skull brain dice eight_ball six seven
+eight nine gold silver bronze disc_red disc_blue disc_empty mark_x mark_o rock paper scissors
+card_hit card_stand cherries orange avocado pepper carrot cookie ice_cream coffee pizza burger fish
+flower panda premium books anonymous car mouse thunder palette fingerprint id_card mobile moon money
+bank package trend_down sword autoplay language slow_connection medium_connection
+'''.split()
+FILES.extend(['bot/assets/emojis/cloudtix/mono/map.json',
+    'bot/api/panel_restore.py',
+    'bot/api/routes/applications.py',
+    'bot/api/routes/compose.py',
+    'bot/api/routes/giveaways.py',
+    'bot/cogs/commands/applications.py',
+    'bot/cogs/commands/autoresponder.py',
+    'bot/cogs/commands/blackjack.py',
+    'bot/cogs/commands/leveling.py',
+    'bot/cogs/events/anonchat_service.py',
+    'bot/cogs/events/partner_handoff.py',
+    'bot/cogs/events/stickymessage.py',
+    'bot/cogs/events/todo.py',
+    'bot/games/chess_game.py',
+    'bot/games/connect_four.py',
+    'bot/games/country_guess.py',
+    'bot/games/reaction_test.py',
+    'bot/games/rps.py',
+    'bot/games/tictactoe.py',
+    'bot/games/twenty_48.py',
+    'bot/games/typeracer.py',
+    'bot/utils/cv2.py',
+    'bot/utils/joindm_store.py',
+    'bot/utils/message_builder.py',
+    'bot/utils/message_colors.py',
+    'bot/utils/message_style.py',
+    *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EXTRA)])
+BASES += ['edf126e40af79cfa5a274d35f69cdba029c4e141']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

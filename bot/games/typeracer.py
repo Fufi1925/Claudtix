@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils import emoji as icons
 from typing import Optional, ClassVar, TypedDict, Any
 from datetime import datetime as dt
 from io import BytesIO
@@ -48,9 +49,9 @@ class TypeRacer:
 
     SENTENCE_URL: ClassVar[str] = "https://api.quotable.io/random"
     EMOJI_MAP: ClassVar[dict[int, str]] = {
-        1: "🥇",
-        2: "🥈",
-        3: "🥉",
+        1: icons.CT_MONO_GOLD,
+        2: icons.CT_MONO_SILVER,
+        3: icons.CT_MONO_BRONZE,
     }
 
     @executor()
@@ -138,7 +139,7 @@ class TypeRacer:
 
         desc = [self.format_line(i, x) for i, x in enumerate(winners, 1)]
         embed = discord.Embed(
-            title="Typerace results", color=discord.Color.random(), timestamp=dt.utcnow()
+            title="Typerace results", color=discord.Color(0xC7C7CC), timestamp=dt.utcnow()
         )
         embed.add_field(name="Winners", value="\n".join(desc))
 
@@ -223,7 +224,7 @@ class TypeRacer:
         buffer = await self._tr_img(text, path_to_text_font)
 
         embed = discord.Embed(
-            title=embed_title, color=discord.Color.random(), timestamp=dt.utcnow()
+            title=embed_title, color=discord.Color(0xC7C7CC), timestamp=dt.utcnow()
         )
         embed.set_image(url="attachment://tr.png")
 

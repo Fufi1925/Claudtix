@@ -169,7 +169,7 @@ class BetaCountryGuesser(CountryGuesser):
 
         file = await self.get_country()
 
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
         self.embed = self.get_embed()
         self.embed.add_field(
             name="Guess Log", value="```diff\n\u200b\n```", inline=False

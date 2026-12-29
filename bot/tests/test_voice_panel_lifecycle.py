@@ -214,6 +214,7 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                 await bot.http.request(route,json={'content':'First'})
             await bot.http.request(route,json={'content':'Second'})
             await bot.http.request(Route('POST','/channels/{channel_id}/messages',channel_id=42),json={'content':'New support case'})
+        calls=[call for call in calls if call[0]!='GET']  # partial edits may read the message once
         self.assertGreaterEqual(calls[1][1]-calls[0][1],2.1)
         self.assertEqual(calls[2][1],calls[1][1])
 

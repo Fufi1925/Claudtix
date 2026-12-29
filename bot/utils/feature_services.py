@@ -8,6 +8,7 @@ single `runtime` object that the /admin/health endpoint reads.
 
 from __future__ import annotations
 
+from utils import message_style
 import asyncio
 import glob
 import logging
@@ -606,7 +607,8 @@ class FeatureServices:
             if channel is None:
                 continue
             try:
-                await channel.send(message[:1900])
+                with message_style.own_design():
+                    await channel.send(message[:1900])
                 delivered += 1
             except Exception:
                 continue

@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from utils.emoji import ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, STOP_BUTTON
 from typing import Optional, Literal
 import random
 
@@ -30,11 +31,11 @@ class Twenty48_Button(discord.ui.Button["BaseView"]):
         self.game = game
 
         style = (
-            discord.ButtonStyle.red if emoji == "⏹️" else discord.ButtonStyle.blurple
+            discord.ButtonStyle.red if emoji == STOP_BUTTON else discord.ButtonStyle.blurple
         )
 
         super().__init__(
-            style=style, emoji=discord.PartialEmoji(name=emoji), label="\u200b"
+            style=style, emoji=emoji, label="\u200b"
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -46,20 +47,20 @@ class Twenty48_Button(discord.ui.Button["BaseView"]):
 
         emoji = str(self.emoji)
 
-        if emoji == "⏹️":
+        if emoji == STOP_BUTTON:
             self.view.stop()
             return await interaction.message.delete()
 
-        elif emoji == "➡️":
+        elif emoji == ARROW_RIGHT:
             self.game.move_right()
 
-        elif emoji == "⬅️":
+        elif emoji == ARROW_LEFT:
             self.game.move_left()
 
-        elif emoji == "⬇️":
+        elif emoji == ARROW_DOWN:
             self.game.move_down()
 
-        elif emoji == "⬆️":
+        elif emoji == ARROW_UP:
             self.game.move_up()
 
         lost = self.game.spawn_new()
@@ -121,7 +122,7 @@ class BetaTwenty48(Twenty48):
             returns the game message
         """
         self.win_at = win_at
-        self.embed_color = discord.Color.random()
+        self.embed_color = discord.Color(0xC7C7CC)
 
         self.player = ctx.author
         self.view = BaseView(timeout=timeout)
@@ -130,7 +131,7 @@ class BetaTwenty48(Twenty48):
         self.board[random.randrange(4)][random.randrange(4)] = 2
 
         if delete_button:
-            self._controls.append("⏹️")
+            self._controls.append(STOP_BUTTON)
 
         for button in self._controls:
             self.view.add_item(Twenty48_Button(self, button))

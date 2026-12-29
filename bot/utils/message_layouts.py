@@ -174,6 +174,7 @@ def build(layout, *, rows=(), banner=None, fill=None, accent=None):
             box.add_item(MediaGallery(discord.MediaGalleryItem(banner)))
     view = LayoutView(timeout=None)
     view.add_item(box)
+    view._cloudtix_own_design = True
     return view
 
 

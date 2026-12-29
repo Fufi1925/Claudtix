@@ -1,4 +1,5 @@
 """One server language for gateway events, interactions and Discord transports."""
+from contextlib import nullcontext
 from contextvars import ContextVar
 import asyncio
 import functools
@@ -15,6 +16,8 @@ _protected = ContextVar("cloudtix_protected_copy", default=frozenset())
 _installed = False
 _adapter_installed = False
 _followups = {}
+_interaction_tokens = {}
+_interaction_messages = {}
 _channels = {}
 _refreshing = {}
 _refresh_requested = {}
@@ -54,6 +57,17 @@ def _guild(destination):
 
 
 def _register(interaction):
+    now = time.monotonic()
+    for token in [key for key, expires in _interaction_tokens.items() if expires < now]:
+        _interaction_tokens.pop(token, None)
+        _interaction_messages.pop(token, None)
+    _interaction_tokens[interaction.token] = now + 900
+    message = getattr(interaction, "message", None)
+    if isinstance(message, discord.Message) and interaction.token not in _interaction_messages:
+        _interaction_messages[interaction.token] = (message.id, {
+            "flags": message.flags.value, "content": message.content,
+            "embeds": [embed.to_dict() for embed in message.embeds],
+            "components": [component.to_dict() for component in message.components]})
     gid = _guild(interaction)
     if gid:
         now = time.monotonic()
@@ -91,39 +105,92 @@ def _copy(kwargs):
     return frozenset(protected)
 
 
-_RED_ACCENTS = {0xFF0000, 0xED4245, 0xEF4444, 0xE74C3C, 0xE11D48}
-_CLOUDTIX_GREY = 0xC7C7CC
-
-
 def _message_copy(value, language):
     import copy
-    packet = guild_i18n.payload(value, language, _protected.get()) if language else copy.deepcopy(value)
-    message = packet.get("data", packet)
-    if not isinstance(message, dict):
-        return packet
-    rows = message.get("components") or []
-    if not ((message.get("flags") or 0) & 32768 or any(row.get("type") == 17 for row in rows)):
-        return packet
+    return guild_i18n.payload(value, language, _protected.get()) if language else copy.deepcopy(value)
 
-    def style(item):
-        kind = item.get("type")
-        if kind == 17 and item.get("accent_color") in _RED_ACCENTS:
-            item["accent_color"] = _CLOUDTIX_GREY
-        if kind == 2 and item.get("style") == 4:
-            item["style"] = 2
-        for child in item.get("components") or []:
-            style(child)
-        if isinstance(item.get("accessory"), dict):
-            style(item["accessory"])
 
-    for row in rows:
-        style(row)
-    return packet
+def _is_message(route):
+    return route.method in ("POST", "PATCH") and (any(part in route.path for part in ("/messages", "/callback")) or route.path.startswith("/webhooks/"))
+
+
+async def _style(route, kwargs, *, dm, fetch=None):
+    """Turn classic messages into Components V2. Returns the packet and a finisher."""
+    from utils import message_style as style
+    nothing = lambda result: None
+    if not _is_message(route) or route.path.endswith("/crosspost") or style.mode() == "raw":
+        return kwargs, nothing
+    token = getattr(route, "webhook_token", None)
+    callback = "/callback" in route.path
+    if route.path.startswith("/webhooks/") and _followup_guild(token) is None and token not in _interaction_tokens:
+        return kwargs, nothing  # Real webhooks speak with their own name.
+    slot, body = None, None
+    for key in ("json", "payload"):
+        if isinstance(kwargs.get(key), dict):
+            slot, body = key, kwargs[key]
+    for key in ("form", "multipart"):
+        for part in kwargs.get(key) or []:
+            if part.get("name") == "payload_json":
+                slot, body = key, json.loads(part["value"])
+    if body is None:
+        return kwargs, nothing
+    message = body
+    edit = route.method == "PATCH"
+    if callback:
+        if body.get("type") not in (4, 7) or not isinstance(body.get("data"), dict):
+            return kwargs, nothing
+        edit, message = body["type"] == 7, body["data"]
+    mid = str(getattr(route, "message_id", None) or "") or None
+    if mid is None and edit and not callback:
+        found = route.url.rsplit("/", 1)[-1].split("?")[0]
+        mid = found if found.isdigit() else None
+    original = "@" + token if token else None
+    source = _interaction_messages.get(token)
+    if callback:
+        # Editing through a button changes the message below that button.
+        original = "@" + str(getattr(route, "webhook_token", None) or route.url.rsplit("/", 2)[-2])
+        source = _interaction_messages.get(original[1:])
+        mid = str(source[0]) if edit and source else None
+    state = style.recall(mid) if mid else style.recall(original) if edit else None
+    if style.missing_parts(message, edit=edit) and state is None:
+        live = source[1] if source and (callback or mid is None or mid == str(source[0])) else None
+        if live is None and mid and fetch is not None:
+            try:
+                live = await fetch(mid)
+            except discord.HTTPException:
+                live = None
+        if live:
+            state = style.merge_live(message, style.live_state(live))
+    converted, classic = style.convert(message, edit=edit, state=state, dm=dm)
+    packet = dict(kwargs)
+    wire = dict(body, data=converted) if callback else converted
+    if slot in ("json", "payload"):
+        packet[slot] = wire
+    else:
+        packet[slot] = [dict(part, value=json.dumps(wire)) if part.get("name") == "payload_json" else part for part in kwargs[slot]]
+
+    def finish(result):
+        answer = result
+        if isinstance(result, dict) and isinstance(result.get("resource"), dict):
+            answer = result["resource"].get("message") or {}
+        known = str(answer.get("id") or "") if isinstance(answer, dict) and "channel_id" in answer else ""
+        keys = {known or mid} | ({original} if original and (callback and not edit or mid is None) else set())
+        for key in keys - {None, ""}:
+            if classic is None:
+                if edit:
+                    style.forget(key)
+            else:
+                style.remember(key, classic)
+        if classic is not None and known:
+            # Code that extends its own answer still reads the classic parts.
+            answer["content"] = answer.get("content") or str(classic.get("content") or "")
+            answer["embeds"] = answer.get("embeds") or classic.get("embeds") or []
+    return packet, finish
 
 
 def transform(route, kwargs, *, bot=None):
     """All JSON and multipart message sends/edits, including webhook callbacks."""
-    if route.method not in ("POST", "PATCH") or not (any(part in route.path for part in ("/messages", "/callback")) or route.path.startswith("/webhooks/")):
+    if not _is_message(route):
         return kwargs
     gid = getattr(route, "guild_id", None) or _followup_guild(getattr(route, "webhook_token", None)) or guild_locale.current_guild()
     cid = getattr(route, "channel_id", None)
@@ -157,8 +224,16 @@ def install(bot):
             channel_id = getattr(route, "channel_id", None)
             channel = bot._connection.get_channel(int(channel_id)) if channel_id and hasattr(bot, "_connection") else None
             gid = getattr(route, "guild_id", None) or getattr(getattr(channel, "guild", None), "id", None) or guild_locale.current_guild()
+            async def fetch(message_id):
+                from discord.http import Route
+                return await original_request(Route("GET", "/channels/{channel_id}/messages/{message_id}",
+                                                    channel_id=channel_id, message_id=message_id))
+            private = isinstance(channel, discord.abc.PrivateChannel) or not gid
+            kwargs, finish = await _style(route, kwargs, dm=private, fetch=fetch if channel_id else None)
             async def send():
-                return await advertising_banner.request(original_request, route, guild_id=gid, **kwargs)
+                result = await advertising_banner.request(original_request, route, guild_id=gid, **kwargs)
+                finish(result)
+                return result
             with retain_current_task():
                 if route.method == "PATCH" and route.path == "/channels/{channel_id}/messages/{message_id}" and channel_id:
                     async with discord_updates.message_update(channel_id):
@@ -175,7 +250,11 @@ def install(bot):
             async def send(target, **packet):
                 return await original_adapter(target, *args, **packet)
             with retain_current_task():
-                return await advertising_banner.request(send, route, guild_id=guild_locale.current_guild(), **transform(route, kwargs))
+                gid = _followup_guild(getattr(route, "webhook_token", None)) or guild_locale.current_guild()
+                packet, finish = await _style(route, transform(route, kwargs), dm=not gid)
+                result = await advertising_banner.request(send, route, guild_id=guild_locale.current_guild(), **packet)
+                finish(result)
+                return result
         adapter.request = adapter_request
         _adapter_installed = True
 
@@ -187,7 +266,9 @@ def install(bot):
         @functools.wraps(original)
         async def wrapped(self, *args, **kwargs):
             gid = getattr(kwargs.get("view"), "_cloudtix_guild_id", None) or resolve(self, args)
-            with retain_current_task(), guild_locale.scope(gid):
+            from utils import message_style
+            own = kwargs.get("_university_dm_custom_copy") or getattr(kwargs.get("view"), "_cloudtix_own_design", False)
+            with retain_current_task(), guild_locale.scope(gid), message_style.own_design() if own else nullcontext():
                 marker = _protected.set(_copy(kwargs))
                 closing = False
                 try:

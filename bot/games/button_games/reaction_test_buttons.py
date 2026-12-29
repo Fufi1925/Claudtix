@@ -126,7 +126,7 @@ class BetaReactionGame:
         self.embed = discord.Embed(
             title="Reaction Game",
             description=f"Click the button below, when the button changes color!",
-            color=discord.Color.random(),
+            color=discord.Color(0xC7C7CC),
         )
         self.view = ReactionView(self, button_style=start_button_style, timeout=timeout)
         self.message = await ctx.send(view=from_embed(self.embed, self.view))

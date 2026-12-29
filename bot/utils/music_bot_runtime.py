@@ -245,17 +245,22 @@ def create_client(manager, application_id):
     from cogs.commands.music import Music, MusicControlView
     from core.Context import Context
     from utils.cv2 import CV2
-    from utils.application_emojis import MANIFEST, ASSETS
+    from utils.application_emojis import MANIFEST, ASSETS, AUTOMATIC
     from utils import music_cards as cards
     import re
-    fallback = {entry["name"]: entry["fallback"] for entry in MANIFEST["emojis"] if not entry.get("manual_only")}
+    fallback = {entry["name"]: entry["fallback"] for entry in MANIFEST["emojis"]
+                if not entry.get("manual_only") or entry["key"].startswith("mono_")}
+    # Every older icon points to its counterpart in the current pack.
+    by_key = {entry["key"]: entry for entry in MANIFEST["emojis"]}
+    current = {by_key[key]["name"]: by_key[target]["name"] for key, target in AUTOMATIC["keys"].items()}
     custom = re.compile(r"<a?:([A-Za-z0-9_]+):[0-9]+>")
 
     owned = {}
 
     async def sync_controls(client):
         import hashlib
-        wanted = {item[0] for item in cards.ACTIONS.values()}
+        used = {item[0] for item in cards.ACTIONS.values()} | {key for key in AUTOMATIC["keys"] if key.startswith(("sound_", "player_"))}
+        wanted = {AUTOMATIC["keys"].get(key, key) for key in used} | {"mono_" + key for key in ("yes", "no", "info", "warning", "music")}
         try:
             existing = {e.name:e for e in await client.fetch_application_emojis()}
             for entry in MANIFEST["emojis"]:
@@ -274,10 +279,10 @@ def create_client(manager, application_id):
             LOG.warning("Music panel emoji sync incomplete: %d/%d (%s)",len(owned),len(wanted),type(exc).__name__)
 
     def replace_icon(match):
-        name = match[1]
+        name = current.get(match[1], match[1])
         if name in owned:
             return f"<:{name}:{owned[name]}>"
-        return fallback.get(name,match[0])
+        return fallback.get(match[1],match[0])
 
     def own_components(value):
         # App-owned emoji IDs of the main bot cannot be used by a different app.
@@ -289,8 +294,9 @@ def create_client(manager, application_id):
         if isinstance(value, dict):
             result = {key: item if key in {"custom_id", "url"} else own_components(item) for key, item in value.items()}
             if isinstance(result.get("emoji"), dict) and result["emoji"].get("name") in fallback:
-                name = result["emoji"]["name"]
-                result["emoji"] = {"name":name,"id":owned[name]} if name in owned else {"name":fallback[name]}
+                old = result["emoji"]["name"]
+                name = current.get(old, old)
+                result["emoji"] = {"name":name,"id":owned[name]} if name in owned else {"name":fallback[old]}
             return result
         return value
 

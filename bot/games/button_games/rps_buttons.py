@@ -178,7 +178,7 @@ class BetaRockPaperScissors(RockPaperScissors):
         self.embed = discord.Embed(
             title="Rock Paper Scissors",
             description="Select a button to play!",
-            color=discord.Color.random(),
+            color=discord.Color(0xC7C7CC),
         )
 
         self.view = RPSView(self, button_style=button_style, timeout=timeout)

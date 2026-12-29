@@ -1,6 +1,7 @@
 """Shared text chat: bounded user history, provider timeouts and spam limits."""
 from __future__ import annotations
 
+from utils import message_style
 import asyncio
 from contextlib import asynccontextmanager
 import logging
@@ -203,9 +204,11 @@ async def send(channel,text,*,reply_to=None):
     for start in range(0,len(text),1900):
         kwargs={"allowed_mentions":discord.AllowedMentions.none()}
         if start==0 and reply_to is not None:
-            await reply_to.reply(text[start:start+1900],mention_author=False,**kwargs)
+            with message_style.chat():
+                await reply_to.reply(text[start:start+1900],mention_author=False,**kwargs)
         else:
-            await channel.send(text[start:start+1900],**kwargs)
+            with message_style.chat():
+                await channel.send(text[start:start+1900],**kwargs)
 
 
 def allow_notice(user_id):

@@ -99,7 +99,7 @@ def fill(text: str, values: dict[str, Any]) -> str:
 
 
 def parse_colour(value) -> int | None:
-    return message_colors.parse_colour(value, DEFAULT_COLOUR)
+    return message_colors.chosen(message_colors.parse_colour(value, DEFAULT_COLOUR))
 
 def _valid_url(text: str) -> str | None:
     """Discord rejects the whole embed on a malformed URL, so check first."""

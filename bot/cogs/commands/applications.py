@@ -29,6 +29,7 @@ Nummer der Bewerbung, damit auch ein frisch gestarteter Bot weiss,
 worum es geht.
 """
 
+from utils.message_style import as_embed
 import logging
 import time
 
@@ -464,7 +465,7 @@ class Applications(commands.Cog):
             if ziel is not None:
                 try:
                     nachricht = await ziel.fetch_message(int(bewerbung["message_id"]))
-                    alt_embed = nachricht.embeds[0] if nachricht.embeds else None
+                    alt_embed = as_embed(nachricht)
                     embed = discord.Embed(
                         title=(alt_embed.title if alt_embed else "Bewerbung"),
                         description=(alt_embed.description if alt_embed else ""),
@@ -698,7 +699,7 @@ class Applications(commands.Cog):
         try:
             nachricht = interaction.message
             if nachricht is not None:
-                alt = nachricht.embeds[0] if nachricht.embeds else None
+                alt = as_embed(nachricht)
                 embed = discord.Embed(
                     title=(alt.title if alt else "Bewerbung"),
                     description=(alt.description if alt else ""),

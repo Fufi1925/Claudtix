@@ -1,4 +1,5 @@
 """Department tasks, immutable card snapshots and durable delayed deletion."""
+from utils.message_style import as_embed
 import json
 import time
 import discord
@@ -55,7 +56,9 @@ async def complete_task(interaction):
                 payload = todo_cards.render(snapshot, context, TodoButton, done=True)
             else:
                 # Existing task cards keep their original embed content.
-                embed = interaction.message.embeds[0].copy() if interaction.message.embeds else discord.Embed(title="Aufgabe", description=row["task"])
+                embed = as_embed(interaction.message)
+                embed.title = embed.title or "Aufgabe"
+                embed.description = embed.description or row["task"]
                 embed.color = discord.Color.green()
                 embed.set_footer(text=f"Erledigt von {member.display_name}"[:200])
                 view = discord.ui.View(timeout=None)

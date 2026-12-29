@@ -19,6 +19,7 @@ again, losing its pins, links and reactions.
 
 from __future__ import annotations
 
+from utils import message_style
 import json
 import os
 import secrets
@@ -316,7 +317,8 @@ async def send(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot
         kwargs["allowed_mentions"] = discord.AllowedMentions.none()
 
     try:
-        message = await channel.send(**kwargs)
+        with message_style.own_design():
+            message = await channel.send(**kwargs)
     except discord.Forbidden:
         raise HTTPException(
             status_code=403, detail=f"Der Bot darf in #{channel.name} nicht schreiben."

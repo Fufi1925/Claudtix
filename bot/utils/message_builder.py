@@ -293,6 +293,7 @@ def build_v2(data: dict):
                 container.add_item(ActionRow(*row))
 
     view.add_item(container)
+    view._cloudtix_own_design = True
     return view
 
 

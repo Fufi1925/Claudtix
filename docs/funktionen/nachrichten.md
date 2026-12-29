@@ -51,6 +51,8 @@ Links in der Auswahl stehen die Bereiche, zum Beispiel Tickets, Moderation oder 
 
 Die Suche geht über alle Bereiche, auf Deutsch und Englisch. Tippe zum Beispiel „wichtig“ ein: Der beste Treffer steht oben. Ein Klick oder Enter fügt ihn an der Stelle des Cursors ein.
 
+Alle Nachrichten, Panels und DMs des Bots nutzen automatisch die CloudTIX-Symbole und die moderne Kartendarstellung. Bestehende Panels stellen sich nach einem Bot-Update nach und nach von selbst um, du musst nichts neu senden.
+
 Die Auswahl zeigt eigene CloudTIX-Symbole und die Emojis deines Servers. Eigene Texte behalten genau die Emojis, die du wählst.
 
 ## Farben

@@ -9,6 +9,7 @@ Interaktion danach bei ihm ankommen muss.
 
 from __future__ import annotations
 
+from utils.message_style import as_embed
 from utils import message_colors
 import logging
 from typing import TYPE_CHECKING
@@ -326,7 +327,7 @@ async def decide_entry(
                 from utils.panels import from_embed
 
                 nachricht = await kanal.fetch_message(int(bewerbung["message_id"]))
-                alt = nachricht.embeds[0] if nachricht.embeds else None
+                alt = as_embed(nachricht)
                 embed = discord.Embed(
                     title=(alt.title if alt else "Bewerbung"),
                     description=(alt.description if alt else ""),

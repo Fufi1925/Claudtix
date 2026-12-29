@@ -10,6 +10,7 @@ Everything here is global-admin territory, never per-guild staff.
 
 from __future__ import annotations
 
+from utils import message_style
 import time
 from typing import TYPE_CHECKING
 
@@ -397,7 +398,8 @@ async def leave_server(guild_id: int, data: dict, bot: "universitybot" = Depends
             )
         if channel is not None:
             try:
-                await channel.send(farewell)
+                with message_style.own_design():
+                    await channel.send(farewell)
                 sent = True
             except Exception:
                 sent = False

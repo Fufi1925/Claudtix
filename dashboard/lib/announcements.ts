@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"new-look-everywhere",label:"Channel Log · New look for every message",
+    summary:"All bot messages, panels and DMs use the new emojis and Components V2.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new look, everywhere"},
+      {type:"text",text:"{{emoji:star}} **New emojis in every message.** Commands, panels, answers, buttons and DMs now use one matching CloudTIX set with 362 designs, 62 of them brand new."},
+      {type:"text",text:"{{emoji:check}} **One clean card style.** Every message uses Components V2 in calm CloudTIX grey. Direct messages come without a colour stripe."},
+      {type:"text",text:"{{emoji:settings}} **Your panels update themselves.** Existing ticket, verification and other panels change step by step after the update. Buttons and open tickets keep working, there is nothing to resend."},
+      {type:"text",text:"{{emoji:security}} Texts, emojis and colours you wrote yourself in **Custom message**, custom commands and sticky messages stay exactly as they are."},
+    ],
+  },
+  {
     id:"server-stats-category",label:"Channel Log · Server stats in your own category",
     summary:"Choose an existing Discord category for your server stat channels.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"29.12.2026",accent:"#BDBDBD",
