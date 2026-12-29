@@ -33,7 +33,7 @@ export function GlobalNavigation() {
     status === "authenticated" &&
     Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const showLogin = status !== "loading" && !signedIn;
-  const loginHref = loginUrl("/dashboard");
+  const loginHref = loginUrl("/dashboard/guilds");
   const copy = (de: string, en: string) => (language === "en" ? en : de);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -48,7 +48,7 @@ export function GlobalNavigation() {
   const links =
     homepage
       ? [
-          { href: "/dashboard", label: "Dashboard" },
+          { href: "/dashboard/guilds", label: "Dashboard" },
           { href: `${home}#cloudy`, label: "Cloudy" },
           { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
           { href: `${home}#premium`, label: "Premium" },
@@ -62,7 +62,7 @@ export function GlobalNavigation() {
           { href: "/team", label: "Team" },
           { href: "/growth", label: copy("Wachstum", "Growth") },
         ] : [
-          { href: "/dashboard", label: "Dashboard" },
+          { href: "/dashboard/guilds", label: "Dashboard" },
           { href: "/team", label: "Team" },
           { href: "/growth", label: copy("Wachstum", "Growth") },
           {
@@ -137,7 +137,7 @@ export function GlobalNavigation() {
         href={link.href}
         className={
           (
-            link.href === "/dashboard"
+            link.href === "/dashboard/guilds"
               ? pathname.startsWith("/dashboard")
               : link.href.includes("#")
                 ? pathname + active === link.href
@@ -261,7 +261,7 @@ export function GlobalNavigation() {
                 <div className={styles.drawerTheme}><ThemeToggle embedded compact showLabel /></div>
               </div>
               <div className={styles.drawerActions}>
-                <Link href={showLogin ? loginHref : "/dashboard"} onClick={closeMenu}>
+                <Link href={showLogin ? loginHref : "/dashboard/guilds"} onClick={closeMenu}>
                   {showLogin ? <LogIn size={18} /> : <UserRound size={18} />}{showLogin ? copy("Anmelden", "Sign in") : "Dashboard"}
                 </Link>
                 <a href={INVITE_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>

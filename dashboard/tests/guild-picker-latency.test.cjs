@@ -66,3 +66,9 @@ test('failed Discord authorization displays recovery and never the guild cards',
   assert.match(html, /Discord unavailable/);
   assert.doesNotMatch(html, /Managed|Delegated/);
 });
+
+test('temporary security outage does not send an authenticated account back through login', async () => {
+  const { page, calls } = load({session:{user:{id:'7'},securityUnavailable:true}});
+  await assert.rejects(page(),/REDIRECT:\/auth\/check/);
+  assert.deepEqual(calls,[]);
+});

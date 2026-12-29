@@ -45,10 +45,12 @@ function LoginPanel() {
     if (verified) {
       let target = loginDestination(requested, "/dashboard", window.location.origin);
       if (!target.includes("#")) target += window.location.hash;
-      const timer = window.setTimeout(() => window.location.replace(target), 500);
-      return () => window.clearTimeout(timer);
+      if (target === "/dashboard") target = "/dashboard/guilds";
+      window.location.replace(session?.securityUnavailable
+        ? "/auth/check?next=" + encodeURIComponent(target)
+        : target);
     }
-  }, [requested, verified]);
+  }, [requested, verified, session?.securityUnavailable]);
 
   const continueWithDiscord = async () => {
     if (submitting.current || status === "loading") return;

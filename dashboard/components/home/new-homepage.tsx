@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { useSession } from "next-auth/react";
 import {
   ArrowDown,
   ArrowRight,
@@ -1029,7 +1030,17 @@ export function LiveNumbers({
   );
 }
 
+function DashboardLinkLabel({ copy }: { copy: Copy }) {
+  const { pending } = useLinkStatus();
+  return <>
+    <span aria-live="polite">{pending ? copy("Server werden geladen …", "Loading servers…") : copy("Dashboard öffnen", "Open dashboard")}</span>
+    <LayoutDashboard aria-hidden size={16} />
+  </>;
+}
+
 export function NewHomepage() {
+  const { data: session } = useSession();
+  const canPrefetch = Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked && !session.securityUnavailable);
   const { language } = useLanguage();
   const copy: Copy = (de, en) => (language === "en" ? en : de);
   const root = useRef<HTMLElement>(null);
@@ -1142,9 +1153,8 @@ export function NewHomepage() {
               {copy("Zu Discord hinzufügen", "Add to Discord")}
               <ArrowRight size={17} />
             </a>
-            <Link href="/dashboard" className={styles.secondary}>
-              {copy("Dashboard öffnen", "Open dashboard")}
-              <LayoutDashboard size={16} />
+            <Link href="/dashboard/guilds" prefetch={canPrefetch} className={styles.secondary}>
+              <DashboardLinkLabel copy={copy} />
             </Link>
           </div>
           <span className={styles.heroFootnote}>
@@ -1475,7 +1485,7 @@ export function NewHomepage() {
                   "Mit Discord anmelden. Deinen Server auswählen.",
                   "Sign in with Discord. Choose your server.",
                 ),
-                href: "/dashboard",
+                href: "/dashboard/guilds",
                 icon: LayoutDashboard,
               },
               {

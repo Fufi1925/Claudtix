@@ -19,14 +19,28 @@ export function AccountHeader({ name, username, image }: { name: string; usernam
   );
 }
 
-export function AccountOverview({ userId, stats, manageable, connected, createdAt }: {
-  userId: string; stats: AccountStats | null; manageable: number | null; connected: number | null; createdAt: number | null;
+export function AccountServers({ manageable, connected }: { manageable: number | null; connected: number | null }) {
+  const { t, number } = useAccountCopy();
+  const unavailable = t("Nicht verfügbar", "Unavailable");
+  return (
+    <Group title="Server">
+      <LinkRow href="/dashboard/guilds" label={t("Server verwalten", "Manage servers")}
+        detail={manageable === null ? unavailable : connected === null ? undefined : t(`${number(connected)} davon mit CloudTIX`, `${number(connected)} with CloudTIX`)}
+        value={number(manageable)} />
+      <LinkRow href="/dashboard/guilds" label={t("Dashboard öffnen", "Open dashboard")} />
+    </Group>
+
+  );
+}
+
+export function AccountOverview({ userId, stats, servers, createdAt }: {
+  userId: string; stats: AccountStats | null; servers: React.ReactNode; createdAt: number | null;
 }) {
   const { t, number, day } = useAccountCopy();
   const progress = stats?.activity?.best_progress;
   const activeGuild = stats?.activity?.active_guild;
   const percent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
-  const unavailable = t("Nicht verfügbar", "Unavailable");
+
   const server = (item: any) => item?.guild_name || (item?.guild_id ? `Server ${item.guild_id}` : "–");
   return <>
     {!stats
@@ -48,12 +62,7 @@ export function AccountOverview({ userId, stats, manageable, connected, createdA
       <Row label={t("Zuletzt aktiv", "Last active")} value={stats?.last_active ? day(stats.last_active) : "–"} />
     </Group>
 
-    <Group title="Server">
-      <LinkRow href="/dashboard/guilds" label={t("Server verwalten", "Manage servers")}
-        detail={manageable === null ? unavailable : connected === null ? undefined : t(`${number(connected)} davon mit CloudTIX`, `${number(connected)} with CloudTIX`)}
-        value={number(manageable)} />
-      <LinkRow href="/dashboard" label={t("Dashboard öffnen", "Open dashboard")} />
-    </Group>
+    {servers}
 
     <Group title={t("Discord-Konto", "Discord account")}>
       <Row label={t("Erstellt am", "Created")} value={day(createdAt)} />

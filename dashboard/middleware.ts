@@ -1,7 +1,7 @@
 import { trustedIngress } from "@/lib/trusted-ingress";
 import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
-import { fetchSessionRevokedBefore, fetchDashboardBan } from "@/lib/auth-checks";
+import { fetchSessionRevokedBefore, fetchDashboardBan, fetchAccountSecurity } from "@/lib/auth-checks";
 import { websiteOrigin } from "@/lib/website";
 import { previewByPath, previewBySlug } from "@/lib/link-previews";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
@@ -277,6 +277,13 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     }
     const token = await getToken({ req: request, secret: getAuthSecret() });
     anonymousPage = protectedPage && !token?.sub;
+    // Start the independent reads together. authGate still checks the encrypted
+    // session, revocation cutoff and ban after an explicit firewall allow.
+    // auth-checks shares pending reads and never caches failed checks.
+    if (needsAuth(path, request.method) && token?.sub && token.authVersion === DASHBOARD_AUTH_VERSION &&
+        !token.sessionRevoked && !hasFreshSecurityCheck(token)) {
+      void fetchAccountSecurity(token.sub).catch(() => undefined);
+    }
     const actorId = String(token?.sub || "");
     const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
     const url = new URL(`${API_BASE_URL}/firewall/check`);
@@ -285,7 +292,8 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
     const isDiscordSignIn = path === "/api/auth/signin/discord" && request.method === "POST";
     const timeoutMs = isDiscordSignIn ? 8000 :
-      protectedPage || path === "/api/session-ready" || path === "/api/auth/callback/discord" ? 5000 : 1500;
+      protectedPage || (request.method === "GET" && needsAuth(path)) ||
+      path === "/api/auth/callback/discord" ? 5000 : 1500;
     const response = await backendFetch(`${API_BASE_URL}/firewall/check`, {
       method: "POST", cache: "no-store", signal: AbortSignal.timeout(timeoutMs),
       headers, body,

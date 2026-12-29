@@ -9,6 +9,12 @@ export type PremiumView = {
   grantedAt: number | null; expiresAt: number | null; source: string; slots: PremiumSlot[];
 };
 
+export function PremiumLabel({ plan }: { plan: PremiumView }) {
+  const { t } = useAccountCopy();
+  return !plan.active ? "Free" : plan.lifetime ? t("Dauerhaft", "Lifetime")
+    : t(`${plan.daysLeft} Tage`, `${plan.daysLeft} days`);
+}
+
 export function AccountPremiumPanel({ premium }: { premium: PremiumView | null }) {
   const { t, number, moment } = useAccountCopy();
   if (!premium) return <LoadError onRetry={() => location.reload()}>{t("Dein Premium-Status ist gerade nicht erreichbar.", "Your Premium status can’t be reached right now.")}</LoadError>;

@@ -44,7 +44,7 @@ function sectionFromHash(hash: string): AccountSection | null {
 export function AccountWorkspace({ header, panels, values }: {
   header: ReactNode;
   panels: Record<AccountSection, ReactNode>;
-  values: Partial<Record<AccountSection, [de: string, en: string]>>;
+  values: Partial<Record<AccountSection, ReactNode>>;
 }) {
   const { en, t } = useAccountCopy();
   const [open, setOpen] = useState<AccountSection | null>(null);
@@ -159,7 +159,7 @@ export function AccountWorkspace({ header, panels, values }: {
                       }}>
                       <Icon size={20} strokeWidth={1.8} aria-hidden />
                       <span>{en ? english : de}</span>
-                      {value && <small>{en ? value[1] : value[0]}</small>}
+                      {value && <small>{value}</small>}
                       <ChevronRight className="ct-chevron" size={18} aria-hidden />
                     </a>
                   </li>;

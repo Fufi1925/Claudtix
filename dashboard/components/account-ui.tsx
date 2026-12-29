@@ -130,6 +130,11 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   </div>;
 }
 
+export function AccountReadError() {
+  const { t } = useAccountCopy();
+  return <LoadError onRetry={() => location.reload()}>{t("Die Serverliste konnte nicht geladen werden.", "Could not load your servers.")}</LoadError>;
+}
+
 export function LoadError({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
   const { t } = useAccountCopy();
   return <div className="ct-card ct-problem" role="alert"><p>{children}</p>

@@ -22,6 +22,9 @@ const BOT_INVITE_URL =
 export default async function GuildsPage() {
   const session = await getServerSession(authOptions);
 
+  if (session?.securityUnavailable) {
+    redirect("/auth/check?next=%2Fdashboard%2Fguilds");
+  }
   const accessToken = await getDiscordAccessToken(session);
   if (!session || !accessToken) {
     redirect(loginUrl("/dashboard/guilds"));

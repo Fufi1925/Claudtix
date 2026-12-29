@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a470872243e86d0ca8382a5998b3b82947376531",
+   "at": "1798566334",
+   "subject": "Endlosschleife beim Abschluss der Discord-Anmeldung abfangen",
+   "body": "```diff\n- Die Anmeldeprüfung konnte minutenlang warten und nach einer Rückleitung erneut starten.\n+ Die Prüfung endet nach spätestens 18 Sekunden und erkennt wiederholte Rückleitungen.\n+ Bei abgelaufener Sitzung ist eine neue Discord-Anmeldung möglich. Bei Verbindungsfehlern kann man die Prüfung wiederholen.\n```\n\nDie bestehende geschützte Sitzungsprüfung entscheidet über die Weiterleitung. Nur HTTP 204 gibt das geprüfte Ziel frei. 49 Tests und die TypeScript-Prüfung bestanden."
+  },
+  {
    "commit": "d5598e7b1d25ee77e1c6d8f8464a5dc4241c5994",
    "at": "1798560973",
    "subject": "Giveaways im Connector verwalten und Sitzungen, Vorschau und Verlauf verbessern",

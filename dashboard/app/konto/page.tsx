@@ -1,26 +1,27 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loading, AccountReadError } from "@/components/account-ui";
 import { getServerSession } from "next-auth/next";
 import { AIConnect } from "@/components/ai-connect";
 import { AccountApplicationsPanel } from "@/components/account-applications-panel";
 import { AccountDangerZone } from "@/components/account-danger-zone";
 import { AccountLoginGate } from "@/components/account-login-gate";
-import { AccountHeader, AccountOverview, type AccountStats } from "@/components/account-overview";
+import { AccountHeader, AccountOverview, AccountServers } from "@/components/account-overview";
 import { AccountPreferencesPanel } from "@/components/account-preferences-panel";
-import { AccountPremiumPanel, type PremiumView } from "@/components/account-premium-panel";
+import { AccountPremiumPanel, PremiumLabel, type PremiumView } from "@/components/account-premium-panel";
 import { AccountPrivacyPanel } from "@/components/account-privacy-panel";
 import { AccountSecurityPanel } from "@/components/account-security-panel";
 import { AccountSupportPanel } from "@/components/account-support-panel";
 import { AccountWorkspace } from "@/components/account-workspace";
 import { CloudySettings } from "@/components/cloudy/cloudy-settings";
 import { api } from "@/lib/api";
-import { fetchTeamAccess } from "@/lib/guild-auth";
+import { fetchTeamAccess, fetchUserGuildsStrict, hasManagePermission } from "@/lib/guild-auth";
 import { authOptions } from "@/lib/auth";
 import { getDiscordAccessToken } from "@/lib/server-discord-token";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const MANAGE_GUILD = BigInt(0x20);
-const ADMINISTRATOR = BigInt(0x8);
 
 /** Discord IDs carry their creation time. Returned in Unix seconds. */
 function discordCreatedAt(id: string): number | null {
@@ -53,88 +54,76 @@ function premiumView(premium: any, guilds: any[] | null): PremiumView | null {
   };
 }
 
+async function discordProfile(accessToken: string) {
+  const response = await fetch("https://discord.com/api/users/@me", {
+    headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return null;
+  return await response.json() as { global_name?: string; username?: string };
+}
+
 export default async function AccountPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return <AccountLoginGate />;
+  if (session?.securityUnavailable) redirect("/auth/check?next=%2Fkonto");
+  if (!session?.user?.id || session.revoked) return <AccountLoginGate />;
 
   const userId = session.user.id;
-  let discordUser: any = null;
-  let aiGuilds: {id:string;name:string}[] = [];
-  // null means unknown; an outage must not look like "0 servers".
-  let manageableGuilds: any[] | null = null;
-  let connectedGuilds: number | null = null;
-  let stats: Awaited<ReturnType<typeof api.getMyAccountStats>> | null = null;
-  let premium: any = null;
-
+  const fallback = session.user.name || "Discord";
+  const image = session.user.image;
   const accessToken = await getDiscordAccessToken(session);
-  const discordHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
+  if (!accessToken) return <AccountLoginGate />;
 
-  await Promise.all([
-    (async () => {
-      if (!discordHeaders) return;
-      try {
-        const response = await fetch("https://discord.com/api/users/@me", { headers: discordHeaders, cache: "no-store" });
-        if (response.ok) discordUser = await response.json();
-      } catch { /* profile falls back to the verified session */ }
-    })(),
-    (async () => {
-      if (!discordHeaders) return;
-      try {
-        const [discordResponse, botGuilds] = await Promise.all([
-          fetch("https://discord.com/api/users/@me/guilds?with_counts=true", { headers: discordHeaders, cache: "no-store" }),
-          api.listGuilds().catch(() => null),
-        ]);
-        if (!discordResponse.ok) return;
-        const guilds = await discordResponse.json();
-        const manageable: any[] = guilds.filter((guild: any) => {
-          try {
-            const permissions = BigInt(guild.permissions);
-            return guild.owner === true || (permissions & ADMINISTRATOR) === ADMINISTRATOR || (permissions & MANAGE_GUILD) === MANAGE_GUILD;
-          } catch { return guild.owner === true; }
-        });
-        manageableGuilds = manageable;
-        if (!botGuilds) return;
-        const installed = new Set((botGuilds as any[]).map(guild => String(guild.id)));
-        const supportId = "1530378233579704370";
-        const candidates = manageable.filter(g => installed.has(String(g.id)));
-        const supportOwner = candidates.some(g => String(g.id) === supportId)
-          && (await fetchTeamAccess(userId, true))?.is_owner === true;
-        aiGuilds = candidates
-          .filter(g => String(g.id) !== supportId || supportOwner)
-          .map(g => ({id:String(g.id),name:String(g.name)}));
-        connectedGuilds = manageable.filter(guild => installed.has(String(guild.id))).length;
-      } catch { /* real values remain unavailable rather than being invented */ }
-    })(),
-    api.getMyAccountStats(userId).then(value => { stats = value; }).catch(() => {}),
-    api.getMyPremium(userId).then(value => { premium = value?.premium ?? null; }).catch(() => {}),
-  ]);
+  // Only render results cross the client boundary. The OAuth token stays here.
+  const profile = discordProfile(accessToken).catch(() => null);
+  const stats = api.getMyAccountStats(userId).catch(() => null);
+  const managed = fetchUserGuildsStrict(accessToken).then(list => list.filter(hasManagePermission)).catch(() => null);
+  const installed = api.listGuilds().then(list => new Set(list.map(g => String(g.id)))).catch(() => null);
+  const connected = Promise.all([managed, installed]).then(([guilds, ids]) =>
+    guilds && ids ? guilds.filter(g => ids.has(String(g.id))) : null);
+  const premium = api.getMyPremium(userId).then(value => value?.premium ?? null).catch(() => null);
+  const plan = Promise.all([premium, managed]).then(([value, guilds]) => premiumView(value, guilds));
 
-
-  const name = discordUser?.global_name || session.user.name || discordUser?.username || "Discord";
-  const username = discordUser?.username || session.user.name || name;
-  const plan = premiumView(premium, manageableGuilds as any[] | null);
-  const level = (stats as AccountStats | null)?.highest_level;
+  const servers = <Suspense fallback={<Loading rows={2} />}>
+    {Promise.all([managed, connected]).then(([guilds, list]) =>
+      <AccountServers manageable={guilds?.length ?? null} connected={list?.length ?? null} />)}
+  </Suspense>;
 
   return (
     <main className="ct-account" data-page-layout="account" data-no-translate>
       <AccountWorkspace
-        header={<AccountHeader name={name} username={username} image={session.user.image} />}
+        header={<Suspense fallback={<AccountHeader name={fallback} username={fallback} image={image} />}>
+          {profile.then(user => <AccountHeader name={user?.global_name || fallback} username={user?.username || fallback} image={image} />)}
+        </Suspense>}
         values={{
-          profil: level ? [`Level ${level}`, `Level ${level}`] : undefined,
-          premium: !plan ? undefined : !plan.active ? ["Free", "Free"] : plan.lifetime ? ["Dauerhaft", "Lifetime"]
-            : [`${plan.daysLeft} Tage`, `${plan.daysLeft} days`],
+          profil: <Suspense fallback={null}>{stats.then(data => data?.highest_level ? <>Level {data.highest_level}</> : null)}</Suspense>,
+          premium: <Suspense fallback={null}>{premium.then(value => {
+            const item = premiumView(value, null);
+            return item && <PremiumLabel plan={item} />;
+          })}</Suspense>,
         }}
         panels={{
-          profil: <AccountOverview userId={userId} stats={stats} manageable={(manageableGuilds as any[] | null)?.length ?? null} connected={connectedGuilds} createdAt={discordCreatedAt(userId)} />,
-          premium: <AccountPremiumPanel premium={plan} />,
+          profil: <Suspense fallback={<Loading />}>
+            {stats.then(data => <AccountOverview userId={userId} stats={data} servers={servers} createdAt={discordCreatedAt(userId)} />)}
+          </Suspense>,
+          premium: <Suspense fallback={<Loading />}>
+            {plan.then(value => <AccountPremiumPanel premium={value} />)}
+          </Suspense>,
           einstellungen: <AccountPreferencesPanel userId={userId} />,
           cloudy: <CloudySettings />,
-          "ki-verbinden": <AIConnect guilds={aiGuilds} />,
+          "ki-verbinden": <Suspense fallback={<Loading />}>{connected.then(async list => {
+            if (!list) return <AccountReadError />;
+            const supportId = "1530378233579704370";
+            const supportOwner = list.some(g => g.id === supportId)
+              && (await fetchTeamAccess(userId, true).catch(() => null))?.is_owner === true;
+            return <AIConnect guilds={list.filter(g => g.id !== supportId || supportOwner)
+              .map(g => ({ id: g.id, name: g.name }))} />;
+          })}</Suspense>,
           support: <AccountSupportPanel userId={userId} />,
           bewerbungen: <AccountApplicationsPanel userId={userId} />,
           sicherheit: <AccountSecurityPanel userId={userId} />,
           datenschutz: <AccountPrivacyPanel userId={userId} />,
-          gefahrenbereich: <AccountDangerZone userId={userId} username={username} />,
+          gefahrenbereich: <Suspense fallback={<Loading />}>{profile.then(user =>
+            <AccountDangerZone userId={userId} username={user?.username || fallback} />)}</Suspense>,
         }}
       />
     </main>

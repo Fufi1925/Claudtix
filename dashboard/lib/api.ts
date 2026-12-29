@@ -89,6 +89,10 @@ async function request<T>(
 ): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   const method = (options.method || "GET").toUpperCase();
+  if (method === "GET" && !options.signal &&
+      /^\/(bot\/account\/|privacy\/(status|requests|inventory)\/|webapply\/me\/|premium\/me\/)/.test(endpoint)) {
+    options = { ...options, signal: AbortSignal.timeout(15000) };
+  }
   const cloudyWrite = !isServer && (method === "POST" || method === "PATCH" || method === "PUT")
     ? Symbol()
     : null;
@@ -184,6 +188,21 @@ async function request<T>(
   }
 }
 
+// The accent provider and settings panel often mount in the same navigation.
+// Share only an outstanding browser read, never a server response across users.
+const preferenceReads = new Map<string, Promise<any>>();
+function accountPreferences(userId: string) {
+  const path = `/bot/account/${userId}/preferences`;
+  if (isServer) return request<any>(path);
+  const pending = preferenceReads.get(userId);
+  if (pending) return pending;
+  const read = request<any>(path).finally(() => {
+    if (preferenceReads.get(userId) === read) preferenceReads.delete(userId);
+  });
+  preferenceReads.set(userId, read);
+  return read;
+}
+
 export const api = {
   getMusicBots: (signal?: AbortSignal) => request<MusicBotList>("/admin/music-bots", { signal }),
   addMusicBot: (token: string) => request<MusicBotEntry>("/admin/music-bots", { method: "POST", body: JSON.stringify({ token }) }),
@@ -253,15 +272,16 @@ export const api = {
     request<any>(`/bot/account/${userId}/revoke`, { method: "POST", body: "{}" }),
   getAccountSupport: (userId: string) =>
     request<any>(`/bot/account/${userId}/support`),
-  getAccountPreferences: (userId: string) =>
-    request<any>(`/bot/account/${userId}/preferences`),
+  getAccountPreferences: accountPreferences,
   getCloudy: (userId: string) => request<CloudySettings>(`/bot/account/${userId}/companion`),
   saveCloudy: (userId: string, data: CloudyPreferencesPatch) => request<CloudySettings>(`/bot/account/${userId}/companion`, { method: "PATCH", body: JSON.stringify(data) }),
-  saveAccountPreferences: (userId: string, data: any) =>
-    request<any>(`/bot/account/${userId}/preferences`, {
+  saveAccountPreferences: (userId: string, data: any) => {
+    preferenceReads.delete(userId);
+    return request<any>(`/bot/account/${userId}/preferences`, {
       method: "PATCH",
       body: JSON.stringify(data),
-    }),
+    });
+  },
 
   // Reviewed erasure requests. User and actor IDs are injected by the BFF.
   getMyErasureRequest: (userId: string) =>

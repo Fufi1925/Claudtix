@@ -252,6 +252,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "dashboard-direct-entry",
+    label: "Channel Log · Dashboard and account",
+    summary: "Open the server list directly and use account sections while other data loads.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "29.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:server}} Open your dashboard" },
+      { type: "text", text: "The homepage now opens the server list directly and starts loading it in advance for signed-in users." },
+      { type: "text", text: "{{emoji:settings}} Account navigation, profile and Premium load independently. Account and dashboard share Discord server requests. If the server list is unavailable, you can retry it." },
+    ],
+  },
+  {
     id: "session-recovery-timeout",
     label: "Channel Log · Sign-in recovery",
     summary: "Retry a stalled sign-in or reconnect with Discord.",

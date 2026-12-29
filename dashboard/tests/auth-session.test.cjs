@@ -318,3 +318,26 @@ test('Discord sign-in waits for the firewall and requires a positive decision', 
     }
   } finally { global.fetch = previousFetch; }
 });
+
+test('dashboard starts security reads during the firewall check, and still respects denial', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware, options } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const value = await encode({secret: options.secret, token: {sub:'123', sessionIssuedAtMs:Date.now(),authVersion:DASHBOARD_AUTH_VERSION}});
+  const savedFetch = global.fetch;
+  let release;
+  const firewall = new Promise(resolve => { release = resolve; });
+  const calls = [];
+  global.fetch = async url => {
+    calls.push(String(url));
+    if (String(url).includes('/firewall/check')) return firewall;
+    return Response.json({banned:false,revoked_before_ms:0});
+  };
+  try {
+    const response = middleware(request(origin,cookie(origin,value),'/dashboard/guilds'));
+    await new Promise(resolve => setTimeout(resolve,80));
+    release(Response.json({allowed:false}));
+    assert.ok(calls.some(url=>url.includes('/session-valid')));
+    assert.ok(calls.some(url=>url.includes('/access/check/')));
+    assert.match((await response).headers.get('x-middleware-rewrite'), /firewall-blocked/);
+  } finally { global.fetch = savedFetch; }
+});
