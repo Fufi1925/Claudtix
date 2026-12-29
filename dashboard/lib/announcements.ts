@@ -252,6 +252,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "session-recovery-timeout",
+    label: "Channel Log · Sign-in recovery",
+    summary: "Retry a stalled sign-in or reconnect with Discord.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "29.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:security}} Sign-in recovery" },
+      { type: "text", text: "If the connection drops during sign-in, CloudTIX checks for up to 18 seconds and stops repeated redirects. Choose **Try again** to keep your session or **Sign in with Discord** to reconnect." },
+      { type: "text", text: "{{emoji:check}} Expired sessions and denied access now have separate messages." },
+    ],
+  },
+  {
     id: "connector-giveaways",
     label: "Channel Log · Connector giveaways",
     summary: "Manage giveaways and review server changes across sessions.",

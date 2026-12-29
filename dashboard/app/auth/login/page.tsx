@@ -23,7 +23,7 @@ function LoginPanel() {
   const [extendedConsent, setExtendedConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loginError, setLoginError] = useState<"unavailable" | "failed" | null>(null);
-  const verified = status === "authenticated" && Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
+  const verified = params.get("reauth") !== "1" && status === "authenticated" && Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const submitting = useRef(false);
   const requested = params.get("next") || params.get("callbackUrl");
   const copy = (de: string, en: string) => language === "en" ? en : de;

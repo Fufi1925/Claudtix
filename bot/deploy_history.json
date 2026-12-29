@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d5598e7b1d25ee77e1c6d8f8464a5dc4241c5994",
+   "at": "1798560973",
+   "subject": "Giveaways im Connector verwalten und Sitzungen, Vorschau und Verlauf verbessern",
+   "body": "```diff\n- Giveaways ließen sich nur umschalten. Musik und Pläne behandelten fehlende Ressourcen fehlerhaft.\n- Sitzungswechsel verloren Verlauf und Undo. Große Emoji-IDs konnten gerundet werden.\n+ Giveaways mit Vorschau erstellen, auflisten, lesen, ändern, beenden, neu auslosen und abbrechen. Gleiche request_id verhindert doppelte Posts.\n+ Musik bleibt lesbar. Pläne prüfen Rollen und Kanäle. Discord-IDs bleiben genau.\n+ Private Cookies unterstützen die erneute Initialisierung. Verlauf und Undo bleiben pro Server und Konto erhalten.\n+ Den bisherigen main-Stand als Infynix-Updatebasis berücksichtigen.\n```\n\nFreigabe in ask und auto, direkte Ausführung in full. Anleitung und Katalog aktualisiert. Lokal 91 Tests und 54 Giveaway-Prüfungen bestanden. TypeScript-Transpilation und JSON geprüft. Kein Discord-Livetest."
+  },
+  {
    "commit": "682e1d266ece56e4a74941ae55a9a7075b9abf57",
    "at": "1798498892",
    "subject": "Merge pull request #20 from Fufi1925/claude/stoic-brahmagupta-450003",
