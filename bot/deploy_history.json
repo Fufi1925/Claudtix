@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5ff9acf3ea4f6a66e88f211922d9760a876edf24",
+   "at": "1798653902",
+   "subject": "Frühere DM-Banner wiederherstellen und Textblöcke zusammenfassen",
+   "body": "```diff\n- 22 neue Banner und viele einzelne Textabschnitte verlängerten die DMs.\n+ Die 18 früheren Banner sind zurück. Die vier Sicherheitsvarianten sind wieder bildlos.\n+ Gründe, Fristen und Kontoschutz bleiben in kompakteren Nachrichten erhalten.\n```\n\nDer Server steht bei der Maßnahme. Angaben zur Moderation stehen zusammen, die Uhrzeit zeigt Discord an. Die deutschen und englischen Sicherheitsmeldungen gruppieren Vorfall und Ergebnis. Die neue Channel-Logs-Vorlage erklärt die Änderungen. Zwei gleich benannte Vorlagen haben nun eigene Kennungen.\n\nGeprüft mit test_moderation_banners.py, test_dm_delivery.py, test_nuke_alert.py und test_nuke_guard.py. Karten in beiden Sprachen erzeugt, Textlängen verglichen und den Bannerordner mit dem früheren Commit abgeglichen."
+  },
+  {
    "commit": "303c468e55bbe62ff0f3eb556b431afc3d73ae73",
    "at": "1798652849",
    "subject": "Moderations- und Sicherheits-DMs auf Deutsch und Englisch überarbeiten",

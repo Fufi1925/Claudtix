@@ -14,59 +14,33 @@ import { dateTime } from "@/lib/admin-format";
 import { useDashboardConfirmation } from "./dashboard-confirmation";
 import { Button, CopyId, Empty, Field, Input, Loaded, Section, Split, Status, TextArea, useAction, useResource } from "./admin-ui";
 
-type Order = { id: string; user_id: string; boosts: number; months: number; status: string; hold_until?: number };
+export type BoostOrder = { id: string; user_id: string; boosts: number; months: number; status: string; hold_until?: number };
 type Draft = { since?: string; verified?: boolean; note?: string };
+
+/** Wartet auf eine Entscheidung des Teams, nicht nur auf das Ende der Frist. */
+export const boostNeedsReview = (row: BoostOrder) => ["awaiting_manual", "manual_review", "verification_gap"].includes(row.status);
 
 export function PremiumBoostsAdmin() {
   const de = useWebsiteLocale().startsWith("de");
   const t = (a: string, b: string) => de ? a : b;
   const confirm = useDashboardConfirmation();
   const load = useCallback(async () => {
-    try { return await api.adminBoostPremium() as { orders: Order[]; launch: { enabled: boolean }; can_activate: boolean }; }
+    try { return await api.adminBoostPremium() as { orders: BoostOrder[]; launch: { enabled: boolean }; can_activate: boolean }; }
     catch (error: any) { throw new Error(boostMessage(error?.message || "", de)); }
   }, [de]);
   const resource = useResource(load);
   const { busy, run } = useAction();
   const [release, setRelease] = useState({ monetization: false, terms_reviewed: false });
-  const [draft, setDraft] = useState<Record<string, Draft>>({});
   const translated = async (task: Promise<unknown>) => { try { return await task; } catch (error: any) { throw new Error(boostMessage(error?.message || "", de)); } };
-
-  const save = async (row: Order, action: "approve" | "qualify" | "reject") => {
-    if (action === "reject" && !await confirm({ title: { de: "Prämie entziehen?", en: "Revoke reward?" }, confirmLabel: { de: "Entziehen", en: "Revoke" }, destructive: true,
-      message: { de: `Das Konto ${row.user_id} verliert diese Boost-Prämie. Anderes Premium bleibt bestehen.`, en: `Account ${row.user_id} loses this boost reward. Other Premium stays in place.` } })) return;
-    const form = draft[row.id] || {};
-    if (await run(row.id, () => translated(api.decideBoostPremium(row.id, { action, verified: !!form.verified, note: form.note || "", both_since: form.since ? Math.floor(new Date(form.since).getTime() / 1000) : null })),
-      t("Boost-Prüfung gespeichert.", "Boost verification saved."))) { setDraft(({ [row.id]: _done, ...rest }) => rest); await resource.reload(); }
-  };
-  const status = (row: Order) => row.status === "awaiting_manual" ? t("Erste Bestätigung fehlt", "Initial confirmation missing")
-    : row.status === "active" ? t("Haltefrist läuft", "Holding period running")
-      : row.status === "manual_review" ? t("Abschlussprüfung nach 28 Tagen fällig", "28-day final check due") : t("Überwachung hatte eine Lücke", "Monitoring had a gap");
 
   return (
     <div data-no-translate data-premium-boosts-admin className="adm-stack">
       <Loaded resource={resource} rows={4}>{({ orders, launch, can_activate }) => {
-        const review = orders.filter((row) => ["awaiting_manual", "manual_review", "verification_gap"].includes(row.status) || (row.boosts === 2 && row.status === "active"));
+        const review = orders.filter((row) => boostNeedsReview(row) || (row.boosts === 2 && row.status === "active"));
         return <Split ratio="main">
           <div className="adm-stack">
             {!review.length && <Section title={t("Offene Prüfungen", "Open reviews")}><Empty title={t("Keine offene Boost-Prüfung", "No open boost review")} /></Section>}
-            {review.map((row) => {
-              const form = draft[row.id] || {}, first = row.status === "awaiting_manual";
-              const update = (patch: Draft) => setDraft((old) => ({ ...old, [row.id]: { ...old[row.id], ...patch } }));
-              const waiting = row.status === "active" && Boolean(row.hold_until) && Date.now() / 1000 < row.hold_until!;
-              return <article key={row.id}><Section title={`Discord ${row.user_id}`} actions={<Status tone="warn">{status(row)}</Status>}
-                hint={`${row.boosts} ${row.boosts === 1 ? "Boost" : "Boosts"} · ${row.months} ${t("Monate", "months")}${row.hold_until ? ` · ${t("Frist", "Deadline")} ${dateTime(row.hold_until)}` : ""}`}>
-                <div className="adm-form">
-                  {first && <Field label={t("Beide Boosts bestehen seit", "Both boosts active since")}><Input type="datetime-local" value={form.since || ""} onChange={(event) => update({ since: event.target.value })} /></Field>}
-                  <Field label={t("Notiz oder Grund für den Entzug", "Note or reason for revoking")}><TextArea rows={2} maxLength={500} value={form.note || ""} onChange={(event) => update({ note: event.target.value })} /></Field>
-                  <label className="adm-check"><input type="checkbox" checked={!!form.verified} onChange={(event) => update({ verified: event.target.checked })} /><span>{t("Ich habe in der Boost-Liste geprüft, wem die Boosts gehören und wie lange sie bestehen.", "I checked in the boost list who owns the boosts and how long they have been active.")}</span></label>
-                  <div className="adm-actions">
-                    <Button tone="primary" busy={busy === row.id} disabled={Boolean(busy) || !form.verified || (first && !form.since) || waiting} onClick={() => void save(row, first ? "approve" : "qualify")}>{first ? t("Fünf Monate freischalten", "Activate five months") : t("28 Tage bestätigen", "Confirm 28 days")}</Button>
-                    <Button tone="danger" disabled={Boolean(busy) || !form.verified} onClick={() => void save(row, "reject")}>{t("Prämie entziehen", "Revoke reward")}</Button>
-                  </div>
-                  <CopyId value={row.id} label={t("Vorgangs-ID kopieren", "Copy case ID")} />
-                </div>
-              </Section></article>;
-            })}
+            {review.map((row) => <BoostReview key={row.id} row={row} onDone={() => void resource.reload()} />)}
           </div>
           <Section title={t("Einlösung", "Redemption")} actions={<Status tone={launch.enabled ? "ok" : "idle"}>{launch.enabled ? t("Offen", "Open") : t("Gesperrt", "Closed")}</Status>}>
             <div className="adm-form">
@@ -81,4 +55,40 @@ export function PremiumBoostsAdmin() {
       }}</Loaded>
     </div>
   );
+}
+
+/** Eine Boost-Prüfung samt Entscheidung. Auch „Zu erledigen“ zeigt sie. */
+export function BoostReview({ row, plain = false, onDone }: { row: BoostOrder; plain?: boolean; onDone: () => void }) {
+  const de = useWebsiteLocale().startsWith("de");
+  const t = (a: string, b: string) => de ? a : b;
+  const confirm = useDashboardConfirmation();
+  const { busy, run } = useAction();
+  const [form, setForm] = useState<Draft>({});
+  const translated = async (task: Promise<unknown>) => { try { return await task; } catch (error: any) { throw new Error(boostMessage(error?.message || "", de)); } };
+  const save = async (row: BoostOrder, action: "approve" | "qualify" | "reject") => {
+    if (action === "reject" && !await confirm({ title: { de: "Prämie entziehen?", en: "Revoke reward?" }, confirmLabel: { de: "Entziehen", en: "Revoke" }, destructive: true,
+      message: { de: `Das Konto ${row.user_id} verliert diese Boost-Prämie. Anderes Premium bleibt bestehen.`, en: `Account ${row.user_id} loses this boost reward. Other Premium stays in place.` } })) return;
+    if (await run(row.id, () => translated(api.decideBoostPremium(row.id, { action, verified: !!form.verified, note: form.note || "", both_since: form.since ? Math.floor(new Date(form.since).getTime() / 1000) : null })),
+      t("Boost-Prüfung gespeichert.", "Boost verification saved."))) { setForm({}); onDone(); }
+  };
+  const status = (row: BoostOrder) => row.status === "awaiting_manual" ? t("Erste Bestätigung fehlt", "Initial confirmation missing")
+    : row.status === "active" ? t("Haltefrist läuft", "Holding period running")
+      : row.status === "manual_review" ? t("Abschlussprüfung nach 28 Tagen fällig", "28-day final check due") : t("Überwachung hatte eine Lücke", "Monitoring had a gap");
+
+  const first = row.status === "awaiting_manual";
+  const update = (patch: Draft) => setForm((old) => ({ ...old, ...patch }));
+  const waiting = row.status === "active" && Boolean(row.hold_until) && Date.now() / 1000 < row.hold_until!;
+  return <article data-no-translate><Section surface={!plain} title={`Discord ${row.user_id}`} actions={<Status tone="warn">{status(row)}</Status>}
+    hint={`${row.boosts} ${row.boosts === 1 ? "Boost" : "Boosts"} · ${row.months} ${t("Monate", "months")}${row.hold_until ? ` · ${t("Frist", "Deadline")} ${dateTime(row.hold_until)}` : ""}`}>
+    <div className="adm-form">
+      {first && <Field label={t("Beide Boosts bestehen seit", "Both boosts active since")}><Input type="datetime-local" value={form.since || ""} onChange={(event) => update({ since: event.target.value })} /></Field>}
+      <Field label={t("Notiz oder Grund für den Entzug", "Note or reason for revoking")}><TextArea rows={2} maxLength={500} value={form.note || ""} onChange={(event) => update({ note: event.target.value })} /></Field>
+      <label className="adm-check"><input type="checkbox" checked={!!form.verified} onChange={(event) => update({ verified: event.target.checked })} /><span>{t("Ich habe in der Boost-Liste geprüft, wem die Boosts gehören und wie lange sie bestehen.", "I checked in the boost list who owns the boosts and how long they have been active.")}</span></label>
+      <div className="adm-actions">
+        <Button tone="primary" busy={busy === row.id} disabled={Boolean(busy) || !form.verified || (first && !form.since) || waiting} onClick={() => void save(row, first ? "approve" : "qualify")}>{first ? t("Fünf Monate freischalten", "Activate five months") : t("28 Tage bestätigen", "Confirm 28 days")}</Button>
+        <Button tone="danger" disabled={Boolean(busy) || !form.verified} onClick={() => void save(row, "reject")}>{t("Prämie entziehen", "Revoke reward")}</Button>
+      </div>
+      <CopyId value={row.id} label={t("Vorgangs-ID kopieren", "Copy case ID")} />
+    </div>
+  </Section></article>;
 }

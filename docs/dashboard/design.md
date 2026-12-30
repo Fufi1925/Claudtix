@@ -124,9 +124,17 @@ Alle Reiter bestehen aus den Bausteinen in `dashboard/components/dashboard/admin
 | Laden | `useResource` und `Loaded` behandeln Laden, Fehler, leer und veraltet überall gleich. |
 | Liste und Einzelansicht | Breit nebeneinander, schmal als Blatt. |
 | Bewegung | Kurz und nur als Rückmeldung. Reduzierte Bewegung gilt hier auch auf dem Desktop. |
+| Himmel | Nur hinter dem Seitenkopf, nachts dunkel und tagsüber hell. Darunter bleiben alle Flächen einfarbig. Bilder liegen in `public/images/admin-sky/`. |
+
+**Zu erledigen** ist die Startseite. Sie sammelt Hilfe-Fälle mit aktivem Zugriff, Freigaben, Boost-Prüfungen, Bewerbungen und Ideen in einer Liste. Der oberste Vorgang ist schon geöffnet und lässt sich direkt daneben bearbeiten. Zahlen und Systemstatus stehen darunter. Hilfeangebote ohne Zustimmung des Serverinhabers stehen nur unter **Server → Server-Anfragen**, weil das Team dort auf den Inhaber wartet.
+
+**Eine Person:** Unter **Personen → Dashboard-Nutzer** ein Konto öffnen oder die Discord-ID oben in die Suche eingeben. Dort stehen Konto, Premium, Anmeldungen, Rollen und Server. **Premium geben** und **Coins geben** übernehmen die ID. Sichtbar ist nur, was die eigene Rolle darf.
+
+Neue Art von Vorgang: Quelle in `SOURCES` und Name in `KINDS` von `admin-inbox.tsx` eintragen und dort dieselbe Einzelansicht wie im zugehörigen Reiter verwenden.
 
 | Datei | Inhalt |
 |---|---|
+| `admin-inbox.tsx` | Startseite „Zu erledigen“ |
 | `admin-shell.tsx` | Rahmen und gemeinsamer Zustand |
 | `admin-navigation.tsx` | Seitenleiste, Kopfzeile, Suche, Menüs |
 | `admin-content.tsx` | Reiter, Gruppen, Rechte, Nachladen der Reiter |

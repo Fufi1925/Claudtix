@@ -11,18 +11,14 @@ import {
   Activity,
   ArrowRight,
   Bot,
-  ChevronRight,
   Crown,
   Database,
-  FileText,
   Globe,
   Layers,
-  Lightbulb,
   List,
   Server,
   ShieldCheck,
   Users,
-  Inbox,
 } from "lucide-react";
 import {
   AreaChart,
@@ -146,7 +142,6 @@ function OverviewBoard({
 }) {
   const locale = useWebsiteLocale();
   const [range, setRange] = React.useState(30);
-  const [filter, setFilter] = React.useState("all");
   const count = (value?: string) =>
     value && /^\d+$/.test(value) ? Number(value) : undefined;
   const show = (n?: number) => (loading && !data ? "…" : format(n));
@@ -191,7 +186,7 @@ function OverviewBoard({
       label: "Premium",
       tab: "premium",
       value: data?.totals.premium_active,
-      note: data ? `${format(data.new.premium_purchases)} Anfragen · 24 h` : "",
+      note: data ? <>{format(data.new.premium_purchases)} <span>Anfragen · 24 h</span></> : "",
     },
     {
       key: "blocked",
@@ -202,33 +197,6 @@ function OverviewBoard({
       note: "Letzte 24 Stunden",
     },
   ] as const;
-  const tasks = [
-    {
-      tab: "premium",
-      label: "Premium-Anfragen",
-      short: "Premium",
-      icon: Crown,
-      open: data?.pending.premium_purchases,
-      added: data?.new.premium_purchases,
-    },
-    {
-      tab: "ideas",
-      label: "Community-Ideen",
-      short: "Ideen",
-      icon: Lightbulb,
-      open: data?.pending.ideas,
-      added: data?.new.ideas,
-    },
-    {
-      tab: "webapply",
-      label: "Bewerbungen",
-      short: "Bewerbungen",
-      icon: FileText,
-      open: data?.pending.applications,
-      added: data?.new.applications,
-    },
-  ].filter((t) => can(t.tab));
-  const pending = tasks.reduce((sum, t) => sum + (t.open ?? 0), 0);
   const system = data?.system;
   const health = [
     {
@@ -282,7 +250,7 @@ function OverviewBoard({
             </span>
             <span className="mid-label">{m.label}</span>
             <strong>{show(m.value)}</strong>
-            <small className={m.note.startsWith("+") ? "mid-positive" : ""}>
+            <small className={typeof m.note === "string" && m.note.startsWith("+") ? "mid-positive" : ""}>
               {m.note}
             </small>
             <Spark
@@ -442,68 +410,7 @@ function OverviewBoard({
           )}
         </section>
       </div>
-      <div className="mid-grid mid-lower">
-        <section className="mid-card">
-          <header>
-            <h2>
-              <Inbox />
-              Offene Aufgaben
-            </h2>
-          </header>
-          {tasks.length ? (
-            <>
-              <div
-                className="mid-filters"
-                role="group"
-                aria-label="Aufgaben filtern"
-              >
-                {[
-                  {
-                    tab: "all",
-                    short: "Alle",
-                    open: data ? pending : undefined,
-                  },
-                  ...tasks,
-                ].map((t) => (
-                  <button
-                    type="button"
-                    key={t.tab}
-                    aria-pressed={filter === t.tab}
-                    onClick={() => setFilter(t.tab)}
-                  >
-                    {t.short} <b>{show(t.open)}</b>
-                  </button>
-                ))}
-              </div>
-              {tasks
-                .filter((t) => filter === "all" || filter === t.tab)
-                .map((t) => (
-                  <button
-                    type="button"
-                    className="mid-task"
-                    key={t.tab}
-                    onClick={() => onOpen(t.tab)}
-                  >
-                    <span className="mid-icon">
-                      <t.icon />
-                    </span>
-                    <span>
-                      <strong>{t.label}</strong>
-                      <small>
-                        {show(t.added)} neu in den letzten 24 Stunden
-                      </small>
-                    </span>
-                    <b>{show(t.open)} offen</b>
-                    <ChevronRight />
-                  </button>
-                ))}
-            </>
-          ) : (
-            <p className="mid-empty">
-              Keine Aufgabenbereiche für deine Rolle freigegeben.
-            </p>
-          )}
-        </section>
+      <div className="mid-grid mid-single">
         <section className="mid-card">
           <header>
             <h2>

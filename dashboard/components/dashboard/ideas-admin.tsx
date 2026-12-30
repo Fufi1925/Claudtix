@@ -19,7 +19,6 @@ const OPTIONS = Object.entries(STATUS).map(([value, [label]]) => ({ value, label
 
 export function IdeasAdmin() {
   useWebsiteLocale();
-  const confirm = useDashboardConfirmation();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -37,11 +36,6 @@ export function IdeasAdmin() {
   useEffect(() => { if (resource.data) setLast(resource.data); }, [resource.data]);
   const shown = { ...resource, data: resource.data || (resource.error ? null : last), loading: resource.loading && !last };
   const { busy, run } = useAction();
-  const open = async (idea: any) => {
-    setSelected(idea);
-    try { const detail = await api.getIdea(idea.id); setSelected((old: any) => old?.id === idea.id ? detail.idea : old); }
-    catch { toast.info("Einzelheiten konnten nicht nachgeladen werden. Gezeigt wird der Stand der Liste."); }
-  };
   const unblock = (userId: string) => run(`block-${userId}`, () => api.blacklistIdeaUser({ target_user_id: userId, enabled: false, reason: "" }), "Sperre aufgehoben.").then((ok) => { if (ok) void resource.reload(); });
   return (
     <Stack>
@@ -51,20 +45,10 @@ export function IdeasAdmin() {
         return <>
           <Figures items={[{ label: "Zu prüfen", value: number(count("open") + count("needs_info")) }, { label: "In Arbeit", value: number(count("planned") + count("working")) }, { label: "Umgesetzt", value: number(count("implemented")) }, { label: "Abgelehnt", value: number(count("rejected")) }]} />
           <MasterDetail title={selected ? <span data-no-translate>{selected.title}</span> : "Idee"} hint="Wähle eine Idee, um sie zu beantworten." onClose={() => setSelected(null)}
-            detail={selected && <Decision key={selected.id} idea={selected} blocked={blocked.some((entry) => entry.user_id === selected.user_id)} busy={busy}
-              onSave={(values) => run("save", async () => { const result = await api.decideIdea(selected.id, values); setSelected(result.idea); }, values.reward ? "Gespeichert. Belohnung und Nachricht sind unterwegs." : "Gespeichert. Die Nachricht ist unterwegs.").then((ok) => { if (ok) void resource.reload(); })}
-              onBlock={async (note) => {
-                if (await confirm({ title: "Nutzer sperren?", message: `${selected.user_name} kann danach keine Ideen einreichen, abstimmen oder kommentieren.`, confirmLabel: "Sperren", destructive: true })
-                  && await run("block", () => api.blacklistIdeaUser({ target_user_id: selected.user_id, enabled: true, reason: note || "Vom Ideen-System ausgeschlossen" }), "Nutzer gesperrt.")) void resource.reload();
-              }}
-              onUnblock={() => void unblock(selected.user_id)}
-              onDelete={async () => {
-                if (await confirm({ title: "Idee löschen?", message: `„${selected.title}“ wird mit allen Stimmen und Kommentaren endgültig gelöscht.`, confirmLabel: "Endgültig löschen", destructive: true })
-                  && await run("delete", () => api.deleteIdea(selected.id), "Idee gelöscht.")) { setSelected(null); void resource.reload(); }
-              }} />}
+            detail={selected && <IdeaCase key={selected.id} idea={selected} blocked={blocked.some((entry) => entry.user_id === selected.user_id)} onChanged={(deleted) => { if (deleted) setSelected(null); void resource.reload(); }} />}
             list={<div>
               <Toolbar><SearchField value={query} onChange={setQuery} placeholder="Titel, Text oder ID" busy={resource.busy && Boolean(query)} /><Select aria-label="Status" value={filter} onChange={setFilter} options={[{ value: "all", label: "Alle Status" }, ...OPTIONS]} /></Toolbar>
-              <div className="adm-surface" data-flush>{!data.ideas?.length ? <Empty title="Keine Idee gefunden" /> : <Rows label="Ideen">{data.ideas.map((idea: any) => <Row key={idea.id} selected={selected?.id === idea.id} onOpen={() => void open(idea)} title={<span data-no-translate>{idea.title}</span>}
+              <div className="adm-surface" data-flush>{!data.ideas?.length ? <Empty title="Keine Idee gefunden" /> : <Rows label="Ideen">{data.ideas.map((idea: any) => <Row key={idea.id} selected={selected?.id === idea.id} onOpen={() => setSelected(idea)} title={<span data-no-translate>{idea.title}</span>}
                 meta={<><span data-no-translate>{idea.user_name}</span> · {number(idea.upvotes || 0)} dafür, {number(idea.downvotes || 0)} dagegen · {number(idea.comment_count || 0)} Kommentare</>} trailing={<Status tone={STATUS[idea.status]?.[1]}>{STATUS[idea.status]?.[0] || idea.status}</Status>} />)}</Rows>}</div>
               <p className="adm-small" style={{ marginTop: 12 }}><a className="adm-link" href="/ideas" target="_blank" rel="noopener">Öffentliche Seite ansehen</a></p>
             </div>} />
@@ -73,6 +57,30 @@ export function IdeasAdmin() {
       }}</Loaded>
     </Stack>
   );
+}
+
+/** Eine Idee samt Antwort. Auch „Zu erledigen“ zeigt sie. */
+export function IdeaCase({ idea, blocked, onChanged }: { idea: any; blocked: boolean; onChanged: (deleted: boolean) => void }) {
+  const confirm = useDashboardConfirmation();
+  const { busy, run } = useAction();
+  const [current, setCurrent] = useState<any>(idea);
+  useEffect(() => {
+    let active = true;
+    api.getIdea(idea.id).then((detail: any) => { if (active && detail?.idea) setCurrent(detail.idea); })
+      .catch(() => { if (active) toast.info("Einzelheiten konnten nicht nachgeladen werden. Gezeigt wird der Stand der Liste."); });
+    return () => { active = false; };
+  }, [idea.id]);
+  return <Decision idea={current} blocked={blocked} busy={busy}
+    onSave={(values) => run("save", async () => { const result = await api.decideIdea(current.id, values); setCurrent(result.idea); }, values.reward ? "Gespeichert. Belohnung und Nachricht sind unterwegs." : "Gespeichert. Die Nachricht ist unterwegs.").then((ok) => { if (ok) onChanged(false); })}
+    onBlock={async (note) => {
+      if (await confirm({ title: "Nutzer sperren?", message: `${current.user_name} kann danach keine Ideen einreichen, abstimmen oder kommentieren.`, confirmLabel: "Sperren", destructive: true })
+        && await run("block", () => api.blacklistIdeaUser({ target_user_id: current.user_id, enabled: true, reason: note || "Vom Ideen-System ausgeschlossen" }), "Nutzer gesperrt.")) onChanged(false);
+    }}
+    onUnblock={() => void run("unblock", () => api.blacklistIdeaUser({ target_user_id: current.user_id, enabled: false, reason: "" }), "Sperre aufgehoben.").then((ok) => { if (ok) onChanged(false); })}
+    onDelete={async () => {
+      if (await confirm({ title: "Idee löschen?", message: `„${current.title}“ wird mit allen Stimmen und Kommentaren endgültig gelöscht.`, confirmLabel: "Endgültig löschen", destructive: true })
+        && await run("delete", () => api.deleteIdea(current.id), "Idee gelöscht.")) onChanged(true);
+    }} />;
 }
 
 function Decision({ idea, blocked, busy, onSave, onBlock, onUnblock, onDelete }: {

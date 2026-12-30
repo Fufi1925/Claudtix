@@ -1,6 +1,6 @@
 /** Kurzbeschreibung und Suchbegriffe aller Admin-Reiter. */
 export const ADMIN_TAB_DETAILS: Record<string, { description: string; keywords?: string }> = {
-  overview: { description: "Was offen ist und wie sich CloudTIX entwickelt.", keywords: "start home dashboard zahlen" },
+  overview: { description: "Offenes direkt hier bearbeiten. Zahlen und Systemstatus stehen darunter.", keywords: "start home dashboard zahlen übersicht overview inbox eingang aufgaben" },
   support: { description: "Hilfeanfragen von Servern und Zugriffe des Supports.", keywords: "ticket hilfe help cases fall" },
   webapply: { description: "Bewerbungen prüfen, besprechen und entscheiden.", keywords: "applications apply team bewerber" },
   ideas: { description: "Vorschläge der Community beantworten und belohnen.", keywords: "ideas suggestions feedback" },

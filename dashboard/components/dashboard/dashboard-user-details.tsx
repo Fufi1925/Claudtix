@@ -4,21 +4,23 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, Coins, Download, ExternalLink, Gem, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { type DashboardUserDetail, discordImage, userDisplayName } from "@/lib/dashboard-users";
 import { number } from "@/lib/admin-format";
+import { CoinsAdmin } from "./coins-admin";
+import { PremiumGrant } from "./premium-admin";
 import { UserManagementDialog, type UserAction, useUserTimeZone } from "./dashboard-user-controls";
-import { Avatar, Button, CopyId, Empty, Facts, Figures, IconButton, Loaded, Notice, Pager, Row, Rows, SearchField, Section, Segmented, Select, Split, Status, Toggle, Toolbar, useAction, useResource } from "./admin-ui";
+import { Avatar, Button, CopyId, Dialog, Empty, Facts, Figures, IconButton, Loaded, Notice, Pager, Row, Rows, SearchField, Section, Segmented, Select, Split, Status, Toggle, Toolbar, useAction, useResource } from "./admin-ui";
 
 type Event = { key: string; type: "login" | "role" | "security"; at: number; title: string; detail: string; actor?: string; path?: string; changed?: boolean; revoked?: boolean; recordedAt?: number };
 type Common = { guild_id: string; guild_name: string; member_count: number; joined_at: number; top_role: string };
 type View = "overview" | "history" | "roles" | "servers";
 const PAGE = 20;
 
-export function DashboardUserDetails({ userId, currentUserId, canManage = false, actorOwner = false, actorRank = 0 }: {
-  userId: string; currentUserId?: string; canManage?: boolean; actorOwner?: boolean; actorRank?: number;
+export function DashboardUserDetails({ userId, currentUserId, canManage = false, actorOwner = false, actorRank = 0, canOpen = () => false }: {
+  userId: string; currentUserId?: string; canManage?: boolean; actorOwner?: boolean; actorRank?: number; canOpen?: (tab: string) => boolean;
 }) {
   const locale = useWebsiteLocale();
   const zone = useUserTimeZone();
@@ -27,32 +29,50 @@ export function DashboardUserDetails({ userId, currentUserId, canManage = false,
   const resource = useResource(load);
   const [view, setView] = useState<View>("overview");
   const [action, setAction] = useState<UserAction | null>(null);
+  const [giving, setGiving] = useState<"premium" | "coins" | null>(null);
+  const mayPremium = canOpen("premium"), mayCoins = canOpen("coins");
+  // Premium kommt aus der Liste des Premium-Reiters. Ein Ausfall dort darf das Konto nicht verdecken.
+  const loadPremium = useCallback(async () => {
+    const accounts: any[] = (await api.listPremiumAccounts(300))?.accounts || [];
+    // Eine volle Liste kann das Konto auslassen. Dann ist „kein Premium“ nicht belegt.
+    return { account: accounts.find((entry) => String(entry.user_id) === userId), complete: accounts.length < 300 };
+  }, [userId]);
+  const premium = useResource<any>(mayPremium ? loadPremium : null);
   const [common, setCommon] = useState<Common[] | null>(null);
   const { busy, run } = useAction();
   const date = useCallback((seconds: number) => seconds ? new Date(seconds * 1000).toLocaleString(locale, { timeZone: zone, dateStyle: "medium", timeStyle: "short" }) : "—", [locale, zone]);
+  const tools: Array<[string, string, string]> = [
+    ["userlookup", t("Auf allen Servern suchen", "Search all servers"), t("Mitgliedschaften, globale Sperren und Maßnahmen", "Memberships, global bans and measures")],
+    ["members", t("Stummschalten, kicken oder bannen", "Mute, kick or ban"), t("Auf einem einzelnen Server", "On a single server")],
+    ["louckup", "Lookup", t("Geschützte Suche für Owner", "Protected search for owners")],
+    ["privacy", t("Alle Daten löschen", "Delete all data"), t("Endgültig, auf Wunsch der Person", "Permanent, at the person's request")],
+  ];
   const back = <Link className="adm-back" href="/dashboard/admin#dashusers"><ArrowLeft size={16} aria-hidden="true" />{t("Alle Nutzer", "All users")}</Link>;
   return (
     <div className="adm-stack" data-no-translate>
-      {back}
+      {!resource.data && <div className="adm-hero">{back}</div>}
       {!resource.data && <h1 className="sr-only">{t("Dashboard-Nutzer", "Dashboard user")}</h1>}
       <Loaded resource={resource} rows={6} figures={4}>{(data) => {
         const isSelf = currentUserId === userId;
         const mayAct = canManage && (actorOwner || isSelf || (!data.is_owner && data.highest_rank < actorRank));
         const mayBan = mayAct && !isSelf && !data.is_owner;
         return <>
-          <header className="adm-identity">
+          <div className="adm-hero">{back}<header className="adm-identity">
             <Avatar src={discordImage(data.avatar) ? data.avatar : null} name={userDisplayName(data)} size={64} />
             <div><h1>{userDisplayName(data)}</h1><p>
               {data.banned ? <Status tone="bad">{t("Gesperrt", "Banned")}</Status> : data.is_owner ? <Status tone="info">Owner</Status> : <Status tone="ok">{t("Zugang frei", "Access allowed")}</Status>}
               {isSelf && <span>{t("Dein Konto", "Your account")}</span>}<CopyId value={userId} label={t("Discord-ID kopieren", "Copy Discord ID")} /></p></div>
+            <span className="adm-seat" data-cloudy-seat data-cloudy-perch aria-hidden="true" />
+          </header></div>
             <div className="adm-actions">
+              {mayPremium && <Button icon={Gem} onClick={() => setGiving("premium")}>{t("Premium geben", "Give Premium")}</Button>}
+              {mayCoins && <Button icon={Coins} onClick={() => setGiving("coins")}>{t("Coins geben", "Give coins")}</Button>}
               {mayAct && <Button onClick={() => setAction("revoke")}>{t("Alle Geräte abmelden", "Sign out all devices")}</Button>}
               {mayAct && data.banned && <Button tone="primary" onClick={() => setAction("unban")}>{t("Sperre aufheben", "Lift ban")}</Button>}
               {mayBan && !data.banned && <Button tone="danger" onClick={() => setAction("ban")}>{t("Zugang sperren", "Block access")}</Button>}
               <a className="adm-btn" href={`https://discord.com/users/${userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /><span>Discord</span></a>
-              <IconButton icon={RefreshCw} label={t("Aktualisieren", "Refresh")} busy={resource.busy} onClick={() => void resource.reload()} />
+              <IconButton icon={RefreshCw} label={t("Aktualisieren", "Refresh")} busy={resource.busy} onClick={() => { void resource.reload(); if (mayPremium) void premium.reload(); }} />
             </div>
-          </header>
           {data.ban && <Notice tone="bad" title={t("Dashboard-Sperre", "Dashboard ban")}><p>{data.ban.reason || t("Kein Grund hinterlegt.", "No reason recorded.")}</p>
             <p>{date(data.ban.banned_at)} – {data.ban.expires_at ? date(data.ban.expires_at) : t("dauerhaft", "permanent")} · {t("von", "by")} {data.ban.banned_by || "—"}</p></Notice>}
           <Figures items={[
@@ -70,7 +90,10 @@ export function DashboardUserDetails({ userId, currentUserId, canManage = false,
               {!data.sessions.length ? <Empty title={t("Noch keine Anmeldung gespeichert", "No sign-in stored yet")} /> : <Rows>{data.sessions.slice(0, 5).map((item) => (
                 <Row key={item.id} title={item.device || t("Unbekanntes Gerät", "Unknown device")} meta={item.entry_path || t("Ziel nicht erfasst", "Destination not recorded")} trailing={<span className="adm-muted">{date(item.session_issued_at_ms ? item.session_issued_at_ms / 1000 : item.created_at)}</span>} />))}</Rows>}
             </Section>
+            <div className="adm-stack">
             <Section title={t("Konto", "Account")}><Facts items={[
+              ...(mayPremium ? [["Premium", premium.data?.account?.premium ? premium.data.account.lifetime ? t("Unbegrenzt", "Unlimited") : `${t("bis", "until")} ${date(premium.data.account.expires_at)}`
+                : premium.error ? t("Gerade nicht abrufbar", "Not available right now") : premium.data ? premium.data.account || premium.data.complete ? t("Kein Premium", "No Premium") : t("Im Premium-Bereich prüfen", "Check in the Premium area") : "…"] as [string, React.ReactNode]] : []),
               [t("Benutzername", "Username"), data.username || "—"], [t("Anzeigename", "Display name"), data.display_name || "—"],
               [t("Zuletzt angemeldet", "Last sign-in"), date(data.login?.last_seen || 0)], [t("Letztes Ziel", "Last destination"), data.login?.last_path || "—"],
               [t("Alle Geräte abgemeldet", "All devices signed out"), date(data.revoked_before_ms / 1000)], [t("Globale Abmeldung", "Global sign-out"), date(data.global_revoked_before_ms / 1000)],
@@ -78,6 +101,9 @@ export function DashboardUserDetails({ userId, currentUserId, canManage = false,
             ]} />
               {mayAct && (data.login || data.sessions.length > 0) && <div className="adm-block"><Button tone="danger" onClick={() => setAction("forget")}>{t("Anmeldeverlauf löschen", "Delete sign-in history")}</Button></div>}
             </Section>
+            {tools.some(([id]) => canOpen(id)) && <Section title={t("Seltene Aktionen", "Rare actions")} hint={t("Diese Bereiche brauchen die Discord-ID. Du kannst sie oben kopieren.", "These areas need the Discord ID. You can copy it above.")} flush><Rows>
+              {tools.filter(([id]) => canOpen(id)).map(([id, title, hint]) => <Row key={id} title={title} meta={hint} trailing={<Link className="adm-btn" href={id === "louckup" ? "/dashboard/admin/louckup" : `/dashboard/admin#${id}`}>{t("Öffnen", "Open")}</Link>} />)}</Rows></Section>}
+            </div>
           </Split>}
           {view === "history" && <Timeline data={data} userId={userId} zone={zone} date={date} t={t} />}
           {view === "roles" && <Split ratio="main">
@@ -91,6 +117,8 @@ export function DashboardUserDetails({ userId, currentUserId, canManage = false,
           </Split>}
           {view === "servers" && <Servers data={data} common={common} busy={busy === "common"} t={t} date={date}
             onLoad={() => void run("common", async () => setCommon((await api.lookupUser(userId)).guilds || []))} />}
+          {giving === "premium" && <PremiumGrant userId={userId} onClose={() => setGiving(null)} onDone={() => { setGiving(null); void premium.reload(); }} />}
+          {giving === "coins" && <Dialog size="large" title={t("Coins geben", "Give coins")} description={userDisplayName(data)} onClose={() => setGiving(null)}><CoinsAdmin userId={userId} /></Dialog>}
           {action && <UserManagementDialog action={action} userId={userId} name={userDisplayName(data)} onClose={() => setAction(null)} onDone={() => { setAction(null); setCommon(null); void resource.reload(); }} />}
         </>;
       }}</Loaded>

@@ -56,7 +56,7 @@ export function SupportRequestsAdmin() {
           { label: "Zeit bis zur Annahme", value: waits.length ? `${number(waits.reduce((sum, value) => sum + value, 0) / waits.length / 60)} Min.` : "—" },
         ]} />
         <MasterDetail title={current ? <span data-no-translate>{current.guild_name}</span> : "Fall"} onClose={() => setSelected(null)} hint="Wähle einen Fall, um ihn zu bearbeiten."
-          detail={current ? <Case key={current.id} item={current} busy={busy} run={run} reload={resource.reload} onDeleted={() => setSelected(null)} /> : null}
+          detail={current ? <SupportCase key={current.id} item={current} busy={busy} run={run} reload={resource.reload} onDeleted={() => setSelected(null)} /> : null}
           list={<div>
             <Toolbar>
               <SearchField value={query} onChange={setQuery} placeholder="Server, ID oder Problem" />
@@ -83,7 +83,8 @@ export function SupportRequestsAdmin() {
   );
 }
 
-function Case({ item, busy, run, reload, onDeleted }: {
+/** Ein Fall mit allen Aktionen. Auch „Zu erledigen“ zeigt ihn. */
+export function SupportCase({ item, busy, run, reload, onDeleted }: {
   item: any; busy: string | null; run: ReturnType<typeof useAction>["run"]; reload: () => Promise<boolean>; onDeleted: () => void;
 }) {
   const confirm = useDashboardConfirmation();

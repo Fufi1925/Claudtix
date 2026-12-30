@@ -21,27 +21,16 @@ const STATUS: Record<string, [string, Tone]> = { open: ["Offen", "warn"], accept
 
 export function ApplicationsAdmin() {
   useWebsiteLocale();
-  const confirm = useDashboardConfirmation();
   const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const load = useCallback(() => api.listApplications(filter === "all" ? "" : filter) as Promise<any>, [filter]);
   const resource = useResource(load);
-  const { busy, run } = useAction();
   const list: any[] = resource.data?.applications || [], counts = resource.data?.counts || {};
   const needle = query.trim().toLowerCase();
   const visible = list.filter((entry) => !needle || `${entry.user_name} ${entry.user_id} ${entry.role_label} ${entry.ticket}`.toLowerCase().includes(needle));
   const current = list.find((entry) => entry.user_id === selected);
-  const decide = (entry: any, status: "accepted" | "denied", reason: string) => run(status, async () => {
-    const answer = await api.decideApplication2(entry.user_id, status, reason);
-    if (answer?.role_problem) toast.warning(`Rolle nicht vergeben: ${answer.role_problem}`);
-    if (answer?.dm_delivered === false) toast.warning("Die Direktnachricht kam nicht an. Die Person hat Nachrichten geschlossen.");
-  }, status === "accepted" ? "Angenommen." : "Abgelehnt.").then((ok) => { if (ok) { setSelected(null); void resource.reload(); } });
-  const reopen = async (entry: any) => {
-    if (await confirm({ title: "Neue Bewerbung erlauben?", message: `Die Bewerbung von ${entry.user_name || entry.user_id} wird gelöscht. Danach ist eine neue möglich.`, confirmLabel: "Löschen und erlauben", destructive: true })
-      && await run("reopen", () => api.reopenApplication(entry.user_id), "Die Person kann sich erneut bewerben.")) { setSelected(null); void resource.reload(); }
-  };
   return (
     <div>
       <DashboardPrimaryAction><button type="button" onClick={() => setSettings(true)}><Settings2 size={16} />Rollen und Meldungen</button></DashboardPrimaryAction>
@@ -51,13 +40,29 @@ export function ApplicationsAdmin() {
       </Toolbar>
       <div>
         <Loaded resource={resource} rows={6}>{() => <MasterDetail title={current ? <span data-no-translate>{current.user_name || "Unbekannter Nutzer"}</span> : "Bewerbung"} hint="Wähle eine Bewerbung, um sie zu lesen." onClose={() => setSelected(null)}
-          detail={current && <Application key={current.user_id} entry={current} busy={busy} onDecide={(status, reason) => void decide(current, status, reason)} onReopen={() => void reopen(current)} />}
+          detail={current && <ApplicationCase key={current.user_id} entry={current} onDone={() => { setSelected(null); void resource.reload(); }} />}
           list={<div className="adm-surface" data-flush>{!visible.length ? <Empty title={needle ? "Niemand gefunden" : "Keine Bewerbungen in dieser Ansicht"} /> : <Rows label="Bewerbungen">{visible.map((entry) => <Row key={entry.user_id} selected={selected === entry.user_id} onOpen={() => setSelected(entry.user_id)}
             title={<span data-no-translate>{entry.user_name || entry.user_id}</span>} meta={<>{entry.role_label} · <span data-no-translate>{entry.ticket}</span></>} trailing={<Status tone={STATUS[entry.status]?.[1]}>{STATUS[entry.status]?.[0] || entry.status}</Status>} />)}</Rows>}</div>} />}</Loaded>
       </div>
       {settings && <ApplySettings onClose={() => setSettings(false)} />}
     </div>
   );
+}
+
+/** Eine Bewerbung samt Entscheidung. Auch „Zu erledigen“ zeigt sie. */
+export function ApplicationCase({ entry, onDone }: { entry: any; onDone: () => void }) {
+  const confirm = useDashboardConfirmation();
+  const { busy, run } = useAction();
+  const decide = (entry: any, status: "accepted" | "denied", reason: string) => run(status, async () => {
+    const answer = await api.decideApplication2(entry.user_id, status, reason);
+    if (answer?.role_problem) toast.warning(`Rolle nicht vergeben: ${answer.role_problem}`);
+    if (answer?.dm_delivered === false) toast.warning("Die Direktnachricht kam nicht an. Die Person hat Nachrichten geschlossen.");
+  }, status === "accepted" ? "Angenommen." : "Abgelehnt.").then((ok) => { if (ok) onDone(); });
+  const reopen = async (entry: any) => {
+    if (await confirm({ title: "Neue Bewerbung erlauben?", message: `Die Bewerbung von ${entry.user_name || entry.user_id} wird gelöscht. Danach ist eine neue möglich.`, confirmLabel: "Löschen und erlauben", destructive: true })
+      && await run("reopen", () => api.reopenApplication(entry.user_id), "Die Person kann sich erneut bewerben.")) onDone();
+  };
+  return <Application entry={entry} busy={busy} onDecide={(status, reason) => void decide(entry, status, reason)} onReopen={() => void reopen(entry)} />;
 }
 
 function Application({ entry, busy, onDecide, onReopen }: { entry: any; busy: string | null; onDecide: (status: "accepted" | "denied", reason: string) => void; onReopen: () => void }) {

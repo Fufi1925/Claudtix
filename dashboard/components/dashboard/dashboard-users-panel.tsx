@@ -13,7 +13,7 @@ import { DashboardAiAccessAdmin } from "./dashboard-ai-access-admin";
 import { DashboardUserDetails } from "./dashboard-user-details";
 import { Avatar, Button, Column, DataTable, Empty, LoadError, Notice, Pager, SearchField, Section, Segmented, Select, Setting, Skeleton, Status, Toggle, Toolbar, errorText } from "./admin-ui";
 
-type Props = { currentUserId?: string; canManageAi?: boolean; userId?: string; canManage?: boolean; actorOwner?: boolean; actorRank?: number };
+type Props = { currentUserId?: string; canManageAi?: boolean; userId?: string; canManage?: boolean; actorOwner?: boolean; actorRank?: number; canOpen?: (tab: string) => boolean };
 const STATUSES = ["all", "login", "team_role", "owner", "banned", "never"] as const;
 const SORTS = ["recent", "first", "logins", "name", "rank"] as const;
 const PERIODS = ["all", "1", "7", "30"] as const;

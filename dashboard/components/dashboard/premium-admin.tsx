@@ -136,13 +136,14 @@ function Konten() {
           {auswahl.premium && <div className="adm-block"><Button tone="danger" busy={busy === auswahl.user_id} disabled={Boolean(busy)} onClick={() => void entziehen(auswahl)}>Premium entziehen</Button></div>}
         </>} />
     </>}</Loaded>
-    {vergabe && <Vergabe onClose={() => setVergabe(false)} onDone={() => { setVergabe(false); void resource.reload(); }} />}
+    {vergabe && <PremiumGrant onClose={() => setVergabe(false)} onDone={() => { setVergabe(false); void resource.reload(); }} />}
   </>;
 }
 
-function Vergabe({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+/** Premium vergeben. Mit `userId` steht das Konto fest, etwa auf der Personenseite. */
+export function PremiumGrant({ userId, onClose, onDone }: { userId?: string; onClose: () => void; onDone: () => void }) {
   const { busy, run } = useAction();
-  const [id, setId] = useState("");
+  const [id, setId] = useState(userId || "");
   const [tage, setTage] = useState("30");
   const [dauerhaft, setDauerhaft] = useState(false);
   const [notiz, setNotiz] = useState("");
@@ -155,7 +156,7 @@ function Vergabe({ onClose, onDone }: { onClose: () => void; onDone: () => void 
         event.preventDefault();
         if (await run("vergabe", () => api.grantPremiumAccount(id, Number(tage), notiz.trim(), dauerhaft), dauerhaft ? "Premium dauerhaft vergeben." : `Premium für ${tage} Tage vergeben.`)) onDone();
       }}>
-        <Field label="Discord-ID des Kontos" error={id && !idGueltig && "Eine Discord-ID hat 15 bis 25 Ziffern."}><Input data-initial-focus inputMode="numeric" autoComplete="off" value={id} onChange={(event) => setId(event.target.value.replace(/\D/g, ""))} /></Field>
+        <Field label="Discord-ID des Kontos" error={id && !idGueltig && "Eine Discord-ID hat 15 bis 25 Ziffern."}><Input data-initial-focus={!userId || undefined} readOnly={Boolean(userId)} inputMode="numeric" autoComplete="off" value={id} onChange={(event) => setId(event.target.value.replace(/\D/g, ""))} /></Field>
         <Setting title="Unbegrenzt" hint="Läuft nicht ab, bis das Team es entzieht."><Toggle label="Unbegrenzt" checked={dauerhaft} onChange={setDauerhaft} /></Setting>
         {!dauerhaft && <Field label="Laufzeit in Tagen" error={!tageGueltig && "Mindestens ein ganzer Tag."}><Input inputMode="numeric" value={tage} onChange={(event) => setTage(event.target.value.replace(/\D/g, ""))} /></Field>}
         <Field label="Notiz" optional hint="Nur für das Team sichtbar."><Input value={notiz} placeholder="Zum Beispiel: Ausgleich für den Ausfall am 12." onChange={(event) => setNotiz(event.target.value)} /></Field>

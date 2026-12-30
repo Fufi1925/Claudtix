@@ -231,6 +231,11 @@ Beispiel:
   bestätigen lassen und das Ziel nennen.
 - Nach Änderungen `node tools/check_admin_dashboard.cjs` ausführen und
   Testdaten in `dashboard/tests/fixtures/admin-dashboard-data.cjs` ergänzen.
+- Auf Nutzerwunsch trägt der Seitenkopf einen Himmel (`public/images/admin-sky/`),
+  nachts dunkel, tagsüber hell. Er bleibt auf den Seitenkopf begrenzt;
+  Arbeitsflächen bleiben einfarbig in Nachtblau beziehungsweise Weiß.
+- Startseite ist „Zu erledigen“. Ihre Einzelansichten sind dieselben Bausteine
+  wie in den Reitern; keine Aktionen oder Rückfragen doppelt bauen.
 - Diese Grenze gilt auch umgekehrt: Nutzer-Dashboard und öffentliche Website
   verwenden die `adm-`-Klassen nicht.
 

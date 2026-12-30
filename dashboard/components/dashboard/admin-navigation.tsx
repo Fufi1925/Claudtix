@@ -74,6 +74,7 @@ export function AdminNavigation({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const panel = useRef<HTMLElement>(null);
   const baseId = useId();
@@ -95,6 +96,14 @@ export function AdminNavigation({
     const toggle = () => setMobileOpen((open) => !open);
     window.addEventListener("cloudtix-admin-navigation-toggle", toggle);
     return () => window.removeEventListener("cloudtix-admin-navigation-toggle", toggle);
+  }, []);
+
+  // Über dem Himmel ist die Kopfzeile durchsichtig, beim Scrollen bekommt sie ihre Fläche.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
   }, []);
 
   // Strg/Cmd + K überall, / außerhalb von Eingabefeldern.
@@ -155,6 +164,8 @@ export function AdminNavigation({
   };
 
   const pinned = favorites.flatMap((id) => tabs.find((tab) => tab.id === id) || []);
+  const last = recent.filter((id) => id !== active && id !== "overview" && !favorites.includes(id))
+    .flatMap((id) => tabs.find((tab) => tab.id === id) || []).slice(0, 3);
   const visible = groups
     .map((group) => ({ ...group, tabs: group.ids.flatMap((id) => tabs.find((tab) => tab.id === id) || []) }))
     .filter((group) => group.tabs.length);
@@ -189,7 +200,7 @@ export function AdminNavigation({
           <Link href="/dashboard/admin" className="cloudtix-admin-brand adm-brand" onClick={() => setMobileOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={BRAND_LOGO} alt="" width={28} height={28} />
-            <span>CloudTIX<small>Administration</small></span>
+            <span>CloudTIX<small>Verwaltung</small></span>
           </Link>
           <button type="button" data-cloudy-nav-close className="adm-iconbtn adm-only-mobile" aria-label="Admin-Navigation schließen" onClick={() => setMobileOpen(false)}>
             <X size={18} aria-hidden="true" />
@@ -225,6 +236,10 @@ export function AdminNavigation({
               </div>
             );
           })}
+          {last.length > 0 && !loading && <section className="adm-nav-recent" aria-label="Zuletzt benutzt">
+            <p>Zuletzt benutzt</p>
+            {last.map((tab) => <button key={tab.id} type="button" data-no-translate onClick={() => open(tab.id)}>{label(tab.label)}</button>)}
+          </section>}
           {loading && <div className="adm-nav-loading" role="status"><span className="sr-only">Berechtigungen werden geprüft …</span>{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>}
         </nav>
         <div className="adm-sidebar-foot">
@@ -237,7 +252,7 @@ export function AdminNavigation({
         </div>
       </aside>
 
-      <header data-dashboard-bar className="adm-topbar">
+      <header data-dashboard-bar className="adm-topbar" data-scrolled={scrolled || undefined}>
         <button type="button" className="adm-iconbtn" aria-label="Admin-Navigation umschalten" aria-controls="cloudtix-admin-navigation"
           data-cloudy-nav-toggle onClick={() => window.matchMedia("(min-width: 1024px)").matches ? collapse(!collapsed) : setMobileOpen(true)}><Menu size={20} aria-hidden="true" /></button>
         <p className="adm-crumb" data-no-translate>

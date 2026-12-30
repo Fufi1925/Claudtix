@@ -11,11 +11,12 @@ import { Button, CopyId, Facts, Field, Input, Notice, Section, Split, TextArea }
 
 type GrantResult = { user_id: string; username: string; amount: number; balance: number; replayed: boolean };
 
-export function CoinsAdmin() {
+/** Mit `userId` steht das Konto fest, etwa auf der Personenseite. */
+export function CoinsAdmin({ userId: fixed }: { userId?: string }) {
   const locale = useWebsiteLocale();
   const { data: session } = useSession();
   const coins = useCoins();
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState(fixed || "");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export function CoinsAdmin() {
     <Split ratio="main">
       <Section title="Gutschrift" hint="Erscheint im Verlauf des Nutzers.">
         <form className="adm-form" onSubmit={submit}>
-          <Field label="Discord-ID" error={userId.length > 0 && !/^\d{15,22}$/.test(userId) && "Eine Discord-ID hat 15 bis 22 Ziffern."}><Input required inputMode="numeric" autoComplete="off" maxLength={22} disabled={busy} value={userId} onChange={(event) => { setUserId(event.target.value.replace(/\D/g, "")); setResult(null); }} /></Field>
+          <Field label="Discord-ID" error={userId.length > 0 && !/^\d{15,22}$/.test(userId) && "Eine Discord-ID hat 15 bis 22 Ziffern."}><Input required readOnly={Boolean(fixed)} inputMode="numeric" autoComplete="off" maxLength={22} disabled={busy} value={userId} onChange={(event) => { setUserId(event.target.value.replace(/\D/g, "")); setResult(null); }} /></Field>
           <Field label="Coins" hint="1 bis 1.000.000 pro Gutschrift."><Input required type="number" inputMode="numeric" min={1} max={1_000_000} step={1} disabled={busy} value={amount} onChange={field(setAmount)} /></Field>
           <div className="adm-pick" role="group" aria-label="Häufige Beträge">{[50, 100, 500, 1000].map((value) => <button key={value} type="button" disabled={busy} onClick={() => { setAmount(String(value)); setResult(null); }}>{value.toLocaleString(locale)}</button>)}</div>
           <Field label="Grund"><TextArea required maxLength={300} rows={3} disabled={busy} value={reason} onChange={field(setReason)} placeholder="Zum Beispiel Community-Belohnung" /></Field>

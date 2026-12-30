@@ -15,28 +15,30 @@
   --account-admin-accent-dark: #555555;
   --account-admin-accent-surface: #171717;
 
-  --adm-canvas: #0d0e0f;
-  --adm-chrome: #121314;
-  --adm-surface: #151617;
-  --adm-raised: #1d1f21;
-  --adm-field: #101112;
+  --adm-canvas: #12152b;
+  --adm-chrome: #0f1225;
+  --adm-surface: #1b1f3a;
+  --adm-raised: #242949;
+  --adm-field: #141830;
   --adm-hover: rgb(255 255 255 / .045);
   --adm-press: rgb(255 255 255 / .085);
-  --adm-line: rgb(255 255 255 / .085);
-  --adm-line-strong: rgb(255 255 255 / .17);
-  --adm-ink: #f0f1f2;
-  --adm-ink-2: #b1b5ba;
-  --adm-ink-3: #8b9096;
+  --adm-line: rgb(190 203 255 / .13);
+  --adm-line-strong: rgb(190 203 255 / .25);
+  --adm-ink: #f5f6ff;
+  --adm-ink-2: #c3c9e4;
+  --adm-ink-3: #9fa7ca;
   --adm-accent: var(--account-admin-accent);
-  --adm-on-accent: #131415;
+  --adm-on-accent: #171b36;
   --adm-ok: #55c48d;
   --adm-warn: #dfb04b;
   --adm-bad: #ef8080;
   --adm-info: #86b4ee;
   --adm-shadow: 0 16px 48px rgb(0 0 0 / .5);
-  --adm-scrim: rgb(5 6 7 / .6);
+  --adm-scrim: rgb(6 8 22 / .62);
   --adm-ease: cubic-bezier(.2, .8, .2, 1);
   --adm-side: 268px;
+  --adm-sky: url("/images/admin-sky/night-2200.webp");
+  --adm-sky-veil: 11 16 48;
 }
 :root[data-admin-accent="orange"] {
   --account-admin-accent: #ff9f43;
@@ -46,18 +48,18 @@
   --account-admin-accent-surface: #24201b;
 }
 :root[data-theme="light"] {
-  --adm-canvas: #f6f7f8;
-  --adm-chrome: #fcfcfd;
+  --adm-canvas: #edf2fa;
+  --adm-chrome: #f7faff;
   --adm-surface: #ffffff;
   --adm-raised: #ffffff;
   --adm-field: #ffffff;
-  --adm-hover: rgb(20 28 40 / .04);
-  --adm-press: rgb(20 28 40 / .08);
-  --adm-line: rgb(20 28 40 / .11);
-  --adm-line-strong: rgb(20 28 40 / .24);
-  --adm-ink: #17191d;
-  --adm-ink-2: #474c55;
-  --adm-ink-3: #646a74;
+  --adm-hover: rgb(20 35 63 / .04);
+  --adm-press: rgb(20 35 63 / .08);
+  --adm-line: rgb(20 35 63 / .11);
+  --adm-line-strong: rgb(20 35 63 / .24);
+  --adm-ink: #14233f;
+  --adm-ink-2: #3f4f6d;
+  --adm-ink-3: #556482;
   --adm-on-accent: #ffffff;
   --adm-ok: #157347;
   --adm-warn: #80590a;
@@ -65,6 +67,8 @@
   --adm-info: #2858a5;
   --adm-shadow: 0 16px 44px rgb(24 32 48 / .17);
   --adm-scrim: rgb(24 32 48 / .32);
+  --adm-sky: url("/images/admin-sky/day-2200.webp");
+  --adm-sky-veil: 14 45 100;
 }
 
 /* ── Rahmen ────────────────────────────────────────────────────────── */
@@ -204,6 +208,65 @@
 .adm-tab { animation: adm-enter .24s var(--adm-ease); }
 .adm-stack { display: grid; gap: 28px; min-width: 0; }
 .adm-stack > * { min-width: 0; }
+
+/* ── Himmel ────────────────────────────────────────────────────────── */
+/* Nur hinter dem Seitenkopf. Er reicht unter die Kopfzeile und über die volle Breite. */
+.adm-main { overflow-x: clip; }
+.adm-workspace { --adm-side-now: var(--adm-side); }
+.adm-workspace:has(> .adm-sidebar[data-collapsed]) { --adm-side-now: 68px; }
+.adm :is(.ct-tab-heading, .adm-hero) { position: relative; isolation: isolate; min-height: 208px; margin-top: -88px; padding: 88px 0 26px; color: #fff; }
+.adm .ct-tab-heading { align-items: flex-end; }
+.adm .ct-tab-heading h1, .adm-hero h1 { font-size: 34px; font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
+.adm .ct-tab-heading .ct-tab-description, .adm-hero :is(p, .adm-status, .adm-copy, .adm-copy svg, .adm-back) { color: #fff; }
+.adm :is(.ct-tab-heading, .adm-hero)::before {
+  content: ""; position: absolute; inset: 0 auto 0 50%; z-index: -1; width: calc(100vw - var(--adm-side-now)); transform: translateX(-50%);
+  background: linear-gradient(rgb(var(--adm-sky-veil) / .55), transparent 110px), linear-gradient(90deg, rgb(var(--adm-sky-veil) / .62), rgb(var(--adm-sky-veil) / .3) 60%, rgb(var(--adm-sky-veil) / .12)), var(--adm-sky) 50% 60% / cover;
+}
+.adm .ct-tab-heading .ct-tab-primary-button { border-color: transparent; background: #fff; color: #14233f; }
+.adm-hero { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.adm-hero .adm-back { align-self: flex-start; }
+.adm-hero .adm-status[data-tone] i { background: #fff; }
+.adm-hero :focus-visible, .adm .ct-tab-heading :focus-visible { outline-color: #fff; }
+/* Platz für Cloudy auf der Unterkante des Himmels. */
+/* Ohne pointer-events: none, sonst hält Cloudy den Platz für verdeckt. */
+.adm-seat { position: absolute; right: 24px; bottom: -22px; width: 150px; height: 20px; }
+/* Der Himmel ist hier schmaler als bei der Serverauswahl. */
+body:has(.adm-seat) .cloudy-pet[data-seated] { --seat-scale: 1.3; }
+.adm-task-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 9px; background: var(--adm-press); color: var(--adm-ink-2); }
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) {
+  --settings-track: rgb(var(--adm-sky-veil) / .5); --settings-active: #ffffff; --settings-text: #14233f; --settings-muted: #ffffff;
+  border-color: transparent !important; background: none !important; color: #fff !important; backdrop-filter: none;
+}
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) :is(.adm-iconbtn, .adm-chevron, .adm-search-trigger, .adm-profile, .ct-bar-settings > :last-child > button) { color: #fff !important; }
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) .adm-crumb { visibility: hidden; }
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) .adm-search-trigger { border-color: rgb(255 255 255 / .3); background: rgb(var(--adm-sky-veil) / .42); }
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) .dashboard-theme-toggle button[aria-pressed="false"] { color: #fff !important; }
+.adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > .adm-topbar:not([data-scrolled]) .adm-avatar, .adm-hero .adm-avatar { background: #fff; color: #14233f; }
+.adm .ct-tab-heading .ct-tab-primary-button:has(.lucide-refresh-cw) { border-color: rgb(255 255 255 / .4) !important; background: rgb(var(--adm-sky-veil) / .55) !important; color: #fff !important; }
+.adm .ct-tab-heading .adm-seat { right: 200px; }
+@media (min-width: 1181px) {
+  header[data-dashboard-bar].adm-topbar { grid-template-columns: 44px minmax(0, 470px) minmax(0, 1fr) auto !important; }
+  header[data-dashboard-bar].adm-topbar > .adm-search-trigger { display: flex; order: 1; width: 100%; height: 44px; justify-content: flex-start; padding: 0 10px 0 13px; border: 1px solid var(--adm-line-strong) !important; border-radius: 10px; background: var(--adm-field) !important; }
+  .adm-workspace:has(.adm-main :is(.ct-tab-heading, .adm-hero)) > header[data-dashboard-bar].adm-topbar:not([data-scrolled]) > .adm-search-trigger { border-color: rgb(255 255 255 / .34) !important; background: rgb(var(--adm-sky-veil) / .42) !important; }
+  header[data-dashboard-bar].adm-topbar > .adm-search-trigger :is(span, kbd) { position: static; display: block; width: auto; height: auto; clip-path: none; clip: auto; margin: 0; }
+  header[data-dashboard-bar].adm-topbar > .adm-search-trigger kbd { padding: 1px 6px; }
+  header[data-dashboard-bar].adm-topbar > .adm-crumb { order: 2; } header[data-dashboard-bar].adm-topbar > .adm-topbar-end { order: 3; }
+}
+.adm-nav-recent { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--adm-line); }
+.adm-nav-recent > p { padding: 8px 11px 2px; color: var(--adm-ink-3); font-size: 12px; }
+.adm-nav-recent > button { display: block; width: 100%; min-height: 44px; padding: 0 11px; overflow: hidden; border-radius: 8px; color: var(--adm-ink-2); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .adm-nav-recent > button:hover { background: var(--adm-hover); color: var(--adm-ink); } }
+.adm-sidebar[data-collapsed]:not([data-open]) .adm-nav-recent { display: none; }
+@media (max-width: 1100px) { :root { --adm-sky: url("/images/admin-sky/night-1100.webp"); } :root[data-theme="light"] { --adm-sky: url("/images/admin-sky/day-1100.webp"); } }
+@media (max-width: 1023px) { .adm-workspace, .adm-workspace:has(> .adm-sidebar[data-collapsed]) { --adm-side-now: 0px; } }
+@media (max-width: 640px) {
+  .adm :is(.ct-tab-heading, .adm-hero) { min-height: 176px; margin-top: -80px; padding: 80px 0 20px; }
+  .adm .ct-tab-heading h1, .adm-hero h1 { font-size: 28px; }
+  .adm-seat { right: 0; bottom: 0; width: 112px; height: 6px; }
+  body:has(.adm-seat) .cloudy-pet[data-seated] { --seat-scale: 1; }
+  .adm .ct-tab-heading .adm-seat { right: auto; left: 0; }
+}
+@media (forced-colors: active) { .adm :is(.ct-tab-heading, .adm-hero)::before { display: none; } }
 
 /* ── Tasten ────────────────────────────────────────────────────────── */
 .adm-btn, .adm .ct-tab-primary-button {
@@ -638,22 +701,15 @@ textarea.adm-input { resize: vertical; }
 
 /* Scoped to /dashboard/admin. The guild dashboard shares several header classes. */
 .adm-workspace {
-  --mid-page: #080808;
-  --mid-panel: #111;
-  --mid-raised: #1c1c1c;
-  --mid-text: #f5f5f5;
-  --mid-sub: #b8b8b8;
-  --mid-line: #343434;
+  --mid-panel: var(--adm-surface);
+  --mid-raised: var(--adm-field);
+  --mid-text: var(--adm-ink);
+  --mid-sub: var(--adm-ink-2);
+  --mid-line: var(--adm-line);
   --mid-good: #bfe7ae;
-  --mid-tint: #1d2b1a;
+  --mid-tint: #1f3a34;
 }
 :root[data-theme="light"] .adm-workspace {
-  --mid-page: #f5f6f7;
-  --mid-panel: #fff;
-  --mid-raised: #eee;
-  --mid-text: #161719;
-  --mid-sub: #555964;
-  --mid-line: #d8dce2;
   --mid-good: #285526;
   --mid-tint: #e5f4e3;
 }
@@ -703,8 +759,8 @@ textarea.adm-input { resize: vertical; }
 .adm-workspace .mid-grid {
   grid-template-columns: minmax(0, 1.28fr) minmax(355px, 1fr);
 }
-.adm-workspace .mid-lower {
-  grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr);
+.adm-workspace .mid-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 .adm-workspace .mid-card {
   min-width: 0;
@@ -1222,3 +1278,5 @@ html[data-theme="light"] header[data-dashboard-bar] button[data-coin-badge] {
 }
 html[data-theme="light"] header[data-dashboard-bar] [data-coin-badge]::after { border-color: #e7cd89; }
 header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle button svg { width: 18px; height: 18px; }
+/* Im Admin-Bereich folgt die gescrollte Kopfzeile den Farben des Himmels. */
+.adm-workspace > header[data-dashboard-bar].adm-topbar[data-scrolled] { border-bottom-color: var(--adm-line); background: var(--adm-chrome); }

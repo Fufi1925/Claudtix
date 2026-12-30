@@ -94,11 +94,12 @@ let browser, server, log = '';
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function open(context, mode, where) {
   const page = await context.newPage();
+  page.expectOutage = false;
   page.on('pageerror', (error) => note(where(), `Skriptfehler ${error.message.slice(0, 300)}`));
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const text = message.text();
-    if (mode === 'error' && /\[API (HTTP|Network)|Failed to fetch notifications/.test(text)) return;
+    if ((mode === 'error' || page.expectOutage) && /\[API (HTTP|Network)|Failed to fetch notifications/.test(text)) return;
     if (/Failed to load resource|Download the React DevTools|net::ERR/.test(text)) return;
     note(where(), `Konsole ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
   });
@@ -147,9 +148,9 @@ async function visit(run, pages) {
       await look(current);
       if (run.deep) {
         // Alle Ansichten und Filter der Seite, danach der erste Eintrag der Liste.
-        const views = await page.locator('.adm-main .adm-segmented button:not([aria-checked="true"]):not(:disabled)').evaluateAll((items) => items.map((item) => item.textContent));
+        const views = await page.locator('.adm-main .adm-segmented button:not([aria-checked="true"]):not(:disabled):visible').evaluateAll((items) => items.map((item) => item.textContent));
         for (const name of [...new Set(views)].slice(0, 12)) {
-          const button = page.locator('.adm-main .adm-segmented button').filter({ hasText: name }).first();
+          const button = page.locator('.adm-main .adm-segmented button:visible').filter({ hasText: name }).first();
           if (!await button.count() || !await button.isEnabled()) continue;
           await button.click(); await settled(page); await pause(180); await look(`${current} → ${name}`);
         }
@@ -172,6 +173,15 @@ async function behaviour(base) {
   const page = await open(context, 'full', () => 'Bedienung');
   const step = async (name, task) => { try { await task(); } catch (error) { note(`Bedienung/${name}`, error.message.split('\n').slice(0, 2).join(' ')); } };
   await page.goto(base + '/dashboard/admin'); await settled(page);
+  await step('Zu erledigen', async () => {
+    const heading = page.locator('.adm-main h1'), detail = page.locator('.adm-detail'), rows = page.locator('.adm-main .adm-detail').locator('xpath=preceding-sibling::*').locator('.adm-row');
+    const total = await rows.count(); assert(total >= 5, 'alle Quellen stehen in der Liste'); assert.equal(await heading.innerText(), `${total} Sachen warten`);
+    assert.equal(await page.locator('.adm-main .adm-row[data-selected]').count(), 1, 'der oberste Vorgang ist offen'); assert.equal(await page.getByText('Offen', { exact: true }).count(), 0, 'unbestätigte Hilfeangebote warten nicht auf das Team');
+    await page.locator('.adm-segmented button').filter({ hasText: 'Bewerbungen' }).click(); await detail.getByText('Weil ich helfe.').waitFor();
+    assert(await detail.getByRole('button', { name: 'Ablehnen' }).isDisabled(), 'ohne Begründung keine Entscheidung');
+    let sent = 0; const watch = (request) => { if (request.method() !== 'GET' && /webapply/.test(request.url())) sent += 1; }; page.on('request', watch);
+    await detail.locator('textarea').fill('Danke, gerade kein Platz.'); await detail.getByRole('button', { name: 'Ablehnen' }).click(); await pause(400); page.off('request', watch); assert.equal(sent, 1, 'eine Entscheidung wird genau einmal gesendet');
+  });
   await step('Suche', async () => {
     await page.keyboard.press('Control+k'); const box = page.locator('.adm-command'); await box.waitFor();
     await page.keyboard.type('firewall'); await page.keyboard.press('Enter'); await box.waitFor({ state: 'hidden' });
@@ -210,6 +220,13 @@ async function behaviour(base) {
     await page.goto(base + '/dashboard/admin#userlookup'); await settled(page); await page.getByLabel('Discord-ID').fill(U2); await page.keyboard.press('Enter'); await page.locator('.adm-measures').waitFor();
     assert(await page.getByRole('button', { name: 'Bannen', exact: true }).isDisabled(), 'ohne Grund gesperrt'); await page.getByRole('radio', { name: 'Betrug' }).click(); await page.getByRole('button', { name: 'Bannen', exact: true }).click();
     const button = page.locator('dialog[open] footer button').last(); await button.waitFor(); await page.locator('dialog[open] input').fill('beispielkonto'); assert(await button.isDisabled(), 'Wartezeit gilt trotz richtigem Namen');
+  });
+  // Zuletzt, weil der Entwicklungsserver nach Fehlermeldungen eine Anzeige über die Seite legt.
+  await step('Zu erledigen bei Teilausfall', async () => {
+    await page.goto(base + '/dashboard/admin#overview'); await settled(page); const heading = page.locator('.adm-main h1');
+    page.expectOutage = true; await page.route('**/ideas/admin/overview**', (route) => route.fulfill({ status: 503, json: { detail: 'Der Dienst antwortet gerade nicht.' } }));
+    await page.getByRole('button', { name: 'Aktualisieren' }).click({ force: true }); await page.getByText('Ein Teil fehlt gerade').waitFor(); assert.equal(await heading.innerText(), 'Zu erledigen', 'eine unvollständige Liste nennt keine Zahl'); assert(await page.locator('.adm-main .adm-row').count() > 2, 'der Rest bleibt bedienbar');
+    await page.unroute('**/ideas/admin/overview**'); await page.getByRole('button', { name: 'Erneut versuchen' }).click({ force: true }); await page.getByText('Ein Teil fehlt gerade').waitFor({ state: 'hidden' }); page.expectOutage = false;
   });
   await step('Kein Zugriff ohne Rolle', async () => {
     await page.route('**/team/me/**', (route) => route.fulfill({ json: { user_id: U, is_owner: false, roles: [{ key: 'trial', label: 'Trial' }], permissions: ['dashboard.access', 'members.view'], accessible_guilds: [], highest_rank: 10 } }));

@@ -62,6 +62,10 @@ const labels: Array<[string, string, string]> = [
   ["Server Stats", "Server-Statistiken", "Server statistics"],
   ["Support", "Support", "Support"],
   ["Bot Ban", "Bot-Sperren", "Bot bans"],
+  ["Zu erledigen", "Zu erledigen", "To do"],
+  ["Personen", "Personen", "People"],
+  ["Bot & Betrieb", "Bot & Betrieb", "Bot & operations"],
+  ["Team & Verwaltung", "Team & Verwaltung", "Team & administration"],
 ];
 
 export function translateNavigationLabel(label: string, language: Language): string {

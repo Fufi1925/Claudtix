@@ -12,7 +12,7 @@ import {
   Users, Server, Activity, Database, Globe, Lock, Settings,
   Ban, Megaphone, Wrench, AlertTriangle, ShieldAlert,
   Hash, Volume2, SearchCheck, UserCog, UserSearch,
-  ScrollText, BarChart4, ClipboardList, Terminal, Gem, Gauge, Bug, House, SlidersHorizontal, LayoutTemplate, Coins, Palette, FlaskConical, IdCard,
+  ScrollText, BarChart4, ClipboardList, Terminal, Gem, Gauge, Bug, ListChecks, SlidersHorizontal, LayoutTemplate, Coins, Palette, FlaskConical, IdCard,
   AtSign, Sparkles, Inbox, Cookie, BotMessageSquare, KeyRound, Lightbulb, BrainCircuit, LifeBuoy, Trophy, Crown, Bot, ShieldCheck, Eraser, BadgeCheck,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -25,6 +25,7 @@ import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { api } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { readAdminSnapshot } from "@/lib/admin-snapshot";
 import { startVisiblePolling } from "@/lib/visible-polling";
 import type { AdminConfig, AdminStats } from "@/types/api";
@@ -38,6 +39,7 @@ import { Button, Empty, LoadError, Skeleton } from "./admin-ui";
 /* Jeder Reiter lädt seinen Code erst beim Öffnen. */
 const loading = () => <Skeleton />;
 const AdminActions = dynamic(() => import("@/components/dashboard/admin-actions").then((module) => module.AdminActions), { loading });
+const AdminInbox = dynamic(() => import("@/components/dashboard/admin-inbox").then((module) => module.AdminInbox), { loading });
 const AdminOverview = dynamic(() => import("@/components/dashboard/admin-overview").then((module) => module.AdminOverview), { loading });
 const ApplicationsAdmin = dynamic(() => import("@/components/dashboard/applications-admin").then((module) => module.ApplicationsAdmin), { loading });
 const ApprovalsPanel = dynamic(() => import("@/components/dashboard/approvals-panel").then((module) => module.ApprovalsPanel), { loading });
@@ -82,7 +84,7 @@ const UserLookupPanel = dynamic(() => import("@/components/dashboard/user-lookup
 const WarningsPanel = dynamic(() => import("@/components/dashboard/warnings-panel").then((module) => module.WarningsPanel), { loading });
 type TabId = "music-bots" | "claudex" | "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 const tabs: Array<{ id: TabId; label: string; icon: React.ElementType }> = [
-  { id: "overview", label: "Übersicht", icon: House },
+  { id: "overview", label: "Zu erledigen", icon: ListChecks },
   { id: "members", label: "Mitglieder", icon: Users },
   { id: "channels", label: "Kanäle", icon: Hash },
   { id: "server", label: "Server", icon: Server },
@@ -133,23 +135,30 @@ const tabs: Array<{ id: TabId; label: string; icon: React.ElementType }> = [
 /**
  * Die Gruppen der Seitenleiste, sortiert nach der Aufgabe, mit der jemand
  * kommt. Jeder Reiter steht in genau einer Gruppe; wer hier fehlt, ist in der
- * Oberfläche nicht erreichbar. Die Übersicht steht in der Leiste immer oben.
+ * Oberfläche nicht erreichbar. „Zu erledigen“ steht in der Leiste immer oben.
  */
 const TAB_GROUPS: NavigationGroup[] = [
-  { name: "Eingang", icon: Inbox, ids: ["support", "webapply", "ideas", "approvals", "tester"] },
-  { name: "Betrieb", icon: Activity, ids: ["overview", "health", "system", "usage", "reports", "audit", "backups"] },
-  { name: "Server", icon: Server, ids: ["servers", "homepage-servers", "server", "channels", "broadcast", "templates", "speedrun", "designunlock"] },
-  { name: "Nutzer", icon: Users, ids: ["members", "warnings", "userlookup", "louckup", "dashusers"] },
-  { name: "Team & Zugriff", icon: BadgeCheck, ids: ["team", "support-rankings", "owner", "access", "dashboard-settings"] },
-  { name: "Bot", icon: Bot, ids: ["botsettings", "features", "pingreactions", "custom-bots", "music-bots"] },
-  { name: "Schutz & Daten", icon: ShieldCheck, ids: ["firewall", "scans", "trustedbots", "botban", "privacy", "cookies"] },
+  { name: "Personen", icon: Users, ids: ["dashusers", "userlookup", "members", "warnings", "louckup", "privacy"] },
+  { name: "Server", icon: Server, ids: ["servers", "support", "server", "channels", "broadcast", "homepage-servers", "templates", "speedrun", "designunlock"] },
+  { name: "Bot & Betrieb", icon: Bot, ids: ["overview", "health", "system", "botsettings", "features", "custom-bots", "music-bots", "pingreactions", "usage", "backups"] },
   { name: "Premium & KI", icon: Gem, ids: ["premium", "coins", "claudex", "ticketai", "beta"] },
+  { name: "Schutz", icon: ShieldCheck, ids: ["firewall", "scans", "approvals", "trustedbots", "botban", "cookies"] },
+  { name: "Team & Verwaltung", icon: BadgeCheck, ids: ["webapply", "ideas", "tester", "team", "support-rankings", "owner", "access", "dashboard-settings", "reports", "audit"] },
 ];
 const NAV_GROUPS = TAB_GROUPS.map((group) => ({ ...group, ids: group.ids.filter((id) => id !== "overview") }));
 
 const ACTION_TABS = new Set<TabId>(["members", "channels", "server", "scans"]);
 
 type Page = "louckup" | "tester";
+
+/** Die Überschrift nennt die Zahl, sobald alle Quellen geantwortet haben. */
+function OpenTasks({ count }: { count: number | null }) {
+  const { language } = useLanguage();
+  const en = language === "en";
+  const text = count === null ? (en ? "To do" : "Zu erledigen") : count === 0 ? (en ? "All done" : "Alles erledigt")
+    : count === 1 ? (en ? "One thing is waiting" : "Eine Sache wartet") : en ? `${count} things are waiting` : `${count} Sachen warten`;
+  return <span data-no-translate>{text}</span>;
+}
 
 export function AdminContent({
   configuredOwner = false,
@@ -186,6 +195,7 @@ export function AdminContent({
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notification, setNotification] = useState("");
+  const [waiting, setWaiting] = useState<number | null>(null);
   // Was der Server zuletzt bestätigt hat. Davon hängt ab, ob ein Entwurf offen ist.
   const savedNotification = useRef("");
   const account = useRef(userId);
@@ -490,9 +500,11 @@ export function AdminContent({
   return frame(
     <section className="adm-tab" key={`${activeTab}:${serverId || dashboardUserId || ""}`} data-admin-tab-panel={activeTab}
       aria-labelledby={serverId ? "admin-tab-title" : dashboardUserId ? undefined : "dashboard-tab-title"}>
-      <DashboardTabFrame enabled={!serverId && !dashboardUserId} eyebrow={null} title={currentTab.label} description={ADMIN_TAB_DETAILS[activeTab].description}>
+      <DashboardTabFrame enabled={!serverId && !dashboardUserId} eyebrow={null} title={activeTab === "overview" ? <OpenTasks count={waiting} /> : currentTab.label} description={ADMIN_TAB_DETAILS[activeTab].description}
+        decoration={activeTab === "overview" ? <span className="adm-seat" data-cloudy-seat data-cloudy-perch aria-hidden="true" /> : undefined}>
         {activeTab === "owner" && <DashboardPrimaryAction priority={0}><Link href="/dashboard/admin#access"><KeyRound size={16} />Zugriff verwalten</Link></DashboardPrimaryAction>}
-        {activeTab === "overview" && <AdminOverview data={overview} stats={stats} error={dataError} busy={refreshing} onRetry={() => void loadFigures()} onOpen={openTab} canOpen={(id) => visibleTabs.some((tab) => tab.id === id)} />}
+        {activeTab === "overview" && <div className="adm-stack"><AdminInbox canOpen={(id) => visibleTabs.some((tab) => tab.id === id)} onOpen={openTab} onCount={setWaiting} currentUserId={currentUserId} canResolve={may("approvals.resolve")} guilds={guilds} />
+          <AdminOverview data={overview} stats={stats} error={dataError} busy={refreshing} onRetry={() => void loadFigures()} onOpen={openTab} canOpen={(id) => visibleTabs.some((tab) => tab.id === id)} /></div>}
         {activeTab === "system" && <SystemPanel stats={stats} config={config} error={dataError} busy={refreshing} saving={saving} onRetry={() => void loadFigures()}
           onToggleMaintenance={() => void handleToggleMaintenance()} notification={notification} setNotification={setNotification} />}
         {ACTION_TABS.has(activeTab) && <AdminActions tab={activeTab as ActionTab} access={access} guilds={guilds} guildsLoaded={guildsLoaded} guildsFailed={guildsFailed} onGuildsChanged={() => void loadGuilds()} />}
@@ -521,7 +533,7 @@ export function AdminContent({
         {activeTab === "custom-bots" && <CustomBotAdmin />}
         {activeTab === "music-bots" && <MusicBotsPanel />}
         {activeTab === "templates" && <TemplatesAdmin />}
-        {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={currentUserId} canManageAi={owner} userId={dashboardUserId} actorOwner={owner} actorRank={access.highest_rank || 0} canManage={may("team.assign")} />}
+        {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={currentUserId} canManageAi={owner} userId={dashboardUserId} actorOwner={owner} actorRank={access.highest_rank || 0} canManage={may("team.assign")} canOpen={(id) => visibleTabs.some((tab) => tab.id === id)} />}
         {activeTab === "louckup" && ownerId && <Link className="adm-btn" href="/dashboard/admin/louckup">Lookup öffnen</Link>}
         {activeTab === "dashboard-settings" && ownerId && <DashboardSettingsPanel currentUserId={currentUserId} />}
         {activeTab === "userlookup" && <UserLookupPanel />}
