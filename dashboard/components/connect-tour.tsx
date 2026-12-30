@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, X } from "lucide-react";
+import { useCloudy } from "@/components/cloudy/cloudy-provider";
 import { CloudyFace } from "./cloudy/cloudy-face";
 import s from "./ai-connect.module.css";
 
@@ -8,6 +9,7 @@ export function ConnectTour({storageKey, t}: {
   storageKey: string;
   t: (de:string, en:string) => string;
 }) {
+  const { accessories, ready } = useCloudy();
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(-1);
   const steps = [
@@ -34,7 +36,7 @@ export function ConnectTour({storageKey, t}: {
       }, 1000);
     }
     const observer = new ResizeObserver(schedule);
-    if (step === -1) {
+    if (step === -1 && ready) {
       observer.observe(root);
       window.addEventListener("load", schedule);
       document.addEventListener("visibilitychange", schedule);
@@ -45,14 +47,36 @@ export function ConnectTour({storageKey, t}: {
       window.removeEventListener("load", schedule);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [storageKey, step]);
+  }, [storageKey, step, ready]);
 
   const open = step >= 0;
   useLayoutEffect(() => {
     if (!open) return;
     const modal = dialog.current!;
+    const pet = document.querySelector<HTMLElement>(".cloudy-pet.is-present");
+    const start = pet?.getBoundingClientRect();
     modal.showModal();
-    return () => modal.close();
+    const face = modal.querySelector<HTMLElement>("." + s.cloud)!;
+    const flight = modal.querySelector<HTMLElement>("." + s.flight)!;
+    const frame = requestAnimationFrame(() => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const end = face.getBoundingClientRect();
+      const x = start?.width ? start.left + (start.width-end.width)/2 : innerWidth-end.width-30;
+      const y = start?.height ? start.top + (start.height-end.height)/2 : 40;
+      Object.assign(flight.style, {width:end.width+"px", left:end.left+"px", top:end.top+"px"});
+      const motion = flight.animate([
+        {transform:`translate(${x-end.left}px,${y-end.top}px) rotate(10deg)`, opacity:1},
+        {transform:"translateY(4px) rotate(-3deg)", opacity:1, offset:.88},
+        {transform:"none", opacity:1}
+      ], {duration:680, easing:"cubic-bezier(.22,.7,.25,1)"});
+      motion.onfinish = () => { face.style.visibility = ""; };
+    });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) face.style.visibility = "hidden";
+    return () => {
+      cancelAnimationFrame(frame);
+      flight.getAnimations().forEach(animation => animation.cancel());
+      modal.close();
+    };
   }, [open]);
 
   useLayoutEffect(() => {
@@ -60,7 +84,7 @@ export function ConnectTour({storageKey, t}: {
     const modal = dialog.current!;
     const root = modal.closest("section")!;
     const find = (name:string) => root.querySelector<HTMLElement>(`[data-tour="${name}"]`);
-    const element = target === "overview" ? root : find(target) || find("server") || root;
+    const element = find(target) || find("server") || root;
     const card = modal.querySelector("article")!;
     const ring = modal.querySelector("i")!;
     function place() {
@@ -75,9 +99,13 @@ export function ConnectTour({storageKey, t}: {
       const box = element.getBoundingClientRect();
       const left = Math.max(4,box.left-5), top = Math.max(4,box.top-5);
       const right = Math.min(bounds.width-4,box.right+5), bottom = top+height+10;
-      modal.style.setProperty("--hole", `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${left}px ${top}px,${right}px ${top}px,${right}px ${bottom}px,${left}px ${bottom}px,${left}px ${top}px)`);
+      // Match the rounded border so no sharp corners of the page show through.
+      const r = Math.min(20, (bottom-top)/2);
+      const hole = `M${left+r} ${top} H${right-r} Q${right} ${top} ${right} ${top+r} V${bottom-r} Q${right} ${bottom} ${right-r} ${bottom} H${left+r} Q${left} ${bottom} ${left} ${bottom-r} V${top+r} Q${left} ${top} ${left+r} ${top} Z`;
+      modal.style.setProperty("--hole", `path(evenodd, "M0 0 H${bounds.width} V${bounds.height} H0 Z ${hole}")`);
       Object.assign(ring.style, {left:left+"px", top:top+"px", width:right-left+"px", height:bottom-top+"px"});
     }
+    if (target === "list") element.parentElement!.scrollTop = 0;
     card.scrollTop = 0;
     place();
     const observer = new ResizeObserver(place);
@@ -98,7 +126,7 @@ export function ConnectTour({storageKey, t}: {
       <i aria-hidden/>
       {open && <article>
         <div className={s.head}>
-          <div className={s.cloud} aria-hidden><CloudyFace happy action={step === 0 ? "waving" : "idle"} accessories={{skin:"sky",hat:"sprout"}}/></div>
+          <div className={s.cloud} aria-hidden><CloudyFace happy action={step === 0 ? "waving" : "idle"} accessories={accessories}/></div>
           <div aria-live="polite">
             <small>{step ? t(`Schritt ${step} von 6`, `Step ${step} of 6`) : "CloudTIX"}</small>
             <h3 id="tour-heading">{steps[step][1]}</h3>
@@ -114,6 +142,7 @@ export function ConnectTour({storageKey, t}: {
           </button>
         </div>
       </article>}
+      {open && <div className={s.flight} aria-hidden><CloudyFace happy action="waving" accessories={accessories}/></div>}
     </dialog>
   </>;
 }

@@ -295,10 +295,14 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
     <section className={`${s.root} ct-card`}>
       {!state?.connected && (
         <>
-          <div className={s.actions}>
+          <header className={s.overview} data-tour="overview">
+            <div>
             <h2>{t("So verbindest du deine KI", "Connect your assistant")}</h2>
+            <p>{t("Adresse hinzufügen, Code anfordern und Server auswählen.", "Add the address, request a code and choose a server.")}</p>
+            </div>
             {!guild && <ConnectTour storageKey={`ct:ai-tour-v2:${userId}`} t={t}/>}
-          </div>
+          </header>
+          <div className={s.setup}>
           <h3>{t("1. MCP-Server hinzufügen","1. Add an MCP server")}</h3>
           <p data-tour="settings">{t("Öffne die Einstellungen deiner KI. Füge unter „MCP“ oder „Connectors“ diese Adresse hinzu.", "Open your assistant’s settings and add this address under MCP or Connectors.")}</p>
           <div className={s.actions}>
@@ -309,8 +313,12 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
               <Copy size={17} />{t("Anleitungslink kopieren", "Copy guide URL")}
             </button>
           </div>
+          </div>
+          <div className={s.setup}>
           <h3>{t("2. Frag deine KI im Chat", "2. Ask your assistant in chat")}</h3>
           <blockquote data-tour="prompt" className={s.quote}>{t("„Gib mir einen Einmalcode für CloudTIX.“", "“Give me a CloudTIX pairing code.”")}</blockquote>
+          </div>
+          <div className={s.video}><Film size={22}/><strong>{t("Erklärvideo zur Einrichtung","Setup video")}</strong><small>{t("Demnächst", "Coming soon")}</small></div>
           <details>
             <summary>
               {t("Häufige Verbindungsabbrüche?", "Frequent disconnects?")}
@@ -335,7 +343,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
               {t("Schlüssel erstellen und kopieren", "Generate and copy key")}
             </button>
           </details>
-          <div className={s.video}><Film size={22}/><strong>{t("Erklärvideo zur Einrichtung","Setup video")}</strong><small>{t("Demnächst", "Coming soon")}</small></div>
+
         </>
       )}
       <hr />
@@ -359,9 +367,10 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
                   value={filter} onChange={(e) => search(e.target.value)}/>
               </label>
               <small role="status">{matchingGuilds.length ? t(`${matchingGuilds.length} von ${guilds.length} Servern`, `${matchingGuilds.length} of ${guilds.length} servers`) : t("Kein Treffer. Prüfe den Namen oder die ID.", "No matches. Check the name or ID.")}</small>
-              <div className={s.list} data-tour={matchingGuilds.length ? "list" : undefined}>
-                {matchingGuilds.map((g) => (
+              <div className={s.list}>
+                {matchingGuilds.map((g, index) => (
                     <button
+                      data-tour={index === 0 ? "list" : undefined}
                       key={g.id}
                       onClick={() => {
                         setGuild(g);

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2d62f8dacd79e864a46b032bf6286f0b4b3b11ca",
+   "at": "1798646643",
+   "subject": "Cloudy erklärt KI verbinden in sechs Schritten und Serverzeilen wachsen mit",
+   "body": "Nach dem Laden eine Sekunde warten, dann Tour beginnen oder später über Tour starten aufrufen. Zurück, Weiter und Schließen erlauben eigenes Tempo. Die neue Tour erscheint einmal je Browser und Konto auch nach der früheren Einführung.\n\n```diff\n- Serverzeilen konnten sich überlappen und die Tour begann sofort.\n- Drei Hinweise ohne Cloudy und schwächerer Kontrast beim Weiterklicken.\n+ Flexible Serverzeilen und größere mobile Bedienelemente.\n+ Cloudy begrüßt dich nach dem Laden. Der Hintergrund wird weich ausgeblendet.\n+ Sechs Schritte auf Deutsch und Englisch mit wanderndem Rahmen und kontrastreichen Schaltflächen.\n```\n\nGeprüft mit TypeScript, git diff --check und account-stream.test.cjs. Isolierter Chromium-Test auf Deutsch mit 19 Testservern bei 320, 360 und 1280 Pixeln einschließlich Zeilenhöhe, Markierung, Buttonfarbe, Wiederaufruf und Escape. Keine echte Kopplung."
+  },
+  {
    "commit": "e501f62cdb185f89739858c3ab05e9c3f86c28a6",
    "at": "1798646056",
    "subject": "KI verbinden mit geführter Einrichtung und Konto-Suche",

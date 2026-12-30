@@ -214,14 +214,30 @@ body:has(.tour[open]) { overflow:hidden }
 @media(prefers-reduced-motion:no-preference) {
   .tour[open]::before { animation:blurIn 380ms ease-out }
   .tour[open] i { animation:appear 360ms ease-out }
-  .tour[open] .cloud { animation:flyIn 660ms 120ms both cubic-bezier(.2,.8,.25,1) }
   .cloud svg { animation:floatCloud 3s ease-in-out infinite }
   .tour p { animation:appear .28s ease-out }
 }
 @media(prefers-reduced-motion:reduce) { .tour { --move:0s } }
 @keyframes blurIn { from { backdrop-filter:blur(0); background:transparent } }
-@keyframes flyIn {
-  from { opacity:0; transform:translate(170px,-60px) scale(.5) rotate(16deg) }
-  70% { opacity:1; transform:translate(-5px,3px) rotate(-5deg) }
-}
 @keyframes floatCloud { 50% { transform:translateY(-4px) } }
+.overview {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:16px;
+  border-radius:16px;
+  background:var(--wash);
+}
+.overview > div > p { margin-top:4px; font-size:.94rem }
+.overview button { flex:none }
+.setup { display:grid; gap:10px; padding-block:4px }
+.root details summary { cursor:pointer; padding-block:10px; color:var(--quiet) }
+.flight { position:absolute; opacity:0; pointer-events:none }
+.flight svg { display:block; width:100%; height:auto; overflow:visible }
+body:has(.tour[open]) :global(.cloudy-pet) { visibility:hidden; pointer-events:none }
+@media(max-width:700px) {
+  .overview { flex-direction:column; align-items:stretch; gap:10px; padding:12px }
+  .overview > div > p { display:none }
+  .overview h2 { font-size:1.13rem }
+}
