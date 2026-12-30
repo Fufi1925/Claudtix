@@ -40,6 +40,8 @@ Bei Bann, Kick, Timeout, Verwarnung und deren Aufhebung verschickt der Bot eine 
 
 Sind Direktnachrichten geschlossen, wird die Aktion trotzdem ausgeführt.
 
+Jede Nachricht hat ein animiertes Banner in der Sprache des Mitglieds. Rot steht für Bann und Honeypot, Orange für Kick und Verwarnung, Blau für Stummschaltung und Grün für alles, was aufgehoben oder gelöscht wurde. Neu erzeugen: `node tools/build_moderation_banners.cjs`.
+
 ## Protokolle
 
 Unter **Statistik & Logs → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.

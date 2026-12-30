@@ -136,6 +136,11 @@ Beispiel:
   Bewegung erhalten. Ein Standbild ersetzt diese Animation nicht.
 - Aufbau und Texte fremder Nachrichtenvorlagen an CloudTIX anpassen; die
   Markenfarben, Logos und Banner-Hintergründe der Vorlage nicht übernehmen.
+- Ausnahme auf Nutzerwunsch: Die Banner der Moderations-DMs verwenden den
+  Kachelstil aus `tools/build_moderation_banners.cjs`. Fast schwarzer Grund mit
+  Farbschein, links Logo, fette Überschrift, rollende Kapsel und graue Zeile,
+  rechts das gleitende Raster aus Kacheln des Pakets „mono“ mit großer Kachel
+  im farbigen Rahmen. Eine Farbe je Anlass, alle zwei Sekunden ein neues Symbol.
 - Diese Vorgabe betrifft Banner. Separat gewünschte farbige Custom-Emojis
   dürfen die Farben ihrer jeweiligen Motivvorlage verwenden.
 
