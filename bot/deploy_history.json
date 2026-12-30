@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "1db341ecd7b1b5e1db64fb4a9e01b8fc5f46aaf1",
+   "at": "1798640765",
+   "subject": "Logging und Support-Warteschlange über MCP konfigurieren",
+   "body": "```diff\n- Über MCP ließen sich keine Zielkanäle je Log-Typ auswählen.\n- Die Einstellungen der Support-Warteschlange fehlten im MCP-Katalog.\n+ Alle neun Log-Typen lassen sich einzeln zuweisen, deaktivieren oder zurücksetzen.\n+ Die KI kann Warteraum, Ping-Rolle, Benachrichtigungskanal und Lautstärke einstellen.\n+ Eigene Premium-Ansagen lassen sich per HTTPS für offene und geschlossene Zeiten importieren, prüfen und zurücksetzen.\n```\n\nIm dashboard-Werkzeug catalog und read aufrufen und über update die gewünschten Felder in logging oder supportqueue ändern. Audio einzeln senden und nach Freigabe den Importstatus lesen. Die bestehenden Rechteprüfungen und Speicherwege gelten weiter. Anleitung, MCP-Hinweise, Channel-Log-Vorlage und Infynix-Basis ergänzt.\n\n60 Tests in test_ai_dashboard.py und test_ai_server_stats.py bestanden, darunter simulierte Freigaben, Kanalzugriff und Audiojobs. JSON und git diff --check geprüft. Kein Live-Discord-Test."
+  },
+  {
    "commit": "76a0fc9953f2774c3ae43f7cd8a06e85c4d9f192",
    "at": "1798639354",
    "subject": "CloudTIX als Infynix-Projektordner unterstützen",

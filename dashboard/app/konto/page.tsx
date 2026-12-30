@@ -115,7 +115,7 @@ export default async function AccountPage() {
             const supportId = "1530378233579704370";
             const supportOwner = list.some(g => g.id === supportId)
               && (await fetchTeamAccess(userId, true).catch(() => null))?.is_owner === true;
-            return <AIConnect guilds={list.filter(g => g.id !== supportId || supportOwner)
+            return <AIConnect userId={userId} guilds={list.filter(g => g.id !== supportId || supportOwner)
               .map(g => ({ id: g.id, name: g.name }))} />;
           })}</Suspense>,
           support: <AccountSupportPanel userId={userId} />,
