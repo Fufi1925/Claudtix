@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "886adae93e49b120c13cfb28280eeccb6fdb7cfe",
+   "at": "1798642888",
+   "subject": "Eigene Nachricht: Eine Rolle direkt unter der Nachricht pingen",
+   "body": "Unter „Eigene Nachricht“ lässt sich jetzt eine Rolle auswählen, zum Beispiel\n„Announcement“. Der Bot sendet erst die Nachricht und direkt darunter den\nPing.\n\nSo wird es benutzt:\n- Kanal wählen, unter „Rolle pingen“ die Rolle aussuchen und „Senden und\n  pingen“ drücken.\n- Steht die Nachricht schon im Kanal, genügt „Nur pingen, ohne Nachricht“.\n- Benachrichtigt wird nur die gewählte Rolle, niemals @everyone. Ohne Auswahl\n  wird niemand gepingt. Die Auswahl wird nicht in Codes gespeichert.\n- Darf der Bot die Rolle nicht erwähnen, meldet er das vor dem Senden.\n  Scheitert nur der Ping, bleibt die Nachricht als gesendet gemeldet.\n\nDer Hinweis bei „Erwähnungen benachrichtigen“ nennt jetzt, dass der Schalter\nnur Mitglieder betrifft. Der Rollen-Ping braucht zusätzlich ein Update des\nBots auf Infynix; vorher weist das Dashboard darauf hin. Anleitung,\nChannel-Log-Vorlage und Infynix-Basis sind ergänzt.\n\nGeprüft: bot/tests/test_compose.py mit zwölf neuen Fällen, TypeScript und\nWebtests ohne auth-session. Die Oberfläche wurde noch nicht im Browser und\nnichts live auf Discord geprüft.\n\n```diff\n- Der Bot konnte aus dem Dashboard keine Rollen benachrichtigen\n- Der Hinweis zu Erwähnungen nannte nur @everyone\n+ Auswahl „Rolle pingen“ mit Ping direkt unter der Nachricht\n+ „Nur pingen, ohne Nachricht“ für bereits gesendete Nachrichten\n+ Prüfung der Berechtigung vor dem Senden\n+ Der Hinweis erklärt, dass der Schalter nur Mitglieder betrifft\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
    "commit": "1db341ecd7b1b5e1db64fb4a9e01b8fc5f46aaf1",
    "at": "1798640765",
    "subject": "Logging und Support-Warteschlange über MCP konfigurieren",

@@ -17,7 +17,7 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, ArrowDown, AtSign, ArrowUp, Check, Copy, Eye, FileText, Image as ImageIcon,
+  AlertTriangle, ArrowDown, ArrowUp, Check, Copy, Eye, FileText, Image as ImageIcon,
   KeyRound, Layers, Link2, Loader2, Minus, MousePointerClick, Pencil, Plus, Save, Send,
   Sparkles, Trash2, Type, X,
 } from "lucide-react";
@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { EmojiText, EmojiOnly } from "@/components/dashboard/emoji-field";
 import { ComposeMessagePreview } from "./compose-message-preview";
 import { ComposeCodeLibrary } from "./compose-code-library";
-import { ChannelPicker, RolePicker } from "@/components/dashboard/pickers";
+import { ChannelPicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { announcementsFor } from "@/lib/announcements";
 
@@ -89,8 +89,6 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
 
   const [allowMentions, setAllowMentions] = useState(false);
   const [pin, setPin] = useState(false);
-  // Never part of a saved code or template: a ping is chosen for one message.
-  const [pingRole, setPingRole] = useState("");
 
   /**
    * Which bot posts.
@@ -152,29 +150,11 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
     if (!channelId) return toast.error("Bitte einen Kanal auswählen.");
     setBusy(true);
     try {
-      const res = await api.sendComposed(guildId, pingRole ? { ...payload, ping_role_id: pingRole } : payload);
+      const res = await api.sendComposed(guildId, payload);
       toast.success(res?.result || "Gesendet.");
-      if (pingRole && res?.pinged) toast.success(en ? `@${res.pinged} was notified.` : `@${res.pinged} wurde gepingt.`);
-      else if (pingRole) toast.error(res?.ping_error || (en
-        ? "The message was sent, but the role was not notified. The bot needs an update first."
-        : "Die Nachricht ist gesendet, die Rolle wurde aber nicht gepingt. Der Bot braucht dafür zuerst ein Update."));
       setSent({ url: res.url, id: res.message_id });
     } catch (err: any) {
       toast.error(err?.message || "Senden fehlgeschlagen.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const pingOnly = async () => {
-    setBusy(true);
-    try {
-      const res = await api.pingComposedRole(guildId, { channel_id: channelId, ping_role_id: pingRole, sender });
-      toast.success(en ? `@${res.pinged} was notified.` : `@${res.pinged} wurde gepingt.`);
-    } catch (err: any) {
-      toast.error(err?.status === 404 && /^not found$/i.test(err?.rawDetail || "")
-        ? (en ? "The bot needs an update before it can notify roles." : "Der Bot braucht zuerst ein Update, bevor er Rollen pingen kann.")
-        : err?.message || (en ? "The role could not be notified." : "Die Rolle konnte nicht gepingt werden."));
     } finally {
       setBusy(false);
     }
@@ -766,37 +746,12 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
               />
             </Field>
 
-            <Field
-              label={en ? "Notify a role" : "Rolle pingen"}
-              hint={en ? "The ping appears directly below your message and only reaches this role." : "Der Ping steht direkt unter deiner Nachricht und erreicht nur diese Rolle."}
-            >
-              <RolePicker
-                guildId={guildId}
-                value={pingRole}
-                onChange={(id) => setPingRole(id || "")}
-                placeholder={en ? "Nobody" : "Niemand"}
-                searchable
-              />
-              {pingRole && (
-                <button
-                  type="button"
-                  onClick={pingOnly}
-                  disabled={busy || !channelId}
-                  className="cloudtix-workspace-action is-secondary w-full"
-                  data-no-translate
-                >
-                  <AtSign size={16} aria-hidden="true" />
-                  {en ? "Notify only, without a message" : "Nur pingen, ohne Nachricht"}
-                </button>
-              )}
-            </Field>
-
             <div className="space-y-3">
               <InlineToggle
                 checked={allowMentions}
                 onCheckedChange={setAllowMentions}
                 label="Erwähnungen benachrichtigen"
-                hint={en ? "Applies to members mentioned in the text. Notify a role with the selection above." : "Gilt für Mitglieder, die im Text erwähnt sind. Eine Rolle pingst du mit der Auswahl darüber."}
+                hint="Aus (empfohlen): @everyone bleibt lesbar, pingt aber niemanden."
               />
               <InlineToggle
                 checked={pin}
@@ -816,7 +771,7 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
               className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-primary text-xs font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {pingRole ? (en ? "Send and notify" : "Senden und pingen") : "Nachricht senden"}
+              Nachricht senden
             </button></DashboardPrimaryAction>
 
             <button

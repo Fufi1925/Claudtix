@@ -43,17 +43,6 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
-    id:"compose-role-ping",label:"Channel Log · Role pings for messages",
-    summary:"Notify one role right below a message you send from the dashboard.",
-    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
-    blocks:[
-      {type:"text",text:"# {{emoji:new}} Notify a role with your message"},
-      {type:"text",text:"{{emoji:bell}} **Send and notify.** Pick a role while composing a message in the dashboard. The bot posts your message and pings that role right below it."},
-      {type:"text",text:"{{emoji:check}} **Already posted?** Use **Notify only** to ping the role under an existing message."},
-      {type:"text",text:"{{emoji:security}} **Only the role you picked.** The ping never reaches @everyone, and you see beforehand if the bot is not allowed to mention the role."},
-    ],
-  },
-  {
     id:"cloudy-wardrobe-3d",label:"Channel Log · Cloudy's wardrobe",
     summary:"Dress Cloudy in a walk-in 3D wardrobe.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
