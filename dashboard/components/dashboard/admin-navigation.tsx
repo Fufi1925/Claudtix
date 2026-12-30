@@ -237,14 +237,13 @@ export function AdminNavigation({
         </div>
       </aside>
 
-      <header className="adm-topbar">
-        <button type="button" className="adm-iconbtn adm-only-mobile" aria-label="Admin-Navigation öffnen" aria-controls="cloudtix-admin-navigation"
-          aria-expanded={mobileOpen} data-cloudy-nav-toggle onClick={() => setMobileOpen(true)}><Menu size={20} aria-hidden="true" /></button>
+      <header data-dashboard-bar className="adm-topbar">
+        <button type="button" className="adm-iconbtn" aria-label="Admin-Navigation umschalten" aria-controls="cloudtix-admin-navigation"
+          data-cloudy-nav-toggle onClick={() => window.matchMedia("(min-width: 1024px)").matches ? collapse(!collapsed) : setMobileOpen(true)}><Menu size={20} aria-hidden="true" /></button>
         <p className="adm-crumb" data-no-translate>
-          {activeGroup && <span>{label(activeGroup.name)}</span>}
           <b>{activeTab ? label(activeTab.label) : "CloudTIX"}</b>
         </p>
-        <button type="button" className="adm-search-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" onClick={() => setSearchOpen(true)}>
+        <button type="button" className="adm-search-trigger" aria-label="Bereich, Server oder ID suchen" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" onClick={() => setSearchOpen(true)}>
           <Search size={16} aria-hidden="true" /><span>Bereich, Server oder ID suchen</span><kbd aria-hidden="true">Strg K</kbd>
         </button>
         <div className="adm-topbar-end">

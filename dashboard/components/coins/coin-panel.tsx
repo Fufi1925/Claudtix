@@ -27,7 +27,7 @@ export function CoinBadge() {
   return (
     <button
       type="button"
-      className={styles.badge}
+      data-coin-badge className={styles.badge}
       title={balance === undefined ? undefined : `${balance.toLocaleString(locale)} Coins`}
       onClick={() => coins.setOpen(true)}
       aria-label={language === "en" ? "Open login coins" : "Login-Coins öffnen"}

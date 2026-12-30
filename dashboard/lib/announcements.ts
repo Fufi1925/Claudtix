@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"dashboard-clean-icons",label:"Channel Log · Dashboard icons",
+    summary:"A simpler dashboard header on phones and desktops.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Dashboard controls"},
+      {type:"text",text:"{{emoji:cloud}} Your bell and avatar now appear without button frames. Open your profile for account details and preferences."},
+      {type:"text",text:"{{emoji:check}} Use the menu to toggle the sidebar on desktop. Search sits in the middle on larger screens."},
+    ],
+  },
+  {
     id:"dashboard-top-navigation",label:"Channel Log · Dashboard navigation",
     summary:"Find search, alerts, coins and your account in the same order across dashboards.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

@@ -432,14 +432,15 @@ function DashboardLayoutContent({
 
       {/* Main Content Area (unchanged) */}
       <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#1b1b1b] lg:pl-[250px]", "cloudtix-workspace-frame")}>
-        <header className="dashboard-topbar sticky z-30 isolate flex items-center justify-between">
+        <header data-dashboard-bar className="dashboard-topbar sticky z-30 isolate flex items-center justify-between">
           <button
-            className="dashboard-workspace-menu-trigger relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
-            aria-label="Navigation öffnen"
+            className="dashboard-workspace-menu-trigger"
+            aria-label={language === "de" ? "Navigation umschalten" : "Toggle navigation"}
             aria-controls="cloudtix-workspace-navigation"
             data-cloudy-nav-toggle
-            aria-expanded={isSidebarOpen}
-            onClick={() => setIsSidebarOpen(true)}
+            onClick={() => window.matchMedia("(min-width: 1024px)").matches
+              ? setNavigationCollapsed(value => !value)
+              : setIsSidebarOpen(true)}
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -451,12 +452,7 @@ function DashboardLayoutContent({
             <div className="relative" ref={bellRef}>
               <button 
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className={cn(
-                  "ct-bar-bell relative grid place-items-center",
-                  isNotificationsOpen
-                    ? "border-blue-400/25 bg-blue-500/12 text-blue-300"
-                    : "border-white/[.08] bg-white/[.045] text-slate-400 hover:bg-white/[.09] hover:text-white"
-                )}
+                className="ct-bar-bell relative"
                 aria-expanded={isNotificationsOpen} aria-label={language === "de" ? "Benachrichtigungen" : "Notifications"}
               >
                 <Bell className="h-5 w-5" />
@@ -517,50 +513,21 @@ function DashboardLayoutContent({
                 </div>
               </PopoverLayer>
             </div>
-            {/* Auf Handys liegen Sprache und Design im globalen Menü;
-                die Arbeitsplatzleiste bleibt für Navigation und Kontomenü frei. */}
-            <div className="dashboard-workspace-preferences">
-              {currentGuildId ? <Link href={`/dashboard/guild/${currentGuildId}/setup`} className="text-xs text-slate-400 hover:text-white">{language === "de" ? "Sprache: Deutsch" : "Language: English"}</Link> : <LanguageSwitcher />}
-              <ThemeToggle embedded />
-            </div>
-
             <CoinBadge />
 
             {/* Profil Dropdown (unchanged) */}
             <div className="relative" ref={profileRef} data-cloudy-tour="account">
               <button
                 onClick={() => setIsProfilOpen(!isProfilOpen)}
-                className={cn(
-                  "ct-bar-profile flex items-center gap-2 group",
-                  isProfilOpen
-                    ? "border-blue-400/25 bg-blue-500/10"
-                    : "border-white/[.08] bg-white/[.045] hover:bg-white/[.09]"
-                )}
+                className="ct-bar-profile"
                 aria-expanded={isProfilOpen} aria-label={language === "de" ? "Kontomenü" : "Account menu"}
               >
-                <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-blue-400/20 bg-blue-500/10 ring-1 ring-transparent transition-all group-hover:ring-blue-400/20">
+                <div className="grid place-items-center overflow-hidden rounded-full">
                   {session?.user?.image ? (
-                    <img src={session.user.image} alt="User Avatar" className="h-full w-full object-cover opacity-80" />
+                    <img src={session.user.image} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <User className="h-5 w-5 text-blue-500/50" />
                   )}
-                </div>
-                <div className="hidden sm:flex flex-col items-start leading-none gap-1">
-                  <span className="text-xs font-bold text-slate-200 group-hover:text-white transition-colors">
-                    {session?.user?.name?.split(' ')[0] || "Admin"}
-                  </span>
-                  <span
-                    className="text-[9px] font-black uppercase tracking-widest"
-                    style={{
-                      color: teamAccess?.is_owner
-                        ? "var(--theme-warning, #fbbf24)"
-                        : teamAccess?.roles?.[0]?.color ?? "var(--theme-muted, #63666f)",
-                    }}
-                  >
-                    {teamAccess?.is_owner
-                      ? "Owner"
-                      : teamAccess?.roles?.[0]?.label ?? "Member"}
-                  </span>
                 </div>
                 <ChevronDown
                   className={cn("h-4 w-4 text-slate-600 transition-transform block", isProfilOpen && "rotate-180")}
@@ -578,6 +545,10 @@ function DashboardLayoutContent({
                 className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-2">
+                    <div className="hidden md:flex items-center justify-between px-3 py-2">
+                      {currentGuildId ? <Link href={`/dashboard/guild/${currentGuildId}/setup`} className="text-xs text-slate-400 hover:text-white">{language === "de" ? "Sprache: Deutsch" : "Language: English"}</Link> : <LanguageSwitcher />}
+                      <ThemeToggle embedded />
+                    </div>
                     <div className="px-4 py-3 border-b border-white/5 mb-2">
                       <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">{language === "de" ? "Angemeldet als" : "Signed in as"}</p>
                       <p className="text-sm font-bold text-white truncate">{session?.user?.name || "Administrator"}</p>

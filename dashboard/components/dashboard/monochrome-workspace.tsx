@@ -551,22 +551,18 @@ function Workspace(props: Props) {
           </div>
         </aside>
         <div ref={content} className="mono-frame">
-          <header className="mono-topbar" data-no-translate>
+          <header data-dashboard-bar className="mono-topbar" data-no-translate>
             <button
               className="mono-mobile-menu"
               aria-controls="cloudtix-monochrome-navigation"
-              aria-expanded={mobile}
-              onClick={() => setMobile(true)}
-              aria-label={s("Navigation öffnen", "Open navigation")}
+              onClick={() => narrow ? setMobile(true) : toggle()}
+              aria-label={s("Navigation umschalten", "Toggle navigation")}
             >
               <Menu size={20} />
             </button>
             <div className="mono-breadcrumb">
-              <span>Workspace</span>
-              <ChevronRight size={12} />
               <strong>{label(title)}</strong>
             </div>
-            <div className="mono-top-actions">
               <button
                 className="mono-command-search"
                 onClick={openSearch}
@@ -576,6 +572,7 @@ function Workspace(props: Props) {
                 <span>{s("Suchen", "Search")}</span>
                 <kbd>⌘ K</kbd>
               </button>
+            <div className="mono-top-actions">
               <button
                 ref={bell}
                 className="mono-bell"
