@@ -19,3 +19,19 @@ test('the default look is not the plain cloud and older bots get only what they 
  assert.deepEqual(legacyCloudyLook(CLOUDY_DEFAULT_LOOK),{hat:'none',outfit:'none',bow:false,glasses:false});
  assert.deepEqual(normalizeCloudyAccessories({hat:'cap',balloon:'yes'}),{...CLOUDY_PLAIN_LOOK,hat:'cap'});
 });
+
+test('the walk-in wardrobe has a render and a place for every look',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const {CLOSET_ITEMS,CLOSET_PAGE,closetLayers,closetPage}=require('../lib/cloudy-closet.ts');
+ const looks=require('../lib/cloudy-accessories.ts');
+ const has=name=>assert(fs.existsSync(path.join(__dirname,'../public/images/cloudy-wardrobe',name+'.webp')),name);
+ for(const {id:skin} of looks.CLOUDY_SKINS)for(const {name} of closetLayers({...looks.CLOUDY_PLAIN_LOOK,skin}))if(name)has(name);
+ for(const {id:hat} of looks.CLOUDY_HATS)for(const {name} of closetLayers({...looks.CLOUDY_PLAIN_LOOK,hat}))if(name)has(name);
+ for(const {id:outfit} of looks.CLOUDY_OUTFITS)for(const {name} of closetLayers({...looks.CLOUDY_PLAIN_LOOK,outfit}))if(name)has(name);
+ for(const {id} of looks.CLOUDY_EXTRAS)for(const {name} of closetLayers({...looks.CLOUDY_PLAIN_LOOK,[id]:true}))if(name)has(name);
+ for(const name of ['eyes','pupils','closed','happy','mouth'])has('face-'+name);
+ for(const items of Object.values(CLOSET_ITEMS))for(const {image} of items)if(image)has(image);
+ const places=require('../lib/cloudy-wardrobe-places.json');assert.equal(Object.keys(places['closet-large'].points).length,CLOSET_PAGE*3);
+ for(const name of Object.keys(places))has(name);
+ for(const item of CLOSET_ITEMS.hats){const look=item.wear(looks.CLOUDY_DEFAULT_LOOK);assert(item.worn(look));assert(CLOSET_ITEMS.hats.slice(closetPage('hats',look)*CLOSET_PAGE).slice(0,CLOSET_PAGE).includes(item))}
+});

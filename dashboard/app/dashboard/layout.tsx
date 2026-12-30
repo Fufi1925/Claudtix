@@ -37,7 +37,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import "@/components/dashboard/server-entry.css";
 import {
   Server, Menu, Bell, User, ChevronRight, Sparkles,
-  LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock, ArrowRightLeft,
+  LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock, ArrowRightLeft, Shirt,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
@@ -368,6 +368,7 @@ function DashboardLayoutContent({
         { name: "Deine Server", href: "/dashboard/guilds", icon: Server },
         { name: "Meine Schichten", href: "/dashboard/shifts", icon: Clock },
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },
+        { name: "Cloudys Schrank", href: "/dashboard/cloudy", icon: Shirt },
         ...(isAdmin(session?.user?.id) || hasTeamRole
           ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]
           : []),

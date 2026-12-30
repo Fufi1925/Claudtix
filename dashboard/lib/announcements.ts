@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"cloudy-wardrobe-3d",label:"Channel Log · Cloudy's wardrobe",
+    summary:"Dress Cloudy in a walk-in 3D wardrobe.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Cloudy has a walk-in wardrobe"},
+      {type:"text",text:"{{emoji:cloud}} **Step inside.** Open **Cloudy's wardrobe** next to your servers. Cloudy floats in the middle of a 3D room and arrows lead to head, body and extras."},
+      {type:"text",text:"{{emoji:star}} **Try things on.** 20 hats, 17 outfits, 8 colors and 4 extras, and every combination works. A click only tries an item on."},
+      {type:"text",text:"{{emoji:check}} **Keep it.** Press **Wear it** and Cloudy keeps the look across the dashboard. **Random look** surprises you."},
+    ],
+  },
+  {
     id:"server-list-sky",label:"Channel Log · New server list",
     summary:"The dashboard start page follows the time of day and shows more of your servers.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

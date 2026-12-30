@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
-import { Check, Dices, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { Check, Dices, RotateCcw, Shirt } from "lucide-react";
 import { toast } from "sonner";
 import { useCloudy } from "./cloudy-provider";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/cloudy-accessories";
 import { CloudyFace } from "./cloudy-face";
 import type { CloudyAccessories } from "@/lib/cloudy";
+import { CLOUDY_CLOSET_PATH } from "@/lib/cloudy-closet";
 
 type WardrobeTab = "skins" | "hats" | "outfits" | "extras";
 const TABS: { id: WardrobeTab; label: [string, string] }[] = [
@@ -105,6 +107,12 @@ export function CloudyWardrobe() {
           <Dices size={18} />
           {en ? "Random look" : "Zufälliger Look"}
         </button>
+        {userId && (
+          <Link className="cloudy-button" href={CLOUDY_CLOSET_PATH}>
+            <Shirt size={17} aria-hidden="true" />
+            {en ? "Walk-in wardrobe" : "Begehbarer Schrank"}
+          </Link>
+        )}
         <button
           type="button"
           role="switch"

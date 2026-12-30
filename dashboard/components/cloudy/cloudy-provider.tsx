@@ -11,6 +11,7 @@ import {
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { isLegalPath } from "@/lib/legal-content/paths";
+import { isClosetPath } from "@/lib/cloudy-closet";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import {
@@ -189,7 +190,8 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
   const [replayPage, setReplayPage] = useState<string | null>(null);
   const [resumeStep, setResumeStep] = useState<string | null>(null);
   const inDashboard =
-    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+    (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) &&
+    !isClosetPath(pathname);
   const ready = status !== "loading" && settings?.owner === owner;
   const value = settings?.owner === owner ? settings : CLOUDY_DEFAULTS;
   const enabled = ready && value.enabled;
@@ -568,8 +570,8 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {/* Legal pages have their own Cloudy beside the title. */}
-      {available && ready && enabled && !pathname.startsWith("/auth/") && !isLegalPath(pathname) && <Scene key={owner} />}
+      {/* Legal pages and the wardrobe show their own Cloudy. */}
+      {available && ready && enabled && !pathname.startsWith("/auth/") && !isLegalPath(pathname) && !isClosetPath(pathname) && <Scene key={owner} />}
     </Context.Provider>
   );
 }

@@ -40,6 +40,17 @@
     "source": "dashboard/app/dashboard/guilds/page.tsx"
   },
   {
+    "id": "cloudy-wardrobe",
+    "title": ["Cloudys Kleiderschrank", "Cloudy's wardrobe"],
+    "path": "/dashboard/cloudy",
+    "text": [
+      "Unter Cloudys Schrank im Dashboard ziehst du Cloudy in einem 3D-Raum um. Wähle Kopf, Körper oder Extras. Ein Klick probiert ein Teil an, Anziehen speichert den Look, Zurück verwirft ihn. Unter Körper wechselst du zwischen Outfits und Farben. Zufälliger Look stellt etwas zusammen, Zurücksetzen bringt den Standardlook zurück.",
+      "Open Cloudy's wardrobe in the dashboard to dress Cloudy in a 3D room. Choose head, body or extras. A click tries an item on, Wear it saves the look and Back discards it. Under body you switch between outfits and colours. Random look puts something together and Reset restores the default look."
+    ],
+    "source": "docs/dashboard/cloudy.md",
+    "keywords": ["kleiderschrank", "cloudys schrank", "cloudy anziehen", "cloudy umziehen", "wardrobe", "dress cloudy"]
+  },
+  {
     "id": "overview",
     "title": ["Server-Überblick", "Server overview"],
     "path": "/dashboard/guild/{guildId}",

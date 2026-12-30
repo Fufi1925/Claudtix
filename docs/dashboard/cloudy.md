@@ -27,6 +27,12 @@ Wer möchte, blendet Cloudy unter **Einstellungen** aus.
 
 Unter **Kleidung** wählst du aus acht Wolkenfarben, 20 Hüten, 17 Outfits und vier Extras. Alles lässt sich kombinieren. Jede Kachel zeigt die fertige Figur.
 
+Größer geht es unter **Cloudys Schrank** in der Seitenleiste von „Deine Server“:
+
+1. **Kopf**, **Körper** oder **Extras** anklicken. Cloudy schwebt zur Seite, der Schrank öffnet sich.
+2. Ein Teil anklicken, um es anzuprobieren. Unter **Körper** gibt es Outfits und Farben.
+3. **Anziehen** speichert den Look. **Zurück** oder `Escape` verwirft ihn.
+
 **Zufälliger Look** stellt dir einen kompletten Cloudy zusammen. Mit **Bei jedem Besuch ein neuer Look** passiert das automatisch einmal je Besuch; die Einstellung gilt in diesem Browser.
 
 Ohne eigene Auswahl trägt Cloudy Himmelblau mit Keimling. **Zurücksetzen** führt dorthin zurück.
@@ -156,6 +162,21 @@ Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expa
 - `data-cloudy-control="off"` hält ein Element von Cloudy fern.
 - Ohne diese Angabe gilt eine Beschriftung als privat, wenn sie nicht in den Übersetzungen der Website steht. Cloudy findet das Element dann, wenn du es beim Namen nennst.
 
+## 3D-Schrank neu rendern
+
+Der Raum und jede Schicht von Cloudy sind fertige Bilder unter `public/images/cloudy-wardrobe/`. Dadurch passt jedes Teil zu jedem anderen und der Browser muss kein 3D berechnen. Ein neuer Hut oder ein neues Outfit braucht zusätzlich ein Modell in `tools/cloudy_3d/model.py`, danach:
+
+```bash
+uv venv --python 3.13 /tmp/cloudy3d && uv pip install --python /tmp/cloudy3d bpy pillow
+node tools/cloudy_3d/textures.cjs /tmp/c3/tex
+/tmp/cloudy3d/bin/python tools/cloudy_3d/layers.py /tmp/c3/tex /tmp/c3/layers 26
+/tmp/cloudy3d/bin/python tools/cloudy_3d/room.py /tmp/c3/room 60
+/tmp/cloudy3d/bin/python tools/cloudy_3d/pack.py /tmp/c3/layers /tmp/c3/room dashboard
+node tools/check_cloudy_closet.cjs
+```
+
+Einzelne Teile nennst du am Ende von `layers.py`, zum Beispiel `hat-viking thumb-hat-viking`. `textures.cjs` braucht esbuild; liegt es woanders, zeigt `CLOUDTIX_BROWSER_TOOLS` auf den Ordner.
+
 ## Aufbau
 
 | Teil | Ort |
@@ -165,5 +186,6 @@ Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expa
 | Tricks | `dashboard/lib/cloudy-tricks.ts` |
 | Hilfetexte finden | `bot/utils/cloudy_knowledge.py` |
 | Chat | `bot/utils/cloudy_chat.py` |
+| Begehbarer Schrank | `cloudy-closet.tsx`, `cloudy-closet-figure.tsx`, `lib/cloudy-closet.ts` |
 | Nies-Sound | `dashboard/lib/cloudy-sneeze-sound.ts` |
 | 6-7: Tasten und Ton | `dashboard/lib/cloudy-six-seven.ts`, `dashboard/public/cloudy-67.mp3` |

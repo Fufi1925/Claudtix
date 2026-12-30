@@ -11432,6 +11432,14 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
   // Generator neu laufen lassen.
   // ════════════════════════════════════════════════════════════════
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Cloudys Schrank", "Cloudy's wardrobe"],
 ];
 
 /**
