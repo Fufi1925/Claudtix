@@ -18,7 +18,7 @@ bot/
 │   ├── antinuke/        Schutz vor Übernahmen
 │   └── automod/         Filter
 ├── core/                Bot-Klasse und Grundlagen
-├── database/            Anbindung an Aiven PostgreSQL
+├── database/            Anbindung an Enzonic PostgreSQL
 ├── utils/               Speicher, Karten, Emojis, Übersetzungen
 ├── games/               Minispiele
 ├── assets/              Banner und Emojis
@@ -45,7 +45,7 @@ Lege vorher eine `.env` an. Diese Werte genügen für den Anfang:
 | `DASHBOARD_API_KEY` | Zufälliger Schlüssel ab 32 Zeichen |
 | `INTERNAL_ACTOR_SECRET` | Zweiter, eigener Schlüssel |
 
-Ohne Aiven-Zugang speichert der Bot lokal unter `db/`. Alle weiteren Namen stehen unter [Umgebungsvariablen](../docs/variablen.md).
+Der produktive Bot nutzt PostgreSQL bei Enzonic. Nur bei einer neuen Installation ohne PostgreSQL-Konfiguration speichert er lokal unter `db/`. Nach der Aktivierung von PostgreSQL verhindert der Bot einen automatischen Wechsel auf lokale Speicherung. Alle weiteren Namen stehen unter [Umgebungsvariablen](../docs/variablen.md).
 
 Im [Discord Developer Portal](https://discord.com/developers/applications) müssen **Presence**, **Server Members** und **Message Content** eingeschaltet sein.
 

@@ -1,6 +1,18 @@
 {
  "commits": [
   {
+   "commit": "8c74b62ec4ea9842102ccf478c7d3cdd95e7ce16",
+   "at": "1798599825",
+   "subject": "Neue Serverauswahl von main übernommen, Cloudy-Assistent damit abgeglichen",
+   "body": "Führt den Cloudy-Assistenten mit der neuen Serverauswahl zusammen. Cloudys\nreservierter Platz und Nachtschlaf bleiben, beim Begleiten fliegt er los.\nCookie-Richtlinie Fassung 1.2 nennt die im Browser gespeicherte Auswahl, was\nCloudy selbst ausführen darf und wie er sich bewegt.\n\n```diff\n- Die Cookie-Richtlinie nennt nur Cloudys Aussehen und bekannte Hinweise\n+ Die Cookie-Richtlinie nennt auch Cloudys Rechte und Bewegung\n```\n\nGeprüft nach der Zusammenführung: TypeScript, Dashboard-Tests, Cloudy-Tests des\nBots, tools/check_cloudy_agent.cjs und Produktions-Build.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgJoAUNGvPBWcC71wen"
+  },
+  {
+   "commit": "b51fe7190946b57f9a64f88e0db582ce158e1e85",
+   "at": "1798598839",
+   "subject": "Neue Serverauswahl mit Himmelsbildern, Lieblingsserver und Coin-Abholung",
+   "body": "Die Seite „Deine Server“ begrüßt dich jetzt mit deinem Namen und einem\nechten Himmelsfoto passend zur Uhrzeit deines Geräts: morgens (5 bis 11\nUhr), mittags (11 bis 17 Uhr), abends (17 bis 22 Uhr) und nachts (22 bis\n5 Uhr).\n\nSo wird es benutzt:\n- Mit dem Stern auf einer Karte legst du deinen Lieblingsserver fest. Er\n  steht groß oben, mit gemessenem Mitgliederverlauf der letzten 14 Tage und\n  Knöpfen für Öffnen, Tickets und AutoMod. Ohne Auswahl steht dort dein\n  größter Server. Die Auswahl gilt je Konto in diesem Browser.\n- „10 Coins abholen“ liegt direkt auf der Seite, daneben die Tagesserie.\n  Münzen fliegen nur nach einer bestätigten Abholung.\n- Serverkarten bekommen ihre Farben aus Serverbanner oder Servericon.\n- Cloudy sitzt im Banner und fliegt dort nicht mehr über die Karten. Nachts\n  schläft er mit Schlafmütze; der gespeicherte Look bleibt unverändert.\n- Das Suchfeld hat keinen dunklen Kasten mehr, große Guthaben erscheinen in\n  der Kopfzeile gekürzt, zum Beispiel „3,1 Mio.“.\n\nDie Fotos stammen von Poly Haven (CC0). Die Cookie-Richtlinie nennt den\nneuen Browserspeicher in Fassung 1.1. Anleitungen, Cloudys Wissen und eine\nChannel-Log-Vorlage sind ergänzt. Offene Tickets und Bewerbungen je Server\nzeigt die Seite noch nicht, dafür fehlen Daten vom Bot.\n\nGeprüft: TypeScript, Produktionsbuild, Webtests ohne auth-session, die neue\nBrowserprüfung tools/check_server_home.cjs (Tageszeiten, Cloudy, Stern,\nCoins, Suche, helles Design, Breiten 320 bis 1440 Pixel) und\ntools/check_cloudy.cjs. Bereits vor dieser Änderung schlugen fehl:\nauth-session.test.cjs in dieser Umgebung, test_dashboard_home.py und\ntools/check_user_dashboard.cjs. Nicht live geprüft.\n\n```diff\n- Kopfbereich mit Linien, Wolkensymbol und „Deine Server“\n- Alle Server als gleich aussehende Karten\n- Coins nur über das Coin-Panel abholbar\n- Cloudy flog über die Serverkarten\n- Dunkler Kasten im Suchfeld, abgeschnittenes Guthaben in der Kopfzeile\n+ Begrüßung mit Namen und vier Himmelsfotos nach Uhrzeit\n+ Lieblingsserver groß oben mit Mitgliederverlauf\n+ Karten in den Farben von Banner oder Icon\n+ Coins und Tagesserie direkt auf der Seite\n+ Cloudy sitzt im Banner und schläft nachts\n+ Durchgehendes Suchfeld, gekürztes Guthaben wie „3,1 Mio.“\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
    "commit": "1631b3beefa8cca593bf25164accf81ceee2fecc",
    "at": "1798598597",
    "subject": "Stand von main übernommen, Cloudy findet Wege in der gruppierten Seitenleiste",

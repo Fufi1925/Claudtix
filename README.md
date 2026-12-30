@@ -49,13 +49,13 @@ Nur dort gibt es die [Beta Ticket-KI](docs/funktionen/beta-ticket-ki.md). Die Ke
 
 ## Wo CloudTIX läuft
 
-<p align="center"><img src="docs/assets/grafik/architektur.svg" alt="Website auf Vercel, Bot auf Infynix, Datenbank bei Aiven" width="100%"></p>
+<p align="center"><img src="docs/assets/grafik/architektur.svg" alt="Website auf Vercel, Bot auf Infynix, Datenbank bei Enzonic" width="100%"></p>
 
 | Teil | Anbieter | Aufgabe |
 |---|---|---|
 | Website und Dashboard | [Vercel](https://vercel.com) | Next.js, Anmeldung und Rechteprüfung |
 | Bot und Schnittstelle | [Infynix](https://infynix.de), unser Hosting-Partner | discord.py, FastAPI, Musik |
-| Datenbank | [Aiven](https://aiven.io) | PostgreSQL, der verbindliche Speicher |
+| Datenbank | [Enzonic](https://enzonic.com) | PostgreSQL, der verbindliche Speicher |
 
 Wie die Teile zusammenarbeiten, steht in der [Architektur](docs/architektur.md). Zum Ausrollen gibt es den [Betriebsleitfaden](docs/betrieb/README.md).
 
