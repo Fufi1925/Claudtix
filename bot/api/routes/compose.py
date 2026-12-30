@@ -291,19 +291,92 @@ async def _send_via_status(guild_id: int, data: dict) -> dict:
     return body
 
 
+def _ping_role(guild, channel, raw):
+    """The role to notify, or a sentence that says why it cannot be pinged."""
+    role_id = str(raw or "")
+    role = guild.get_role(int(role_id)) if role_id.isdigit() else None
+    # The default role is @everyone: its id equals the server's.
+    if role is None or role.id == guild.id:
+        raise HTTPException(status_code=404, detail="Diese Rolle gibt es nicht mehr. Wähle eine andere.")
+    me = guild.me
+    if not role.mentionable and me is not None and not channel.permissions_for(me).mention_everyone:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Der Bot darf @{role.name} in #{channel.name} nicht pingen. Erlaube in Discord "
+                   "bei der Rolle „Jedem erlauben, diese Rolle zu erwähnen“ oder gib dem Bot "
+                   "„Alle Rollen erwähnen“.",
+        )
+    return role
+
+
+async def _send_ping(guild, channel, role, data: dict) -> str:
+    """Notify exactly this role in a message of its own. Returns its link."""
+    if str(data.get("sender") or "main") == "status":
+        body = await _send_via_status(guild.id, {
+            "kind": "text", "channel_id": str(channel.id), "content": role.mention, "allow_mentions": True,
+        })
+        url = str(body.get("url") or "")
+    else:
+        try:
+            with message_style.own_design():
+                message = await channel.send(
+                    content=role.mention,
+                    # Replaces the bot's default, which never notifies roles.
+                    allowed_mentions=discord.AllowedMentions(everyone=False, users=False, roles=[role], replied_user=False),
+                )
+        except discord.Forbidden:
+            raise HTTPException(status_code=403, detail=f"Der Bot darf in #{channel.name} nicht schreiben.")
+        except discord.HTTPException as exc:
+            raise HTTPException(status_code=400, detail=f"Discord hat den Ping abgelehnt: {exc}")
+        url = message.jump_url
+    await feature_audit.log_action(
+        "role_pinged", actor=str(data.get("actor", "dashboard")), guild_id=guild.id,
+        detail=f"@{role.name} in #{channel.name}",
+    )
+    return url
+
+
+async def _ping_after(guild, channel, role, data: dict) -> dict:
+    """The message is already posted, so a failed ping must not look like a failed send."""
+    if role is None:
+        return {}
+    try:
+        await _send_ping(guild, channel, role, data)
+        return {"pinged": role.name}
+    except HTTPException as exc:
+        return {"ping_error": exc.detail}
+
+
+@router.post("/{guild_id}/ping", summary="Notify one role below an existing message")
+async def ping(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    channel = _channel(guild, data.get("channel_id"))
+    role = _ping_role(guild, channel, data.get("ping_role_id"))
+    url = await _send_ping(guild, channel, role, data)
+    return {"status": "success", "result": f"@{role.name} wurde in #{channel.name} gepingt.", "pinged": role.name, "url": url}
+
+
 @router.post("/{guild_id}/send", summary="Post the message")
 async def send(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     # Which bot should post. Anything other than "status" is the main
     # one, so an unknown value falls back to the safe default rather
     # than failing.
+    # A ping that cannot work is reported before anything is posted.
+    guild = channel = role = None
+    if data.get("ping_role_id"):
+        guild = _guild_or_404(bot, guild_id)
+        channel = _channel(guild, data.get("channel_id"))
+        role = _ping_role(guild, channel, data["ping_role_id"])
+
     if str(data.get("sender") or "main") == "status":
         problems = builder.validate(data)
         if problems:
             raise HTTPException(status_code=400, detail=" ".join(problems))
-        return await _send_via_status(guild_id, data)
+        body = await _send_via_status(guild_id, {k: v for k, v in data.items() if k != "ping_role_id"})
+        return {**body, **await _ping_after(guild, channel, role, data)}
 
-    guild = _guild_or_404(bot, guild_id)
-    channel = _channel(guild, data.get("channel_id"))
+    guild = guild or _guild_or_404(bot, guild_id)
+    channel = channel or _channel(guild, data.get("channel_id"))
 
     problems = builder.validate(data)
     if problems:
@@ -344,6 +417,7 @@ async def send(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot
         "result": f"Gesendet in #{channel.name}.",
         "message_id": str(message.id),
         "url": message.jump_url,
+        **await _ping_after(guild, channel, role, data),
     }
 
 

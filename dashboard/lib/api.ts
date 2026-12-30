@@ -902,6 +902,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  pingComposedRole: (guildId: string, data: { channel_id: string; ping_role_id: string; sender: string }) =>
+    request<any>(`/compose/${guildId}/ping`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   sendComposed: (guildId: string, data: any) =>
     request<any>(`/compose/${guildId}/send`, {
       method: "POST",

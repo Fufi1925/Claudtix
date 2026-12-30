@@ -12,6 +12,14 @@ Gestalte Nachrichten im Browser und sieh vor dem Senden, wie sie in Discord auss
 - Designs lassen sich als achtstelliger **Code** speichern und auf anderen Servern laden. Wer den Code kennt und Dashboard-Zugriff hat, kann das Design übernehmen.
 - Knöpfe mit Aktionen baust du unter **Eigene Befehle**.
 
+### Rolle pingen
+
+1. Kanal wählen und unter **Rolle pingen** die Rolle aussuchen, zum Beispiel „Announcement“.
+2. **Senden und pingen** schickt erst die Nachricht und direkt darunter den Ping.
+3. Steht die Nachricht schon im Kanal, genügt **Nur pingen, ohne Nachricht**.
+
+Benachrichtigt wird nur diese Rolle, niemals `@everyone`. Die Auswahl wird nicht in Codes gespeichert. Darf der Bot die Rolle nicht erwähnen, sagt das Dashboard es vor dem Senden: Erlaube das Erwähnen in den Rolleneinstellungen oder gib dem Bot „Alle Rollen erwähnen“.
+
 ## Begrüßung und Abschied
 
 Standardtexte und animierte Banner gibt es auf Deutsch und Englisch. Platzhalter wie `{user}`, `{server_name}` und `{user_avatar}` füllt der Bot automatisch.

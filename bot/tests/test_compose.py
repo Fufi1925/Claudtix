@@ -58,6 +58,8 @@ class FakeChannel:
         self.sent: list = []
         self.can_send = True
         self.can_embed = True
+        self.can_mention = True
+        self.fail_after = None
         self.messages: dict = {}
 
     def permissions_for(self, _m):
@@ -66,11 +68,15 @@ class FakeChannel:
             permissions.send_messages = False
         if not self.can_embed:
             permissions.embed_links = False
+        if not self.can_mention:
+            permissions.mention_everyone = False
         return permissions
 
     async def send(self, **kwargs):
         if not self.can_send:
             raise discord.Forbidden(fake_response(403), "no")
+        if self.fail_after is not None and len(self.sent) >= self.fail_after:
+            raise discord.HTTPException(fake_response(500), "down")
         self.sent.append(kwargs)
         message = FakeMessage(5000 + len(self.sent))
         self.messages[message.id] = message
@@ -88,6 +94,15 @@ class FakeGuild:
     def __init__(self):
         self.channel = FakeChannel(int(CHANNEL), "ankündigungen")
         self.me = type("M", (), {"guild_permissions": discord.Permissions.all()})()
+
+    def get_role(self, rid):
+        roles = {
+            GUILD: ("@everyone", False), 71: ("Announcement", False), 72: ("Offen", True),
+        }
+        if rid not in roles:
+            return None
+        name, mentionable = roles[rid]
+        return type("R", (), {"id": rid, "name": name, "mentionable": mentionable, "mention": f"<@&{rid}>"})()
 
     def get_channel(self, cid):
         return self.channel if str(cid) == CHANNEL else None
@@ -407,6 +422,52 @@ def run():
     check("a message with buttons is marked as not re-editable",
           r.json()["editable"] is False, r.text[:140])
     check("and it says why", bool(r.json()["note"]), r.json()["note"])
+
+    # ══ Pinging one role ══════════════════════════════════════════
+    channel = guild.channel
+    text = {"kind": "text", "content": "Neuigkeit", "channel_id": CHANNEL}
+
+    def reset():
+        channel.sent.clear()
+        channel.can_mention, channel.fail_after = True, None
+
+    reset()
+    r = client.post(f"{base}/send", json={**text, "ping_role_id": "71"})
+    check("the ping follows below the message",
+          r.status_code == 200 and [m.get("content") for m in channel.sent] == ["Neuigkeit", "<@&71>"], r.text[:160])
+    allowed = channel.sent[1]["allowed_mentions"].to_dict() if len(channel.sent) == 2 else {}
+    check("only the chosen role is notified",
+          allowed.get("roles") == [71] and not allowed.get("parse"), str(allowed))
+    check("the message itself still notifies nobody",
+          not channel.sent[0]["allowed_mentions"].to_dict().get("parse"))
+    check("the answer names the role", r.json().get("pinged") == "Announcement", r.text[:160])
+
+    reset()
+    r = client.post(f"{base}/send", json=text)
+    check("without a choice nobody is pinged", len(channel.sent) == 1 and "pinged" not in r.json())
+
+    reset()
+    r = client.post(f"{base}/ping", json={"channel_id": CHANNEL, "ping_role_id": "71"})
+    check("a role can be pinged under an existing message",
+          r.status_code == 200 and [m.get("content") for m in channel.sent] == ["<@&71>"], r.text[:160])
+
+    for raw in (str(GUILD), "404", "@everyone", ""):
+        reset()
+        r = client.post(f"{base}/ping", json={"channel_id": CHANNEL, "ping_role_id": raw})
+        check(f"{raw or 'nothing'} is never pinged", r.status_code == 404 and not channel.sent, r.text[:120])
+
+    reset()
+    channel.can_mention = False
+    r = client.post(f"{base}/send", json={**text, "ping_role_id": "71"})
+    check("a forbidden ping stops before anything is posted", r.status_code == 403 and not channel.sent, r.text[:160])
+    r = client.post(f"{base}/ping", json={"channel_id": CHANNEL, "ping_role_id": "72"})
+    check("a role everybody may mention needs no extra permission", r.status_code == 200, r.text[:160])
+
+    reset()
+    channel.fail_after = 1
+    r = client.post(f"{base}/send", json={**text, "ping_role_id": "71"})
+    check("a failed ping does not look like a failed message",
+          r.status_code == 200 and bool(r.json().get("ping_error")) and "pinged" not in r.json(), r.text[:160])
 
     asyncio.run(db_manager.close_all())
 
