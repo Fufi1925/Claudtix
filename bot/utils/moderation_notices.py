@@ -15,7 +15,9 @@ import functools
 import inspect
 import logging
 from pathlib import Path
+import time
 
+import aiohttp
 import discord
 
 from utils import dm_preferences, emoji
@@ -23,6 +25,8 @@ from utils.dm_i18n import preserve, translate
 
 LOG = logging.getLogger(__name__)
 ART = Path(__file__).resolve().parents[1] / "assets" / "moderation"
+ATTACHMENT = "attachment://moderation.gif"
+_banner_checks = {}
 _context = ContextVar("cloudtix_moderation_notice", default=None)
 
 # A separate localized animation for every action, not a shared generic image.
@@ -87,7 +91,31 @@ def _when(value):
     return None
 
 
-def card(guild, user, action, *, language="en", reason=None, moderator=None,
+async def _reachable(url):
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=1.5)) as session:
+        async with session.head(url, allow_redirects=False) as response:
+            return response.status == 200 and response.content_type == "image/gif"
+
+
+async def banner_url(action, language):
+    """Current banner on the website, or None while it cannot be reached.
+
+    The animations are too large for the hosting package. The smaller local
+    files stay as a fallback, so receipts never depend on the website.
+    """
+    from utils.links import PUBLIC_WEBSITE_URL
+    url = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{action}-{language}-v2.gif"
+    known = _banner_checks.get(url)
+    if known is None or known[1] <= time.monotonic():
+        try:
+            ok = await _reachable(url)
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+            ok = False
+        known = _banner_checks[url] = (ok, time.monotonic() + (3600 if ok else 300))
+    return url if known[0] else None
+
+
+def card(guild, user, action, *, language="en", banner=ATTACHMENT, reason=None, moderator=None,
          until=None, count=None, delete_seconds=None, invite=None, pending=False,
          failed=False, rejoin_ready=False, rejoin_blocked=False, preview=False):
     de = language == "de"
@@ -107,7 +135,7 @@ def card(guild, user, action, *, language="en", reason=None, moderator=None,
             "PREVIEW · No moderation action was performed.")))
     box.add_item(discord.ui.TextDisplay(f"## {icon} {title}"))
     box.add_item(discord.ui.TextDisplay(f"> {emoji.ZSAFE} **{'Server' if de else 'Server'}:** {_plain(guild.name, 100)}\n> **ID:** `{guild.id}`"))
-    box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://moderation.gif")))
+    box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(banner)))
     box.add_item(discord.ui.Separator())
     details = []
     if failed:
@@ -230,8 +258,11 @@ async def notify(bot, user, guild, action, **metadata):
         path = ART / f"{action}-{lang}-v1.gif"
         options = dict(metadata)
         options["language"] = lang
+        remote = await banner_url(action, lang)
+        if remote:
+            return await send_urgent(user, view=card(guild, user, action, banner=remote, **options),
+                                     allowed_mentions=discord.AllowedMentions.none())
         view = card(guild, user, action, **options)
-        # Local attachments are independent of dashboard uptime and deployment URL.
         with path.open("rb") as stream:
             return await send_urgent(user, view=view, file=discord.File(stream, filename="moderation.gif"),
                                      allowed_mentions=discord.AllowedMentions.none())
@@ -246,7 +277,10 @@ async def revise(message, guild, user, action, **metadata):
     if message is None:
         return
     try:
-        view = card(guild, user, action, language=dm_preferences.language(user.id), **metadata)
+        lang = dm_preferences.language(user.id)
+        # Keep the banner the receipt was sent with: uploaded file or website image.
+        remote = None if getattr(message, "attachments", None) else await banner_url(action, lang)
+        view = card(guild, user, action, language=lang, banner=remote or ATTACHMENT, **metadata)
         await asyncio.wait_for(message.edit(view=view, allowed_mentions=discord.AllowedMentions.none()), timeout=4)
     except Exception as exc:
         LOG.info("Moderation receipt update unavailable (%s)", type(exc).__name__)

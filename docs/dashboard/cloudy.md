@@ -143,6 +143,8 @@ Der Bot liefert nur eine Absicht mit festen Kennungen, nie eine Adresse oder Cod
 
 **Neue Seite:** Trage sie in `dashboard/public/cloudy-knowledge.json` ein, mit Kennung, Titel, Pfad und Text. Gebräuchliche Namen kommen in `ALIASES` in `bot/utils/cloudy_navigation.py`.
 
+Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expanded` und `aria-controls` mit der Kennung des Bereichs. Dann klappt Cloudy ihn auf.
+
 **Neues Modul:** Steht der Schlüssel in `MODULE_KEYS` (`bot/utils/guild_modules.py`) und in `dashboard/lib/guild-modules.ts`, kann Cloudy es schalten. Er fragt vorher, bis das Modul in `CLOUDY_HARMLESS_MODULES` steht. Dort gehört es nur hin, wenn es keine Rollen, Zugänge oder Schutzfunktionen betrifft.
 
 **Neue Einstellung:** Ergänze das Feld mit Typ und Grenzen in `_FIELDS` und `_FIELD_ALIASES` (`cloudy_intents.py`) und in `CLOUDY_ACTION_FIELDS` (`dashboard/lib/cloudy-intent.ts`). Braucht sie eine eigene Adresse, kommt diese in `WRITES` in `cloudy-policy.ts` und in `pathFor` in `cloudy-actions.ts`.

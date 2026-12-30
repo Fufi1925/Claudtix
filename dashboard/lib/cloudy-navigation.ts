@@ -219,12 +219,35 @@ function panelToggle(panelId: string): HTMLButtonElement | null {
   );
 }
 
+/** A menu entry inside closed groups. The outermost closed group opens first. */
+function foldedEntry(
+  destination: CloudyDestination,
+): { link: HTMLAnchorElement; button: HTMLButtonElement } | null {
+  const link = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>(
+      "#cloudtix-workspace-navigation [inert] a[href]",
+    ),
+  ).find((entry) => sameHref(entry.getAttribute("href") || "", destination.href));
+  if (!link) return null;
+  let button: HTMLButtonElement | null = null;
+  for (let fold = link.closest<HTMLElement>("[inert]"); fold; fold = fold.parentElement?.closest<HTMLElement>("[inert]") || null) {
+    const opener = fold.id
+      ? document.querySelector<HTMLButtonElement>(
+          `#cloudtix-workspace-navigation button[aria-controls="${CSS.escape(fold.id)}"][aria-expanded="false"]`,
+        )
+      : null;
+    if (opener && eligible(opener)) button = opener;
+  }
+  return button ? { link, button } : null;
+}
+
 /** Only known navigation disclosure controls; preserve searches and form values. */
 export function guideDisclosure(
   target: HTMLElement | null,
   destination: CloudyDestination,
 ): HTMLButtonElement | null {
-  const knownGroup = destinationGroup(destination);
+  const folded = target ? null : foldedEntry(destination);
+  const knownGroup = destinationGroup(destination) || folded?.button || null;
   const panel =
     target?.closest<HTMLElement>(CLOUDY_GUIDE_NAVIGATION) ||
     knownGroup?.closest<HTMLElement>(CLOUDY_GUIDE_NAVIGATION);

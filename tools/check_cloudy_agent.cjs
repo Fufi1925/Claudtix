@@ -13,7 +13,7 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 function tool(name) { try { return require(name); } catch (error) { if (!process.env.CLOUDTIX_BROWSER_TOOLS) throw error; return require(require.resolve(name, { paths: [process.env.CLOUDTIX_BROWSER_TOOLS] })); } }
 const root = path.resolve(__dirname, '../dashboard'), work = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudtix-agent-'));
 const file = name => JSON.stringify(path.join(root, name));
-const G = '111111111111111111', OTHER = '222222222222222222', USER = '3333333333333333';
+const SUPPORT = '1530378233579704370', G = '111111111111111111', OTHER = '222222222222222222', USER = '3333333333333333';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /* ── The website's real server routes ─────────────────────────────── */
@@ -123,7 +123,7 @@ const server = http.createServer(async (request, response) => {
 
 let browser, users = 0; const errors = [], proof = {};
 async function open(options, at = `/dashboard/guild/${G}`, automation) {
-  const uid = `${USER}${++users}`.padEnd(18, '0'), me = { signedIn: true, banned: false, guilds: new Set([G, OTHER]), writes: [], chats: [], state: { 'module:tickets': { enabled: false }, 'module:antinuke': { enabled: false }, antinuke: { status: false } } };
+  const uid = `${USER}${++users}`.padEnd(18, '0'), me = { signedIn: true, banned: false, guilds: new Set([G, OTHER, SUPPORT]), writes: [], chats: [], state: { 'module:tickets': { enabled: false }, 'module:antinuke': { enabled: false }, antinuke: { status: false } } };
   accounts.set(uid, me);
   const context = await browser.newContext(options); await context.addCookies([{ name: 'uid', value: uid, url: origin() }]);
   if (automation) await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [`cloudtix.cloudy.automation.${uid}`, JSON.stringify(automation)]);
@@ -193,6 +193,16 @@ async function teleport() {
   const page = await open({ viewport: { width: 1280, height: 800 } }); await say(page, 'Öffne den Systemstatus'); await result(page, /Hier ist Systemstatus/);
   assert.equal(await here(page), '/status'); assert.deepEqual(await page.evaluate(() => window.pushes), ['/status']); assert.equal(await page.locator('.cloudy-pet.is-present').count(), 1);
   proof.teleport = true; await page.context().close();
+}
+/** The support server groups its menu twice. Its settings stay read-only. */
+async function grouped() {
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  for (const options of [{ viewport: { width: 1360, height: 860 } }, phone, { ...phone, viewport: { width: 768, height: 1024 } }]) {
+    const page = await open(options, `/dashboard/guild/${SUPPORT}`); await say(page, 'Öffne Leveling'); await page.waitForFunction(() => location.pathname.endsWith('/leveling'), null, { timeout: 15000 }); await idle(page);
+    const clicks = await used(page); assert.deepEqual(await page.evaluate(() => window.pushes), [], 'through the menu'); assert(clicks.some(item => item.href?.endsWith('/leveling')), JSON.stringify(clicks));
+    await say(page, 'schalt es aus'); await result(page, /schreibgeschützt/); assert.equal(page.me.writes.length, 0); await page.context().close();
+  }
+  proof.grouped_menu = true;
 }
 async function control() {
   const page = await open({ viewport: { width: 1280, height: 800 } }); const start = await here(page);
@@ -286,7 +296,7 @@ async function small(label, options) {
   const system = ['/usr/bin/chromium', '/opt/pw-browsers/chromium'].find(name => fs.existsSync(name));
   browser = await tool('playwright').chromium.launch({ ...(system ? { executablePath: system } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-  const jobs = { desktop, pageControls, teleport, control, permissions, failures, modes, calm, english, everywhere0: () => everywhere(0), everywhere1: () => everywhere(1), everywhere2: () => everywhere(2), phone: () => small('390x844', phone), smallPhone: () => small('320x568', { ...phone, viewport: { width: 320, height: 568 } }), tablet: () => small('768x1024', { ...phone, viewport: { width: 768, height: 1024 } }) };
+  const jobs = { desktop, pageControls, teleport, grouped, control, permissions, failures, modes, calm, english, everywhere0: () => everywhere(0), everywhere1: () => everywhere(1), everywhere2: () => everywhere(2), phone: () => small('390x844', phone), smallPhone: () => small('320x568', { ...phone, viewport: { width: 320, height: 568 } }), tablet: () => small('768x1024', { ...phone, viewport: { width: 768, height: 1024 } }) };
   const only = process.env.AGENT_ONLY?.split(','), list = Object.entries(jobs).filter(([name]) => !only || only.includes(name)), failed = [];
   const worker = async () => { for (let job; (job = list.shift());) try { await job[1](); } catch (error) { failed.push(`${job[0]}: ${error.stack}`); } };
   await Promise.all([worker(), worker(), worker()]);

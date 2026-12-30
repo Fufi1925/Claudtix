@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"moderation-dm-banners",label:"Channel Log · New moderation DM banners",
+    summary:"Moderation messages arrive with new animated banners.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} New banners for moderation messages"},
+      {type:"text",text:"{{emoji:image}} **Nine new animations.** Direct messages about bans, kicks, mutes, warnings and honeypot protection now show moving icon tiles and a short line that says what happened."},
+      {type:"text",text:"{{emoji:security}} **One color per action.** Red for bans and honeypot, orange for kicks and warnings, blue for mutes and green when something was lifted or removed."},
+      {type:"text",text:"{{emoji:settings}} **English and German.** The banner follows the language set for your direct messages."},
+    ],
+  },
+  {
     id:"beta-ticket-ai-mention",label:"Channel Log · Ask CloudTIX in tickets",
     summary:"Team members can mention CloudTIX in a ticket and get an answer.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
@@ -333,6 +344,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
       { type: "text", text: "Tell Cloudy what you need in your own words, in German or English: “Take me to tickets”, “Turn it on”, “Go back” or “Switch to the Statistics tab”. He flies to the real menu entry, opens the page and reports what was saved." },
       { type: "text", text: "{{emoji:security}} Cloudy never has more rights than you. He asks before switching something off and before changes to protection, roles or members, and names the server." },
       { type: "text", text: "{{emoji:check}} Click, type or press Escape to take over at any time. In Cloudy’s settings choose **On his own**, **Always ask** or **Chat only**, and set animations to normal, reduced or off." },
+    ],
+  },
+  {
+    id: "support-sidebar-preview",
+    label: "Channel Log · Support server navigation",
+    summary: "Try the grouped sidebar on the official CloudTIX support server.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Support server sidebar preview" },
+      { type: "text", text: "On the official CloudTIX support server, expand a category on desktop, browse two columns on tablets or tap All sections on your phone. Open a section to see its modules." },
+      { type: "text", text: "{{emoji:check}} Search and favourites are still available. Transitions respect reduced motion. Other servers keep their existing navigation." },
     ],
   },
   {
