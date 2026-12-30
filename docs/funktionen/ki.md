@@ -7,6 +7,7 @@ CloudTIX nutzt KI an mehreren Stellen. Jede Funktion ist einzeln einschaltbar.
 | Funktion | Wofür | Premium |
 |---|---|---|
 | **Ticket-KI** | Antwortet in Tickets mit eurem Wissen | ja |
+| **Beta Ticket-KI** | Nur auf dem CloudTIX Support-Server, siehe [Anleitung](beta-ticket-ki.md) | – |
 | **Claudex** | KI-Kanal für deinen Server | ja |
 | **KI-Chat** | Unterhaltung mit `/chat` | nein |
 | **Cloudy** | Hilfe auf der Website | nein |
@@ -80,7 +81,8 @@ Zeig Mitglieder und Boosts als Server Stats in der Kategorie Infos.
 
 | Variable | Verwendung |
 |---|---|
-| `GROQ_TICKET_AI_KEY` | Ticket-KI, Claudex und RP-Assistent |
+| `GROQ_TICKET_AI_KEY` | Ticket-KI, Beta Ticket-KI, Claudex und RP-Assistent |
+| `GROQ_TICKET_AI_VISION_MODEL` | Freiwillig: anderes Modell für Bilder. Ohne Angabe gilt ein bei Groq verfügbares Bildmodell |
 | `GROQ_API_KEY` oder `GOOGLE_API_KEY` | KI-Chat, Groq hat Vorrang |
 | `AI_CHAT_MODEL`, `AI_CHAT_GEMINI_MODEL` | Modellauswahl im KI-Chat |
 

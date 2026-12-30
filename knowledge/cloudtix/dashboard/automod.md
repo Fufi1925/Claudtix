@@ -1,0 +1,124 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# AutoMod: Beschriftungen im Dashboard
+
+## AutoMod: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Nachricht löschen
+  - Delete message
+- Löscht die Nachricht ohne weitere Sanktion.
+  - Deletes the message without further sanctions.
+- Verwarnen
+  - Warn
+- Vermerkt eine Verwarnung, ohne das Mitglied zu sperren.
+  - Records a warning without restricting the member.
+- Timeout
+- Schränkt das Mitglied für die eingestellte Dauer ein.
+  - Restricts the member for the configured duration.
+- Kicken
+  - Kick
+- Entfernt das Mitglied. Ein erneuter Beitritt ist möglich.
+  - Removes the member. They can rejoin.
+- Bannen
+  - Ban
+- Entfernt das Mitglied und verhindert einen erneuten Beitritt.
+  - Removes the member and prevents them from rejoining.
+- Grenzwerte & Aktion
+  - Limits & action
+- Aktion bei einem Verstoß
+  - Action on a violation
+- Timeout · Minuten
+  - Timeout · Minutes
+- Bis zu 7 Tage
+  - Up to 7 days
+- Zeitfenster · Sekunden
+  - Time window · Seconds
+- 2 bis 120 Sekunden
+  - 2 to 120 seconds
+- Standardwerte übernehmen
+  - Apply defaults
+- AutoMod konnte nicht geladen werden
+  - AutoMod could not be loaded
+- Erneut versuchen
+  - Retry
+- Bitte prüfe die Grenzwerte deiner Regeln.
+  - Please check your rule limits.
+- AutoMod ausschalten? Deine Regeln bleiben gespeichert.
+  - Turn off AutoMod? Your rules will be kept.
+- Ausschalten
+  - Turn off
+- AutoMod
+- Fange Spam, unerwünschte Links und Massenpings ab. Du bestimmst die Grenzen und die Reaktion.
+  - Catch spam, unwanted links and mass mentions. You choose the limits and response.
+- AutoMod aktivieren
+  - Enable AutoMod
+- Hauptschalter
+  - Main switch
+- Eingeschaltete Regeln
+  - Enabled rules
+- Eigene Ausnahmen
+  - Custom exemptions
+- Ausgenommene Rollen und Kanäle
+  - Exempt roles and channels
+- AutoMod-Bereiche
+  - AutoMod sections
+- Nachrichten filtern
+  - Filter messages
+- Schalte Regeln einzeln ein und öffne die Einstellungen für Grenzwerte und Aktionen.
+  - Enable rules individually and open their settings for limits and actions.
+- AutoMod ist ausgeschaltet. Deine Regeln bleiben gespeichert und lassen sich vorbereiten.
+  - AutoMod is off. Your rules are saved and can be prepared in advance.
+- Regel suchen
+  - Search rules
+- Regeln durchsuchen …
+  - Search rules …
+- Regeln filtern
+  - Filter rules
+- Alle Regeln
+  - All the rules
+- Eingeschaltet
+  - Enabled
+- Ausgeschaltet
+  - Off
+- Keine passenden Regeln
+  - No matching rules
+- Ändere den Suchbegriff oder den Filter.
+  - Change the search term or filter.
+- Wer wird ausgenommen?
+  - Who is exempt?
+- Ausnahmen gelten für alle AutoMod-Regeln.
+  - Exemptions apply to all AutoMod rules.
+- Rollen ausnehmen
+  - Exclude roles
+- Mitglieder mit diesen Rollen werden nicht geprüft.
+  - Members with these roles are not checked.
+- Rollen auswählen
+  - Select roles
+- Kanäle ausnehmen
+  - Exclude channels
+- In diesen Kanälen greift keine AutoMod-Regel.
+  - No AutoMod rules apply in these channels.
+- Kanäle auswählen
+  - Select channels
+- Serverinhaber und Mitglieder mit „Administrator“ oder „Nachrichten verwalten“ sind automatisch ausgenommen.
+  - The server owner and members with Administrator or Manage Messages are automatically exempt.
+- Moderationsprotokoll
+  - Moderation log
+- Nachvollziehen, welche Nachrichten gelöscht und welche Strafen vergeben wurden.
+  - Track which messages were deleted and which penalties were applied.
+- AutoMod pausieren
+  - Pause AutoMod
+- Schaltet die Moderation sofort aus. Deine Regeln bleiben erhalten.
+  - Turns moderation off immediately. Your rules are retained.
+- Live-Status konnte nicht geladen werden
+  - Live status could not be loaded
+- Was läuft gerade wirklich?
+  - What is actually running right now?
+- Keine Regeln im Live-Status vorhanden.
+  - No rules available in live status.
+- Ausgenommene Rollen
+- Ausgenommene Kanäle
+- Log-Kanal
+  - Log Channel

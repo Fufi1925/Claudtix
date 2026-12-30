@@ -1,0 +1,84 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Roblox-Nicknames: Beschriftungen im Dashboard
+
+## Roblox-Nicknames: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Wähle einen Kanal für das Panel.
+  - Select a channel for the panel.
+- Aktion fehlgeschlagen.
+  - Action failed.
+- Ein Discord-Konto. Ein Roblox-@Name. Klar zugeordnet.
+  - One Discord account. One Roblox @username. Clearly linked.
+- Kostenlos für jeden Server
+  - Free for every server
+- Erneut laden
+  - Retry
+- Nicknames wird geladen …
+  - Loading Nicknames …
+- Gespeichert. Das Nicknames-Panel ist aktualisiert.
+  - Saved. The Nicknames panel has been updated.
+- Gespeichert. Nicknames ist deaktiviert.
+  - Saved. Nicknames is disabled.
+- Dein Roblox-Panel
+  - Your Roblox panel
+- Mitglieder geben ihren @Benutzernamen ein, sehen Avatar und Profil und bestätigen mit Ja. Erst dann wird gespeichert.
+  - Members enter their @username, see their avatar and profile, and confirm with Yes. Only then is the link saved.
+- Aktiviere den Modulschalter für Nicknames, um das Panel zu verwenden.
+  - Enable the Nicknames module switch to use this panel.
+- Nicknames aktivieren
+  - Enable Nicknames
+- Panel-Kanal
+  - Panel channel
+- Textkanal auswählen
+  - Select text channel
+- Zuordnungsliste über dem Panel anzeigen
+  - Show account list above the panel
+- Discord-Mitglied und Roblox-Profil erscheinen nach Bestätigung in einer blätterbaren Liste.
+  - After confirmation, the Discord member and Roblox profile appear in a paginated list.
+- Nein bricht ohne Speichern ab. Mitglieder können ihre eigene Zuordnung erneut eintragen. Das System verändert keine Discord-Spitznamen.
+  - No cancels without saving. Members can register their own link again. This system does not change Discord nicknames.
+- Speichern und Panel aktualisieren
+  - Save and update panel
+- Aktualisieren
+  - Refresh
+- Panel in Discord öffnen
+  - Open panel in Discord
+- DEIN ABLAUF IN DISCORD
+  - YOUR DISCORD FLOW
+- Nickname eintragen
+  - Register nickname
+- Roblox-@Namen angeben, Profil prüfen und bestätigen.
+  - Enter your Roblox @username, check the profile and confirm.
+- Nickname angeben
+  - Enter nickname
+- Benutzername ins Formular eingeben
+  - Enter username in the form
+- Avatar, @Name und Profil-Link nur für dich
+  - Avatar, @username and profile link shown only to you
+- Ja speichert. Nein bricht ab.
+  - Yes saves. No cancels.
+- Für alle. Ohne Freischaltung.
+  - For everyone. No approval needed.
+- Kein Premium und keine Beta nötig. Das eigene CloudTIX-Werbebanner bleibt immer in den Nachrichten.
+  - No Premium or Beta required. The CloudTIX advertising banner always stays in the messages.
+- Die Bestätigung ist eine Eigenangabe, kein Nachweis über den Besitz des Roblox-Kontos.
+  - Confirmation is self-reported, not proof of Roblox account ownership.
+- Gespeicherte Zuordnungen
+  - Saved account links
+- Noch keine bestätigten Nicknames.
+  - No confirmed nicknames yet.
+- Zuordnung entfernen
+  - Remove link
+- Diese Zuordnung entfernen?
+  - Remove this account link?
+- Entfernen
+  - Remove
+- Zuordnung entfernt.
+  - Account link removed.
+- Zurück
+  - Previous
+- Weiter
+  - Next

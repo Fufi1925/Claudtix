@@ -1,0 +1,299 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Community-Vorlagen: Beschriftungen im Dashboard
+
+## Community-Vorlagen: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Community-Vorlagen
+  - Community templates
+- Experimentell
+  - Experimental
+- Fertige Server-Aufbauten von anderen — ansehen, auswählen, übernehmen.
+  - Ready-made server setups from others — view, choose, adopt.
+- Bewertungen
+  - Ratings
+- Gefällt mir
+  - Like
+- Gefällt mir nicht
+  - Dislike
+- Eigene Vorlagen können nicht bewertet werden.
+  - You cannot rate your own templates.
+- Im Hintergrund fortsetzen
+  - Continue in background
+- Zurück zum Katalog
+  - Back to catalog
+- Vorlage übernehmen
+  - Apply template
+- Auf diesem Server läuft bereits eine Übernahme. Warte auf den Abschluss, bevor du eine weitere startest.
+  - A template is already being applied to this server. Wait for it to finish before starting another.
+- Fortschritt ansehen
+  - View progress
+- Diese Vorlage wurde gesperrt.
+  - This template has been blocked.
+- Mit Zugangscode öffnen
+  - Open with an access code
+- Den Code erhältst du von der Person, die die Vorlage geteilt hat.
+  - Ask the person who shared this template for its code.
+- Zugangscode
+  - Access code
+- Öffnen
+  - Open
+- Öffnen gibt den Inhalt nach erfolgreicher Codeprüfung frei.
+  - The contents are revealed after a successful code check.
+- Das bringt die Vorlage mit
+  - What is included
+- Sieh dir den Aufbau an. Im nächsten Schritt wählst du aus, was dein Server übernimmt.
+  - Explore the structure. Choose what to apply in the next step.
+- Enthaltene Funktionen
+  - Included modules
+- Diese Vorlage enthält nur eine Serverstruktur.
+  - This template only contains a server structure.
+- Die Vorlage enthält Rollen mit Administratorrechten. Prüfe vor der Übernahme, ob du diese Berechtigungen übernehmen möchtest.
+  - This template includes administrator roles. Review whether you want to copy these permissions before applying.
+- Dein Server wird erst im letzten Schritt verändert.
+  - Your server is changed only in the last step.
+- Inhalte auswählen
+  - Select content
+- Deine Auswahl
+  - Your selection
+- Übernimm die ganze Einrichtung oder nur die Teile, die dir fehlen.
+  - Apply the whole setup or only the parts you need.
+- Kategorien & Kanäle
+  - Categories & channels
+- Gleichnamige Kanäle in derselben Kategorie werden wiederverwendet.
+  - Channels with the same name in the same category are reused.
+- Rollen
+  - Roles
+- Gleichnamige Rollen werden wiederverwendet. Vorhandene Mitglieder erhalten keine neuen Rollen.
+  - Roles with the same name are reused. Existing members are not assigned new roles.
+- Berechtigungen übernehmen
+  - Copy permissions
+- Rollenrechte und Kanal-Berechtigungen aus der Vorlage verwenden.
+  - Use role permissions and channel overrides from the template.
+- Modul-Einstellungen
+  - Module settings
+- Nachrichten, Vorlagen und Einstellungen der unten ausgewählten Funktionen.
+  - Messages, templates and settings from the modules selected below.
+- Mit bestehender Einrichtung umgehen
+  - Handle the existing setup
+- Zusammenführen · empfohlen
+  - Merge · recommended
+- Vorhandene Kanäle und Rollen behalten. Fehlende Struktur ergänzen und die gewählten Einstellungen übernehmen.
+  - Keep existing channels and roles. Add missing structure and apply the selected settings.
+- Vollständig neu aufbauen
+  - Rebuild from scratch
+- Entfernt löschbare Kanäle samt Nachrichten und löschbare Rollen. Unwiderruflich. Benötigt die Auswahl von Rollen und Kanälen.
+  - Deletes removable channels with their messages and removable roles. Irreversible. Requires roles and channels to be selected.
+- Ausgewählt
+  - Selected
+- Kanäle
+  - Channels
+- Funktionen
+  - Modules
+- Modus
+  - Mode
+- Neuaufbau
+  - Rebuild
+- Zusammenführen
+  - Merge
+- Auswahl prüfen
+  - Review selection
+- Die Prüfung berücksichtigt deine Auswahl, die Bot-Rechte und die Discord-Grenzen. Premium-Funktionen benötigen Premium auf diesem Server.
+  - Review checks your selection, bot permissions and Discord limits. Premium modules require Premium on this server.
+- Bitte zuerst diese Punkte beheben
+  - Resolve these items first
+- Deine Auswahl wurde geprüft
+  - Your selection has been reviewed
+- Prüfe den Umfang. Änderungen an der Auswahl erfordern eine neue Prüfung.
+  - Check the scope. Changing the selection requires another review.
+- Erneut prüfen
+  - Review again
+- Zielserver
+  - Destination
+- Übernahme
+  - Apply mode
+- Zu löschende Kanäle & Rollen
+  - Channels & roles to delete
+- Vergleich mit deinem Server
+  - Compare with your server
+- Ergänzt
+  - Added
+- Überschrieben / ergänzt
+  - Overwritten / added
+- Beibehalten
+  - Kept
+- Entfernt
+  - Removed
+- Einstellungsunterschiede
+  - Setting differences
+- Bisher
+  - Before
+- Vorlage
+  - Template
+- Löschliste ansehen
+  - View deletion list
+- Die Prüfung ist abgelaufen. Bitte erneut prüfen.
+  - This review has expired. Please review again.
+- Bitte die Löschliste in Ruhe prüfen. Weiter in
+  - Please review the deletion list. Continue in
+- Auswahl ändern
+  - Change selection
+- Weiter zur Übernahme
+  - Continue to apply
+- Bereit für deinen Server
+  - Ready for your server
+- Starte jetzt die geprüfte Übernahme. Du siehst den Fortschritt direkt hier.
+  - Start applying the reviewed selection. Follow progress right here.
+- Ich möchte die aufgeführten Kanäle und Rollen endgültig löschen.
+  - I want to permanently delete the listed channels and roles.
+- Nachrichten in gelöschten Kanälen können nicht wiederhergestellt werden.
+  - Messages in deleted channels cannot be restored.
+- Bitte die Auswahl vor dem Start erneut prüfen.
+  - Review the selection again before starting.
+- Zur Prüfung
+  - Back to review
+- Jetzt übernehmen
+  - Apply now
+- Dein Server wird eingerichtet
+  - Setting up your server
+- Übernahme abgeschlossen
+  - Template applied
+- Übernahme angehalten
+  - Apply stopped
+- Übernahme mit Hinweisen
+  - Apply finished with issues
+- Du kannst die Seite verlassen und später zum Fortschritt zurückkehren.
+  - You can leave this page and return to progress later.
+- Prüfe den Bericht und veröffentliche Bedienpanels im jeweiligen Modul-Tab.
+  - Review the report and publish panels in their module tabs.
+- Übernahme-Fortschritt
+  - Apply progress
+- Schritte
+  - steps
+- Verbindung unterbrochen. Der Fortschritt wird erneut abgefragt.
+  - Connection interrupted. Retrying progress updates.
+- Angelegt / übernommen
+  - Created / applied
+- Gelöscht
+  - Deleted
+- Übersprungen
+  - Skipped
+- Fehler
+  - Errors
+- Hinweise & Fehler
+  - Notes & errors
+- Abbruch angefordert …
+  - Stop requested …
+- Übernahme stoppen
+  - Stop applying
+- Bericht herunterladen
+  - Download report
+- Zum Katalog
+  - Back to catalog
+- Von der Community für deinen Server
+  - From the community to your server
+- Finde deinen nächsten Server-Aufbau
+  - Find your next server setup
+- Struktur und aktuelle Funktionen ansehen, passend auswählen und in vier Schritten übernehmen.
+  - Explore structure and current modules, choose what fits and apply in four steps.
+- Vorlagen
+  - templates
+- Eine Übernahme läuft im Hintergrund.
+  - A template is being applied in the background.
+- Der Bericht der letzten Übernahme ist verfügbar.
+  - The report from your last apply is available.
+- Fortschritt & Bericht
+  - Progress & report
+- Vorlagen suchen
+  - Search templates
+- Name oder Beschreibung suchen …
+  - Search name or description …
+- Sortierung
+  - Sort order
+- Beste Bewertung
+  - Top rated
+- Neueste zuerst
+  - Newest first
+- Meist übernommen
+  - Most used
+- Name A–Z
+- Vorlagen filtern
+  - Filter templates
+- Alle Vorlagen
+  - All templates
+- Ohne Zugangscode
+  - No access code
+- Mit Zugangscode
+  - With access code
+- Meine Vorlagen
+  - My templates
+- Aktualisieren
+  - Refresh
+- Vorlagen werden geladen …
+  - Loading templates …
+- Keine passende Vorlage gefunden
+  - No matching templates
+- Passe Suche oder Filter an. Eigene Vorlagen teilst du im Tab Hochladen.
+  - Change your search or filters. Share your own setup in the Upload tab.
+- Community-Vorlage
+  - Community template
+- Deine Vorlage
+  - Your template
+- Keine Beschreibung vorhanden.
+  - No description provided.
+- Übernahmen
+  - uses
+- Mit Code
+  - With code
+- Gesperrt
+  - Blocked
+- Mit Code öffnen
+  - Open with code
+- Vorlage ansehen
+  - View template
+- Kategorien
+  - Categories
+- Begrüßung
+  - Welcome
+- Sicherheit
+  - Security
+- Community & Team
+  - Community & team
+- Kanäle & Support
+  - Channels & support
+- Weitere Funktionen
+  - More modules
+- Keine gespeicherten Modul-Einstellungen vorhanden.
+  - No saved module settings found.
+- ausgewählt
+  - selected
+- Alle
+  - All
+- Keine
+  - None
+- Funktion suchen …
+  - Search modules …
+- Funktion suchen
+  - Search modules
+- Gruppe auswählen
+  - Select group
+- Abwählen
+  - Deselect
+- Einträge
+  - entries
+- Keine Funktion gefunden.
+  - No matching modules.
+- Ohne Kategorie
+  - Uncategorized
+- Übersicht
+  - Overview
+- Auswahl
+  - Selection
+- Prüfung
+  - Review
+- Übernehmen
+  - Apply
+- Übernahme in vier Schritten
+  - Apply in four steps

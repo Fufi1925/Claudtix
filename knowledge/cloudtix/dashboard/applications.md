@@ -1,0 +1,106 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Bewerbungen: Beschriftungen im Dashboard
+
+## Bewerbungen: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Bewerbungen
+  - Applications
+- Ein Auswahlmenü im Kanal, die Fragen kommen per Direktnachricht.
+  - A select menu in the channel; the questions arrive by direct message.
+- Fragen
+  - Questions
+- Warum möchtest du ins Team?
+  - Why do you want to join the team?
+- Frage hinzufügen
+  - Add question
+- Die Kategorie braucht einen Namen.
+  - The category needs a name.
+- Gespeichert.
+  - Saved.
+- Kategorie gelöscht.
+  - Category deleted.
+- Name
+  - name
+- Moderator
+- Emoji
+- Steht im Auswahlmenü.
+  - Goes in the select menu.
+- Kurzbeschreibung
+  - Short description
+- Erscheint klein unter dem Namen im Menü.
+  - Appears small under the name in the menu.
+- Für alle, die im Chat aufpassen wollen
+  - For everyone who wants to keep an eye on chat
+- Bewerbungen landen in
+  - Applications land in
+- Leer lassen für den Kanal des Panels.
+  - Leave empty for the panel's channel.
+- Kanal wählen
+  - Select a channel
+- Werden automatisch vergeben. Optional.
+  - Are assigned automatically. Optional.
+- Rollen wählen (optional)
+  - Select roles (optional)
+- Wer darf entscheiden
+  - Who gets to decide
+- Zusätzlich zu allen, die den Server verwalten dürfen.
+  - In addition to everyone allowed to manage the server.
+- Rollen wählen
+  - Select roles
+- Löschen
+  - Delete
+- Bitte eine Begründung angeben.
+  - Please provide a reason.
+- Panel gelöscht.
+  - Panel deleted.
+- Panel löschen
+  - Delete panel
+- Panel-Name
+  - Panel name
+- Nur intern, im Dashboard.
+  - Only internally, in the dashboard.
+- Panel-Kanal
+  - Panel channel
+- Dorthin kommt das Auswahlmenü.
+  - That's where the select menu goes.
+- Überschrift
+  - Heading
+- Gilt für alle Kategorien ohne eigenen Kanal.
+  - Applies to all categories without their own channel.
+- Beschreibung
+  - Description
+- Wähle unten aus, wofür du dich bewerben möchtest.
+  - Choose below what you'd like to apply for.
+- Text im Auswahlmenü
+  - Text in the select menu
+- Wofür möchtest du dich bewerben?
+  - What would you like to apply for?
+- Sperre nach einer Ablehnung
+  - Lock after one rejection
+- Wer abgelehnt wurde, kann sich für diese Kategorie eine Weile nicht erneut bewerben. Andere Kategorien bleiben frei.
+  - Anyone rejected cannot apply again in this category for a while. Other categories stay open.
+- Sperre nach Ablehnung
+  - Lock after rejection
+- Wartezeit in Tagen
+  - Wait time in days
+- Tage
+  - days
+- Kategorien
+  - Categories
+- Jede wird ein Eintrag im Auswahlmenü, mit eigenen Fragen.
+  - Each becomes an entry in the select menu, with its own questions.
+- Kategorie hinzufügen
+  - Add category
+- Noch keine Bewerbung eingegangen.
+  - No application received yet.
+- Begründung (Pflicht) — der Bewerber bekommt sie per DM
+  - Reason (required) — the applicant receives it via DM
+- Annehmen
+  - Accept
+- Ablehnen
+  - Reject
+- Begründung
+  - Reason

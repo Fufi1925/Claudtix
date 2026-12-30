@@ -1,0 +1,235 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Gewinnspiele: Beschriftungen im Dashboard
+
+## Gewinnspiele: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Gewinnspiele
+  - Giveaways
+- Starten, laufen lassen und auslosen — ohne das Dashboard zu verlassen.
+  - Start, run and draw — without leaving the dashboard.
+- 10 Min
+  - 10 mins
+- 1 Std
+  - 1 hour
+- 6 Std
+  - 6 hours
+- 1 Tag
+  - 1 day
+- 3 Tage
+  - 3 days
+- 1 Woche
+  - 1 week
+- Der Preis
+  - The price
+- Anzahl Gewinner
+  - Number of winners
+- Endet in …
+  - Ends in…
+- Teilnehmerzahl
+  - Number of participants
+- Wer es gestartet hat
+  - Who started it
+- unter 1 Min
+  - under 1 min
+- Neues Gewinnspiel
+  - New competition
+- Aktualisieren
+  - Refresh
+- Preis
+  - Price
+- z. B. Discord Nitro
+  - e.g. B. Discord Nitro
+- Kanal
+  - Channel
+- Kanal wählen
+  - Select a channel
+- Gewinner
+  - Winner
+- Anzahl der Gewinner
+  - Number of winners
+- Laufzeit
+  - Duration
+- Dauer in Minuten
+  - Duration in minutes
+- Min
+- Überschrift
+  - Heading
+- 🎉 Gewinnspiel
+  - 🎉 Competition
+- Knopf-Text
+  - Button text
+- Emoji für den Knopf
+  - Emoji for the button
+- Teilnehmen
+  - Participate
+- Beschreibung
+  - Description
+- Farbe
+  - color
+- Bild (URL)
+  - Image (URL)
+- Wird unter dem Text angezeigt.
+  - Shown under the text.
+- Gewinner per DM benachrichtigen
+  - Notify winner via DM
+- Mir eine Zusammenfassung schicken
+  - Send me a summary
+- Alles auf 0 oder leer heißt: jeder darf mitmachen. Die Bedingungen stehen später auch in der Gewinnspiel-Nachricht, damit niemand erst nach dem Klick erfährt, dass er nicht darf.
+  - Everything at 0 or empty means: everyone may take part. The conditions also appear in the giveaway message later, so nobody only learns they may not enter after clicking.
+- Rolle nötig
+  - Role required
+- Nur wer diese Rolle hat, darf teilnehmen.
+  - Only holders of this role may enter.
+- Keine Einschränkung
+  - No restriction
+- Rolle ausgeschlossen
+  - Role excluded
+- Wer diese Rolle hat, darf nicht.
+  - Anyone holding this role may not enter.
+- Niemand ausgeschlossen
+  - Nobody excluded
+- Mindestens X Nachrichten
+  - At least X messages
+- Aus dem Level-System des Servers.
+  - From the server's leveling system.
+- Mindestanzahl an Nachrichten
+- Mindestens Level X
+  - At least level X
+- Ebenfalls aus dem Level-System.
+  - Also from the leveling system.
+- Account mindestens X Tage alt
+  - Account at least X days old
+- Hält frisch erstellte Zweitaccounts draußen.
+  - Keeps freshly created alt accounts out.
+- Mindestens X Tage auf dem Server
+  - At least X days on the server
+- Wer gerade erst beigetreten ist, darf noch nicht.
+  - Anyone who just joined may not enter yet.
+- Mitglied seit mindestens so vielen Tagen
+- Vorschau
+  - Preview
+- Laufend
+  - Ongoing
+- Gerade läuft kein Gewinnspiel.
+  - No giveaway is running right now.
+- Details öffnen
+  - Open details
+- In Discord öffnen
+  - Open in Discord
+- Gewinnspiel beenden?
+  - End giveaway?
+- Jetzt auslosen
+  - Draw now
+- Gewinnspiel abbrechen?
+  - Cancel giveaway?
+- Gewinnspiel abbrechen
+  - Cancel giveaway
+- Abbrechen
+  - Cancel
+- Beendet
+  - Finished
+- Erneut auslosen?
+  - Draw again?
+- Bisherige Gewinner werden übersprungen.
+  - Previous winners are excluded.
+- Neu auslosen
+  - Draw again
+- Nach dem Teilnehmen
+  - After entering
+- Beim Aussteigen
+  - When getting out
+- Gewinnspiel schon vorbei
+  - Giveaway already over
+- Bedingungen nicht erfüllt
+  - Conditions not met
+- Private Nachricht an Gewinner
+  - Private message to winners
+- Bekanntgabe im Kanal
+  - Announcement in the channel
+- Niemand hat teilgenommen
+  - Nobody has entered
+- +10 Min
+  - +10 mins
+- +1 Std
+  - +1 hour
+- +6 Std
+  - +6 hours
+- +1 Tag
+  - +1 day
+- So sieht es aus
+  - This is what it looks like
+- Gespeichert.
+  - Saved.
+- Dieses Gewinnspiel gibt es nicht mehr.
+  - This giveaway no longer exists.
+- Zurück zur Übersicht
+  - Back to the overview
+- Zurück
+  - Back
+- Laufzeit verlängern
+  - Extend duration
+- Bitte Minuten eintragen.
+  - Please enter minutes.
+- Verlängern
+  - Extend
+- Eine negative Zahl kürzt die Laufzeit. Ein bereits abgelaufenes Gewinnspiel läuft dadurch wieder weiter.
+  - A negative number shortens the duration. An already expired giveaway will run again because of it.
+- Teilnehmer
+  - participants
+- Texte
+  - Texts
+- Bedingungen
+  - Conditions
+- Name oder ID suchen
+  - Search by name or ID
+- Extra-Lose und garantierte Gewinner stehen
+  - Extra entries and guaranteed winners are
+- Die Nachricht im Kanal
+  - The message in the channel
+- Antworten an die Teilnehmer
+  - Replies to the entrants
+- Jedes Feld leer lassen heißt: der Standardtext wird benutzt. Er steht als graue Vorschau darunter.
+  - Leaving a field empty means: the default text is used. It's shown as a grey preview underneath.
+- Zusammenfassung an den Veranstalter
+  - Summary to the organizer
+- Aussteigen erlauben (nochmal drücken)
+  - Allow opting out (press again)
+- Wer darf teilnehmen
+  - Who is allowed to participate?
+- Alles auf 0 oder leer heißt: keine Einschränkung. Die Bedingungen stehen auch in der Gewinnspiel-Nachricht, damit niemand erst nach dem Klick erfährt, dass er nicht darf.
+  - Everything at 0 or empty means: no restriction. The conditions also appear in the giveaway message, so nobody only learns they may not enter after clicking.
+- Nur wer diese Rolle hat, darf mitmachen.
+  - Only holders of this role may take part.
+- Zählt die Nachrichten aus dem Level-System dieses Servers.
+  - Counts the messages from this server's leveling system.
+- Discord-Account mindestens X Tage alt
+  - Discord account at least X days old
+- Gewinnchance anpassen
+  - Adjust your chances of winning
+- Bleibt geheim: In Discord ändert sich nichts an der Nachricht. Im Server-Protokoll wird es aber festgehalten.
+  - Stays secret: in Discord nothing about the message changes. But it is recorded in the server log.
+- Bessere Chance
+  - Better chance
+- Mehrere Lose statt einem. Gewinnen ist wahrscheinlicher, aber nicht sicher.
+  - Several entries instead of one. Winning is more likely, but not certain.
+- Gewinnt garantiert
+  - Guaranteed to win
+- Wird auf jeden Fall gezogen — belegt einen der Gewinnerplätze.
+  - Definitely drawn — takes one of the winner slots.
+- Normal wie alle
+  - Normal like everyone
+- Alles zurücksetzen, ein Los wie jeder andere.
+  - Reset everything, one entry like any other.
+- Anzahl Lose
+  - Number of lots
+- Jeder andere hat ein Los. Bei 100 Losen ist diese Person 100-mal so wahrscheinlich dran.
+  - Everyone else has one entry. With 100 entries this person is 100 times as likely to win.
+- Notiz (nur für dich)
+  - Note (just for you)
+- Warum, damit du es später noch weißt.
+  - Why — so you still know later.
+- z. B. Booster seit 2 Jahren
+  - e.g. B. Booster for 2 years

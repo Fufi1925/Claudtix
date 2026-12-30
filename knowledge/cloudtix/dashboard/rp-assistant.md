@@ -1,0 +1,361 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# RP-Assistent: Beschriftungen im Dashboard
+
+## RP-Assistent: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Aktion fehlgeschlagen.
+  - Action failed.
+- Nicknames · bestätigte Eigenangabe
+  - Nicknames · confirmed self-report
+- Eigenangabe · Besitz unbestätigt
+  - Self-reported · ownership unverified
+- Manuell zugeordnet · kein Besitznachweis
+  - Manually linked · ownership unverified
+- Widersprüchliche Zuordnung
+  - Conflicting claims
+- Wartet / weitere Nachrichten
+  - Queued / more messages
+- Wird gelesen
+  - Reading
+- Historie erfasst · Live aktiv
+  - History caught up · live active
+- Wiederholung erforderlich
+  - Retry pending
+- Historischer Scan pausiert
+  - History scan paused
+- Konfiguration gespeichert
+  - Configuration saved
+- Roblox-Zuordnung korrigiert
+  - Roblox link corrected
+- Zuordnung entfernt
+  - Link removed
+- Frage beantwortet
+  - Question answered
+- Frage mit eingeschränkter KI beantwortet
+  - Question answered with limited AI
+- Frage: Zeitlimit erreicht
+  - Question timed out
+- Roblox-Profil nicht auflösbar
+  - Roblox profile could not be resolved
+- Logformat nicht erkannt
+  - Log format not recognized
+- Server-Scan gestartet
+  - Server scan started
+- Scan pausiert
+  - Scan paused
+- Scan fortgesetzt
+  - Scan resumed
+- Scan neu gestartet
+  - Scan restarted
+- Fahrzeug
+  - Vehicle
+- Paket
+  - Package
+- Zeitänderung
+  - Time change
+- Moderationsaktion
+  - Moderation action
+- Dienstbeginn
+  - Shift start
+- Dienstende
+  - Shift end
+- Pausenbeginn
+  - Break start
+- Pausenende
+  - Break end
+- Beförderung
+  - Promotion
+- Zurückstufung
+  - Demotion
+- Teambeitritt
+  - Team join
+- Team-Ausschluss
+  - Team removal
+- Ein Kontroll-Eintrag ist nicht eindeutig. Benutzername und Anzeigename getrennt angeben.
+  - A control entry is ambiguous. Provide the username separately from the display name.
+- Ein Roblox-Profil wurde nicht gefunden.
+  - A Roblox profile could not be found.
+- RP-Assistent
+  - RP assistant
+- Lege fest, auf welche Team-, Roblox- und Spieldaten der Assistent zugreifen darf.
+  - Choose which team, Roblox and game data the assistant can access.
+- Modul aktivieren
+  - Enable module
+- Einstellungen gespeichert.
+  - Settings saved.
+- Speichern
+  - Save
+- Erneut laden
+  - Retry
+- RP-Assistent wird geladen …
+  - Loading RP assistant …
+- Premium erforderlich
+  - Premium required
+- Aktiviere Premium auf diesem Server, um RP-Daten zu verbinden und den Team-Assistenten einzurichten.
+  - Activate Premium on this server to connect RP data and configure the team assistant.
+- Server-Premium öffnen
+  - Open server Premium
+- RP-Bereiche
+  - RP sections
+- Einrichtung
+  - Setup
+- Daten und Profile
+  - Data and profiles
+- Wissen und Logs
+  - Knowledge and logs
+- Scan und Status
+  - Scan and status
+- Audit
+- Geänderte Kanäle und Rollen werden beim Speichern neu geprüft.
+  - Changed channels and roles are checked again when you save.
+- Die Ticket-KI-Anbindung ist nicht konfiguriert.
+  - The Ticket AI connection is not configured.
+- Wähle einen geschützten Fragekanal, den nur Teamrollen sehen können. CloudTIX verändert keine Kanalrechte automatisch.
+  - Choose a restricted question channel visible only to team roles. CloudTIX does not change channel permissions automatically.
+- Nicht für alle Teamrollen lesbare Quellen werden nicht verwendet:
+  - Sources not readable by all team roles are excluded:
+- Vorschau aktualisiert.
+  - Preview updated.
+- Zuordnung korrigieren
+  - Correct a link
+- Discord-Nutzer-ID
+  - Discord user ID
+- Roblox-Benutzername oder Profil-Link
+  - Roblox username or profile link
+- Zuordnung gespeichert.
+  - Link saved.
+- Manuell zuordnen
+  - Link manually
+- Das ist eine administrative Zuordnung, kein Roblox-Besitznachweis. Entfernte Zuordnungen werden nicht durch einen erneuten Scan wiederhergestellt.
+  - This is an administrative link, not proof of Roblox ownership. Removed links are not restored by a rescan.
+- Scan pausiert.
+  - Scan paused.
+- Scan angefordert. Der Fortschritt wird laufend aktualisiert.
+  - Scan requested. Progress updates automatically.
+- Suchen
+  - Search
+- Suchen …
+  - Search …
+- Wissensbereich
+  - Knowledge section
+- Log-Ereignisse
+  - Log events
+- Serverwissen
+  - Server knowledge
+- Roblox-Anzeigename
+  - Roblox display name
+- Angegebener Anzeigename
+  - Submitted display name
+- Roblox-Profil
+  - Roblox profile
+- Zuordnung oben bearbeiten.
+  - Edit the link above.
+- Bearbeiten
+  - Edit
+- Zuordnung entfernen und vor erneutem Einlesen schützen?
+  - Remove this link and prevent automatic reimport?
+- Zuordnung entfernt.
+  - Link removed.
+- Entfernen
+  - Remove
+- Ausgeführt von
+  - Actor
+- Mitglied
+  - Member
+- Ausführender
+  - Actor
+- Ziel
+  - Target
+- Vollständiger Log-Inhalt
+  - Complete log contents
+- Quelle öffnen
+  - Open source
+- Keine Einträge gefunden.
+  - No entries found.
+- Einträge
+  - records
+- Zurück
+  - Previous
+- Weiter
+  - Next
+- Erkennt Benutzernamen, @Name: und Name: mit getrenntem Anzeigenamen. Roblox-ID, Profil-Link und aktueller Anzeigename werden über Roblox ergänzt. Neue und bearbeitete Einträge werden mitgelesen.
+  - Recognizes usernames, @Name: and Name: with a separate display name. Roblox adds the ID, profile link and current display name. New and edited entries are read automatically.
+- Quellkanal
+  - Source channel
+- Kanal wählen
+  - Choose channel
+- Quellentyp
+  - Source type
+- Roblox-Kontrolle
+  - Roblox check
+- Spiel-/Team-/Schichtlogs
+  - Game / team / shift logs
+- Quelle entfernen
+  - Remove source
+- Log-Absender
+  - Log senders
+- Webhooks im ausgewählten Kanal
+  - Webhooks in the selected channel
+- Nur festgelegte Bot-/Webhook-IDs
+  - Only specified bot/webhook IDs
+- Erlaubte Bot- oder Webhook-IDs (mit Komma trennen)
+  - Allowed bot or webhook IDs (comma separated)
+- Erweiterte Feld- und Ereigniszuordnung
+  - Advanced field and event mapping
+- Feld: Ausführender
+  - Field: actor
+- Feld: Ziel
+  - Field: target
+- Feld: Aktion
+  - Field: action
+- Fremde Schicht- und Teamaktionen zuordnen
+  - Map external shift and team actions
+- Exakten Action-Text einem Ereignis zuweisen. Fremde Meldungen bleiben belegte Beobachtungen und überschreiben keine CloudTIX-Schichten.
+  - Map the exact Action text to an event. External messages remain observations and never overwrite CloudTIX shifts.
+- Action-Text
+  - Action text
+- Ereignis
+  - Event
+- Zuordnung entfernen
+  - Remove mapping
+- Neuer Action-Text
+  - New action text
+- Aktion zuordnen
+  - Map action
+- Gespeicherte Quelle prüfen
+  - Check saved source
+- Keine freigegebenen Logs in den letzten 20 Nachrichten gefunden.
+  - No trusted logs found in the last 20 messages.
+- Format nicht erkannt
+  - Unrecognized format
+- Wissensquellen einrichten
+  - Configure knowledge sources
+- Verbinde deine Quellen
+  - Connect your sources
+- Wähle zuerst, woher der Assistent seine Informationen bekommt.
+  - Start by choosing where your assistant gets its information.
+- Notruf-Hamburg-Logs
+  - Emergency Hamburg logs
+- Webhook-Kanal wählen. Aktionen und alle Embed-Inhalte werden gespeichert.
+  - Choose a webhook channel. Actions and complete embed contents are recorded.
+- Ingame-Namen mit Discord-Mitgliedern verbinden.
+  - Connect in-game names with Discord members.
+- Regeln, Abläufe und Informationen für das Team.
+  - Rules, procedures and information for your team.
+- Beim Aktivieren startet der Scan automatisch · 90 Tage Historie · neue und bearbeitete Nachrichten live
+  - Scanning starts automatically on activation · 90 days of history · new and edited messages captured live
+- Nicknames ist bereits automatisch eingebunden. Ergänze optional Logs oder Serverwissen.
+  - Nicknames is already included automatically. Optionally add logs or server knowledge.
+- Alle ausgewählten Teamrollen müssen diese Kanäle lesen können. Speichere die Einrichtung, bevor du die Quelle prüfst oder einen Scan startest.
+  - All selected team roles must be able to read these channels. Save setup before checking a source or starting a scan.
+- Team und Fragekanal
+  - Team and question channel
+- Lege fest, wer fragen darf und wo die Antworten erscheinen.
+  - Choose who can ask and where answers appear.
+- Fragekanal
+  - Question channel
+- Teamrollen auswählen
+  - Select team roles
+- Inhalt der Antworten
+  - Answer details
+- Ergänze Roblox und Spielaktionen mit deinen CloudTIX-Daten.
+  - Add CloudTIX data alongside Roblox profiles and game actions.
+- Schichten und Pausen
+  - Shifts and breaks
+- Abmeldungen und genehmigte Abwesenheiten
+  - Absences and approved leave
+- Teambeitritt, Ausschluss, Uprank und Downrank
+  - Team joins, removals, promotions and demotions
+- Die vorhandene Ticket-KI-Anbindung wird verwendet. Abmeldegründe werden nicht verarbeitet. Der Assistent führt keine Moderationsaktionen aus.
+  - Uses the existing Ticket AI connection. Absence reasons are never processed. The assistant performs no moderation actions.
+- Bereit zum Start
+  - Ready to start
+- Noch nicht gestartet
+  - Not started
+- Wartet auf Verarbeitung
+  - Queued
+- Scan läuft
+  - Scanning
+- Historie vollständig · Live aktiv
+  - History complete · live active
+- Scan abgeschlossen · Live aktiv
+  - Scan complete · live active
+- Live-Abgleich läuft
+  - Checking live updates
+- Wiederholung geplant
+  - Retry scheduled
+- Einrichtung prüfen
+  - Check setup
+- Quellrechte fehlen. Kanalrechte prüfen.
+  - Source access is missing. Check channel permissions.
+- Roblox war nicht erreichbar. Der Scan versucht es erneut.
+  - Roblox was unavailable. The scan will retry.
+- Logformat nicht erkannt. Feldzuordnung prüfen.
+  - Log format not recognized. Check the field mapping.
+- Quelle konnte nicht gelesen werden. Rechte und Verbindung prüfen.
+  - The source could not be read. Check permissions and connectivity.
+- Server-Scan
+  - Server scan
+- Server-Scan starten
+  - Start server scan
+- Pausieren
+  - Pause
+- Fortsetzen
+  - Resume
+- 90 Tage erneut lesen
+  - Rescan 90 days
+- Speichere deine Änderungen, bevor du einen Scan startest.
+  - Save your changes before starting a scan.
+- Quellen abgeschlossen
+  - Sources completed
+- Nachrichten verarbeitet
+  - Messages processed
+- Blöcke gelesen
+  - Batches read
+- Dauer
+  - Duration
+- Seit Start
+  - Since start
+- Fortschritt nach Quellen
+  - Progress by source
+- Abgeschlossene Quellen
+  - Completed sources
+- Aktualisiert alle 2 Sekunden im sichtbaren Tab. Zuletzt geprüft:
+  - Updates every 2 seconds while this tab is visible. Last checked:
+- Zugriff fehlt
+  - Access missing
+- Blöcke
+  - batches
+- Letzter Fortschritt:
+  - Last progress:
+- Leseposition:
+  - Read position:
+- Prüflauf:
+  - Scan ID:
+- Nächster Versuch in
+  - Next attempt in
+- Keine zusätzlichen Kanalquellen. Nicknames wird automatisch abgeglichen.
+  - No additional channel sources. Nicknames syncs automatically.
+- Pause stoppt das Lesen der Historie. Neue Nachrichten werden bei aktivem Modul weiterhin erfasst. Nach einem Neustart wird an der gespeicherten Position fortgesetzt.
+  - Pause stops history scanning. New messages are still ingested while the module is enabled. After a restart, scanning resumes from the saved position.
+- Noch nicht abgeglichen
+  - Not synced yet
+- Nicknames · automatische Quelle
+  - Nicknames · automatic source
+- Live verbunden
+  - Connected live
+- Abgleich folgt
+  - Sync pending
+- Bereit beim Aktivieren
+  - Ready on activation
+- Vertraute Zuordnungsquelle: bestätigte Ingame-Namen aus deinem Nicknames-Panel werden automatisch übernommen. Keine zusätzliche Kanalquelle nötig.
+  - Trusted association source: confirmed in-game names from your Nicknames panel are included automatically. No additional source channel needed.
+- Zuordnungen
+  - associations
+- Abgleich:
+  - Last sync:
+- widersprüchliche Zuordnungen prüfen. Manuelle Korrekturen behalten Vorrang.
+  - conflicting associations need review. Manual corrections take precedence.

@@ -54,6 +54,7 @@ import "@/components/dashboard/workspace-sidebar.css";
 import "@/components/dashboard/server-directory.css";
 import "@/components/dashboard/design-profile.css";
 import "@/components/dashboard/dashboard-page-header.css";
+import { isOfficialSupportGuild } from "@/lib/official-server";
 import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
@@ -106,6 +107,7 @@ function DashboardLayoutContent({
   const [dashboardAiAllowed, setDashboardAiAllowed] = useState(false);
   const [customBotAccess, setCustomBotAccess] = useState<string | null>(null);
   const [supportOperationsAllowed, setSupportOperationsAllowed] = useState(false);
+  const [supportAiAllowed, setSupportAiAllowed] = useState(false);
   useEffect(() => {
     let active = true;
     setCustomBotAccess(null);
@@ -272,12 +274,17 @@ function DashboardLayoutContent({
   }, [currentGuildId]);
 
   React.useEffect(() => {
-    if (currentGuildId !== "1530378233579704370" || !sessionUserId) {
+    if (!isOfficialSupportGuild(currentGuildId) || !currentGuildId || !sessionUserId) {
       setSupportOperationsAllowed(false);
+      setSupportAiAllowed(false);
       return;
     }
     let active = true;
     setSupportOperationsAllowed(false);
+    setSupportAiAllowed(false);
+    api.supportAiAccess(currentGuildId)
+      .then((data) => { if (active) setSupportAiAllowed(data.allowed === true); })
+      .catch(() => { if (active) setSupportAiAllowed(false); });
     api.getSupportOperationsAccess(currentGuildId)
       .then((data) => { if (active) setSupportOperationsAllowed(data.allowed === true); })
       .catch(() => { if (active) setSupportOperationsAllowed(false); });
@@ -349,7 +356,8 @@ function DashboardLayoutContent({
 
   const mainSidebarItems = currentGuildId
     ? guildWorkspaceNavigation(currentGuildId, {
-        ownerOperations: currentGuildId === "1530378233579704370" && Boolean(sessionUserId) && supportOperationsAllowed,
+        ownerOperations: isOfficialSupportGuild(currentGuildId) && Boolean(sessionUserId) && supportOperationsAllowed,
+        supportAi: isOfficialSupportGuild(currentGuildId) && Boolean(sessionUserId) && supportAiAllowed,
         ai: dashboardAiAllowed,
         supportRequests: pendingSupportRequests,
         customBot: customBotAccess === currentGuildId,

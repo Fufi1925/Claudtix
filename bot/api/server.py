@@ -17,7 +17,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette.responses import Response, RedirectResponse
 from utils.config import *
 from utils.links import PUBLIC_WEBSITE_URL, dashboard_url, normalize_public_url
-from api.routes import coins, todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
+from api.routes import coins, todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
 from api.routes import claudex, team_tools, partnerships, absences, rp_assistant, case_menu, nicknames, discord_control
 from api.routes import shift_tools, operations
 from api.routes import owner_louckup
@@ -467,6 +467,8 @@ def create_app() -> FastAPI:
     api_app.include_router(guilds.router, prefix="/guilds", tags=["Guilds"])
     api_app.include_router(dashboard_ai.router, prefix="/dashboard-ai", tags=["Dashboard AI"])
     api_app.include_router(support_operations.router, prefix="/support-operations", tags=["Support Operations"])
+    # Nur fuer den offiziellen Support-Server; die Route prueft das selbst noch einmal.
+    api_app.include_router(support_ai.router, prefix="/support-ai", tags=["Beta Ticket AI"])
     api_app.include_router(admin.router, prefix="/admin", tags=["Admin"])
     api_app.include_router(support.router, prefix="/support", tags=["Support"])
     api_app.include_router(firewall_route.router, prefix="/firewall", tags=["Firewall"])

@@ -90,8 +90,8 @@ async def attachment_context(attachments) -> str:
         except Exception:
             log.warning('Could not read ticket AI attachment of type %s', suffix)
             parts.append(f'Anhang {filename}: konnte nicht gelesen werden; Inhalt unbekannt.')
-    for start in range(0, len(images), 5):
-        batch = images[start:start + 5]
+    for start in range(0, len(images), ticket_ai.MAX_VISION_IMAGES):
+        batch = images[start:start + ticket_ai.MAX_VISION_IMAGES]
         prompt = (
             'Lies diese vom Ticket-Ersteller hochgeladenen Bilder als Problembeschreibung. '
             'Notiere sichtbare Fehlermeldungen, Produktnamen und das erkennbare Anliegen. '

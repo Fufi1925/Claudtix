@@ -1,0 +1,155 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# To-do: Beschriftungen im Dashboard
+
+## To-do: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Neue Aufgabe
+  - New task
+- To-do-Einstellungen gespeichert.
+  - To-do settings saved.
+- Die Zustellung konnte nicht bestätigt werden.
+  - Delivery could not be confirmed.
+- Aufgabe im To-do-Kanal gesendet.
+  - Task sent to the to-do channel.
+- To-do-Einstellungen laden
+  - Load to-do settings
+- Erneut laden
+  - Reload
+- To-do-Modulstatus
+  - To-do module status
+- To-do aktivieren oder deaktivieren
+  - Enable or disable tasks
+- Die Funktion wird auf diesem Server nicht ausgeführt. Deine Einstellungen bleiben erhalten und können weiter bearbeitet werden.
+  - This feature is not running on this server. Your settings are retained and can still be edited.
+- AUFGABEN FÜR DEIN TEAM
+  - TASKS FOR YOUR TEAM
+- Erstelle per
+  - Create using
+- Aufgaben für eine Abteilung. CloudTIX veröffentlicht sie mit einem Erledigt-Button im gewählten Kanal.
+  - Tasks for a department. CloudTIX posts them in the selected channel with a Done button.
+- To-do-Kanal
+  - Task channel
+- To-do-Kanal auswählen
+  - Select to-do channel
+- Embed-Farbe
+  - Embed colour
+- Automatisch löschen
+  - Delete automatically
+- Erledigte To-dos löschen
+  - Delete completed to-dos
+- Beim Abschließen wird die Aufgabenkarte aus Discord entfernt und der gespeicherte Eintrag gelöscht.
+  - Completing the task removes its card from Discord and deletes the saved entry.
+- VERZÖGERUNG
+  - DELAY
+- Aufgabenkarte
+  - Task card
+- Eigenes Embed verwenden
+  - Use custom embed
+- Gestalte eine eigene Aufgabenkarte als Embed oder Components-V2-Layout.
+  - Design a custom task card as an embed or Components v2 layout.
+- Auf Standard zurücksetzen
+  - Reset to default
+- Rollen-Zuordnung
+  - Role assignment
+- Lege fest, welche Ersteller-Rolle Aufgaben für welche Abteilungen erstellen darf. Nur Mitglieder einer zugeordneten Ersteller-Rolle können
+  - Choose which creator roles may create tasks for which departments. Only members of an assigned creator role can
+- ERSTELLER-ROLLE
+- Ersteller-Rolle auswählen
+  - Select creator role
+- ZUWEISBARE ABTEILUNGEN
+  - ASSIGNABLE DEPARTMENTS
+- Zuweisbare Rollen auswählen
+  - Select assignable roles
+- Zuordnung entfernen
+  - Remove assignment
+- Noch keine Zuordnung vorhanden. Füge eine Ersteller-Rolle und ihre Abteilungen hinzu.
+  - No assignment yet. Add a creator role and its departments.
+- Zuordnung hinzufügen
+  - Add assignment
+- So sieht deine Aufgabe aus
+  - How your task looks
+- Erledigen können die Abteilung, der Ersteller oder Mitglieder mit „Server verwalten“. Die Vorschau sendet keine Nachricht.
+  - The department, creator or members with Manage Server can complete tasks. The preview does not send a message.
+- Aufgabe in den Kanal senden
+  - Send task to channel
+- Veröffentliche eine echte Aufgabe mit der gespeicherten Aufgabenkarte im ausgewählten To-do-Kanal.
+  - Post a real task with the saved task card in the selected to-do channel.
+- Titel
+  - Title
+- Was soll erledigt werden?
+  - What needs to be done?
+- Abteilung
+  - Department
+- Abteilung auswählen
+  - Select department
+- Wähle eine Serverrolle als Abteilung. Damit du Aufgaben für sie senden kannst, muss sie einer deiner Ersteller-Rollen zugeordnet sein.
+  - Choose a server role as the department. To send tasks for it, it must be assigned to one of your creator roles.
+- Rollen-Zuordnung einrichten
+  - Set up role assignment
+- Gesendete Nachricht in Discord öffnen
+  - Open sent message in Discord
+- Du hast ungespeicherte Änderungen
+  - You have unsaved changes
+- Speichere deine Einstellungen, bevor du eine Aufgabe sendest.
+  - Save your settings before sending a task.
+- Verwerfen
+  - Discard
+- Status
+- Erstellt von
+  - Created by
+- **Offen** Abteilung: @Support Erstellt von: @Max
+  - **Open** Department: @Support Created by: @Max
+- Erledigt
+  - Done
+- Text
+- Gestalte ein Embed oder Components-V2-Layout. Die Vorschau zeigt Beispielwerte.
+  - Design an embed or Components v2 layout. The preview shows sample values.
+- Abbrechen
+  - Cancel
+- Übernehmen
+  - Apply
+- Gestalten
+  - Customize
+- Vorlagen
+  - Templates
+- Aufgaben-Vorlagen
+  - Task templates
+- Eine Vorlage ersetzt nur den Entwurf in diesem Editor. Erst Übernehmen und Speichern sichern sie.
+  - A template only replaces the draft in this editor. Apply and save it to keep it.
+- Nachrichtenformat
+  - Message format
+- Ein Formatwechsel startet mit der passenden Standardkarte.
+  - Changing format starts with the matching default card.
+- Variablen
+  - Variables
+- Klicke auf eine Variable, um sie in das zuletzt bearbeitete Textfeld einzufügen.
+  - Click a variable to insert it into the last text field you edited.
+- Variablen durchsuchen …
+  - Search variables …
+- Variablen suchen
+  - Search variables
+- Embed bearbeiten
+  - Edit embed
+- Feld entfernen
+  - Remove field
+- Feld
+  - field
+- Feld hinzufügen
+  - Add field
+- Status, Abteilung und Erledigt-Knopf werden ergänzt.
+  - Status, department and the Done button are added.
+- Baustein entfernen
+  - Remove block
+- Pflichtbestandteil: verschiebbar, nicht entfernbar.
+  - Required component: can be moved, cannot be removed.
+- Neuer Text
+  - New text
+- Link öffnen
+  - Open link
+- Tipps
+  - Tips
+- Markdown ist in Texten möglich. Beim Senden setzt CloudTIX die echten Werte ein. Status und Erledigt-Knopf bleiben Teil jeder Karte.
+  - Text supports Markdown. CloudTIX inserts the actual values when sending. Status and the Done button remain part of every card.

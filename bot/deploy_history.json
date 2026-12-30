@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a8acf2d5c5a832fd53f9dd24fd037d5af39f3ae3",
+   "at": "1798588377",
+   "subject": "Infynix-Paket wieder baubar nach der Emoji-Umstellung",
+   "body": "Der Paketbau auf GitHub brach ab, weil eine Prüfung die Datei zur\nSprachkanal-Freigabe ohne den restlichen Bot lädt. Das neue Emoji wird dort\njetzt erst bei der Reaktion geladen. Für Nutzer ändert sich nichts, der Bot\nreagiert weiterhin mit dem neuen Haken.\n\n```diff\n- Paketbau bricht bei der Prüfung der Sprachkanal-Freigabe ab\n+ Paketbau läuft durch, Reaktion nutzt weiter das neue Emoji\n```\n\nDurchgeführte Prüfungen (lokal):\n\n- Fehlgeschlagene Prüfung nachgestellt und danach bestanden.\n- 16 Tests zur neuen Nachrichtendarstellung bestanden.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgKBd6Mr9b2jqxiUJ9h"
+  },
+  {
    "commit": "eed7b6e31477bdfc633a0a74a60bba81416fd63b",
    "at": "1798588150",
    "subject": "Alle Bot-Nachrichten mit neuen Emojis und einheitlich in Components V2",

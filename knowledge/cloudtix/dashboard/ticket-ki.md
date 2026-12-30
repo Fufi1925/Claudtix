@@ -1,0 +1,236 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Ticket-KI: Beschriftungen im Dashboard
+
+## Ticket-KI: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Der KI-Dienst ist noch nicht eingerichtet. Wissen kannst du bereits speichern.
+  - The AI service has not been configured yet. You can already save knowledge.
+- Die KI hat nicht rechtzeitig geantwortet. Bitte versuche es erneut.
+  - The AI did not respond in time. Please try again.
+- Der KI-Dienst ist momentan nicht erreichbar. Dein Wissen bleibt gespeichert.
+  - The AI service is currently unavailable. Your knowledge remains saved.
+- Eine Antwort für dein Konto wird bereits verarbeitet.
+  - A reply for your account is already being processed.
+- Dieser Wissenseintrag wurde bereits gelöscht.
+  - This knowledge entry has already been deleted.
+- Das bisherige Wissen wurde inzwischen geändert. Prüfe es und sende deine Information erneut.
+  - The existing knowledge has changed. Review it and send your information again.
+- Bitte gib eine Information ein.
+  - Please enter some information.
+- Ein Wissenseintrag darf höchstens 4.000 Zeichen enthalten.
+  - A knowledge entry may contain up to 4,000 characters.
+- Die Wissensliste ist voll. Bearbeite oder lösche ältere Einträge.
+  - The knowledge list is full. Edit or delete older entries.
+- Bitte gib eine Nachricht mit höchstens 4.000 Zeichen ein.
+  - Please enter a message with up to 4,000 characters.
+- Die Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.
+  - The request could not be completed. Please try again.
+- Hinterlege zuerst Wissen im Chat oder lade eine Wissensdatei hoch.
+  - First add knowledge in the chat or upload a knowledge file.
+- Ticket-KI gespeichert.
+  - Ticket AI saved.
+- Bitte verwende eine nicht leere TXT-Datei mit höchstens 100 KB.
+  - Please use a non-empty TXT file of up to 100 KB.
+- Wissensdatei gespeichert.
+  - Knowledge file saved.
+- Nur TXT-Dateien mit höchstens 100 KB sind erlaubt.
+  - Only TXT files of up to 100 KB are allowed.
+- Binärdaten aus einem älteren Entwurf wurden entfernt. Starte den Scan erneut, um das Serverwissen vollständig neu einzulesen.
+  - Binary data from an older draft was removed. Run the scan again to read server knowledge afresh.
+- Sehr große Konfigurationen wurden auf 30 Einträge pro Bereich begrenzt
+  - Very large configurations were limited to 30 entries per section
+- Maximal 50 archivierte Threads pro Kanal geprüft
+  - Up to 50 archived threads checked per channel
+- Maximal 300 aktuelle Nachrichten pro Kanal geprüft
+  - Up to 300 recent messages checked per channel
+- Nachrichtenabruf hat das Zeitlimit erreicht
+  - Message retrieval reached its time limit
+- Kanal konnte nicht gelesen werden
+  - Channel could not be read
+- Archivierte Threads sind nicht zugänglich
+  - Archived threads are inaccessible
+- Thread-Abruf hat das Zeitlimit erreicht
+  - Thread retrieval reached its time limit
+- Dashboard-Konfiguration konnte nicht gelesen werden
+  - Dashboard configuration could not be read
+- Der Bot hat keinen Zugriff auf Nachrichteninhalte
+  - The bot has no access to message content
+- Keine lesbaren Nachrichten des Inhabers oder von Administratoren gefunden
+  - No readable messages from the owner or administrators found
+- Ticket-KI konnte nicht geladen werden
+  - Ticket AI could not be loaded
+- Prüfe die Verbindung und versuche es erneut.
+  - Check the connection and try again.
+- Erneut versuchen
+  - Try again
+- Reden
+  - Chat
+- Gespeichertes Wissen
+  - Saved knowledge
+- Server lesen
+  - Read server
+- Ticket-Antworten
+  - Ticket replies
+- Ungespeicherte Änderungen. Speichere sie im jeweiligen Bereich oder verwirf sie.
+  - Unsaved changes. Save them in the relevant section or discard them.
+- Änderungen verwerfen
+  - Discard changes
+- Dein Ticket-Assistent
+  - Your ticket assistant
+- Bringe der KI deinen Server bei. Prüfe ihr Wissen und lege fest, in welchen Tickets sie hilft.
+  - Teach the AI about your server. Review its knowledge and choose which tickets it helps with.
+- Ticket-KI aktivieren
+  - Enable Ticket AI
+- Ticket-Antworten aktiv
+  - Ticket replies enabled
+- Ticket-Antworten pausiert
+  - Ticket replies paused
+- Wissenseinträge
+  - knowledge entries
+- aktive Kategorien
+  - active categories
+- Der KI-Dienst ist noch nicht eingerichtet. Wissen speichern und den Server lesen kannst du bereits. Für KI-Antworten muss der Betreiber den Dienst einrichten.
+  - The AI service is not configured yet. You can already save knowledge and read the server. The operator must configure the service before AI replies are available.
+- Ticket-KI-Bereich
+  - Ticket AI workspace
+- Wissen teilen und Antworten testen
+  - Share knowledge and test replies
+- Dein Chat ist persönlich. Gespeichertes Wissen gilt für diesen Server.
+  - Your chat is personal. Saved knowledge applies to this server.
+- Deinen Chatverlauf löschen? Das Serverwissen bleibt erhalten.
+  - Clear your chat history? Server knowledge will be retained.
+- Löschen
+  - Delete
+- Chat leeren
+  - Clear chat
+- Was soll dein Assistent wissen?
+  - What should your assistant know?
+- Zum Beispiel: „Premium kostet auf unserem Server 5 Euro und ist im Shop erhältlich.“
+  - For example: “Premium costs 5 euros on our server and is available in the shop.”
+- Ticket-Assistent
+  - Ticket assistant
+- Wissen merken
+  - Remember knowledge
+- Antwort testen
+  - Test reply
+- Deine Aussage wird als Wissen gespeichert. Bei ähnlichen Angaben entscheidest du zuerst, ob die alte oder die neue Information bleiben soll.
+  - Your statement will be saved as knowledge. When similar information exists, you first choose whether to keep the old or new information.
+- Die KI antwortet aus dem gespeicherten Wissen. Deine Frage wird nicht als Wissenseintrag gespeichert.
+  - The AI answers from saved knowledge. Your question is not saved as a knowledge entry.
+- Nachricht an die Ticket-KI
+  - Message to Ticket AI
+- Premium kostet bei uns 5 Euro …
+  - Premium costs 5 euros here …
+- Wie viel kostet Premium?
+  - How much does Premium cost?
+- Senden
+  - Send
+- Alles, was die KI gespeichert hat
+  - Everything the AI has saved
+- Einträge aus dem Chat und manuell ergänztes Wissen. Alle bleiben bearbeitbar.
+  - Entries from the chat and manually added knowledge. All entries remain editable.
+- Eintrag hinzufügen
+  - Add entry
+- Wissen durchsuchen
+  - Search knowledge
+- Wissen durchsuchen …
+  - Search knowledge …
+- Wissenseintrag gespeichert.
+  - Knowledge entry saved.
+- Titel
+  - Title
+- Angaben
+  - Information
+- Abbrechen
+  - Cancel
+- Eintrag speichern
+  - Save entry
+- Aus deinem Server-Chat
+  - From the server coaching chat
+- Manuell hinterlegt
+  - Added manually
+- Bearbeiten
+  - Edit
+- Wissenseintrag löschen
+  - Delete knowledge entry
+- Diesen Wissenseintrag löschen?
+  - Delete this knowledge entry?
+- Keine passenden Einträge.
+  - No matching entries.
+- Noch kein Wissen gespeichert. Schreibe der KI im Chat oder füge einen Eintrag hinzu.
+  - No knowledge saved yet. Write to the AI in the chat or add an entry.
+- Importiertes Dokument
+  - Imported document
+- TXT-Datei oder geprüfter Server-Entwurf, maximal 100 KB. Ein neuer Import ersetzt nur dieses Dokument.
+  - TXT file or reviewed server draft, up to 100 KB. A new import replaces only this document.
+- TXT hochladen
+  - Upload TXT
+- Wissensdatei bearbeiten
+  - Edit knowledge document
+- Importiertes Dokument löschen? Chat-Wissen bleibt erhalten.
+  - Delete the imported document? Knowledge from the chat is retained.
+- Dokument löschen
+  - Delete document
+- Dokument speichern
+  - Save document
+- Serverwissen einlesen
+  - Read server knowledge
+- Prüfe den Entwurf vor dem Übernehmen. Nur danach darf der Assistent passende Wissensausschnitte für Antworten verwenden.
+  - Review the draft before accepting it. Only afterwards can the assistant use relevant knowledge excerpts for replies.
+- Server lesen lassen
+  - Read server
+- Scan abbrechen
+  - Cancel scan
+- Entwurf bereit · mit Einschränkungen
+  - Draft ready · with limitations
+- Entwurf bereit
+  - Draft ready
+- Scan abgebrochen
+  - Scan cancelled
+- Scan fehlgeschlagen
+  - Scan failed
+- Server wird gelesen …
+  - Reading server …
+- Kanäle geprüft
+  - channels checked
+- Admin-Nachrichten
+  - admin messages
+- übersprungen
+  - skipped
+- Der Bot konnte den Server nicht lesen. Prüfe, ob er verbunden ist und Kanalzugriff hat.
+  - The bot could not read the server. Check whether it is connected and has channel access.
+- Hinweise zu ausgelassenen Inhalten
+  - Notes about omitted content
+- Ein Teil der Serverdaten konnte nicht gelesen werden.
+  - Some server data could not be read.
+- Server-Entwurf prüfen und bearbeiten
+  - Review and edit the server draft
+- Speichern
+  - Save
+- Geprüften Entwurf übernehmen
+  - Accept reviewed draft
+- Öffnungsgrund automatisch beantworten
+  - Automatically answer the opening reason
+- Das Eröffnungsformular wird weiter im Ticket angezeigt. In aktivierten Kategorien liest die KI die Antworten und Anhänge im Hintergrund, sucht nach passendem Serverwissen und antwortet automatisch, solange kein Teammitglied übernommen hat.
+  - The opening form is still shown in the ticket. In enabled categories, the AI reads the answers and uploads in the background, searches for matching server knowledge, and replies automatically until a team member takes over.
+- Unterstützt Bilder, Textdateien, PDF mit Text und DOCX bis 5 MB pro Datei und 24 MB insgesamt. Ohne passende Antwort wird der Ersteller erwähnt und um eine genauere Beschreibung gebeten oder an das Team verwiesen. Die KI kann danach auf seine nächste Nachricht reagieren.
+  - Supports images, text files, PDFs containing text, and DOCX up to 5 MB per file and 24 MB in total. Without a matching answer, the creator is mentioned and asked to describe the issue more clearly or wait for the team. The AI can still respond to their next message.
+- Wo darf die KI antworten?
+  - Where may the AI reply?
+- Die KI hilft dem Ticket-Ersteller, bis ein Teammitglied übernimmt. Kategorien werden nach dem zugehörigen Ticket-Panel angezeigt.
+  - The AI helps the ticket creator until a team member claims the ticket. Categories are shown with their ticket panel.
+- Bisheriges Ticket-Panel
+  - Legacy ticket panel
+- Zusätzliche Antwortregeln
+  - Additional reply rules
+- Zum Beispiel: Nur Fragen zu Premium beantworten, keine Käufe auslösen.
+  - For example: Answer only questions about Premium; do not perform purchases.
+- Erstelle zuerst eine Kategorie in deinen Ticket-Panels.
+  - First create a category in your ticket panels.
+- Antwort bei fehlendem Wissen
+  - Reply when knowledge is missing
+- Danach wird das zuständige Team der Kategorie informiert. Nutzertexte bleiben so, wie du sie eingibst.
+  - The category's support team is then notified. Custom text remains exactly as you enter it.

@@ -4,6 +4,7 @@ import { boundedStream, MAX_ARCHIVE_BYTES } from "@/lib/bounded-stream";
 import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { websiteOrigin } from "@/lib/website";
+import { isOfficialSupportGuild } from "@/lib/official-server";
 /**
  * Backend-for-Frontend proxy.
  *
@@ -372,6 +373,30 @@ async function authorize(
       return { ok: false, response: deny(403, "Manage Server required.") };
     }
     return { ok: true };
+  }
+
+  if (scope === "support-ai") {
+    // Beta Ticket-KI: andere Server erhalten dieselbe Antwort wie eine unbekannte Adresse.
+    const [guildId, area, id, action] = rest;
+    const snowflake = /^[1-9][0-9]{16,19}$/;
+    const valid = isOfficialSupportGuild(guildId) && (
+      rest.length === 1 && ["GET", "PUT"].includes(request.method) ||
+      rest.length === 2 && ["access", "tickets"].includes(area) && request.method === "GET" ||
+      rest.length === 2 && ["test", "knowledge"].includes(area) && request.method === "POST" ||
+      rest.length === 3 && area === "guides" && /^[a-z0-9-]{1,60}$/.test(id) && request.method === "GET" ||
+      rest.length === 3 && area === "tickets" && snowflake.test(id) && request.method === "GET" ||
+      rest.length === 4 && area === "tickets" && snowflake.test(id) && ["refresh", "resume"].includes(action) && request.method === "POST");
+    if (!valid) return { ok: false, response: deny(404, "Not found.") };
+    const session = await sessionForRequest(request);
+    if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
+    // Der Bot prüft Teamrolle und Verwaltungsrecht anschließend selbst.
+    const access = await verifyGuildAccess(guildId, session);
+    return access.allowed ? { ok: true } : { ok: false, response: deny(access.status, access.reason) };
   }
 
   if (scope === "support-operations") {
@@ -2284,9 +2309,9 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && ["custom-bots", "music-bots"].includes(segments[1]);
-    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant", "claudex", "case-menu", "nicknames", "discord-control"].includes(segments[0]) || customBotPayload) && request.body) {
-      const smallPayload = ["partnerships", "absences", "rp-assistant", "case-menu", "nicknames", "discord-control"].includes(segments[0]);
-      const limit = segments[0] === "claudex" ? 384 * 1024 : smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
+    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant", "claudex", "case-menu", "nicknames", "discord-control", "support-ai"].includes(segments[0]) || customBotPayload) && request.body) {
+      const smallPayload = ["partnerships", "absences", "rp-assistant", "case-menu", "nicknames", "discord-control", "support-ai"].includes(segments[0]);
+      const limit = segments[0] === "claudex" ? 384 * 1024 : segments[0] === "support-ai" ? 48 * 1024 : smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
       let size = 0;
@@ -2295,7 +2320,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > limit) { await reader.cancel(); return deny(413, smallPayload ? "Request is too large (16 KiB maximum)." : customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
+        if (size > limit) { await reader.cancel(); return deny(413, smallPayload ? `Request is too large (${limit / 1024} KiB maximum).` : customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
         parts.push(decoder.decode(value, { stream: true }));
       }
       parts.push(decoder.decode());
@@ -2497,7 +2522,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     url.searchParams.set("avatar", session?.user?.image ?? "");
   }
 
-  if (((segments[0] === "dashboard-ai" && segments[2] === "connection") || ["absences", "nicknames", "discord-control"].includes(segments[0]) || ["claudex", "case-menu"].includes(segments[0]) && segments[1] !== "admin") && actorId) {
+  if (((segments[0] === "dashboard-ai" && segments[2] === "connection") || ["absences", "nicknames", "discord-control", "support-ai"].includes(segments[0]) || ["claudex", "case-menu"].includes(segments[0]) && segments[1] !== "admin") && actorId) {
     // authorize() has verified this exact guild. Never copy this proof from
     // browser headers: it is signed, actor/path/body-bound and expires in 30s.
     headers["X-Dashboard-Guild-Access"] = segments[1];

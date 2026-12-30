@@ -1,0 +1,103 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Meldungen: Eigene Nachricht
+
+## Meldung: Bitte eine gültige ID angeben.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Code konnte nicht erzeugt werden.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
+- Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Der Code muss genau 8 Zahlen enthalten.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The code must contain exactly 8 digits.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Der Status-Bot antwortet nicht (…).
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Discord oder ein anderer Dienst hat die Anfrage abgelehnt.
+- Lösung: Prüfe die Rechte des Bots im Zielkanal und versuche es erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Der Status-Bot ist nicht eingerichtet (STATUS_BOT_URL fehlt).
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
+- Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Der Status-Bot postet nur im Support-Server.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Die Nachricht ist zu groß zum Speichern.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Diese Nachricht stammt nicht vom Bot — fremde Nachrichten kann Discord nicht bearbeiten lassen.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Dieser Code existiert auf diesem Server nicht.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This code does not exist on this server.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Dieser Code existiert nicht.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Discord hat die Nachricht abgelehnt: …
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Discord hat die Änderung abgelehnt: …
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: In #… fehlt „Links einbetten“ — Embeds und Karten kämen dort leer an.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+
+## Meldung: Nachricht nicht gefunden.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Nachrichten → Eigene Nachricht

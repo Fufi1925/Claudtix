@@ -1,0 +1,531 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Support-Warteraum: Beschriftungen im Dashboard
+
+## Support-Warteraum: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Pausieren
+  - Pause
+- Anhören
+  - Play
+- Position
+- Vorschau nicht verfügbar. Versuche es erneut.
+  - Preview unavailable. Try again.
+- Eigene Audiodatei löschen und die Standardspur wiederherstellen?
+  - Delete the custom audio file and restore the default track?
+- Wiederherstellen
+  - Restore default
+- Außerhalb der Öffnungszeiten läuft die Ansage ohne Teamerwähnung. Die Standardspur ist auf Englisch.
+  - Outside opening hours, members hear this message without notifying the team. The default track is in English.
+- Premium
+- Der Bot benötigt die Rechte „Kanal ansehen“, „Verbinden“ und „Sprechen“.
+  - Allow the bot to view the channel, connect and speak.
+- Dieser Kanal ist nicht mehr verfügbar. Wähle einen anderen.
+  - This channel is unavailable. Choose another one.
+- Empfang
+  - Reception
+- Support-Warteraum aktivieren
+  - Enable the support waiting room
+- Der Bot tritt dem Kanal bei, sobald jemand wartet.
+  - The bot joins the channel when someone starts waiting.
+- Sprachkanal
+  - Voice channel
+- Sprachkanal auswählen
+  - Choose a voice channel
+- · Rechte fehlen
+  - · Missing permissions
+- Name des Raums
+  - Room name
+- Der Name erscheint in Fallnachrichten und neuen Supportkanälen.
+  - This name appears in case messages and new support channels.
+- Supportgespräch
+  - Support call
+- Vorhandene Kanäle verwenden
+  - Use existing channels
+- CloudTIX erstellt für jedes Gespräch einen privaten Kanal. Nach Fallende löscht der Bot den leeren Kanal.
+  - CloudTIX creates a private channel for each call and removes it once the case is closed and the channel is empty.
+- Wer den Fall übernimmt, holt das Mitglied in den eigenen Sprachkanal.
+  - When a team member takes the case, the bot moves the waiting member into their voice channel.
+- Kategorie
+  - Category
+- Erforderlich
+  - Required
+- Optional
+- Kategorie auswählen
+  - Choose a category
+- Alle Kategorien
+  - All categories
+- Hier erstellt der Bot die privaten Kanäle.
+  - The bot creates private channels in this category.
+- Beschränke Gespräche bei Bedarf auf eine Kategorie.
+  - You can limit calls to a single category.
+- Kanalpräfix
+  - Channel prefix
+- Beispiel
+  - Example
+- Deine Einstellungen
+  - Your settings
+- Team benachrichtigen
+  - Notify the team
+- Kein Kanal gewählt
+  - No channel selected
+- Öffnungszeiten
+  - Opening hours
+- Rund um die Uhr
+  - Around the clock
+- Wartemusik
+  - Hold music
+- CloudTIX Standard
+  - CloudTIX default
+- Termine
+  - Appointments
+- Fachgebiete und Buchungen
+  - Specialties and bookings
+- Wie läuft ein Fall ab?
+  - How does a case work?
+- Während der Öffnungszeiten hört das Mitglied Wartemusik. Das Team übernimmt den Fall in der Nachricht im gewählten Textkanal.
+  - During opening hours, members hear hold music. The team takes the case from the message in the selected text channel.
+- Verlässt das Mitglied den Warteraum vorher, bricht der Bot den Fall ab. Nach Gesprächsbeginn endet der Fall beim Verlassen des Supportkanals.
+  - Leaving the queue cancels the case. Once the call starts, leaving the support channel ends the case.
+- Das Team übernimmt, überträgt und schließt den Fall über dieselbe Nachricht.
+  - Team members take, transfer and close each case in a single message.
+- Fallnachrichten
+  - Case messages
+- Benachrichtigungskanal
+  - Notification channel
+- Keine Team-Meldungen
+  - No team notifications
+- · Schreibrecht fehlt
+  - · Cannot send messages
+- Wähle einen anderen Textkanal. Der gespeicherte ist nicht mehr verfügbar.
+  - Choose another text channel. The saved one is unavailable.
+- Support-Team-Rolle
+  - Support team role
+- Nur Serverleitung
+  - Server managers only
+- Diese Rolle darf Fälle übernehmen und kommentieren. Die Serverleitung behält Zugriff.
+  - This role can take and comment on cases. Server managers keep access.
+- Rolle für Benachrichtigungen
+  - Notification role
+- Keine Rolle erwähnen
+  - Do not mention a role
+- Der Bot erwähnt die Rolle einmal pro neuem Fall.
+  - The bot mentions this role once per new case.
+- Nur im Dienst benachrichtigen
+  - Notify on-duty staff only
+- Der Bot erwähnt bis zu 75 aktive Teammitglieder einzeln. Eine gewählte Rolle grenzt die Auswahl ein.
+  - The bot mentions up to 75 on-duty staff individually. A selected role narrows the list.
+- Ist niemand verfügbar, erstellt der Bot den Fall ohne Erwähnung.
+  - If nobody is available, the bot creates the case without mentions.
+- Aktiviere das Schichtsystem, damit dein Team Benachrichtigungen erhält.
+  - Enable shifts so your team can receive notifications.
+- Schichtsystem einrichten
+  - Set up shifts
+- Notizen und Banner
+  - Notes and banner
+- Thread für Notizen erstellen
+  - Create a notes thread
+- Alle mit Zugriff auf den Benachrichtigungskanal können mitlesen. Nutze für interne Notizen einen privaten Teamkanal.
+  - Anyone with access to the notification channel can read the thread. Use a private team channel for internal notes.
+- Wähle zuerst einen Benachrichtigungskanal.
+  - First choose a notification channel.
+- Erlaube dem Bot, öffentliche Threads zu erstellen und darin zu schreiben.
+  - Allow the bot to create public threads and post in them.
+- CloudTIX-Banner anzeigen
+  - Show the CloudTIX banner
+- Das Banner erscheint in Fallnachrichten und Bewertungsanfragen. Speichern aktualisiert auch bestehende Nachrichten.
+  - The banner appears in case messages and feedback requests. Saving also updates existing messages.
+- Mit Premium anpassbar
+  - Customizable with Premium
+- Zugriff und Sprache
+  - Access and language
+- Administrator ist aktiv. Die benötigten Kanal-, Rollen- und Threadrechte sind damit bereits abgedeckt.
+  - Administrator is enabled. Required channel, role and thread permissions are already included.
+- Erlaube dem Bot, den Kanal zu sehen, Nachrichten zu senden, den Verlauf zu lesen und Dateien anzuhängen.
+  - Allow the bot to view the channel, send messages, read message history and attach files.
+- Nach dem Gespräch erhält das Mitglied eine Direktnachricht zur Bewertung. Für alle Nachrichten gilt die Serversprache.
+  - After the call, the member receives a direct message asking for feedback. All messages use the server language.
+- Serversprache ändern
+  - Change server language
+- Zeitplan ersetzen?
+  - Replace schedule?
+- Die Vorlage ersetzt alle Zeitfenster. Der Support öffnet montags bis freitags von 09:00 bis 18:00 Uhr und bleibt am Wochenende geschlossen.
+  - This replaces all time slots with Monday to Friday, 09:00 to 18:00. Support will be closed at weekends.
+- Ersetzen
+  - Replace
+- Zeitplan verwenden
+  - Use schedule
+- Außerhalb der Zeiten hören Mitglieder die Ansage. Das Team erhält keine Benachrichtigung.
+  - Outside these hours, members hear the closed message and the team receives no notifications.
+- Der Support ist rund um die Uhr geöffnet. Deine Zeitfenster bleiben gespeichert.
+  - Support is open around the clock. Your time slots stay saved.
+- Zeitzone
+  - Time zone
+- Mo–Fr 09:00–18:00 übernehmen
+  - Use Mon–Fri 09:00–18:00
+- Geschlossen
+  - Closed
+- Beginn
+  - Start
+- Ende
+  - End
+- Zeitfenster entfernen
+  - Remove slot
+- Wähle eine andere Endzeit.
+  - Choose another end time.
+- Endet am nächsten Tag
+  - Ends the next day
+- Zeitfenster hinzufügen
+  - Add slot
+- Zeitfenster
+  - Add slot
+- Ganztägig oder über Nacht öffnen
+  - Open all day or overnight
+- Lege bis zu vier Zeitfenster je Tag fest. Für einen ganzen Tag wähle 00:00–24:00. Liegt das Ende vor dem Beginn, läuft der Zeitraum bis zum nächsten Tag.
+  - Set up to four time slots per day. Use 00:00–24:00 for a full day. An end time before the start time continues into the next day.
+- An Tagen ohne Zeitfenster bleibt der Support geschlossen. Die Zeitzone berücksichtigt die Zeitumstellung.
+  - Support stays closed on days without slots. The selected time zone accounts for daylight saving time.
+- Lautstärke im Sprachkanal
+  - Voice channel volume
+- Speichere die Lautstärke für beide Spuren. Neue Audiodateien übernimmt der Bot sofort.
+  - Save the volume for both tracks. New audio files take effect immediately.
+- Sprachpakete und FFmpeg
+  - Voice packages and FFmpeg
+- Kanal ansehen und beitreten
+  - View and join channel
+- Im Warteraum sprechen
+  - Speak in waiting room
+- Discord-Verbindung
+  - Discord connection
+- Aktualisierung alle 15 Sekunden
+  - Updates every 15 seconds
+- Warteschlange
+  - Queue
+- Gerade wartet niemand.
+  - Nobody is waiting.
+- Sobald jemand beitritt, erscheint der Name hier.
+  - Names appear here as soon as someone joins.
+- Nach einem Neustart beginnt die angezeigte Wartezeit neu.
+  - The displayed wait time resets after a restart.
+- Verbindung
+  - Connection
+- Bereit
+  - Ready
+- Verbindet …
+  - Connecting…
+- Inaktiv
+  - Idle
+- Prüfen
+  - Check
+- Neu verbinden
+  - Reconnect
+- Speichere zuerst deine Änderungen.
+  - Save your changes first.
+- Wann verbindet sich der Bot?
+  - When does the bot connect?
+- Der Bot tritt bei, sobald jemand wartet, und verlässt den leeren Raum. Discord erlaubt pro Bot und Server eine Sprachverbindung. Eine laufende Musiksitzung hat Vorrang.
+  - The bot joins when someone is waiting and leaves when the room is empty. Discord allows one voice connection per bot per server. An active music session takes priority.
+- Support
+- Aus
+  - Off
+- Geöffnet
+  - Open
+- Person
+  - person
+- Personen
+  - people
+- Verbunden
+  - Connected
+- Nächster Wechsel
+  - Next change
+- Ganztägig
+  - All day
+- Keiner
+  - None
+- Aktueller Status
+  - Current status
+- Speichere oder verwirf deine Änderungen, bevor du diese Seite verlässt.
+  - Save or discard your changes before leaving this page.
+- Speichern fehlgeschlagen.
+  - Could not save your changes.
+- Verbindung fehlgeschlagen.
+  - Could not reconnect.
+- Einrichtung
+  - Setup
+- Benachrichtigungen
+  - Notifications
+- Live-Status
+  - Live status
+- Das Modul ist aus. Schalte es oben ein, um den Warteraum zu nutzen. Deine Einstellungen bleiben erhalten.
+  - The module is off. Turn it on above to use the waiting room. Your settings are saved.
+- Der letzte Abruf ist fehlgeschlagen. Wir versuchen es in 15 Sekunden erneut.
+  - Could not update the status. Retrying in 15 seconds.
+- Warteraum-Bereiche
+  - Waiting room sections
+- Der Warteraum konnte nicht geladen werden.
+  - Could not load the waiting room.
+- Gespeichert.
+  - Saved.
+- Std.
+  - hr
+- Min.
+  - min
+- Offen
+  - Open
+- Freigabe ausstehend
+  - Pending approval
+- Angenommen
+  - Accepted
+- Genehmigt
+  - Approved
+- Abgelehnt
+  - Rejected
+- Abgesagt
+  - Cancelled
+- Übernommen
+  - Acknowledged
+- Bestanden
+  - Passed
+- Fehlgeschlagen
+  - Failed
+- Entwurf
+  - Draft
+- Teilweise übernommen
+  - Partially applied
+- Wird übernommen
+  - Applying
+- Notiz
+  - Note
+- Bisher
+  - Before
+- Geplant
+  - Proposed
+- Bereich wird geladen …
+  - Loading workspace…
+- Erneut laden
+  - Reload
+- Teamplanung
+  - Team planning
+- Fachgebiete & Termine
+  - Specialties & appointments
+- Moderationsfälle & Einsprüche
+  - Moderation cases & appeals
+- Prüfen & Freigeben
+  - Inspect & approve
+- Wochenplan
+  - Weekly plan
+- Schichttausch
+  - Swap shifts
+- Übergaben
+  - Handovers
+- Ziele und Abwesenheit
+  - Goals & absence
+- Probezeiten
+  - Probations
+- Alle Zeiten gelten für Berlin. Nach der Buchung musst du dich zum Dienstbeginn einchecken.
+  - All times use Berlin time. After booking, check in when your shift starts.
+- Berechtigungen und Änderungspakete
+  - Permissions and change packages
+- Dein Fachgebiet
+  - Your specialty
+- Vor dem Betreten des Warteraums auswählen. Neue Fälle werden an passende Supporter gemeldet.
+  - Choose before joining the waiting room. New cases notify matching supporters.
+- Ausgewählt
+  - Selected
+- Auswählen
+  - Select
+- Fachgebiet hinzufügen
+  - Add specialty
+- Bezeichnung
+  - Name
+- Deaktivieren
+  - Disable
+- Aktivieren
+  - Enable
+- Vorige Woche
+  - Previous week
+- Heute
+  - Today
+- Nächste Woche
+  - Next week
+- Wochenübersicht
+  - Week overview
+- Supporter
+- Buchung absagen
+  - Cancel booking
+- Zum Tausch anbieten
+  - Offer exchange
+- Anmelden
+  - Book
+- Zeitfenster absagen
+  - Cancel time slot
+- Schicht anbieten
+  - Offer shift
+- Supporttermin anbieten
+  - Offer appointment
+- Titel
+  - Title
+- Beginn · Berlin
+  - Start · Berlin
+- Ende · Berlin
+  - End · Berlin
+- Plätze
+  - Capacity
+- Tauschfreigabe
+  - Exchange approval
+- Leitung muss bestätigen
+  - Manager must approve
+- Direkt übernehmen
+  - Accept directly
+- Supporter · Discord-ID
+  - Supporter · Discord ID
+- Fachgebiet
+  - Specialty
+- Buchungen
+  - Bookings
+- Meine Buchungen
+  - My bookings
+- DM nicht zustellbar
+  - DM could not be delivered
+- Übernahme durch
+  - Accepted by
+- Angebot zurückziehen
+  - Withdraw offer
+- Übernehmen
+  - Accept
+- Genehmigen
+  - Approve
+- Ablehnen
+  - Reject
+- Noch keine Tauschangebote.
+  - No exchanges yet.
+- Schicht beenden & Übergabe hinterlassen
+  - End shift & leave a handover
+- Offene Fallnummern oder Links
+  - Open case IDs or links
+- Übergabe für beendete Schicht ergänzen
+  - Add handover for an ended shift
+- Schicht
+  - Shift
+- Schicht auswählen
+  - Select shift
+- Übernommen von
+  - Acknowledged by
+- Mit meiner aktiven Schicht übernehmen
+  - Accept during my active shift
+- Mein Wochenziel
+  - My weekly goal
+- Kein Ziel festgelegt
+  - No target set
+- Wochenziel pro Rolle
+  - Weekly target by role
+- Sollzeit in Minuten · 0 deaktiviert
+  - Target minutes · 0 disables
+- Abwesenheit beantragen
+  - Request absence
+- Grund
+  - Reason
+- Probezeit anlegen
+  - Create probation
+- Mitglied · Discord-ID
+  - Member · Discord ID
+- Betreuer · Discord-ID
+  - Mentor · Discord ID
+- Enddatum
+  - End date
+- Hinweis
+  - Note
+- Betreuung
+  - Mentor
+- Schichten
+  - shifts
+- Checks bestätigt
+  - checks confirmed
+- Bewerten
+  - Review
+- Entscheidung
+  - Decision
+- Nicht bestanden
+  - Failed
+- Verlängern
+  - Extend
+- Bewertung
+  - Review
+- Neues Ende · nur bei Verlängerung
+  - New end · only when extending
+- Angenommene Einsprüche dokumentieren die Entscheidung. Eine Entbannung oder Aufhebung der Maßnahme erfolgt bewusst über die vorhandenen Moderationsaktionen.
+  - Accepted appeals record the decision. Unbanning or reversing a measure is deliberately performed through the existing moderation actions.
+- Noch keine gespeicherten Moderationsfälle vorhanden. Neue bestätigte Maßnahmen erscheinen hier automatisch.
+  - No stored moderation cases yet. New confirmed actions appear here automatically.
+- Einspruch einreichen
+  - Submit appeal
+- Begründung
+  - Reason
+- Einspruch
+  - Appeal
+- Fall
+  - Case
+- Bearbeitung
+  - Reviewer
+- Unabhängigen Bearbeiter zuweisen
+  - Assign independent reviewer
+- Bearbeiter · Discord-ID
+  - Reviewer · Discord ID
+- Entscheidung dokumentieren
+  - Record decision
+- Stattgeben
+  - Accept
+- Begründung der Entscheidung
+  - Decision reason
+- Berechtigungssimulator
+  - Permission simulator
+- Kanal
+  - Channel
+- Kanal wählen
+  - Choose channel
+- Rollen-Auswirkungen prüfen
+  - Inspect role dependencies
+- Verwendungen anzeigen
+  - Show references
+- Diese Prüfung verändert keine Rechte. Discord-Abhängigkeiten und Timeouts sind berücksichtigt.
+  - This inspection changes no permissions. Discord dependencies and timeouts are included.
+- Thread-Beitritt, Archivierung und Sperrstatus können die Bedienung zusätzlich einschränken.
+  - Thread membership, archive and lock state may further restrict actions.
+- Berechnungsweg
+  - Calculation steps
+- Keine gespeicherten Verwendungen gefunden.
+  - No saved references found.
+- Änderungspaket anlegen
+  - Create change package
+- In Schichtsystem, Aktivitäts-Check und Support-Warteraum lassen sich ungespeicherte Einstellungen einem eigenen Entwurf hinzufügen. Eine andere Leitungsperson prüft und übernimmt die Änderungen hier.
+  - In Shift System, Activity Check and Support Waiting Room, add unsaved settings to your draft. Another manager reviews and applies the changes here.
+- Entfernen
+  - Remove
+- Zur Freigabe einreichen
+  - Submit for approval
+- Verwerfen
+  - Discard
+- Prüfen & Änderungen übernehmen
+  - Approve & apply changes
+- Paket ablehnen
+  - Reject package
+- Bei unterbrochener Übernahme kann nach fünf Minuten der gespeicherte Stand abgeglichen werden.
+  - After an interrupted application, reconcile the saved state after five minutes.
+- Stand abgleichen
+  - Reconcile state
+- In Änderungspaket übernehmen
+  - Add to change package
+- Einstellungen werden als Entwurf gespeichert und noch nicht angewendet.
+  - Settings are saved as a draft and are not applied yet.
+- Eigenen Entwurf wählen
+  - Choose your draft
+- Dem Entwurf hinzugefügt. Änderungen sind noch nicht live.
+  - Added to draft. Changes are not live yet.
+- Hinzufügen
+  - Add
+- Entwürfe & Freigaben öffnen
+  - Open drafts & approvals
+- Schließen
+  - Close

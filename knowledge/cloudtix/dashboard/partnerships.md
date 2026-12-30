@@ -1,0 +1,197 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Partnerschaften: Beschriftungen im Dashboard
+
+## Partnerschaften: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Die Aktion ist fehlgeschlagen. Bitte aktualisieren.
+  - The action failed. Please refresh.
+- Offen
+  - Pending
+- Bestätigung ausstehend
+  - Awaiting confirmation
+- Aktiv
+  - Active
+- Abgelehnt
+  - Declined
+- Zurückgezogen
+  - Withdrawn
+- Beendet
+  - Ended
+- Anfrage gesendet
+  - Request sent
+- Konfiguration gespeichert
+  - Configuration saved
+- Annehmen
+  - Accept
+- Ablehnen
+  - Decline
+- Bestätigen
+  - Confirm
+- Zurückziehen
+  - Withdraw
+- Partnerschaft beenden
+  - End partnership
+- Wird zugestellt
+  - Queued
+- Wird gesendet
+  - Sending
+- Zugestellt
+  - Delivered
+- Nicht zugestellt
+  - Not delivered
+- Zustellung unbestätigt
+  - Delivery unconfirmed
+- Owner-DMs gesperrt
+  - Owner DMs blocked
+- Kanal nicht erreichbar
+  - Channel unavailable
+- Server nicht erreichbar
+  - Server unavailable
+- Discord hat die Zustellung nicht bestätigt. Keine automatische Wiederholung.
+  - Discord did not confirm delivery. No automatic retry.
+- Zustellung fehlgeschlagen
+  - Delivery failed
+- Kein zusätzlicher Kanal
+  - No additional channel
+- Zusätzlicher Ereigniskanal (optional)
+  - Additional event channel (optional)
+- Kanal für diese Partnerschaft
+  - Channel for this partnership
+- Erstellt am
+  - Created
+- Wartet auf den anderen Server
+  - Waiting for the other server
+- COMMUNITY
+- Partnerschaften
+  - Partnerships
+- Verwalte Partneranfragen und bestehende Partnerschaften mit anderen Servern.
+  - Manage partnership requests and your existing server partnerships.
+- Modul aktivieren
+  - Enable module
+- Einstellungen gespeichert.
+  - Settings saved.
+- Speichern
+  - Save
+- Partnerschaftsbereiche
+  - Partnership sections
+- Konfiguration
+  - Configuration
+- Anfragen
+  - Requests
+- Partner
+  - Partners
+- Audit-Logs
+  - Audit logs
+- Aktualisieren
+  - Refresh
+- Partnerschaften werden geladen …
+  - Loading partnerships …
+- Das Modul ist aus. Aktiviere und speichere es, um Anfragen zu senden oder anzunehmen. Bestehende Partnerschaften kannst du weiterhin beenden.
+  - The module is off. Enable it and save to send or accept requests. You can still end existing partnerships.
+- Deine Konfiguration enthält ungespeicherte Änderungen.
+  - Your configuration has unsaved changes.
+- Dein Partnerschaftsprofil
+  - Your partnership profile
+- Einladungslink und Vorstellung werden mit dem anderen Server geteilt. Der Bot muss auf beiden Servern sein.
+  - Your invite and introduction are shared with the other server. The bot must be on both servers.
+- Einladungslink deines Servers
+  - Your server invite
+- Servervorstellung
+  - Server introduction
+- Emoji auswählen
+  - Choose emoji
+- Partnerschaftskanal
+  - Partnership channel
+- Zusätzlich zu den Owner-DMs sendet der Bot Ereignisse in diesen Kanal. Die Auswahl wird für neue Anfragen übernommen.
+  - In addition to owner DMs, the bot sends events to this channel. The selection applies to new requests.
+- Offen für neue Verbindungen?
+  - Open to new connections?
+- Partnerschaftsanfragen sind standardmäßig ausgeschaltet. Nur mit deiner Zustimmung können andere Server dir Anfragen senden.
+  - Partnership requests are off by default. Other servers can only send you requests after you opt in.
+- Anfragen empfangen
+  - Receive requests
+- Nach dem Speichern aktiviert
+  - Enabled when saved
+- Ausgeschaltet
+  - Disabled
+- So funktioniert es
+  - How it works
+- Server-ID eingeben und Anfrage senden.
+  - Enter the server ID and send a request.
+- Der Owner entscheidet im Dashboard.
+  - The owner decides in the dashboard.
+- Der Absender bestätigt – beide erhalten eine DM.
+  - The sender confirms — both owners receive a DM.
+- Bis zu 10 neue Anfragen pro Stunde. Nach Ablehnung, Rücknahme oder Beendigung gilt für dieses Serverpaar eine Pause von 24 Stunden.
+  - Up to 10 new requests per hour. After decline, withdrawal or termination, this server pair has a 24-hour cooldown.
+- Neue Anfrage senden
+  - Send a new request
+- Neue Partnerschaft anfragen
+  - Request a partnership
+- Anfrage gesendet. Der Owner wird benachrichtigt.
+  - Request sent. The owner will be notified.
+- Server-ID
+  - Server ID
+- Nachricht (optional)
+  - Message (optional)
+- Partnerschaftsnachricht
+  - Partnership message
+- Der Zielserver muss das Modul und den Empfang von Anfragen aktiviert haben. Anfragen an den eigenen Server sind nicht möglich.
+  - The target server must have enabled the module and incoming requests. You cannot request your own server.
+- Abbrechen
+  - Cancel
+- Anfrage absenden
+  - Send request
+- Eingehend
+  - Incoming
+- Ausgehend
+  - Outgoing
+- Keine weiteren Anfragen.
+  - No further requests.
+- Keine eingehenden Anfragen.
+  - No incoming requests.
+- Keine ausgehenden Anfragen.
+  - No outgoing requests.
+- Aktive Partnerschaften
+  - Active partnerships
+- Hier wachsen neue Verbindungen.
+  - New connections start here.
+- Nach Annahme und Bestätigung erscheint euer Partner hier.
+  - Once accepted and confirmed, your partner appears here.
+- Zu den Anfragen
+  - View requests
+- Nachvollziehbar, Schritt für Schritt
+  - A clear record of every step
+- Alle Änderungen mit Zeitpunkt und handelnder Discord-ID.
+  - Every change with its timestamp and the acting Discord ID.
+- Durch
+  - By
+- Gelöschtes Konto
+  - Deleted account
+- Noch keine Ereignisse.
+  - No events yet.
+- Letzte Benachrichtigungen für diesen Server
+  - Latest notifications for this server
+- Fehlgeschlagene DMs ändern den Status der Partnerschaft nicht. Im Dashboard bleibt jede Anfrage verfügbar.
+  - Failed DMs do not change the partnership status. Every request remains available in the dashboard.
+- Owner-DM
+  - Owner DM
+- Ereigniskanal
+  - Event channel
+- Zurück
+  - Previous
+- Seite
+  - Page
+- Weiter
+  - Next
+- Der anfragende Server bestätigt anschließend noch einmal. Danach ist eure Partnerschaft aktiv.
+  - The requesting server will confirm once more. Your partnership will then be active.
+- Damit wird die Partnerschaft aktiv. Beide Owner erhalten eine Benachrichtigung.
+  - This activates the partnership. Both owners will be notified.
+- Diese Änderung wird für beide Server gespeichert und die Owner werden benachrichtigt.
+  - This change is saved for both servers and the owners will be notified.
+- Partnerschaft aktualisiert.
+  - Partnership updated.

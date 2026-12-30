@@ -27,7 +27,10 @@ API_KEY_ENV = "GROQ_TICKET_AI_KEY"
 MODEL_ENV = "GROQ_TICKET_AI_MODEL"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
 VISION_MODEL_ENV = "GROQ_TICKET_AI_VISION_MODEL"
-DEFAULT_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+# Groq hat Llama 4 Scout am 17.07.2026 abgeschaltet; Qwen liest mit demselben Schluessel Bilder.
+DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b"
+VISION_FALLBACK_MODELS = ("qwen/qwen3.8-27b", "meta-llama/llama-4-scout-17b-16e-instruct")
+MAX_VISION_IMAGES = 3
 FALLBACK_MODELS = ("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_KNOWLEDGE_BYTES = 100_000
@@ -164,6 +167,18 @@ def model_candidates() -> list[str]:
     return result
 
 
+def vision_candidates() -> list[str]:
+    """Eingestelltes Bildmodell zuerst, danach die bekannten Modelle."""
+    configured = os.getenv(VISION_MODEL_ENV, "").strip()
+    return list(dict.fromkeys(model for model in (configured, *VISION_FALLBACK_MODELS) if model))
+
+
+def visible_text(text: str) -> str:
+    """Manche Modelle schreiben ihre Zwischenschritte in <think>; Nutzer sehen sie nie."""
+    text = re.sub(r"<think>.*?</think>", "", str(text), flags=re.S | re.I)
+    return re.sub(r"<think>.*\Z", "", text, flags=re.S | re.I).strip()
+
+
 def _groq_error(response: httpx.Response) -> str:
     """Return a useful provider error without ever echoing credentials."""
     detail = ""
@@ -250,7 +265,7 @@ async def generate_text(
 
         empty_responses: list[str] = []
         last_status = None
-        models = [os.getenv(VISION_MODEL_ENV, "").strip() or DEFAULT_VISION_MODEL] if image_urls else model_candidates()
+        models = vision_candidates() if image_urls else model_candidates()
         for model in models:
             content = ([{"type": "text", "text": prompt}] + [
                 {"type": "image_url", "image_url": {"url": url}} for url in image_urls
@@ -277,7 +292,8 @@ async def generate_text(
                     "include_reasoning": False,
                 })
             else:
-                payload["max_tokens"] = max_tokens
+                # Qwen denkt sichtbar mit und braucht dafuer eine Reserve.
+                payload["max_tokens"] = max(max_tokens, 2400) if model.startswith("qwen/") else max_tokens
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
             response = await post_with_rate_limit(payload)
@@ -308,8 +324,9 @@ async def generate_text(
                     str(part.get("text", "")) if isinstance(part, dict) else str(part)
                     for part in text
                 )
-            if str(text or "").strip():
-                return str(text).strip()
+            text = visible_text(text or "")
+            if text:
+                return text
             # Never expose prompts or provider identifiers, but retain enough
             # metadata for the admin test to explain an empty completion.
             usage = body.get("usage", {}) if isinstance(body, dict) else {}

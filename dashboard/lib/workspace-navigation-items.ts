@@ -10,6 +10,7 @@ import type { WorkspaceNavigationItem } from "@/components/dashboard/workspace-n
 /** Keep each group short enough to scan on a phone. */
 export function guildWorkspaceNavigation(guildId: string, access: {
   ownerOperations: boolean;
+  supportAi?: boolean;
   ai: boolean;
   supportRequests: number;
   customBot?: boolean;
@@ -108,6 +109,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
     ] },
     { name: "Support", icon: LifeBuoy, items: [
       { name: "Tickets", href: `${root}/tickets`, icon: Ticket, keywords: "support ticket panel" },
+      ...(access.supportAi ? [{ name: "Beta Ticket-KI", href: `${root}/beta-ticket-ki`, icon: Bot, keywords: "ki ai assistent wissen support eskalation" }] : []),
       { name: "Bewerbungen", href: `${root}/applications`, icon: FileText, keywords: "application formular" },
       { name: "Support-Warteraum", href: `${root}/supportqueue`, icon: Headphones, keywords: "support warteraum warteschlange öffnungszeiten wartemusik audio hilfe" },
     ] },

@@ -1,0 +1,192 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Hilfe: Beschriftungen im Dashboard
+
+## Hilfe: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Entscheidung offen
+  - Decision pending
+- Zugriff aktiv
+  - Access active
+- Abgelehnt
+  - Rejected
+- Geschlossen
+  - Closed
+- Dialog schließen
+  - Close dialog
+- Die Support-Anfrage wurde abgelehnt.
+  - The support request was rejected.
+- Supportfall geschlossen. Der Support-Zugriff wurde entzogen.
+  - Support case closed. Support access has been revoked.
+- Nachricht gesendet.
+  - Message sent.
+- DEIN SERVER / HILFE
+  - YOUR SERVER / HELP
+- Hilfe & Support
+  - Help & support
+- Finde Antworten, richte deinen Server ein und behalte persönliche Support-Freigaben im Blick.
+  - Find answers, set up your server and track personal support authorizations.
+- Discord-Support
+  - Discord support
+- Hilfe-Bereiche
+  - Help sections
+- Direkt zum richtigen Bereich
+  - Straight to the right section
+- Die wichtigsten Anlaufstellen für deinen Server.
+  - Your server's main destinations.
+- Dokumentation
+  - Documentation
+- Module und Einrichtung verständlich erklärt.
+  - Clear explanations of modules and setup.
+- Befehle
+  - Commands
+- Finde den passenden CloudTIX-Befehl.
+  - Find the right CloudTIX command.
+- Servereinstellungen
+  - Server settings
+- Grundlagen und Bot-Konfiguration verwalten.
+  - Manage the basics and bot configuration.
+- Bot-Logs
+  - Bot logs
+- Protokolle und Log-Kanäle konfigurieren.
+  - Configure logs and log channels.
+- Dein Einstieg in CloudTIX
+  - Getting started with CloudTIX
+- Drei Schritte, die dir bei der Einrichtung helfen.
+  - Three steps to help you get started.
+- Rechte prüfen
+  - Check permissions
+- CloudTIX muss die gewünschten Kanäle sehen und für seine Aufgaben die passenden Discord-Rechte haben.
+  - CloudTIX needs access to the relevant channels and the Discord permissions required for its tasks.
+- Module einrichten
+  - Set up modules
+- Öffne einen Tab in der Sidebar, aktiviere das Modul und passe seine Einstellungen an.
+  - Open a tab in the sidebar, enable the module and adjust its settings.
+- Mit AutoMod starten
+  - Get started with AutoMod
+- Speichern & nachvollziehen
+  - Save & track
+- Speichere deine Änderungen. Prüfe bei Problemen die angezeigten Hinweise und die Bot-Logs.
+  - Save your changes. If you encounter problems, check the displayed hints and bot logs.
+- Noch keine Lösung gefunden?
+  - Still need a solution?
+- Schicke uns im Discord-Support die Server-ID, das betroffene Modul und die Fehlermeldung. So können wir das Problem schneller einordnen.
+  - Send your server ID, affected module and error message to Discord support. This helps us understand the issue faster.
+- Server-ID
+  - Server ID
+- Server-ID kopieren
+  - Copy server ID
+- Server-ID kopiert.
+  - Server ID copied.
+- Kopieren nicht möglich. Du kannst die Server-ID markieren.
+  - Cannot copy. You can select the server ID manually.
+- Kopieren
+  - Copy
+- Support öffnen
+  - Open support
+- Häufige Fragen
+  - Frequently Asked Questions
+- Antworten auf typische Fragen zu Einrichtung und Zugriff.
+  - Answers to common questions about setup and access.
+- Hilfe durchsuchen
+  - Search help
+- Frage oder Stichwort suchen …
+  - Search questions or keywords …
+- Keine passende Antwort
+  - No matching answer
+- Probiere ein anderes Stichwort oder öffne den Discord-Support.
+  - Try another keyword or open Discord support.
+- Suche zurücksetzen
+  - Reset search
+- Offene Anfragen
+  - Open requests
+- Warten auf deine Entscheidung
+  - Waiting for your decision
+- Aktive Supportfälle
+  - Active support cases
+- Temporärer Dashboard-Zugriff
+  - Temporary dashboard access
+- Abgeschlossene Fälle
+  - Closed cases
+- Geschlossen und Zugriff entzogen
+  - Closed and access revoked
+- Deine Supportfälle
+  - Your support cases
+- Offene Entscheidungen stehen zuerst.
+  - Pending decisions appear first.
+- Supportfälle filtern
+  - Filter support cases
+- Supportfälle aktualisieren
+  - Refresh support cases
+- Supportfälle werden geladen …
+  - Loading support cases …
+- Supportfälle konnten nicht geladen werden
+  - Support cases could not be loaded
+- Erneut laden
+  - Reload
+- Support-Freigaben sind Sache des Serverinhabers
+  - The server owner manages support authorizations
+- Du kannst die Hilfe und den Discord-Support nutzen. Supportfälle und Freigaben werden vom Serverinhaber verwaltet.
+  - You can use help and Discord support. Support cases and permissions are managed by the server owner.
+- Ablehnen
+  - Reject
+- Annehmen
+  - Accept
+- Zugriff beenden
+  - End access
+- Noch keine Nachrichten in diesem Fall.
+  - No messages in this case yet.
+- Dein Feedback
+  - Your feedback
+- Nachricht an das Support-Team
+  - Message to the support team
+- Beschreibe das Problem oder ergänze weitere Informationen …
+  - Describe the issue or add more information …
+- Du kontrollierst die Freigabe
+  - You control access
+- Der Serverinhaber prüft und beantwortet Support-Anfragen.
+  - The server owner reviews and answers support requests.
+- Anfrage prüfen
+  - Review request
+- Name, Rolle und Nachrichten des Supporters zeigen dir, worum es geht.
+  - The support agent's name, role and messages explain the request.
+- Bewusst entscheiden
+  - Make an informed choice
+- Mit „Annehmen“ erteilst du den Zugriff für diesen Fall. Eine Ablehnung erteilt keine Freigabe.
+  - Accept grants access for this case. Decline does not grant access.
+- Schließe den Fall, wenn die Hilfe beendet ist. Die Support-Freigabe endet sofort.
+  - Close the case when support is finished. Support access ends immediately.
+- Was die Freigabe bedeutet
+  - What authorization means
+- Server-Dashboard & Diagnosen
+  - Server dashboard & diagnostics
+- Der zugewiesene Supporter kann die Servereinstellungen einsehen und Probleme untersuchen.
+  - The assigned support agent can view server settings and investigate issues.
+- Scans ändern nichts automatisch
+  - Scans do not change anything automatically
+- Diagnosen prüfen beispielsweise Bot-Rechte, Rollen und Verbindungen.
+  - Diagnostics check items such as bot permissions, roles and connections.
+- Geschützte Inhaber-Bereiche
+  - Protected owner sections
+- Die Vergabe von Dashboard-Zugriff und Inhaber-Bereiche bleiben geschützt.
+  - Dashboard access management and owner sections remain protected.
+- Eine Support-Freigabe vergibt keine Discord-Rolle.
+  - Support authorization does not assign a Discord role.
+- Der Supporter erhält durch diese Anfrage keinen Dashboard-Zugriff. Prüfe seine Nachricht, bevor du entscheidest.
+  - This request does not grant the support agent dashboard access. Review their message before deciding.
+- Abbrechen
+  - Cancel
+- Support-Zugriff freigegeben
+  - Support access granted
+- Zu den Supportfällen
+  - Go to support cases
+- Supportfall abschließen
+  - Complete support case
+- Mit dem Schließen endet der Support-Zugriff. Bewerte die Hilfe von 1 bis 10 und gib optional Feedback.
+  - Closing ends support access. Rate the help from 1 to 10 and optionally leave feedback.
+- Deine Bewertung
+  - Your rating
+- Was hat dir geholfen? Was können wir besser machen?
+  - What helped you? What could we improve?

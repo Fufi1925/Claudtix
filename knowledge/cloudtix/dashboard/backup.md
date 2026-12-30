@@ -1,0 +1,200 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Sicherung: Beschriftungen im Dashboard
+
+## Sicherung: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- nicht enthalten
+  - not included
+- Wird geladen …
+  - Loading …
+- Kanäle
+  - Channels
+- Ohne Kategorie
+  - No category
+- Keine Kanäle.
+  - No channels.
+- Rollen
+  - Roles
+- Keine Rollen.
+  - No roles.
+- Keine Einstellungen gesichert.
+  - No settings saved.
+- Nachrichten
+  - Messages
+- Sicherung wiederherstellen
+  - Restore backup
+- Wiederherstellungsart
+  - Restore mode
+- Auffüllen
+  - Fill missing
+- Bestehende Rollen und Kanäle behalten. Fehlendes mit Kategorie, Reihenfolge und Berechtigungen aus dem Backup ergänzen.
+  - Keep existing roles and channels. Add missing items with their backed-up category, order and permissions.
+- Neu aufbauen
+  - Rebuild
+- Alles zuerst löschen: Löschbare Kanäle und Rollen entfernen und aus dem Backup neu aufbauen. Nachrichten in gelöschten Kanälen gehen unwiderruflich verloren.
+  - Delete first: remove deletable channels and roles and rebuild the backup. Messages in deleted channels are permanently lost.
+- Der Bot unterstützt Auffüllen noch nicht. Bitte zuerst den Bot aktualisieren und neu starten.
+  - The bot does not support fill mode yet. Update and restart the bot first.
+- Berechtigungen auffrischen
+  - Refresh permissions
+- Gesicherte Rollen- und Kanalrechte auch bei vorhandenen Einträgen angleichen. Zusätzliche Rollen, Kanäle und zusätzliche Rechte-Einträge bleiben erhalten.
+  - Also restore backed-up permissions on existing items. Extra roles, channels and extra overwrite entries remain.
+- Dashboard-Einstellungen auch wiederherstellen
+  - Also restore dashboard settings
+- Fehlende Dashboard-Einstellungen ergänzen
+  - Fill missing dashboard settings
+- Automod, Tickets, Begrüßung und alles andere, was in dieser Sicherung steckt.
+  - Automod, tickets, welcome and everything else this backup contains.
+- Nur fehlende Konfigurationseinträge ergänzen. Vorhandene Einstellungen bleiben erhalten. Verweise auf neue Rollen und Kanäle werden zugeordnet.
+  - Add only missing configuration rows. Existing settings remain. References are mapped to restored roles and channels.
+- Dashboard-Einstellungen
+  - Dashboard settings
+- Nachrichten zurückschreiben
+  - Restore messages
+- Mit Premium. Beim Auffüllen nur in neu angelegten Kanälen, damit keine Nachrichten doppelt gesendet werden. Nachrichten werden mit neuem Datum neu gepostet.
+  - Premium only. Fill mode restores messages only in newly created channels to avoid duplicates. Messages are reposted with a new timestamp.
+- Löschen und wiederherstellen
+  - Delete and restore
+- Auffüllen starten
+  - Start filling
+- Abbrechen
+  - Cancel
+- Sicherung wird erstellt.
+  - Backup is being created.
+- Löschen
+  - Delete
+- Gelöscht.
+  - Deleted.
+- Wiederherstellung läuft.
+  - Restore in progress.
+- Sicherungen nicht erreichbar
+  - Backups unavailable
+- Die Sicherungen konnten nicht geladen werden.
+  - Could not load the backups.
+- Erneut laden
+  - Reload
+- Backup-Status aktualisieren
+  - Refresh backup status
+- Server sichern.
+  - Back up server.
+- Bewahre deine Einrichtung auf und stelle einen früheren Stand wieder her.
+  - Keep your setup safe and restore an earlier version.
+- Backup-Übersicht
+  - Backup overview
+- Gespeicherte Sicherungen
+  - Saved backups
+- Gesicherte Daten
+  - Backed-up data
+- Letzte Sicherung
+  - Last backup
+- Backup-Bereiche
+  - Backup sections
+- Neue Sicherung
+  - New backup
+- Speichere den aktuellen Stand deines Servers.
+  - Save your server's current state.
+- Nachrichten einschließen
+  - Include messages
+- Deine Einrichtung bleibt greifbar.
+  - Keep your setup within reach.
+- Prüfe den Inhalt, bevor du einen Stand wiederherstellst.
+  - Review the contents before restoring a version.
+- Stand sichern
+  - Save snapshot
+- Kanäle, Rollen, Berechtigungen und Dashboard-Einstellungen aufbewahren.
+  - Preserve channels, roles, permissions and dashboard settings.
+- Inhalt ansehen
+  - View content
+- Die Vorschau zeigt dir, was in einer Sicherung enthalten ist.
+  - The preview shows what a backup contains.
+- Gezielt wiederherstellen
+  - Restore selected items
+- Wähle deine Optionen und bestätige die Wiederherstellung.
+  - Choose your options and confirm the restoration.
+- Deine Sicherungen
+  - Your backups
+- Gespeicherte Stände dieses Servers.
+  - Saved versions of this server.
+- Sicherungen neu laden
+  - Reload backups
+- Kennung oder Notiz suchen …
+  - Search ID or note …
+- Sicherungen suchen
+  - Search backups
+- Vorschau
+  - Preview
+- Wiederherstellen
+  - Restore
+- Automatisch sichern
+  - Automatically back up
+- Ein regelmäßiger Stand, ohne jedes Mal selbst daran zu denken.
+  - Regular backups without having to remember each time.
+- Automatik aktivieren
+  - Enable automatic mode
+- Änderungen werden direkt gespeichert.
+  - Changes are saved immediately.
+- Zeitplan
+  - Schedule
+- Alle 6 Stunden
+  - Every 6 hours
+- Alle 12 Stunden
+  - Every 12 hours
+- Täglich
+  - Daily
+- Alle 3 Tage
+  - Every 3 days
+- Wöchentlich
+  - Weekly
+- Monatlich
+  - Monthly
+- Ältesten Stand ersetzen
+  - Replace oldest backup
+- Wenn alle Plätze belegt sind, wird die älteste Sicherung gelöscht. Ohne diese Option pausiert die Automatik.
+  - When all slots are full, the oldest backup is deleted. Without this option, automatic backups pause.
+- Nachrichten mitsichern
+  - Also back up messages
+- Benötigt mehr Zeit und Speicherplatz.
+  - Requires more time and storage.
+- Letzter Lauf
+  - Last run
+- Der aktuelle Stand deiner Automatik.
+  - The current state of your automatic backups.
+- Status
+- Zuletzt gesichert
+  - Last backed up
+- Belegte Plätze
+  - Used slots
+- Dein Server. Regelmäßig gesichert.
+  - Your server. Backed up regularly.
+- Server-Premium öffnen
+  - Open server Premium
+- Was gesichert wird
+  - What gets backed up
+- Die Einrichtung, die deine Community zusammenhält.
+  - The setup that brings your community together.
+- Serverstruktur
+  - Server structure
+- Kategorien, Kanäle und ihre Berechtigungen.
+  - Categories, channels and their permissions.
+- Rollen und deren Rechte.
+  - Roles and their permissions.
+- Die gespeicherte Konfiguration deiner Module.
+  - Your modules' saved configuration.
+- Nachrichten mit Premium
+  - Messages with Premium
+- Mitglieder und ihre Rollenzuordnung sind nicht enthalten. Nachrichten werden als neue Beiträge wiederhergestellt, nicht als Originale.
+  - Members and their role assignments are not included. Messages are restored as new posts, not originals.
+- Gratis & Premium
+  - Free & Premium
+- Der passende Umfang für deinen Server.
+  - The right plan for your server.
+- Funktion
+  - Function
+- Gratis
+  - Free
+- Premium
+- Premium ansehen
+  - View Premium

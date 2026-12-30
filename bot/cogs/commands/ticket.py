@@ -34,6 +34,8 @@ from utils.panels import from_embed, from_view
 from utils.ticket_cards import Panel, container, GRAY, icon, tr as ticket_tr, safe as ticket_safe, closed_card, transcript_card, notice
 from utils.links import dashboard_url
 from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal, preferences as ticket_preferences, disable_message
+from utils import support_ai_store
+from utils.official_server import is_official
 from utils import dashboard_roles, feature_gates, ticket_ai, ticket_notify, ticket_settings, guild_locale, dm_preferences
 from discord.ui import ActionRow, LayoutView, Separator, TextDisplay
 
@@ -541,6 +543,8 @@ class TicketCog(commands.Cog, name="Ticket System"):
             or ticket["closed_at"] is not None
             or ticket["is_claimed"]
             or int(ticket["creator_id"]) != message.author.id
+            # Auf dem Support-Server antwortet entweder die Beta oder diese KI, nie beide.
+            or await support_ai_store.active(message.guild.id)
             or not (await asyncio.to_thread(self.db.run_locked, ticket_ai.may_answer, self.db.conn, message.channel.id, skip_cooldown=message.channel.id in self._ai_clarifications))
         ):
             return
@@ -597,7 +601,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 'JOIN ticket_ai_categories c ON c.guild_id=s.guild_id AND c.category_id=? WHERE s.guild_id=?',
                 (category_id, message.guild.id),
             ))
-            if (not active or not active['enabled'] or not active['category_enabled']
+            if (not active or not active['enabled'] or not active['category_enabled'] or await support_ai_store.active(message.guild.id)
                     or (opening and not active['answer_opening_reason'])
                     or not guild_modules.is_enabled(message.guild.id, 'tickets')
                     or not ticket_ai.pilot_available(message.guild.id)):
@@ -675,8 +679,10 @@ class TicketCog(commands.Cog, name="Ticket System"):
         self._ai_pending_messages.pop(channel_id, None)
         self._ai_clarifications.discard(channel_id)
 
-    def schedule_opening_ai(self, channel, creator, answers):
+    def schedule_opening_ai(self, channel, creator, answers, category_id=0):
         """Do not make ticket creation wait for upload reading or model requests."""
+        if is_official(channel.guild.id) and (support := getattr(self, 'bot', None) and self.bot.get_cog('Support AI')):
+            self.track_opening_ai_task(support.opened(channel, creator, answers, category_id))
         if not any(str(answer.get('value') or '').strip() or answer.get('attachments') for answer in answers or []):
             return
         message = SimpleNamespace(guild=channel.guild, channel=channel, author=creator, content='', attachments=[], id=None)
@@ -1394,7 +1400,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         created_message = render_template(panel_config["created_message"])[:1900]
         await inter.followup.send(view=Panel(f'{SUCCESS_EMOJI} Your ticket is ready', created_message,
             buttons=[discord.ui.Button(label='Go to ticket', url=ch.jump_url, emoji=MESSAGE)]), ephemeral=True)
-        self.schedule_opening_ai(ch, user, answers)
+        self.schedule_opening_ai(ch, user, answers, cat_id)
         return ch
 
     @commands.hybrid_group(name="ticket", description="Main command group for the ticket system.")
@@ -1587,6 +1593,8 @@ class TicketActionsView(discord.ui.View):
 
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE open_tickets SET closed_by_id=?, closed_at=? WHERE channel_id=?", (i.user.id, datetime.now().isoformat(), self.ch_id)))
         self.cog.forget_opening_ai(self.ch_id)
+        if is_official(i.guild.id) and (support := self.cog.bot.get_cog('Support AI')):
+            self.cog.track_opening_ai_task(support.closed(self.ch_id))
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE user_ticket_counts SET ticket_count=MAX(0,ticket_count-1) WHERE guild_id=? AND user_id=?", (i.guild.id,t['creator_id'])))
         await log_ticket_action(self.cog.db, i.guild, i.user, "Closed", f"Ticket {i.channel.mention} (Category: {category_name})")
 

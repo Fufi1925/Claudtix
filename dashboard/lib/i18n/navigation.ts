@@ -38,6 +38,7 @@ const labels: Array<[string, string, string]> = [
   ["Organisation", "Organisation", "Organisation"],
   ["Roblox & RP", "Roblox & RP", "Roblox & RP"],
   ["Discord-Nickname", "Discord-Nickname", "Discord nickname"],
+  ["Beta Ticket-KI", "Beta Ticket-KI", "Beta Ticket AI"],
   ["Discord Kontrolle", "Discord Kontrolle", "Discord Check"],
   ["Roblox-Nicknames", "Roblox-Nicknames", "Roblox nicknames"],
   ["Case-Menü · Beta", "Case-Menü · Beta", "Case menu · Beta"],

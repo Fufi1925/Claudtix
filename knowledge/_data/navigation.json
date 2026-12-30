@@ -1,0 +1,274 @@
+{
+ "": {
+  "de": "Übersicht",
+  "en": "Overview"
+ },
+ "absences": {
+  "de": "Abmeldung",
+  "en": "Absence"
+ },
+ "activity-check": {
+  "de": "Aktivitäts-Check",
+  "en": "Activity Check"
+ },
+ "admin-dashboard": {
+  "de": "Server-Werkzeuge",
+  "en": "Server Tools"
+ },
+ "ai": {
+  "de": "KI-Assistent",
+  "en": "AI assistant"
+ },
+ "ai-chat": {
+  "de": "KI-Chat",
+  "en": "AI Chat"
+ },
+ "anonchat": {
+  "de": "Anonymer Chat",
+  "en": "Anonymous chat"
+ },
+ "antinuke": {
+  "de": "Anti-Nuke",
+  "en": "Anti-Nuke"
+ },
+ "appeals": {
+  "de": "Einsprüche",
+  "en": "Appeals"
+ },
+ "applications": {
+  "de": "Bewerbungen",
+  "en": "Applications"
+ },
+ "automod": {
+  "de": "AutoMod",
+  "en": "AutoMod"
+ },
+ "autoreact": {
+  "de": "Auto-Reaktion",
+  "en": "Auto React"
+ },
+ "autoresponder": {
+  "de": "Autoresponder",
+  "en": "Autoresponder"
+ },
+ "autorole": {
+  "de": "Auto-Rolle",
+  "en": "Auto Role"
+ },
+ "backup": {
+  "de": "Sicherung",
+  "en": "Backup"
+ },
+ "booster": {
+  "de": "Booster",
+  "en": "Boosters"
+ },
+ "botlogs": {
+  "de": "Bot-Logs",
+  "en": "Bot logs"
+ },
+ "case-menu": {
+  "de": "Case-Menü · Beta",
+  "en": "Case menu · Beta"
+ },
+ "compose": {
+  "de": "Eigene Nachricht",
+  "en": "Custom Message"
+ },
+ "counting": {
+  "de": "Zählen",
+  "en": "Counting"
+ },
+ "custom-bot": {
+  "de": "Benutzerdefinierter Bot",
+  "en": "Custom Bot"
+ },
+ "custom-commands": {
+  "de": "Eigene Befehle",
+  "en": "Custom commands"
+ },
+ "customroles": {
+  "de": "Eigene Rollen",
+  "en": "Custom Roles"
+ },
+ "dashboard-access": {
+  "de": "Dashboard-Zugriff",
+  "en": "Dashboard Access"
+ },
+ "design": {
+  "de": "Bot-Design",
+  "en": "Bot design"
+ },
+ "discord-control": {
+  "de": "Discord Kontrolle",
+  "en": "Discord Check"
+ },
+ "emergency": {
+  "de": "Notfall",
+  "en": "Emergency"
+ },
+ "giveaways": {
+  "de": "Gewinnspiele",
+  "en": "Giveaways"
+ },
+ "help": {
+  "de": "Hilfe",
+  "en": "Help"
+ },
+ "honeypot": {
+  "de": "Honeypot",
+  "en": "Honeypot"
+ },
+ "invcrole": {
+  "de": "Sprach-Rolle",
+  "en": "Voice Role"
+ },
+ "invites": {
+  "de": "Einladungen",
+  "en": "Invites"
+ },
+ "j2c": {
+  "de": "Temporäre Sprachkanäle",
+  "en": "Join to Create"
+ },
+ "jail": {
+  "de": "Jail",
+  "en": "Jail"
+ },
+ "joindm": {
+  "de": "Beitritts-DM",
+  "en": "Join DM"
+ },
+ "leave": {
+  "de": "Abschied",
+  "en": "Goodbye"
+ },
+ "leveling": {
+  "de": "Level-System",
+  "en": "Leveling"
+ },
+ "logging": {
+  "de": "Protokolle",
+  "en": "Logs"
+ },
+ "music": {
+  "de": "Musik",
+  "en": "Music"
+ },
+ "nickname": {
+  "de": "Discord-Nickname",
+  "en": "Discord nickname"
+ },
+ "nicknames": {
+  "de": "Roblox-Nicknames",
+  "en": "Roblox nicknames"
+ },
+ "nightmode": {
+  "de": "Nachtmodus",
+  "en": "Night mode"
+ },
+ "noprefix": {
+  "de": "Kein Präfix",
+  "en": "No Prefix"
+ },
+ "notify": {
+  "de": "Benachrichtigungen",
+  "en": "Notifications"
+ },
+ "partnerships": {
+  "de": "Partnerschaften",
+  "en": "Partnerships"
+ },
+ "premium": {
+  "de": "Premium",
+  "en": "Premium"
+ },
+ "reactionroles": {
+  "de": "Reaktions-Rollen",
+  "en": "Reaction Roles"
+ },
+ "review": {
+  "de": "Prüfen & Freigeben",
+  "en": "Inspect & approve"
+ },
+ "rp-assistant": {
+  "de": "RP-Assistent",
+  "en": "RP assistant"
+ },
+ "server-stats": {
+  "de": "Server-Statistiken",
+  "en": "Server statistics"
+ },
+ "settings": {
+  "de": "Einstellungen",
+  "en": "Settings"
+ },
+ "setup": {
+  "de": "Einrichtung",
+  "en": "Setup"
+ },
+ "shifts": {
+  "de": "Schichtsystem",
+  "en": "Shift System"
+ },
+ "speedrun": {
+  "de": "Speedrun",
+  "en": "Speedrun"
+ },
+ "sticky": {
+  "de": "Sticky-Nachricht",
+  "en": "Sticky Message"
+ },
+ "supportqueue": {
+  "de": "Support-Warteraum",
+  "en": "Support waiting room"
+ },
+ "teamlist": {
+  "de": "Teamliste",
+  "en": "Team list"
+ },
+ "teamupdate": {
+  "de": "Team-Update",
+  "en": "Team update"
+ },
+ "template-upload": {
+  "de": "Vorlage hochladen",
+  "en": "Upload template"
+ },
+ "templates": {
+  "de": "Community-Vorlagen",
+  "en": "Community templates"
+ },
+ "tickets": {
+  "de": "Tickets",
+  "en": "Tickets"
+ },
+ "todo": {
+  "de": "To-do",
+  "en": "To-do"
+ },
+ "tracking": {
+  "de": "Einladungs-Log",
+  "en": "Invitation log"
+ },
+ "vanityroles": {
+  "de": "Vanity-Rollen",
+  "en": "Vanity Roles"
+ },
+ "verification": {
+  "de": "Verifizierung",
+  "en": "Verification"
+ },
+ "verification/pull": {
+  "de": "Nutzer Pull",
+  "en": "User Pull"
+ },
+ "voice-stats": {
+  "de": "Voice Stats",
+  "en": "Voice Stats"
+ },
+ "welcome": {
+  "de": "Begrüßung",
+  "en": "Welcome"
+ }
+}

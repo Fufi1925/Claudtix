@@ -1367,6 +1367,15 @@ export const api = {
     request<any>(`/actions/${guildId}/custom-commands/marketplace/${listingId}/import`, { method: "POST", body: "{}" }),
 
   // Exclusive support-server owner operations
+  supportAi: (guildId: string, signal?: AbortSignal) => request<import("./support-ai").SupportAiOverview>(`/support-ai/${guildId}`, { signal }),
+  supportAiAccess: (guildId: string) => request<{ allowed: boolean; can_manage: boolean }>(`/support-ai/${guildId}/access`),
+  saveSupportAi: (guildId: string, settings: Partial<import("./support-ai").SupportAiSettings>) => request<import("./support-ai").SupportAiOverview>(`/support-ai/${guildId}`, { method: "PUT", body: JSON.stringify({ settings }) }),
+  chooseSupportKnowledge: (guildId: string, version: string) => request<import("./support-ai").SupportAiOverview>(`/support-ai/${guildId}/knowledge`, { method: "POST", body: JSON.stringify({ version }) }),
+  testSupportAi: (guildId: string, message: string, history: { role: "user" | "assistant"; text: string }[]) => request<import("./support-ai").SupportAiTrial>(`/support-ai/${guildId}/test`, { method: "POST", body: JSON.stringify({ message, history }) }),
+  supportAiTickets: (guildId: string, signal?: AbortSignal) => request<{ tickets: import("./support-ai").SupportAiTicket[] }>(`/support-ai/${guildId}/tickets`, { signal }),
+  supportAiTicket: (guildId: string, channelId: string, signal?: AbortSignal) => request<import("./support-ai").SupportAiTicketDetail>(`/support-ai/${guildId}/tickets/${channelId}`, { signal }),
+  refreshSupportTicket: (guildId: string, channelId: string, serverId?: string) => request<import("./support-ai").SupportAiTicketDetail>(`/support-ai/${guildId}/tickets/${channelId}/refresh`, { method: "POST", body: JSON.stringify(serverId ? { server_id: serverId } : {}) }),
+  resumeSupportTicket: (guildId: string, channelId: string) => request<import("./support-ai").SupportAiTicketDetail>(`/support-ai/${guildId}/tickets/${channelId}/resume`, { method: "POST", body: "{}" }),
   getSupportOperationsAccess: (guildId: string) =>
     request<{ allowed: boolean }>(`/support-operations/${guildId}/access`),
   getSupportOperations: (guildId: string) =>

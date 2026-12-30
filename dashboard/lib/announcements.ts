@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"beta-ticket-ai",label:"Channel Log · Beta ticket AI",
+    summary:"Our support server gets a new AI that knows CloudTIX and Discord.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Meet the beta ticket AI"},
+      {type:"text",text:"{{emoji:ticket}} **Answers right away.** Open a ticket here, describe your problem and the AI replies with steps from the current CloudTIX documentation, in your language."},
+      {type:"text",text:"{{emoji:image}} **Send a screenshot.** It reads error messages and settings in your pictures and can answer with real dashboard screenshots."},
+      {type:"text",text:"{{emoji:support}} **People stay in charge.** Press **Call the team** at any time. The team gets a short summary, so you never have to explain everything twice."},
+      {type:"text",text:"{{emoji:security}} **Private by design.** Technical details about your servers are only visible to our support team. The AI does not store your messages. The AI on your own server is unchanged."},
+    ],
+  },
+  {
     id:"new-look-everywhere",label:"Channel Log · New look for every message",
     summary:"All bot messages, panels and DMs use the new emojis and Components V2.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

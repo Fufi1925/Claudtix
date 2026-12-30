@@ -1,0 +1,181 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Serverübersicht: Beschriftungen im Dashboard
+
+## Serverübersicht: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Der Status dieses Servers ließ sich nicht laden.
+  - This server's status could not be loaded.
+- Der Bot antwortet gerade nicht. Die Einstellungen sind trotzdem gespeichert — versuch es in einem Moment erneut.
+  - The bot is not responding right now. Your settings are saved anyway — try again in a moment.
+- Mitglieder
+  - Members
+- Kanäle
+  - Channels
+- Rollen
+  - Roles
+- Bot beigetreten
+  - Bot joined
+- Serverübersicht
+  - Server overview
+- Verwalte deine Community und behalte ihre Aktivität im Blick.
+  - Manage your community and keep track of its activity.
+- Deine Serverzahlen
+  - Your server figures
+- Modulstatus
+  - Module Status
+- Module verwalten
+  - Manage modules
+- Aktive Module
+  - Active Modules
+- Schutz
+  - Protection
+- Community
+- Support
+- Team
+- Werkzeuge
+  - Tools
+- Präfix
+  - Prefix
+- CLOUDTIX / KONFIGURATION
+  - CLOUDTIX / SETTINGS
+- Dialog schließen
+  - Close dialog
+- Wird verarbeitet …
+  - Working…
+- Alle auswählen
+  - Select all
+- Alle abwählen
+  - Deselect all
+- Erweitern · einzelne Einstellungen auswählen
+  - Expand and select individual settings
+- Mitgliederdaten ·
+  - Member data ·
+- Einstellungen
+  - settings
+- Einträge
+  - entries
+- Nein
+  - No
+- Für die Zuordnung erforderlich
+  - Required for mapping
+- Noch keine übertragbaren Einstellungen vorhanden.
+  - There are no settings to transfer yet.
+- Bereiche ausgewählt
+  - sections selected
+- Server-Konfiguration
+  - Server configuration
+- Dateien konnten nicht geladen werden.
+  - Couldn’t load files.
+- Die Aktion ist fehlgeschlagen.
+  - Something went wrong. Try again.
+- Exportdatei heruntergeladen.
+  - Export downloaded.
+- Einstellungen werden geladen
+  - Loading settings
+- Export auswählen
+  - Choose settings to export
+- Datei & Import-Code
+  - File and import code
+- Export erstellt
+  - Export created
+- Datei oder Code importieren
+  - Import a file or code
+- Einstellungen übernehmen
+  - Choose settings to import
+- Zuordnung prüfen
+  - Review assignments
+- Import abgeschlossen
+  - Import complete
+- Datei gelöscht
+  - File deleted
+- KONFIGURATION
+  - SETTINGS
+- Exportieren & importieren
+  - Export and import
+- Export erstellen
+  - Create an export
+- Exportieren
+  - Export
+- Konfiguration importieren
+  - Import settings
+- Importieren
+  - Import
+- Deine Exportdateien
+  - Your exports
+- Dateien und Codes dieses Servers verwalten.
+  - Manage files and codes for this server.
+- Exportdateien neu laden
+  - Refresh exports
+- Dateien werden geladen …
+  - Loading files…
+- Code kopiert.
+  - Code copied.
+- Code konnte nicht kopiert werden.
+  - Couldn’t copy the code.
+- Ohne Import-Code
+  - No import code
+- Exportdatei löschen?
+  - Delete this export?
+- Löschen
+  - Delete
+- Exportdatei gelöscht.
+  - Export deleted.
+- Erneut versuchen
+  - Try again
+- Weiter
+  - Continue
+- Zurück
+  - Back
+- Fertig
+  - Done
+- Datei herunterladen
+  - Download file
+- Code verwenden
+  - Use code
+- Auswahl importieren
+  - Import selected settings
+- Verstanden
+  - Done
+- Mitgliederdaten einschließen
+  - Include member data
+- Bezeichnung
+  - File name
+- Import-Code erstellen
+  - Create import code
+- Kopieren
+  - Copy
+- Exportdatei auswählen
+  - Choose export file
+- Import-Code
+  - Import code
+- Auto AI Fix
+  - Match channels with AI
+- Rolle
+  - Role
+- Kanal
+  - Channel
+- Passenden Eintrag wählen
+  - Choose a match
+- Einträge in
+  - entries imported across
+- Datenbanken übernommen.
+  - databases.
+- Nicht alles konnte übernommen werden.
+  - Some settings could not be imported.
+- Deine übrigen Einstellungen bleiben erhalten.
+  - Your other settings are unchanged.
+- CloudTIX
+- Aktivität im Verlauf
+  - Activity over time
+- Aktivität wird geladen
+- Erfasste Aktionen
+  - Recorded actions
+- Ein Teil der Daten ist gerade nicht verfügbar.
+  - Some data is currently unavailable.
+- Aktivität nach Typ
+  - Activity by type
+- Meistgenutzte Befehle
+  - Most-used commands

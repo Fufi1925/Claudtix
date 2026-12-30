@@ -1,0 +1,189 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Eigene Befehle: Beschriftungen im Dashboard
+
+## Eigene Befehle: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Erstelle bis zu drei Befehle und bestimme selbst, ob Präfix, Slash oder Texterkennung verwendet wird.
+  - Create up to three commands and decide yourself whether prefix, slash or text matching is used.
+- Die Beschreibung braucht mindestens 10 Zeichen.
+  - The description needs at least 10 characters.
+- Command veröffentlicht.
+  - Command published.
+- Befehl importieren.
+  - Command importiert.
+- Bitte einen gültigen Command-Namen eingeben.
+  - Please enter a valid command name.
+- Wähle mindestens eine Erkennungsart.
+  - Pick at least one detection type.
+- Füge mindestens einen Flow-Schritt hinzu.
+  - Add at least one flow step.
+- Command gespeichert.
+  - Command saved.
+- Command gelöscht.
+  - Command deleted.
+- Serverbefehle
+  - Server commands
+- Kostenlos
+  - Free
+- Befehlen
+  - commands
+- Aktualisieren
+  - Refresh
+- Marktplatz
+  - Marketplace
+- Befehl erstellen
+  - Create command
+- Noch keine Befehle
+  - No commands yet
+- Beginne mit einer Antwort oder wähle eine Vorlage aus dem Marktplatz.
+  - Start with a reply or choose a command from the marketplace.
+- Ersten Befehl erstellen
+  - Create your first command
+- Veröffentlicht
+  - Published
+- Importiert
+  - Imported
+- Eigener Serverbefehl
+  - Custom command
+- Veröffentlichen
+  - Publish
+- Bearbeiten
+  - Edit
+- Löschen
+  - Delete
+- Schließen
+  - Close
+- Speichern
+  - Save
+- Befehl bearbeiten
+  - Edit command
+- Befehlsname
+  - Command name
+- Beschreibung
+  - Description
+- Was macht dieser Befehl?
+  - What does this command do?
+- Platzhalter
+  - Placeholders
+- Befehl einrichten
+  - Set up command
+- Ablauf
+  - Actions
+- Parameter
+  - Parameters
+- Einstellungen
+  - Settings
+- Parameter entfernen
+  - Remove parameter
+- Name
+  - name
+- Was ist dieser Parameter?
+  - What is this parameter?
+- Typ
+  - Type
+- Text
+- Zahl
+  - number
+- Kanal
+  - Channel
+- Rolle
+  - Role
+- Ja/Nein
+  - Yes/No
+- Pflicht
+  - Duty
+- Command aktiviert
+  - Command activated
+- Cooldown pro User (Sekunden)
+  - Cooldown per user (seconds)
+- Keine Rolle erlaubt
+  - No role allowed
+- Rollen auswählen…
+  - Select roles…
+- Erlaubte User
+  - Allowed users
+- User auswählen…
+  - Select a user…
+- Erkennung
+  - Detection
+- Füge zuerst einen Discord-Nachrichtenlink ein.
+  - Enter a Discord message link first.
+- Discord-Nachricht oder Components V2
+  - Discord message or Components V2
+- Erkennt Text, alle Embeds, Bilder/Anhänge, Links, Components V2, Buttons und Auswahlleisten. Interaktive Aktionen fremder Bots werden aus Sicherheitsgründen neu konfiguriert.
+  - Detects text, all embeds, images and attachments, links, Components V2, buttons and select menus. Interactive actions from other bots are reconfigured for security reasons.
+- Vorlage lösen
+  - Unlink template
+- Erkannte Links
+  - Detected links
+- Schritt hinzufügen
+  - Add step
+- Variablen einfügen
+  - Insert variables
+- Command veröffentlichen
+  - Publish command
+- Beschreibung (10–300 Zeichen)
+  - Description (10-300 characters)
+- Wofür ist dieser Command? Was macht ihn besonders?
+  - What is this command for? What makes it special?
+- Kategorie
+  - Category
+- Screenshots (optional, bis zu 4 HTTPS-Bild-URLs)
+  - Screenshots (optional, up to 4 HTTPS image URLs)
+- Abbrechen
+  - Cancel
+- Entdecke und importiere Commands von anderen Servern.
+  - Discover and import commands from other servers.
+- Suchen
+  - Search
+- Keine veröffentlichten Commands gefunden.
+  - No published commands found.
+- Importieren
+  - Import
+- Aktion hinzufügen
+- Klick mich
+  - Click me
+- Sprache auswählen …
+  - Choose a language …
+- Deutsch
+  - German
+- Ephemeral (bei Slash nur für den User sichtbar)
+  - Ephemeral (for slash only visible to the user)
+- Embed-Titel
+- Embed-Beschreibung
+  - Embed description
+- Embed-Farbe
+  - Embed colour
+- Bild-URL
+  - Image URL
+- Label
+  - label
+- Emoji (optional)
+- Button-Farbe
+  - Button color
+- Private Nachricht
+  - Private message
+- Aktionsflow
+  - Action flow
+- Link öffnen
+  - Open link
+- HTTPS-Link
+  - HTTPS link
+- Schritt zur privaten Nachricht hinzufügen
+  - Add a step to the private message
+- Menü entfernen
+- Bezeichnung
+  - Display label
+- Beschreibung (optional)
+  - Description (optional)
+- Schritt zur privaten Auswahl-Antwort hinzufügen
+  - Add a step to the private selection response
+- Option entfernen
+  - Remove option
+- Kanal wählen…
+  - Select a channel…
+- Rolle wählen…
+  - Select a role…

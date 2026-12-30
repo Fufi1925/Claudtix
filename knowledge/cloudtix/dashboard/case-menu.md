@@ -1,0 +1,150 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Case-Menü · Beta: Beschriftungen im Dashboard
+
+## Case-Menü · Beta: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Wähle Kicks oder Bans aus.
+  - Choose kicks or bans.
+- Wähle für jede aktive Aktion einen Case-Kanal.
+  - Select a case channel for each active action.
+- Gespeichert. Neue Spielaktionen werden ab Aktivierung erfasst.
+  - Saved. New game actions are recorded from activation onward.
+- Speichern fehlgeschlagen.
+  - Save failed.
+- Case-Menü
+  - Case menu
+- Aus dem Spiel-Log zum vollständigen Case. Ohne doppelte Einträge.
+  - From game log to complete case. Without duplicate entries.
+- BETA
+- Erneut laden
+  - Retry
+- Case-Menü wird geladen …
+  - Loading case menu …
+- Premium erforderlich
+  - Premium required
+- Beta-Freigabe erforderlich
+  - Beta approval required
+- Das Case-Menü ist ausschließlich für Premium-Server mit offizieller Beta-Freigabe verfügbar.
+  - The case menu is exclusively available to Premium servers with official Beta approval.
+- Offizielle Server-Beta
+  - Official server Beta
+- Server-Premium
+  - Server Premium
+- Bewerben: Coming soon
+  - Applications: Coming soon
+- Server-Premium öffnen
+  - Open server Premium
+- Nach Bot-Update neu laden
+  - Reload after bot update
+- Aktiviere zuerst den RP-Assistenten und richte eine vertrauenswürdige Logquelle ein.
+  - Enable the RP assistant and configure a trusted log source first.
+- RP-Assistent öffnen →
+  - Open RP assistant →
+- Aktiviere den Modulschalter für das Case-Menü, bevor du die automatische Erfassung einschaltest.
+  - Enable the case menu module switch before turning on automatic recording.
+- Automatische Erfassung
+  - Automatic recording
+- Nur bereits ausgeführte Kicks und Bans in Notruf Hamburg. CloudTIX führt keine Strafe selbst aus.
+  - Only kicks and bans already executed in Notruf Hamburg. CloudTIX does not execute punishments.
+- Case-Menü aktivieren
+  - Enable case menu
+- Case-Kanäle
+  - Case channels
+- Gemeinsam
+  - Together
+- Ein Kanal für Kick und Ban
+  - One channel for kicks and bans
+- Getrennt
+  - Separate
+- Eigener Kanal je Aktion
+  - A channel for each action
+- Gemeinsamer Case-Kanal
+  - Shared case channel
+- Textkanal auswählen
+  - Select text channel
+- Kanal für Kicks
+  - Kick channel
+- Kanal für Bans
+  - Ban channel
+- Die Auswahl gilt für neue Cases. Bestehende Nachrichten bleiben in ihrem ursprünglichen Kanal.
+  - This applies to new cases. Existing messages stay in their original channel.
+- Kicks eintragen
+  - Record kicks
+- Bans eintragen
+  - Record bans
+- Ohne eindeutige Roblox-/Discord-Zuordnung des Moderators wird kein Case angelegt. Grund und Ban-Dauer werden niemals aus dem Log erfunden. Alte Logs vor der Aktivierung werden nicht nachgetragen.
+  - No case is created without an unambiguous Roblox/Discord link for the moderator. Reason and ban duration are never invented from the log. Logs from before activation are not imported.
+- Deine Moderator-DMs
+  - Your moderator DMs
+- Getrennte Nachrichten für Kick und Ban. Leer lassen für die Standardnachricht in der Server-Sprache.
+  - Separate messages for kicks and bans. Leave empty for the default message in the server language.
+- DM-Text bei Kick
+  - Kick DM text
+- Deine Spielaktion wurde als Case eingetragen. Bitte ergänze den Grund.
+  - Your game action was recorded as a case. Please add the reason.
+- DM-Text bei Ban
+  - Ban DM text
+- Bitte ergänze den Grund und die Ban-Dauer.
+  - Please add the reason and ban duration.
+- Grund und Dauer werden im gewählten Case-Kanal veröffentlicht. Wähle einen Kanal mit der gewünschten Sichtbarkeit.
+  - Reason and duration are published in the chosen case channel. Choose a channel with the intended visibility.
+- Cases aktualisieren
+  - Refresh cases
+- SO SIEHT DEIN PANEL AUS
+  - YOUR PANEL AT A GLANCE
+- Neuer Case
+  - New case
+- Moderator
+- Spieler
+  - Player
+- Grund
+  - Reason
+- Noch nicht angegeben
+  - Not provided yet
+- Dauer
+  - Duration
+- Heute
+  - Today
+- Beispielvorschau · in Discord mit CloudTIX-Custom-Emojis.
+  - Example preview · uses CloudTIX custom emojis in Discord.
+- In drei Schritten
+  - Three simple steps
+- Log erkennen und Moderator verknüpfen
+  - Read log and link moderator
+- Case posten und Moderator per DM fragen
+  - Post case and DM moderator
+- Kick: nur Grund. Ban: permanent oder 1–1.000.000.000 Tage. „Kein Grund vorhanden“ ist möglich.
+  - Kick: reason only. Ban: permanent or 1–1,000,000,000 days. “No reason available” is supported.
+- Letzte Cases
+  - Recent cases
+- Noch keine neuen Kicks oder Bans erfasst.
+  - No new kicks or bans recorded yet.
+- Vollständig
+  - Complete
+- Wartet auf Moderator
+  - Awaiting moderator
+- Spieler nicht im Log angegeben
+  - Player not provided in log
+- Kein Grund vorhanden
+  - No reason available
+- Tage
+  - days
+- Offen
+  - Pending
+- Ausstehend
+  - Pending
+- Gesendet
+  - Sent
+- DMs geschlossen
+  - DMs closed
+- DM gelöscht
+  - DM deleted
+- Zustellung prüfen
+  - Check delivery
+- Zurück
+  - Previous
+- Weiter
+  - Next

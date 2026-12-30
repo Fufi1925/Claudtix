@@ -242,6 +242,8 @@ async def setup(bot: universitybot):
   await bot.add_cog(Nicknames(bot))
   from .commands.discord_control import DiscordControl
   await bot.add_cog(DiscordControl(bot))
+  from .commands.support_ai import SupportAI
+  await bot.add_cog(SupportAI(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

@@ -1,0 +1,920 @@
+{
+ "guides": [
+  {
+   "id": "antinuke-desktop",
+   "module": "antinuke",
+   "view": "desktop",
+   "title": "Anti-Nuke prüfen",
+   "title_en": "Check Anti-Nuke",
+   "file": "antinuke-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Schutz einschalten",
+     "label_en": "Turn protection on",
+     "box": [
+      446,
+      287,
+      44,
+      24
+     ]
+    }
+   ],
+   "digest": "62581e2f9f36ae46",
+   "stale": false
+  },
+  {
+   "id": "antinuke-mobile",
+   "module": "antinuke",
+   "view": "mobile",
+   "title": "Anti-Nuke prüfen",
+   "title_en": "Check Anti-Nuke",
+   "file": "antinuke-mobile.webp",
+   "marks": [
+    {
+     "label": "Schutz einschalten",
+     "label_en": "Turn protection on",
+     "box": [
+      606,
+      720,
+      88,
+      48
+     ]
+    }
+   ],
+   "digest": "62581e2f9f36ae46",
+   "stale": false
+  },
+  {
+   "id": "applications-desktop",
+   "module": "applications",
+   "view": "desktop",
+   "title": "Bewerbungen einrichten",
+   "title_en": "Set up applications",
+   "file": "applications-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      475,
+      201,
+      44
+     ]
+    }
+   ],
+   "digest": "c5fa53bfd178a9e3",
+   "stale": false
+  },
+  {
+   "id": "automod-desktop",
+   "module": "automod",
+   "view": "desktop",
+   "title": "AutoMod einschalten",
+   "title_en": "Turn on AutoMod",
+   "file": "automod-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "AutoMod aktivieren",
+     "label_en": "Enable AutoMod",
+     "box": [
+      441,
+      287,
+      44,
+      24
+     ]
+    }
+   ],
+   "digest": "5949e30ebe04248d",
+   "stale": false
+  },
+  {
+   "id": "automod-mobile",
+   "module": "automod",
+   "view": "mobile",
+   "title": "AutoMod einschalten",
+   "title_en": "Turn on AutoMod",
+   "file": "automod-mobile.webp",
+   "marks": [
+    {
+     "label": "AutoMod aktivieren",
+     "label_en": "Enable AutoMod",
+     "box": [
+      606,
+      720,
+      88,
+      48
+     ]
+    }
+   ],
+   "digest": "5949e30ebe04248d",
+   "stale": false
+  },
+  {
+   "id": "autorole-desktop",
+   "module": "autorole",
+   "view": "desktop",
+   "title": "Auto-Rolle festlegen",
+   "title_en": "Choose auto roles",
+   "file": "autorole-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "3f9b5bf83005475a",
+   "stale": false
+  },
+  {
+   "id": "autorole-mobile",
+   "module": "autorole",
+   "view": "mobile",
+   "title": "Auto-Rolle festlegen",
+   "title_en": "Choose auto roles",
+   "file": "autorole-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "3f9b5bf83005475a",
+   "stale": false
+  },
+  {
+   "id": "backup-desktop",
+   "module": "backup",
+   "view": "desktop",
+   "title": "Sicherung erstellen",
+   "title_en": "Create a backup",
+   "file": "backup-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Backup erstellen",
+     "label_en": "Create a backup",
+     "box": [
+      969,
+      163,
+      179,
+      46
+     ]
+    }
+   ],
+   "digest": "3a76dc93fa47db18",
+   "stale": false
+  },
+  {
+   "id": "backup-mobile",
+   "module": "backup",
+   "view": "mobile",
+   "title": "Sicherung erstellen",
+   "title_en": "Create a backup",
+   "file": "backup-mobile.webp",
+   "marks": [
+    {
+     "label": "Backup erstellen",
+     "label_en": "Create a backup",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "3a76dc93fa47db18",
+   "stale": false
+  },
+  {
+   "id": "dashboard-access-desktop",
+   "module": "dashboard-access",
+   "view": "desktop",
+   "title": "Dashboard-Zugriff geben",
+   "title_en": "Give dashboard access",
+   "file": "dashboard-access-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    }
+   ],
+   "digest": "aa7b6cb31e689927",
+   "stale": false
+  },
+  {
+   "id": "j2c-desktop",
+   "module": "j2c",
+   "view": "desktop",
+   "title": "Temporäre Sprachkanäle einrichten",
+   "title_en": "Set up Join to Create",
+   "file": "j2c-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      518,
+      201,
+      53
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "8c0327b101fa1002",
+   "stale": false
+  },
+  {
+   "id": "j2c-mobile",
+   "module": "j2c",
+   "view": "mobile",
+   "title": "Temporäre Sprachkanäle einrichten",
+   "title_en": "Set up Join to Create",
+   "file": "j2c-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      466,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "8c0327b101fa1002",
+   "stale": false
+  },
+  {
+   "id": "joindm-desktop",
+   "module": "joindm",
+   "view": "desktop",
+   "title": "Beitritts-DM einrichten",
+   "title_en": "Set up the join DM",
+   "file": "joindm-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "fc4df16630dcacff",
+   "stale": false
+  },
+  {
+   "id": "joindm-mobile",
+   "module": "joindm",
+   "view": "mobile",
+   "title": "Beitritts-DM einrichten",
+   "title_en": "Set up the join DM",
+   "file": "joindm-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "fc4df16630dcacff",
+   "stale": false
+  },
+  {
+   "id": "leveling-desktop",
+   "module": "leveling",
+   "view": "desktop",
+   "title": "Level-System einrichten",
+   "title_en": "Set up leveling",
+   "file": "leveling-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "b478191795e492c8",
+   "stale": false
+  },
+  {
+   "id": "leveling-mobile",
+   "module": "leveling",
+   "view": "mobile",
+   "title": "Level-System einrichten",
+   "title_en": "Set up leveling",
+   "file": "leveling-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "b478191795e492c8",
+   "stale": false
+  },
+  {
+   "id": "logging-desktop",
+   "module": "logging",
+   "view": "desktop",
+   "title": "Protokolle einrichten",
+   "title_en": "Set up logs",
+   "file": "logging-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "b6668d4ee8e15d6a",
+   "stale": false
+  },
+  {
+   "id": "logging-mobile",
+   "module": "logging",
+   "view": "mobile",
+   "title": "Protokolle einrichten",
+   "title_en": "Set up logs",
+   "file": "logging-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "b6668d4ee8e15d6a",
+   "stale": false
+  },
+  {
+   "id": "reactionroles-desktop",
+   "module": "reactionroles",
+   "view": "desktop",
+   "title": "Reaktions-Rolle anlegen",
+   "title_en": "Create a reaction role",
+   "file": "reactionroles-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Hinzufügen",
+     "label_en": "Add",
+     "box": [
+      1008,
+      163,
+      140,
+      46
+     ]
+    }
+   ],
+   "digest": "e84ef90011e13526",
+   "stale": false
+  },
+  {
+   "id": "reactionroles-mobile",
+   "module": "reactionroles",
+   "view": "mobile",
+   "title": "Reaktions-Rolle anlegen",
+   "title_en": "Create a reaction role",
+   "file": "reactionroles-mobile.webp",
+   "marks": [
+    {
+     "label": "Hinzufügen",
+     "label_en": "Add",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "e84ef90011e13526",
+   "stale": false
+  },
+  {
+   "id": "server-stats-desktop",
+   "module": "server-stats",
+   "view": "desktop",
+   "title": "Server-Statistiken einrichten",
+   "title_en": "Set up server statistics",
+   "file": "server-stats-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Kategorie wählen",
+     "label_en": "Choose a category",
+     "box": [
+      330,
+      573,
+      453,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "ed5cbb93246c3947",
+   "stale": false
+  },
+  {
+   "id": "server-stats-mobile",
+   "module": "server-stats",
+   "view": "mobile",
+   "title": "Server-Statistiken einrichten",
+   "title_en": "Set up server statistics",
+   "file": "server-stats-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "ed5cbb93246c3947",
+   "stale": false
+  },
+  {
+   "id": "setup-desktop",
+   "module": "setup",
+   "view": "desktop",
+   "title": "Sprache und Präfix ändern",
+   "title_en": "Change language and prefix",
+   "file": "setup-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      433,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "bb9d65deb081b59a",
+   "stale": false
+  },
+  {
+   "id": "setup-mobile",
+   "module": "setup",
+   "view": "mobile",
+   "title": "Sprache und Präfix ändern",
+   "title_en": "Change language and prefix",
+   "file": "setup-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "bb9d65deb081b59a",
+   "stale": false
+  },
+  {
+   "id": "sticky-desktop",
+   "module": "sticky",
+   "view": "desktop",
+   "title": "Sticky-Nachricht einrichten",
+   "title_en": "Set up a sticky message",
+   "file": "sticky-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "9793d52fa38b6135",
+   "stale": false
+  },
+  {
+   "id": "sticky-mobile",
+   "module": "sticky",
+   "view": "mobile",
+   "title": "Sticky-Nachricht einrichten",
+   "title_en": "Set up a sticky message",
+   "file": "sticky-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "9793d52fa38b6135",
+   "stale": false
+  },
+  {
+   "id": "supportqueue-desktop",
+   "module": "supportqueue",
+   "view": "desktop",
+   "title": "Support-Warteraum einrichten",
+   "title_en": "Set up the support waiting room",
+   "file": "supportqueue-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      520,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "7b280ebb6f10638d",
+   "stale": false
+  },
+  {
+   "id": "supportqueue-mobile",
+   "module": "supportqueue",
+   "view": "mobile",
+   "title": "Support-Warteraum einrichten",
+   "title_en": "Set up the support waiting room",
+   "file": "supportqueue-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "7b280ebb6f10638d",
+   "stale": false
+  },
+  {
+   "id": "tickets-desktop",
+   "module": "tickets",
+   "view": "desktop",
+   "title": "Ticket-Panel einrichten und senden",
+   "title_en": "Set up and send a ticket panel",
+   "file": "tickets-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Panel-Kanal wählen",
+     "label_en": "Choose the panel channel",
+     "box": [
+      737,
+      545,
+      341,
+      44
+     ]
+    },
+    {
+     "label": "Kategorie erstellen",
+     "label_en": "Create a category",
+     "box": [
+      736,
+      610,
+      387,
+      44
+     ]
+    },
+    {
+     "label": "Panel senden",
+     "label_en": "Send the panel",
+     "box": [
+      329,
+      610,
+      387,
+      44
+     ]
+    }
+   ],
+   "digest": "95f7e780bfa993ac",
+   "stale": false
+  },
+  {
+   "id": "verification-desktop",
+   "module": "verification",
+   "view": "desktop",
+   "title": "Verifizierung einrichten",
+   "title_en": "Set up verification",
+   "file": "verification-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "ca2fe3d977e2d930",
+   "stale": false
+  },
+  {
+   "id": "verification-mobile",
+   "module": "verification",
+   "view": "mobile",
+   "title": "Verifizierung einrichten",
+   "title_en": "Set up verification",
+   "file": "verification-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "ca2fe3d977e2d930",
+   "stale": false
+  },
+  {
+   "id": "welcome-desktop",
+   "module": "welcome",
+   "view": "desktop",
+   "title": "Begrüßung einrichten",
+   "title_en": "Set up the welcome message",
+   "file": "welcome-desktop.webp",
+   "marks": [
+    {
+     "label": "Bereich öffnen",
+     "label_en": "Open this area",
+     "box": [
+      8,
+      439,
+      201,
+      44
+     ]
+    },
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      930,
+      163,
+      218,
+      46
+     ]
+    }
+   ],
+   "digest": "509da1e6f31e2781",
+   "stale": false
+  },
+  {
+   "id": "welcome-mobile",
+   "module": "welcome",
+   "view": "mobile",
+   "title": "Begrüßung einrichten",
+   "title_en": "Set up the welcome message",
+   "file": "welcome-mobile.webp",
+   "marks": [
+    {
+     "label": "Speichern",
+     "label_en": "Save",
+     "box": [
+      32,
+      514,
+      716,
+      92
+     ]
+    }
+   ],
+   "digest": "509da1e6f31e2781",
+   "stale": false
+  }
+ ]
+}

@@ -30,6 +30,14 @@ on:
       - bot/utils/premium_boosts.py
       - bot/cogs/events/premium_boosts.py
       - bot/api/routes/personal_voice.py
+      - bot/api/routes/support_ai.py
+      - bot/cogs/commands/support_ai.py
+      - bot/cogs/commands/ticket.py
+      - bot/utils/support_ai_*.py
+      - bot/utils/ticket_ai*.py
+      - bot/assets/support_ai/**
+      - knowledge/**
+      - tools/knowledge/**
       - hosting/wispbyte/local_lavalink.py
       - hosting/wispbyte/lavalink-pins.json
       - bot/utils/application_emojis.py
@@ -170,6 +178,18 @@ jobs:
           python3 hosting/tests/test_voice_soundboard_all.py
           python3 hosting/tests/test_local_lavalink.py
           python3 bot/tests/test_cpu_sample.py
+      - name: Refresh the support knowledge for exactly this commit
+        run: |
+          # Neue Befehle brauchen den geladenen Bot. Klappt das hier nicht, bleibt
+          # der eingecheckte Stand; alles andere entsteht direkt aus dem Quelltext.
+          if ! python3 tools/knowledge/introspect.py --check; then
+            python3 -m venv "$RUNNER_TEMP/knowledge" \
+              && "$RUNNER_TEMP/knowledge/bin/pip" install --quiet --disable-pip-version-check -c requirements-release.lock -r bot/requirements.txt \
+              && timeout 180 "$RUNNER_TEMP/knowledge/bin/python" tools/knowledge/introspect.py knowledge/_data/runtime.json \
+              || { echo "::warning::Befehlsdaten konnten nicht erneuert werden."; git checkout -- knowledge/_data/runtime.json; }
+          fi
+          python3 tools/knowledge/build.py --check || python3 tools/knowledge/build.py
+          python3 tools/knowledge/build.py --check
       - name: Create source-only update and pinned starter
         run: |
           python3 hosting/cpu_fix/prepare_release.py --output "$RUNNER_TEMP/cpu-release"

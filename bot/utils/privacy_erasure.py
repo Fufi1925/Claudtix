@@ -246,6 +246,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "ticket_ai_coaching": _export_rows(
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
         ),
+        "support_ai_tickets": _export_rows("db/support_ai.db", "support_ai_tickets", "creator_id=?", (uid,)),
         "absence_entries": _export_rows("db/absences.db", "absence_entries", "user_id=?", (uid,)),
         "absence_special_requests": _export_rows("db/absences.db", "absence_special_requests", "user_id=? OR decided_by=?", (uid,uid)),
         "absence_audit": _export_rows("db/absences.db", "absence_audit", "user_id=? OR actor_id=?", (uid,uid)),
@@ -337,6 +338,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "discord_ai_chat", "label": "Persönlicher Discord-KI-Chat", "count": len(datasets["discord_ai_chat"]), "purpose": "Eigener Gesprächsverlauf im Bot-Chat"},
         {"key": "discord_ai_limits", "label": "Discord-KI-Cooldown", "count": len(datasets["discord_ai_limits"]), "purpose": "Schutz vor zu vielen KI-Anfragen"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
+        {"key": "support_ai_tickets", "label": "Support-Tickets der Beta Ticket-KI", "count": len(datasets["support_ai_tickets"]), "purpose": "Technische Support-Angaben, Zusammenfassung und Bewertung eigener Tickets auf dem CloudTIX Support-Server"},
         {"key": "lookup_activity", "label": "Lookup-Ereignisverlauf und Verifizierungen", "count": len(datasets["lookup_activity"]) + len(datasets["verification_history"]), "purpose": "Kontosupport und Herkunft aufgezeichneter Ereignisse; keine IPs oder Zugangsdaten"},
         {"key": "partnerships", "label": "Partnerschaftsaktionen", "count": len(datasets["partnership_requests"]) + len(datasets["partnership_audit"]), "purpose": "Eigene Anfragen und Entscheidungen zwischen Servern"},
         {"key": "rp_assistant", "label": "RP-Assistent", "count": sum(len(datasets[k]) for k in ("rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_audit", "rp_reimport_blocks")), "purpose": "Roblox-Zuordnungen, RP-Beobachtungen, Quellen und Schutz vor erneutem Einlesen"},
@@ -551,6 +553,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["claudex_requests"] = _delete("db/ai_chat.db", "claudex_requests", "requester=?", (uid,))
     result["discord_ai_limits"] = _delete("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,))
     result["ticket_ai_coaching"] = _delete("db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,))
+    result["support_ai_tickets"] = _delete("db/support_ai.db", "support_ai_tickets", "creator_id=?", (uid,))
     result["owner_louckup_oauth"] = _delete("db/owner_louckup.db", "louckup_oauth", "user_id=?", (uid,))
     result["owner_louckup_audit"] = _delete("db/owner_louckup.db", "louckup_audit", "target=? OR actor=?", (uid, uid))
     result["owner_louckup_grants"] = _delete("db/owner_louckup.db", "louckup_grants", "actor=?", (uid,))

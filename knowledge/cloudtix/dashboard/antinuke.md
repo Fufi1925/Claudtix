@@ -1,0 +1,142 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Anti-Nuke: Beschriftungen im Dashboard
+
+## Anti-Nuke: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Abbrechen
+  - Cancel
+- Ausnahme speichern
+  - Save exemption
+- Anti-Nuke konnte nicht geladen werden
+  - Anti-Nuke could not be loaded
+- Erneut laden
+  - Reload
+- SICHERHEIT / ANTI-NUKE
+  - SECURITY / ANTI-NUKE
+- Anti-Nuke
+- Überwache kritische Serveraktionen und lege gezielt fest, wem du Ausnahmen erlaubst.
+  - Monitor critical server actions and choose carefully who receives exemptions.
+- Anti-Nuke aktivieren
+  - Enable Anti-Nuke
+- Schutzstatus aktualisieren
+  - Refresh protection status
+- Aktive Schutzbereiche
+  - Active protections
+- Mitglied-Ausnahmen
+  - Member exemptions
+- Nicht geladene Bereiche
+  - Unloaded protections
+- Anti-Nuke-Bereiche
+  - Anti-Nuke sections
+- Was soll CloudTIX schützen?
+  - What should CloudTIX protect?
+- Schutzbereich suchen
+  - Search protections
+- Schutzbereiche durchsuchen …
+  - Search protection areas …
+- Keine passenden Schutzbereiche
+  - No matching protection areas
+- Ändere den Suchbegriff.
+  - Change the search term.
+- Vertrauen gezielt vergeben
+  - Grant trust selectively
+- Ein Mitglied wird nur für die ausgewählten Aktionen ausgenommen. Für alle übrigen gilt der Schutz weiter.
+  - A member is exempt only from the selected actions. Protection remains active for all others.
+- Ausnahme hinzufügen
+  - Add exemption
+- Neue Mitglied-Ausnahme
+  - New member exemption
+- Wähle ein Mitglied und erlaube nur die benötigten Aktionen.
+  - Select a member and allow only the actions they need.
+- Mitglied
+  - Member
+- Name suchen oder ID einfügen
+  - Search name or paste ID
+- Erlaubte Aktionen
+  - Allowed actions
+- Erst ein Mitglied wählen.
+  - Pick a member first.
+- Keine Mitglied-Ausnahmen
+  - No member exemptions
+- Es sind keine persönlichen Sonderrechte vergeben.
+  - No personal special permissions have been granted.
+- Bot
+- Entfernen
+  - Remove
+- Voraussetzungen für den Schutz
+  - Protection requirements
+- Prüfe diese Einstellungen direkt auf deinem Discord-Server.
+  - Check these settings directly on your Discord server.
+- Bot-Rolle nach oben setzen
+  - Move the bot role higher
+- CloudTIX kann nur Mitglieder bannen, deren höchste Rolle unter der Bot-Rolle steht.
+  - CloudTIX can only ban members whose highest role is below its own.
+- Benötigte Rechte vergeben
+  - Grant required permissions
+- „Mitglieder bannen“ und „Audit-Log einsehen“ sind nötig, um Angreifer zu erkennen und zu bannen. Für Wiederherstellungen braucht der Bot zusätzlich die entsprechenden Verwaltungsrechte.
+  - Ban Members and View Audit Log are required to detect and ban attackers. The bot also needs the relevant management permissions for recovery.
+- Discord-Grenzen beachten
+  - Respect Discord's limits
+- Gegen den Serverinhaber kann kein Bot vorgehen. Aktivierte Module ersetzen keine passenden Discord-Rechte.
+  - No bot can take action against the server owner. Enabled modules do not replace the required Discord permissions.
+- Global vertraute Bots
+  - Globally trusted bots
+- Diese Ausnahmen gelten auf allen Servern und werden vom Betreiber verwaltet.
+  - These exemptions apply to all servers and are managed by the operator.
+- Keine globalen Bot-Ausnahmen vorhanden.
+  - No global bot exceptions configured.
+- Nur Ansicht
+  - Read only
+- Abgewehrt
+  - Averted
+- Gestoppt, kein Bann
+  - Stopped, no ban
+- NICHT gestoppt
+  - NOT stopped
+- Blind — keine Rechte
+  - Blind — no permissions
+- Anti-Nuke war aus
+  - Anti-Nuke was off
+- Angriffsmeldungen konnten nicht geladen werden
+  - Attack reports could not be loaded
+- Alle nötigen Discord-Rechte sind vorhanden. Prüfe zusätzlich, dass die Bot-Rolle über den Rollen möglicher Angreifer steht.
+  - All required Discord permissions are available. Also check that the bot's role is above potential attackers' roles.
+- Alarm & Benachrichtigungen
+  - Alerts & notifications
+- Entscheide, wie CloudTIX einen Angriff meldet.
+  - Choose how CloudTIX reports an attack.
+- Angriffe melden
+  - Report attacks
+- Melde-Kanal
+  - Alert channel
+- Ohne Auswahl sucht CloudTIX einen geeigneten Mod-Log- oder System-Kanal.
+  - Without a selection, CloudTIX looks for a suitable moderation log or system channel.
+- Automatisch wählen
+  - Select automatically
+- Testmeldung senden
+  - Send test message
+- Speichere deine Änderungen, bevor du die Testmeldung sendest.
+  - Save your changes before sending the test message.
+- Reaktion auf einen Vorfall
+  - Response to an incident
+- Die aktivierten Optionen bestimmen die Benachrichtigungen.
+  - Enabled options determine which notifications are sent.
+- Kanäle oder Rollen gelöscht
+  - Channels or roles deleted
+- Ein echter Nuke kann einen Alarm, ein Wiederherstellungsangebot und nach dem Bann des Angreifers eine DM auslösen.
+  - An actual nuke can trigger an alert, a recovery offer and a DM after the attacker is banned.
+- Einzelne Aktionen
+  - Individual actions
+- Fehlende Rechte
+  - Lack of rights
+- Ohne passende Rechte kann der Bot einen Angriff nicht abwehren. Prüfe die Rechteanzeige und die Rollenposition.
+  - Without the right permissions, the bot cannot stop an attack. Check permissions and role position.
+- Vorfälle
+  - Incidents
+- Noch keine Vorfälle
+  - No incidents yet
+- Erkannte Aktionen und ihre Ergebnisse erscheinen hier.
+  - Detected actions and their results appear here.

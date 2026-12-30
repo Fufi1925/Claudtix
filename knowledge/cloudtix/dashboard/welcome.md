@@ -1,0 +1,126 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Begrüßung: Beschriftungen im Dashboard
+
+## Begrüßung: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Begrüßung
+  - Welcome
+- Was neue Mitglieder als Erstes zu sehen bekommen.
+  - What new members see first.
+- Erwähnt das Mitglied
+  - Mentions the member
+- Benutzername
+  - Username
+- Anzeigename
+  - Display name
+- Servername
+  - Server name
+- Mitgliederzahl
+  - Number of members
+- ID des Mitglieds
+  - Member ID
+- Link zum Profilbild
+  - Link to the avatar
+- Account erstellt am
+  - Account created on
+- Beigetreten am
+  - Joined on
+- Link zum Serverbild
+  - Link to the server image
+- CloudTIX Standard
+  - CloudTIX default
+- Kurz & freundlich
+  - Short & friendly
+- Mit Bild
+  - With picture
+- Sachlich
+  - Factually
+- Bitte zuerst einen Kanal wählen.
+  - Please select a channel first.
+- Kanal
+  - Channel
+- Kanal wählen
+  - Select a channel
+- Art der Nachricht
+  - Message type
+- Nur Text
+  - Text only
+- Eine normale Nachricht
+  - A normal message
+- Mit Text, Farbe und animiertem Banner
+  - With text, colour and an animated banner
+- Nach X Sekunden löschen
+  - Delete after X seconds
+- Platzhalter
+  - Placeholder
+- Ins Textfeld klicken, dann hier auf einen Platzhalter — er wird an der Cursorstelle eingefügt.
+  - Click into the text field, then on a placeholder here — it's inserted at the cursor position.
+- Bild beim Abschied
+  - Picture when saying goodbye
+- Animiertes CloudTIX-Banner in der Bot-Sprache aus dem Setup.
+- Eigenes Hintergrundbild
+  - Own background image
+- Leer lassen für das animierte CloudTIX-Standardbanner.
+  - Leave empty to use the animated default CloudTIX banner.
+- Nachricht
+  - Message
+- Zusatztext
+  - Additional text
+- Optionaler Text vor dem Hauptinhalt der Nachricht.
+  - Optional text before the main message content.
+- Überschrift
+  - Heading
+- Farbe
+  - color
+- Beschreibung
+  - Description
+- Kopfzeile
+  - Header
+- Name
+  - name
+- Bild daneben
+  - Picture next to it
+- Fußzeile
+  - Footer
+- Text
+- Bilder
+  - Images
+- Kleines Bild oben rechts
+  - Small picture at top right
+- Großes Bild unten
+  - Large image at the bottom
+- Vorschau
+  - Preview
+- Noch kein Text eingetragen.
+  - No text entered yet.
+- Die Platzhalter sind hier mit Beispielwerten gefüllt. Wie es wirklich aussieht, zeigt „In den Kanal senden“.
+  - The placeholders are filled with sample values here. What it really looks like is shown by “Send to channel”.
+- Sendet den aktuellen Stand — auch ungespeichert.
+  - Sends the current state — including unsaved changes.
+- Vorlagen
+  - Templates
+- Texte leeren
+  - Empty texts
+- Das muss eine https-Adresse sein, die auf .png, .jpg, .gif oder .webp endet.
+  - This must be an https URL ending in .png, .jpg, .gif or .webp.
+- Das Banner verwendet die Sprache des Bots. Schalte es aus, um nur den Text zu senden.
+  - The banner uses the bot’s language. Turn it off to send just the text.
+- Bild bei der Begrüßung
+  - Image with the welcome message
+- Wird zugeschnitten und abgedunkelt, damit die Schrift lesbar bleibt. Leer lassen für das animierte CloudTIX-Standardbanner.
+  - Cropped and darkened to keep text readable. Leave empty to use the animated default CloudTIX banner.
+- Wenn jemand den Server verlässt. Funktioniert genau wie die Begrüßung.
+  - When someone leaves the server. Works exactly like the welcome message.
+- Abschiedsnachricht
+  - Goodbye message
+- Dieselbe Karte, mit „Tschüss“ statt „Willkommen“.
+  - The same card, with “bye” instead of “welcome”.
+- Leer lassen für das animierte CloudTIX-Goodbye-Banner.
+  - Leave empty to use the animated CloudTIX goodbye banner.
+- Eigenes Components-V2-Design aktiv
+  - Custom Components V2 design active
+- Klassisches Design nutzen
+  - Use classic design

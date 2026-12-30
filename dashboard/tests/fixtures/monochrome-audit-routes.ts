@@ -1,4 +1,8 @@
 export const auditRoutes = {
+  "beta-ticket-ki": {
+    load: () => import("@/app/dashboard/guild/[guildId]/beta-ticket-ki/page"),
+    async: true,
+  },
   "absences/special": {
     load: () => import("@/app/dashboard/guild/[guildId]/absences/special/page"),
     async: true,

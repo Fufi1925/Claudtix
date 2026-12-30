@@ -74,6 +74,9 @@ export const api: any = new Proxy(
           ...((window as any).auditCalls || []),
           key,
         ];
+        // Browser checks can supply their own synthetic answers per page.
+        const local = (window as any).auditApi?.[key];
+        if (local) return local(...args);
         if (key === "getServerStats" || key === "updateServerStats") {
           savedStats ||= { ...structuredClone(fixtures.getServerStats), can_manage_channels: true,
             humans_enabled: true, counter_styles: {}, default_styles: {

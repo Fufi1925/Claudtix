@@ -1,0 +1,120 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Server-Werkzeuge: Beschriftungen im Dashboard
+
+## Server-Werkzeuge: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Hoch
+  - High
+- Mittel
+  - Means
+- Niedrig
+  - Low
+- Löschen
+  - Delete
+- Server-Werkzeuge
+  - Server Tools
+- Live-Analyse dieses Servers — jede Zahl kommt direkt von Discord.
+  - Live analysis of this server — every figure comes straight from Discord.
+- Neu laden
+  - Reload
+- Serververwaltung
+  - Server management
+- Nicht verfügbar
+  - Unavailable
+- Mitglieder
+  - Members
+- Kanäle
+  - Channels
+- Rollen
+  - Roles
+- Boosts
+- Notfall-Sperre
+  - Emergency lockdown
+- Nimmt @everyone in allen Textkanälen das Schreibrecht — oder gibt es zurück. Ändert echte Kanalrechte.
+  - Takes away @everyone's write permission in all text channels — or gives it back. Changes real channel permissions.
+- Alle Textkanäle sperren?
+  - Lock all text channels?
+- Die Rolle @everyone verliert in allen Textkanälen das Schreibrecht.
+  - The @everyone role will lose permission to send messages in all text channels.
+- Kanäle sperren
+  - Lock channels
+- Sperren
+  - Block
+- Entsperren
+  - Unlock
+- Dem Bot fehlen Rechte
+  - The bot lacks rights
+- Sicherheits-Score
+  - Security score
+- Admin-Rollen
+  - Admin roles
+- Webhooks
+- Neue Konten
+  - New accounts
+- letzte 7 Tage
+  - last 7 days
+- Keine Auffälligkeiten gefunden.
+  - No anomalies found.
+- Administratorrecht entziehen?
+  - Remove administrator permission?
+- Die Rolle behält alle anderen Berechtigungen.
+  - The role will keep all other permissions.
+- Recht entziehen
+  - Remove permission
+- Admin entziehen
+  - Remove admin
+- Auf Mittel setzen
+  - Focus on means
+- Mit Admin
+  - With Admin
+- Ungenutzt
+  - Unused
+- Über dem Bot
+  - Above the bot
+- kann der Bot nicht vergeben
+  - the bot cannot grant
+- Ungenutzte Rollen löschen?
+  - Delete unused roles?
+- Rollen löschen
+  - Delete roles
+- Aufräumen
+  - Clean up
+- Keine Rollen gefunden.
+  - No roles found.
+- Administrator
+  - Admin
+- Bot-Rolle
+  - Bot role
+- Administrator entziehen
+  - Remove administrator
+- Rolle löschen?
+  - Delete role?
+- Rolle löschen
+  - Delete role
+- Textkanäle
+  - Text channels
+- Öffentlich
+  - Public
+- Bot stumm
+  - Bot silent
+- Bot darf nicht schreiben
+  - Bot is not allowed to write
+- Slowmode
+  - Slow mode
+- Keine aktiven Einladungen.
+  - No active invitations.
+- Läuft nie ab
+  - Never expires
+- Einladung widerrufen?
+  - Revoke invite?
+- Widerrufen
+  - Revoke
+- Einladung widerrufen
+  - Revoke invitation
+- Keine Webhooks eingerichtet.
+  - No webhooks set up.
+- Webhook löschen
+  - Delete webhook

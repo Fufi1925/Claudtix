@@ -1,0 +1,118 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Sticky-Nachricht: Beschriftungen im Dashboard
+
+## Sticky-Nachricht: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Sticky-Nachricht
+  - Sticky Message
+- Eine Nachricht, die immer unten bleibt.
+  - A message that always stays at the bottom.
+- Fehlende Kanalrechte:
+  - Missing channel permissions:
+- Links einbetten
+  - Embed Links
+- Ungespeicherte Änderungen verwerfen?
+  - Discard unsaved changes?
+- Gespeichert und im Kanal aktualisiert.
+  - Saved and updated in the channel.
+- Sticky-Nachricht gespeichert.
+  - Sticky message saved.
+- Speichere oder verwirf zuerst deinen Entwurf.
+  - Save or discard your draft first.
+- Sticky-Nachricht und aktuelle Kopie entfernen?
+  - Remove the sticky configuration and current copy?
+- Sticky-Nachricht aktualisiert.
+  - Sticky message updated.
+- Sticky-Nachrichten werden geladen …
+  - Loading sticky messages …
+- Prüfe deine Einstellungen.
+  - Check your settings.
+- Erneut laden
+  - Reload
+- Sticky bearbeiten
+  - Edit sticky
+- Neue Sticky-Nachricht
+  - New sticky message
+- Eine Nachricht pro Kanal, automatisch wieder unten.
+  - One message per channel, automatically moved to the bottom.
+- Neue Nachricht
+  - New message
+- Kanal
+  - Channel
+- Textkanal auswählen
+  - Select text channel
+- Kanal nicht mehr vorhanden
+  - Channel no longer exists
+- Im gewählten Kanal fehlen:
+  - Missing in the selected channel:
+- Administrator erkannt · alle benötigten Kanalrechte vorhanden.
+  - Administrator recognized · all required channel permissions available.
+- Verhalten einstellen
+  - Configure behaviour
+- Sticky aktiv
+  - Sticky active
+- Verzögerung · Sekunden
+  - Delay · Seconds
+- Nach wie vielen Nachrichten?
+  - After how many messages?
+- Automatisch löschen nach · Sekunden
+  - Auto-delete after · Seconds
+- 0 lässt die Nachricht stehen. Die nächste passende Nachricht kann sie erneut auslösen.
+  - 0 keeps the message. The next matching message can trigger it again.
+- Bot-Nachrichten ignorieren
+  - Ignore bot messages
+- Präfix-Befehle ignorieren
+  - Ignore prefix commands
+- Erlaubt: 1–300 Sekunden Verzögerung, 1–100 Nachrichten und 0–86.400 Sekunden bis zur Löschung.
+  - Allowed: 1–300 seconds of delay, 1–100 messages and 0–86,400 seconds until deletion.
+- Live-Vorschau
+  - Live preview
+- Text
+- Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.
+  - The preview sends nothing. Saving replaces the current copy when the sticky message is active.
+- CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.
+  - CloudTIX removes only its own sticky copy. Manage Messages is not required for that.
+- Gespeichert
+  - Saved
+- Ungespeicherte Änderungen
+  - Unsaved changes
+- Verwerfen
+  - Discard
+- Speichern
+  - Save
+- Deine Sticky-Nachrichten
+  - Your sticky messages
+- Kanäle eingerichtet
+  - channels configured
+- Aktualisieren
+  - Refresh
+- Noch keine Sticky-Nachricht.
+  - No sticky messages yet.
+- Wähle oben einen Kanal und gestalte deine erste Nachricht.
+  - Choose a channel above and design your first message.
+- Kanal gelöscht
+  - Channel deleted
+- Aktiv
+  - Active
+- Pausiert
+  - Paused
+- Dieser Kanal existiert nicht mehr.
+  - This channel no longer exists.
+- Nachricht mit Medien
+  - Message with media
+- Bearbeiten
+  - Edit
+- Pausieren
+  - Pause
+- Aktivieren
+  - Enable
+- Jetzt aktualisieren
+  - Refresh now
+- Discord
+- Entfernen
+  - Remove
+- Dizzy-Kontrolle
+  - Discord Check

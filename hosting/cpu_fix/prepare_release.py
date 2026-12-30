@@ -474,6 +474,28 @@ FILES.extend(['bot/assets/emojis/cloudtix/mono/map.json',
     'bot/utils/message_style.py',
     *('bot/assets/emojis/cloudtix/mono/' + key + '.png' for key in MONO_EXTRA)])
 BASES += ['edf126e40af79cfa5a274d35f69cdba029c4e141']
+
+# Beta Ticket-KI des Support-Servers samt Wissen und Bildanleitungen.
+SUPPORT_GUIDES = {'desktop': 'antinuke applications automod autorole backup dashboard-access j2c joindm leveling logging reactionroles server-stats setup sticky supportqueue tickets verification welcome'.split(),
+                  'mobile': 'antinuke automod autorole backup j2c joindm leveling logging reactionroles server-stats setup sticky supportqueue verification welcome'.split()}
+FILES.extend(['bot/api/routes/support_ai.py',
+    'bot/cogs/commands/support_ai.py',
+    'bot/utils/official_server.py',
+    'bot/utils/support_ai_context.py',
+    'bot/utils/support_ai_engine.py',
+    'bot/utils/support_ai_guides.py',
+    'bot/utils/support_ai_knowledge.py',
+    'bot/utils/support_ai_language.py',
+    'bot/utils/support_ai_media.py',
+    'bot/utils/support_ai_store.py',
+    'bot/utils/support_ai_views.py',
+    'bot/utils/ticket_ai_inputs.py',
+    'bot/assets/support_ai/knowledge.json.gz',
+    'bot/assets/support_ai/knowledge-1.json.gz',
+    'bot/assets/support_ai/knowledge-2.json.gz',
+    'bot/assets/support_ai/guides/guides.json',
+    *('bot/assets/support_ai/guides/' + key + '-' + view + '.webp' for view, keys in SUPPORT_GUIDES.items() for key in keys)])
+BASES += ['a8acf2d5c5a832fd53f9dd24fd037d5af39f3ae3']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

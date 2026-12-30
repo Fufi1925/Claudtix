@@ -27,6 +27,7 @@
     ["community", "Community", "Statistik, Partnerschaften, Spiele und Coins", "party-popper"],
     ["roleplay", "Roleplay", "RP-Assistent, Nicknames und Case-Menü", "drama"],
     ["ki", "Künstliche Intelligenz", "Claudex, Ticket-KI und KI-Chat", "sparkles"],
+    ["beta-ticket-ki", "Beta Ticket-KI", "Support mit geprüftem CloudTIX-Wissen", "bot"],
     ["musik", "Musik", "Lavalink, Player und Zusatzbots", "music"],
     ["premium", "Premium", "Serverplätze durch Support-Boosts", "gem"],
     ["eigene-bots", "Eigene Bots", "CloudTIX unter eigenem Namen", "bot-message-square"],

@@ -1,0 +1,161 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Eigene Nachricht: Beschriftungen im Dashboard
+
+## Eigene Nachricht: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Eigene Nachricht
+  - Custom Message
+- Eine Nachricht selbst gestalten und als Bot in einen Kanal schicken.
+  - Design a message yourself and send it into a channel as the bot.
+- **Überschrift** Dein Text hier.
+  - **Heading** Your text here.
+- Bitte einen Kanal auswählen.
+  - Please select a channel.
+- Bitte zuerst die Hinweise in der Vorschau beheben.
+  - Resolve the preview warnings first.
+- Wiederverwendbarer Code erstellt.
+  - Reusable code created.
+- Der Code muss genau 8 Zahlen enthalten.
+  - The code must contain exactly 8 digits.
+- Mehr erfahren
+  - Find out more
+- Die CloudTIX-Emojis konnten nicht geladen werden. Versuche es erneut.
+- Import über Code
+  - Import using a code
+- Gib den achtstelligen Code ein, um die Nachricht und ihre Sendeeinstellungen zu laden.
+  - Enter the eight-character code to load the message and delivery settings.
+- Nachrichtencode
+  - Message code
+- 8-stelliger Code
+  - 8-digit code
+- Nur auf diesem Server sichtbar. Laden, Kanal wählen, senden — vorher lässt sich noch alles ändern.
+  - Visible only on this server. Upload, pick a channel, send — everything can still be changed beforehand.
+- Art der Nachricht
+  - Message type
+- Nur Text
+  - Text only
+- Eine ganz normale Nachricht
+  - A perfectly normal message
+- Rahmen, Felder, Bilder
+  - Border, fields, images
+- Frei aus Bausteinen
+  - Free from building blocks
+- Nachricht
+  - Message
+- Was der Bot schreiben soll …
+  - What the bot should write …
+- Text über dem Embed
+  - Text above the embed
+- Nur hier funktionieren Erwähnungen — ein Ping im Embed benachrichtigt niemanden.
+  - Mentions only work here — a ping inside an embed notifies nobody.
+- Optional
+- Titel
+  - Title
+- Farbe
+  - color
+- Beschreibung
+  - Description
+- Autor (Kopfzeile)
+  - Author (header)
+- Fußzeile
+  - Footer
+- Großes Bild (URL)
+  - Large image (URL)
+- Kleines Bild oben rechts
+  - Small picture at top right
+- Feld
+  - field
+- Name
+  - name
+- Inhalt
+  - Content
+- Nebeneinander anzeigen
+  - Show side by side
+- Farbstreifen
+  - Color stripes
+- Text
+- Trennlinie
+  - dividing line
+- Bild
+  - Image
+- Knöpfe
+  - Buttons
+- Noch kein Baustein — oben einen hinzufügen.
+  - No building block yet — add one above.
+- **Fett**, *kursiv*, `Code` …
+  - **Bold**, *italics*, `Code`...
+- Sichtbare Linie
+  - Visible line
+- Aus: nur ein Abstand, ohne Strich.
+  - Off: just spacing, without a line.
+- Beschriftung
+  - Labeling
+- Knöpfe können nur Links öffnen. Ein Knopf, der etwas im Bot auslöst, braucht Code dahinter — den gibt es bei Tickets, Gewinnspielen und der Verifizierung schon fertig.
+  - Buttons can only open links. A button that triggers something in the bot needs code behind it — tickets, giveaways and verification already come with that.
+- Vorschau
+  - Preview
+- Das geht so noch nicht
+  - That doesn't work yet
+- Als welcher Bot
+  - As which bot
+- Der Status-Bot läuft getrennt und kann auch posten, wenn der Hauptbot gerade nicht erreichbar ist.
+  - The status bot runs separately and can post even when the main bot is unreachable.
+- In welchen Kanal
+  - Into which channel
+- Kanal wählen
+  - Select a channel
+- Erwähnungen benachrichtigen
+  - Notify on mentions
+- Aus (empfohlen): @everyone bleibt lesbar, pingt aber niemanden.
+  - Off (recommended): @everyone remains readable but doesn't ping anyone.
+- Nachricht anpinnen
+  - Pin message
+- Dein wiederverwendbarer Import-Code
+  - Your reusable import code
+- Code kopiert.
+  - Code copied.
+- Code kopieren
+  - Copy code
+- Genau 8 Zahlen. Jeder mit dem Code kann das Design beliebig oft auf seinen Servern importieren.
+  - Exactly 8 digits. Anyone with this code can import the design as often as they like on their own servers.
+- Gesendet.
+  - Sent.
+- In Discord ansehen
+  - View in Discord
+- Nachrichten-ID kopiert.
+  - Message ID copied.
+- ID kopieren
+  - Copy ID
+- Vorschau konnte nicht geladen werden.
+  - Could not load the preview.
+- Schließen
+  - Close
+- Laden
+  - Loading
+- Die Vorschau verändert deinen Entwurf nicht und sendet keine Nachricht.
+  - Previewing keeps your draft intact and does not send a message.
+- Codes konnten nicht geladen werden.
+  - Could not load the codes.
+- Code konnte nicht kopiert werden. Markiere und kopiere ihn manuell.
+  - Could not copy the code. Select and copy it manually.
+- Codes dieses Servers
+  - This server's codes
+- Alle gespeicherten Nachrichtencodes dieses Servers. Beliebig oft verwenden, kopieren oder zuerst ansehen.
+  - All saved message codes created by this server. Reuse them, copy them or preview them first.
+- Codes aktualisieren
+  - Refresh codes
+- Erneut versuchen
+  - Try again
+- Noch keine Codes. Gestalte eine Nachricht und wähle „Als Code speichern“.
+  - No codes yet. Design a message and choose “Save as code”.
+- Gespeicherte Nachricht
+  - Saved message
+- Kopieren
+  - Copy
+- Im Editor öffnen
+  - Open in editor
+- Weitere Codes laden
+  - Load more codes

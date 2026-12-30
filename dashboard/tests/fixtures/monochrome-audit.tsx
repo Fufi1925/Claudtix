@@ -1,6 +1,7 @@
 import "@/app/globals.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { Toaster } from "sonner";
 import DashboardLayout from "@/app/dashboard/layout";
 import { GuildSetupBoundary } from "@/components/dashboard/guild-setup";
 import { GuildModuleStatus } from "@/components/dashboard/guild-module-status";
@@ -61,7 +62,7 @@ function Content() {
       entry
         .load()
         .then(async (m: any) =>
-          entry.async
+          entry.async || m.default.constructor.name === "AsyncFunction"
             ? await m.default({ params: { guildId } })
             : React.createElement(m.default, { params: { guildId } }),
         ),
@@ -108,6 +109,7 @@ function Content() {
 }
 createRoot(document.getElementById("root")!).render(
   <LanguageProvider initialLanguage="en">
+    <Toaster />
     <DashboardLayout>
       <Content />
     </DashboardLayout>

@@ -53,6 +53,7 @@ NO_DRAFT = {
     "absences", "partnerships", "rp-assistant",
     # These forms use SettingsFormActions with a shared guard, checked below.
     "case-menu", "discord-control", "nicknames",
+    "beta-ticket-ki",  # shared StickySaveBar and useSaveGuard; tools/check_support_ai_dashboard.cjs saves a draft
     "transfer",      # ownership transfer requires its own confirmation
     "voice-stats",   # statistics view
     "setup",  # shared StickySaveBar and useSaveGuard scanned below; browser suite exercises drafts

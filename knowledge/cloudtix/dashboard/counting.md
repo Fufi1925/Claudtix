@@ -1,0 +1,120 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Zählen: Beschriftungen im Dashboard
+
+## Zählen: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Gemeinsam hochzählen — Regeln, Rekord und Aufräumen.
+  - Counting up together — rules, record and cleanup.
+- Das Spiel läuft nicht rund:
+  - The game isn't running properly:
+- Alle zählen gemeinsam hoch — eine Zahl nach der anderen.
+  - Everyone counts up together — one number at a time.
+- Aktueller Stand
+  - Current status
+- Als Nächstes
+  - Up next
+- Rekord
+  - Record
+- Zählen aktiv
+  - Counting active
+- Kanal
+  - Channel
+- Nur in diesem Kanal wird gezählt. Der Bot braucht dort Schreibrechte, „Nachrichten verwalten“ und „Reaktionen hinzufügen“.
+  - Counting happens only in this channel. The bot needs write permission, “Manage Messages” and “Add Reactions” there.
+- Kanal wählen
+  - Select a channel
+- Regeln
+  - Rules
+- Wie streng das Spiel sein soll.
+  - How strict the game should be.
+- Immer abwechseln
+  - Always alternate
+- Wer gerade gezählt hat, muss warten bis jemand anders dran war. Verhindert, dass eine Person allein durchzählt.
+  - Whoever just counted has to wait until someone else had a turn. Prevents one person from counting through alone.
+- Bei einem Fehler
+  - On an error
+- Gilt für alle Regelbrüche, solange unten nichts Eigenes eingestellt ist.
+  - Applies to all rule violations as long as nothing custom is set below.
+- Zurück auf 0
+  - Back to 0
+- Streng
+  - Strict
+- Weiterzählen
+  - Keep counting
+- Entspannt
+  - Relaxed
+- Pro Fehlerart einstellen
+  - Set per error type
+- Falsche Zahl
+  - Wrong number
+- Jemand schreibt eine Zahl, die nicht an der Reihe ist.
+  - Someone writes a number that isn't next in line.
+- Zweimal hintereinander
+  - Twice in a row
+- Nur wichtig, wenn „Immer abwechseln“ an ist.
+  - Only matters when “Always alternate” is on.
+- Wie oben
+  - Same as above
+- Auf 0
+  - To 0
+- Weiter
+  - Next
+- Kanal aufräumen
+  - Clean up channel
+- Was mit Nachrichten passiert, die keine gültige Zahl sind.
+  - What happens to messages that aren't a valid number.
+- Normalen Text stehen lassen
+  - Leave normal text
+- An: „gg“ oder „nice“ bleiben stehen und brechen die Kette nicht. Aus: alles außer Zahlen wird gelöscht. Bot-Befehle bleiben in beiden Fällen unangetastet.
+  - On: “gg” or “nice” stay and don't break the chain. Off: everything except numbers is deleted. Bot commands remain untouched in both cases.
+- Falsche Zahlen löschen
+  - Delete wrong numbers
+- Aus: die falsche Zahl bleibt stehen, der Bot schreibt nur einen Hinweis.
+  - Off: the wrong number stays and the bot only posts a notice.
+- Haken bei richtiger Zahl
+  - Checkmark for correct number
+- Eigenes Emoji
+  - Custom emoji
+- Leer lassen für den Standard-Haken. Eigene Emojis nur von Servern, auf denen der Bot ist — sonst nimmt er wieder den Haken.
+  - Leave empty for the standard checkmark. Custom emojis only from servers the bot is on — otherwise it uses the checkmark again.
+- Meilenstein alle
+  - Milestone every
+- Der Bot meldet sich bei jedem Vielfachen. 0 schaltet die Meldungen ab.
+  - The bot posts at every multiple. 0 turns the messages off.
+- Zähler verwalten
+  - Manage counter
+- Stand von Hand setzen oder das Spiel neu starten.
+  - Set the count manually or restart the game.
+- Stand setzen
+  - Set a stand
+- Nützlich, wenn ihr woanders weitergezählt habt. Die nächste erwartete Zahl ist dann eins höher.
+  - Useful if you kept counting elsewhere. The next expected number is then one higher.
+- Zählerstand
+  - Current count
+- Bitte eine Zahl ab 0 eingeben.
+  - Please enter a number of 0 or more.
+- Setzen
+  - Set
+- Zähler auf 0 setzen? Der Rekord bleibt erhalten.
+  - Reset the counter to 0? Your high score will be kept.
+- Zurücksetzen
+  - Reset
+- Zähler zurücksetzen
+  - Reset counter
+- Zähler und Rekord löschen? Das lässt sich nicht rückgängig machen.
+  - Clear both the counter and high score? You can’t undo this.
+- Beides löschen
+  - Clear both
+- Auch Rekord löschen
+  - Also delete the record
+- Alle Nachrichten im Zählkanal löschen? CloudTIX postet die Regeln und setzt den Zähler auf 0. Der Rekord bleibt erhalten.
+  - Delete all messages in the counting channel? CloudTIX will post the rules and reset the counter to 0. Your high score will be kept.
+- Kanal leeren
+  - Clear channel
+- Kanal leeren & Regeln posten
+  - Clear channel & post rules
+- Löscht
+  - Deletes

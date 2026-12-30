@@ -36,6 +36,23 @@ Die Einzelheiten stehen unter [Sicherheit](../SECURITY.md).
 
 Der Bot arbeitet mit SQLite, der verbindliche Stand liegt in PostgreSQL. Bestätigt wird eine Änderung erst, wenn Aiven sie gespeichert hat. Mehr dazu unter [Datenbank](betrieb/datenbank.md).
 
+## Beta Ticket-KI
+
+Die [Beta Ticket-KI](funktionen/beta-ticket-ki.md) gibt es nur auf dem offiziellen Support-Server.
+
+| Baustein | Datei |
+|---|---|
+| Kennung des Servers | `bot/utils/official_server.py`, `dashboard/lib/official-server.ts` |
+| Tickets, Knöpfe, Übergabe, Schließen | `bot/cogs/commands/support_ai.py` |
+| Gespräch, Schutzregeln, KI-Zugang | `bot/utils/support_ai_engine.py` |
+| Wissen und Suche | `bot/utils/support_ai_knowledge.py` |
+| Technische Diagnose | `bot/utils/support_ai_context.py` |
+| Bilder lesen und senden | `bot/utils/support_ai_media.py`, `support_ai_guides.py` |
+| Speicher | `bot/utils/support_ai_store.py`, `db/support_ai.db` |
+| Dashboard | `bot/api/routes/support_ai.py`, `dashboard/components/dashboard/support-ai-panel.tsx` |
+
+Sie teilt sich mit der normalen Ticket-KI nur den Zugang zum Modell in `bot/utils/ticket_ai.py`. Anweisungen, Wissen und Regeln sind getrennt.
+
 ## Eigene Bots
 
 Ein [eigener Bot](funktionen/eigene-bots.md) läuft als getrennter Prozess auf demselben Infynix-Server. Er bedient nur seinen Server und nutzt denselben Datenstand.

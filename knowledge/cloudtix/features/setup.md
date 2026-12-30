@@ -1,0 +1,51 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Einrichtung
+
+## Einrichtung
+
+### Beschreibung
+
+Wähle die Sprache des Bots und das Präfix für Befehle.
+
+### Funktionsweise
+
+Beim ersten Besuch wählst du Bot-Sprache und Präfix. Die Sprache gilt für alle Texte, die der Bot selbst schreibt.
+
+### Voraussetzungen
+
+- CloudTIX ist auf dem Server.
+- Du hast Zugriff auf das Dashboard dieses Servers, etwa über „Server verwalten“ oder eine Freigabe.
+
+### Benötigte Berechtigungen
+
+Für die Ansicht reicht der Zugriff auf das Dashboard.
+
+### Einrichtung
+
+1. Server → Einrichtung öffnen.
+2. Sprache und Präfix wählen und übernehmen.
+
+### Bedienung
+
+Die Bedienung erfolgt im Dashboard.
+
+### Dashboard-Navigationspfad
+
+Dashboard → Server auswählen → Server → Einrichtung
+
+### Häufige Fehler
+
+- Eigene Texte bleiben in der alten Sprache.
+
+### Problemlösungen
+
+- **Eigene Texte bleiben in der alten Sprache.** Eigene Texte werden nie übersetzt.
+
+### Einschränkungen
+
+- Deutsch und Englisch.
+
+### Beispiele
+
+- Server → Einrichtung öffnen.

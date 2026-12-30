@@ -1,0 +1,125 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Server-Statistiken: Beschriftungen im Dashboard
+
+## Server-Statistiken: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Nutzer ohne Bots
+  - Users without bots
+- Zählt ausschließlich echte Mitglieder.
+  - Counts only real members.
+- Nur Bots
+  - Only bots
+- Zeigt, wie viele Bot-Konten auf dem Server sind.
+  - Shows how many bot accounts are on the server.
+- Server-Boosts
+  - Server boosts
+- Zeigt die aktuelle Anzahl der Server-Boosts.
+  - Shows the current number of server boosts.
+- Online-Nutzer
+  - online users
+- Zählt alle Menschen, die gerade nicht offline sind.
+  - Counts everyone not currently offline.
+- Rollen
+  - Roles
+- Zählt alle Serverrollen außer @everyone.
+  - Counts all server roles except @everyone.
+- Kanäle
+  - Channels
+- Zählt alle Text-, Sprach-, Forum- und Kategoriekanäle.
+  - Counts all text, voice, forum and category channels.
+- Alle Server
+  - All servers
+- Zeigt live, auf wie vielen Servern der Bot aktiv ist.
+  - Shows the live number of servers where the bot is active.
+- Alle Nutzer
+  - All users
+- Ausgeführte Befehle
+  - Commands executed
+- Zeigt alle seit Beginn erfassten Prefix- und Slash-Befehle.
+  - Shows every prefix and slash command tracked since recording began.
+- Server-Stats wurden aktualisiert.
+  - Server stats have been updated.
+- Server-Stats konnten nicht geladen werden
+  - Server statistics could not be loaded
+- Erneut versuchen
+  - Retry
+- SERVER / STATISTIKEN
+  - SERVER / STATISTICS
+- Server Stats
+  - Server statistics
+- Zeige aktuelle Serverzahlen als Sprachkanäle an. CloudTIX hält sie automatisch auf dem neuesten Stand.
+  - Display current server figures as voice channels. CloudTIX keeps them up to date automatically.
+- Mitglieder ohne Bots
+  - Members excluding bots
+- Menschen auf diesem Server
+  - People on this server
+- Verwaltete Statistikkanäle
+  - Managed statistics channels
+- Bereits vom Bot angelegte Kanäle
+  - Channels already created by the bot
+- Ausgewählte Zähler
+  - Selected counters
+- Die Grundlagen
+  - The basics
+- Mitglieder, Bots und Boosts · für jeden Server verfügbar.
+  - Members, bots and boosts · Available for every server.
+- Standard
+- Noch mehr Einblicke
+  - More insights
+- Online-Mitglieder, Rollen und Kanäle im Blick behalten.
+  - Keep track of online members, roles and channels.
+- Premium
+- Zusätzliche Zähler freischalten
+  - Unlock additional counters
+- Aktiviere Premium für diesen Server, um diese Statistiken zu verwenden.
+  - Enable Premium for this server to use these statistics.
+- Premium ansehen
+  - View Premium
+- Das CloudTIX-Netzwerk
+  - The CloudTIX network
+- Globale Zahlen · exklusiv für den Main-Support-Server.
+  - Global figures · Exclusive to the main support server.
+- So sieht es auf Discord aus
+  - How it looks in Discord
+- Vorschau deiner Auswahl. Änderungen erscheinen nach dem Speichern.
+  - Preview of your selection. Changes appear after saving.
+- Wähle einen Zähler, um die Kanalvorschau zu sehen.
+  - Choose a counter to see the channel preview.
+- Neue Kanäle
+  - New channels
+- Kanäle entfernen
+  - Remove channels
+- Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.
+  - Dashed channels will be created. Existing channels receive the selected text and emoji when you save.
+- Automatisch aktuell
+  - Automatically kept up to date
+- Zahlen ohne Handarbeit
+  - Figures without manual work
+- CloudTIX aktualisiert die Kanalnamen automatisch mit den aktuellen Werten.
+  - CloudTIX updates channel names automatically with the current values.
+- Nur zum Anzeigen
+  - Display only
+- Die Sprachkanäle sind gesperrt, damit niemand ihnen beitritt.
+  - Voice channels are locked to prevent anyone from joining.
+- Kontrolliert entfernen
+  - Remove safely
+- Beim Ausschalten wird ausschließlich der vom Bot verwaltete Statistikkanal entfernt.
+  - Turning this off removes only the statistics channel managed by the bot.
+- Eigener Text & Emoji
+  - Custom text & emoji
+- Zurücksetzen
+  - Reset
+- Text des Zählers
+  - Counter text
+- Emoji
+- Emoji auswählen
+  - Choose emoji
+- Ohne Emoji
+  - No emoji
+- Normale Emojis einfügen oder auswählen. Discord zeigt Custom-Emoji-Bilder in Kanalnamen nicht an.
+  - Paste or choose regular emojis. Discord cannot display custom emoji images in channel names.
+- Eigene Texte und Emojis sind mit Premium verfügbar. Ohne Premium wird der Standard angezeigt.
+  - Custom text and emojis require Premium. The default is displayed without Premium.

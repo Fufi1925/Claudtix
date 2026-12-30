@@ -1,0 +1,197 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Vorlage hochladen: Beschriftungen im Dashboard
+
+## Vorlage hochladen: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Vorlage hochladen
+  - Upload template
+- Experimentell
+  - Experimental
+- Diesen Server einlesen und als Vorlage teilen — Kanäle, Rollen, Rechte und Dashboard-Einstellungen.
+  - Scan this server and share it as a template — channels, roles, permissions and dashboard settings.
+- Lies zuerst deinen Server ein.
+  - Scan your server first.
+- Gib deiner Vorlage einen Namen.
+  - Give your template a name.
+- Dein Vorlagen-Kontingent ist voll.
+  - Your template quota is full.
+- Wähle mindestens einen Inhalt aus.
+  - Select at least one item.
+- Die Aktion ist fehlgeschlagen.
+  - The action failed.
+- Vorlage gespeichert.
+  - Template saved.
+- Code kopiert.
+  - Code copied.
+- Kopieren nicht möglich. Markiere den Code zum Kopieren.
+  - Could not copy. Select the code to copy it manually.
+- Vorlage veröffentlichen
+  - Publish template
+- Deine Vorlage ist bereit
+  - Your template is ready
+- Teile diesen Zugangscode mit den Personen, die deine Vorlage öffnen dürfen. Du kannst ihn unten erneut anzeigen.
+  - Share this access code with the people who may open your template. You can reveal it again below.
+- Kopieren
+  - Copy
+- Ausblenden
+  - Hide
+- Dein Server als Ausgangspunkt
+  - Start with your server
+- Eine gute Einrichtung weitergeben
+  - Share a great setup
+- Struktur, Nachrichten und aktuelle Modul-Einstellungen auswählen. Du siehst vor dem Teilen, was enthalten ist.
+  - Choose the structure, messages and current module settings. See what is included before sharing.
+- Erneut einlesen
+  - Scan again
+- Server einlesen
+  - Scan server
+- Inhalt der Vorlage
+  - Template content
+- Wähle den Aufbau und die Funktionen, die du teilen möchtest.
+  - Choose the structure and modules you want to share.
+- Dein Server ist noch nicht eingelesen
+  - Your server has not been scanned yet
+- Der Scan liest deine Einrichtung. Er verändert keine Kanäle oder Rollen.
+  - Scanning reads your setup. It does not change channels or roles.
+- Jetzt einlesen
+  - Scan now
+- Kategorien & Kanäle
+  - Categories & channels
+- Namen, Reihenfolge, Kanaltypen und Einstellungen.
+  - Names, order, channel types and settings.
+- Rollen
+  - Roles
+- Rollen mit Namen, Farben und Anzeigeoptionen.
+  - Roles with their names, colours and display options.
+- Berechtigungen
+  - Permissions
+- Rollenrechte und abweichende Rechte der ausgewählten Kanäle.
+  - Role permissions and overrides for the selected channels.
+- Struktur ansehen
+  - View structure
+- Modul-Einstellungen
+  - Module settings
+- Auch Sticky Components v2, Tickets, Verify-Sicherheit, Team und Support-Einstellungen.
+  - Includes Sticky Components v2, tickets, verification security, team and support settings.
+- Eigene Bilder & GIFs einschließen
+  - Include uploaded images & GIFs
+- Teilt auch hochgeladene Teamlisten- und Team-Update-Bilder. Bis 8 MiB je Datei und 16 MiB insgesamt. Öffentliche Bildlinks werden immer mit übernommen.
+  - Also shares uploaded team list and team update images. Up to 8 MiB per file and 16 MiB total. Public image links are always included.
+- Name & Freigabe
+  - Name & access
+- Beschreibe kurz, für welche Community sich die Vorlage eignet.
+  - Briefly describe which community the template is suitable for.
+- Name
+- z. B. Community mit Support & Team
+  - e.g. Community with support & team
+- Beschreibung
+  - Description
+- Was macht diese Vorlage besonders?
+  - What makes this template useful?
+- Wer darf die Vorlage sehen?
+  - Who can access this template?
+- Öffentlich · in der Community entdecken
+  - Public · discover in the community
+- Mit Zugangscode · nur mit deinem Code öffnen
+  - Access code · open with your code
+- Privat · nur für diesen Server
+  - Private · only for this server
+- Zusammenfassung
+  - Summary
+- Deine neue Vorlage
+  - Your new template
+- Inhalt
+  - Content
+- Kanäle
+  - channels
+- Funktionen
+  - Modules
+- Zugang
+  - Access
+- Zugangscode
+  - Access code
+- Privat
+  - Private
+- Öffentlich
+  - Public
+- Eigene Vorlagen
+  - Your templates
+- Veröffentlichen
+  - Publish
+- Geteilt werden Einstellungen. Mitglieder, Schichten, Tickets, Aktivitätsantworten und Zugangsdaten gehören nicht zur Vorlage.
+  - Templates share settings. Members, shifts, tickets, activity responses and credentials are not included.
+- Premium-Funktionen benötigen auch auf dem Zielserver Premium. Eigene Audiodateien werden dort erneut hochgeladen.
+  - Premium modules also require Premium on the destination server. Upload custom audio again on that server.
+- Deine Bibliothek
+  - Your library
+- Veröffentlichte Vorlagen
+  - Published templates
+- Aktualisieren
+  - Refresh
+- Bibliothek wird geladen …
+  - Loading your library …
+- Hier erscheinen deine gespeicherten Vorlagen.
+  - Your saved templates will appear here.
+- Übernahmen
+  - uses
+- Mit Code
+  - With code
+- Keine Beschreibung hinterlegt.
+  - No description provided.
+- Diese Vorlage wurde gesperrt.
+  - This template has been blocked.
+- Code ausblenden
+  - Hide code
+- Code anzeigen
+  - Reveal code
+- Löschen
+  - Delete
+- Kanäle
+  - Channels
+- Kategorien
+  - Categories
+- Begrüßung
+  - Welcome
+- Sicherheit
+  - Security
+- Community & Team
+  - Community & team
+- Kanäle & Support
+  - Channels & support
+- Weitere Funktionen
+  - More modules
+- Keine gespeicherten Modul-Einstellungen vorhanden.
+  - No saved module settings found.
+- ausgewählt
+  - selected
+- Alle
+  - All
+- Keine
+  - None
+- Funktion suchen …
+  - Search modules …
+- Funktion suchen
+  - Search modules
+- Gruppe auswählen
+  - Select group
+- Abwählen
+  - Deselect
+- Einträge
+  - entries
+- Keine Funktion gefunden.
+  - No matching modules.
+- Ohne Kategorie
+  - Uncategorized
+- Übersicht
+  - Overview
+- Auswahl
+  - Selection
+- Prüfung
+  - Review
+- Übernehmen
+  - Apply
+- Übernahme in vier Schritten
+  - Apply in four steps

@@ -17,6 +17,7 @@ Hier findest du jede Anleitung zu CloudTIX. Such dir aus, was du vorhast.
 | [Community](funktionen/community.md) | Statistiken, Partnerschaften, Spiele, Coins |
 | [Roleplay](funktionen/roleplay.md) | RP-Assistent, Nicknames, Case-Menü |
 | [KI](funktionen/ki.md) | Ticket-KI, Claudex, KI-Chat, KI verbinden |
+| [Beta Ticket-KI](funktionen/beta-ticket-ki.md) | Support-KI des offiziellen Support-Servers |
 | [Musik](funktionen/musik.md) | Player, Quellen, Zusatzbots |
 | [Premium](funktionen/premium.md) | Boosts, Serverplätze, Vorteile |
 | [Eigene Bots](funktionen/eigene-bots.md) | CloudTIX mit eigenem Namen und Bild |

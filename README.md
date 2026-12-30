@@ -38,6 +38,15 @@ CloudTIX verbindet einen Discord-Bot mit einem Web-Dashboard. Tickets, Moderatio
   </tr>
 </table>
 
+## Offizieller Support-Server
+
+| | |
+|---|---|
+| Einladung | [discord.gg/F3TedBAVZT](https://discord.gg/F3TedBAVZT) |
+| Discord Server-ID | `1530378233579704370` |
+
+Nur dort gibt es die [Beta Ticket-KI](docs/funktionen/beta-ticket-ki.md). Die Kennung steht zentral in [`bot/utils/official_server.py`](bot/utils/official_server.py) und [`dashboard/lib/official-server.ts`](dashboard/lib/official-server.ts). Website und Bot prüfen sie unabhängig voneinander. Auf allen anderen Servern arbeitet die normale Ticket-KI unverändert.
+
 ## Wo CloudTIX läuft
 
 <p align="center"><img src="docs/assets/grafik/architektur.svg" alt="Website auf Vercel, Bot auf Infynix, Datenbank bei Aiven" width="100%"></p>
@@ -92,6 +101,7 @@ Beides läuft ohne Token und ohne Verbindung zu Discord. Bei Pull Requests auf `
 | [`desktop/`](desktop/README.md) | Lokaler Betrieb unter Windows |
 | [`louckup/`](louckup/README.md) | Abgetrennter Bereich, derzeit pausiert |
 | [`docs/`](docs/README.md) | Anleitungen und Grafiken |
+| [`knowledge/`](knowledge/CLOUDTIX_KNOWLEDGE.md) | Aus dem Code erzeugtes Wissen der Beta Ticket-KI |
 | `tools/`, `scripts/` | Übersetzungen, Emojis, Banner und Wartung |
 
 ## Mitmachen und melden

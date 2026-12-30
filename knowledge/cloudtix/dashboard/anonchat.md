@@ -1,0 +1,125 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Anonymer Chat: Beschriftungen im Dashboard
+
+## Anonymer Chat: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Anonymer Chat
+  - Anonymous chat
+- Kanäle, in denen niemand sieht, wer geschrieben hat.
+  - Channels where nobody can see who wrote.
+- Chat-Einstellungen aktualisieren
+  - Refresh chat settings
+- Schreiben ohne Namen
+  - Writing without a name
+- In einem anonymen Kanal wird jede Nachricht sofort gelöscht und vom Bot ohne Absender neu gepostet. Für alle im Kanal ist nicht erkennbar, wer geschrieben hat.
+  - In an anonymous channel every message is deleted immediately and reposted by the bot without a sender. Nobody in the channel can tell who wrote it.
+- Anonym heißt hier: anonym gegenüber anderen Mitgliedern. Wer das Dashboard öffnen darf, sieht im Protokoll, wer was geschrieben hat. Ohne diese Möglichkeit wäre so ein Kanal ein Freifahrtschein für Beleidigungen.
+  - Anonymous here means: anonymous to other members. Whoever may open the dashboard can see in the log who wrote what. Without that, such a channel would be a free pass for insults.
+- Nachrichten
+  - Messages
+- Letzte 24 Std
+  - Last 24 hours
+- Verschiedene Leute
+  - Different people
+- Protokoll
+  - Log
+- Kanal anonym machen
+  - Make channel anonymous
+- Aktualisieren
+  - Refresh
+- Kanal
+  - Channel
+- Kanal wählen
+  - Select a channel
+- Hinzufügen
+  - Add
+- Noch kein anonymer Kanal.
+  - No anonymous channel yet.
+- Vom anonymen Chat ausgeschlossen
+  - Excluded from anonymous chat
+- Diese Mitglieder können in keinem anonymen Kanal schreiben. Sie erfahren es per DM, sonst würden sie ins Leere schreiben.
+  - These members cannot write in any anonymous channel. They are told via DM, otherwise they would be writing into the void.
+- Niemand gesperrt.
+  - Nobody banned.
+- Freigeben
+  - Approve
+- Anonymen Chat ausschalten?
+  - Turn off anonymous chat?
+- Ausschalten
+  - Turn off
+- Kanal ist anonym
+  - Channel is anonymous
+- Aus: Nachrichten bleiben ganz normal stehen.
+  - Off: messages simply stay as they are.
+- Wie wird gepostet
+  - How it gets posted
+- Angezeigter Name
+  - Displayed name
+- So heißt jeder Absender im Kanal.
+  - This is what every sender is called in the channel.
+- Anonym
+  - Anonymous
+- Profilbild (URL)
+  - Profile picture (URL)
+- Protokoll-Kanal
+  - Log channel
+- Hier meldet der Bot jede anonyme Nachricht mit Absender. Nur für Leute sichtbar, die den Kanal sehen dürfen.
+  - Here the bot reports every anonymous message with its sender. Only visible to people who may see the channel.
+- Kein Protokoll
+  - No protocol
+- Ausprobieren
+  - Try it out
+- Vorschau
+  - Preview
+- In Discord testen
+  - Test in Discord
+- Bot
+- Wer darf hier schreiben
+  - Who may write here
+- Rolle nötig
+  - Role required
+- Keine Einschränkung
+  - No restriction
+- Rolle ausgeschlossen
+  - Role excluded
+- Niemand ausgeschlossen
+  - Nobody excluded
+- Account mindestens X Tage alt
+  - Account at least X days old
+- Hält Wegwerf-Accounts draußen.
+  - Keeps throwaway accounts out.
+- Mindestens X Tage auf dem Server
+  - At least X days on the server
+- Wartezeit zwischen Nachrichten (Sek.)
+  - Delay between messages (sec.)
+- Protokoll aufbewahren (Tage)
+  - Keep logs (days)
+- Bilder und Dateien erlauben
+  - Allow images and files
+- Links erlauben
+  - Allow links
+- Aus: Links werden durch „[Link entfernt]“ ersetzt.
+  - Off: links are replaced with “[link removed)”.
+- Erwähnungen erlauben
+  - Allow mentions
+- Aus (empfohlen): @everyone und Rollen-Pings benachrichtigen niemanden. Anonym pingen zu können wird gerne missbraucht.
+  - Off (recommended): @everyone and role pings notify nobody. Being able to ping anonymously is easily abused.
+- Verwerfen
+  - Discard
+- Hier steht, wer welche anonyme Nachricht geschrieben hat. Geh damit sorgsam um — für alle anderen im Server ist das nicht sichtbar.
+  - This shows who wrote which anonymous message. Handle it with care — it isn't visible to anyone else on the server.
+- Protokoll durchsuchen
+  - Search log
+- Name, ID oder Textinhalt suchen
+  - Search by name, ID or text content
+- Protokoll aktualisieren
+  - Refresh log
+- Nachricht in Discord öffnen
+  - Open message in Discord
+- Mitglied sperren?
+  - Block member?
+- Sperren
+  - Block

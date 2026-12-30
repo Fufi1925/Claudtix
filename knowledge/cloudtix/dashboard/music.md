@@ -1,0 +1,128 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Musik: Beschriftungen im Dashboard
+
+## Musik: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Musik
+  - Music
+- Steuere die Wiedergabe und gestalte dein Discord-Panel.
+- Gespeichert.
+  - Saved.
+- Musikstatus aktualisieren
+  - Refresh music status
+- Kein Audio-Dienst verbunden
+  - No audio service connected
+- Zustand
+  - System health
+- Dauerbetrieb
+  - Continuous operation
+- Wo der Bot Musik spielt.
+  - Where the bot plays music.
+- Stammkanal
+  - Trunk channel
+- Der Bot spielt hier, statt dem Aufrufer hinterherzulaufen. Kanäle, die er nicht betreten darf, sind ausgegraut.
+  - The bot plays here instead of following the caller around. Channels it may not join are greyed out.
+- Sprachkanal
+  - Voice channel
+- Noch kein Kanal gewählt — ohne ihn weiß der Bot nicht, wo er spielen soll.
+  - No channel selected yet — without it the bot doesn't know where to play.
+- Dauerbetrieb (24/7)
+  - Continuous operation (24/7)
+- An: der Bot bleibt im Kanal, auch wenn niemand zuhört. Aus: er geht nach der eingestellten Leerlaufzeit.
+  - On: the bot stays in the channel even when nobody is listening. Off: it leaves after the configured idle time.
+- Leerlaufzeit
+  - idle time
+- Wartezeit in Sekunden
+  - Wait time in seconds
+- Sekunden
+  - seconds
+- Automatisch starten
+  - Start automatically
+- Sobald jemand den Stammkanal betritt, läuft die gewählte Playlist los.
+  - As soon as someone joins the hub channel, the selected playlist starts.
+- Startliste
+  - Start list
+- Playlist beim Start
+- Neue Playlist
+  - New playlist
+- Name, z. B. Chill
+  - Name, e.g. B. Chill
+- Link oder Suchbegriff (optional)
+  - Link or search term (optional)
+- Playlist angelegt.
+  - Playlist created.
+- Noch keine Playlist.
+  - No playlist yet.
+- Im Stammkanal abspielen
+  - Play in the main channel
+- Gelöscht.
+  - Deleted.
+- Playlist löschen
+  - Delete playlist
+- Titel hinzufügen — Link oder Suchbegriff
+  - Add a title — link or search term
+- Noch keine Titel.
+  - No titles yet.
+- Läuft gerade
+  - Currently running
+- Neu laden
+  - Reload
+- Gerade läuft nichts.
+  - Nothing is running right now.
+- Pausiert. Ist niemand mehr im Kanal, hält der Bot von selbst an und macht an derselben Stelle weiter, sobald wieder jemand da ist.
+  - Paused. When nobody is left in the channel the bot pauses on its own and resumes at the same spot as soon as someone is back.
+- Weiter
+  - Next
+- Warteschlange leeren und den Sprachkanal verlassen
+  - Clear the queue and leave the voice channel
+- Verlassen
+  - Left
+- Lautstärke
+  - Volume
+- Wirkt sofort und bleibt für das nächste Mal gespeichert. Über 100 % übersteuert hörbar.
+  - Takes effect immediately and is saved for next time. Above 100% it audibly overdrives.
+- Panel auf Standard zurücksetzen?
+  - Reset panel to standard?
+- Die zehn ursprünglichen Tasten werden gespeichert. Fortschrittsbalken und KI-Musikprofil werden ausgeschaltet. Deine Playlists, Likes und gespeicherten Titel bleiben erhalten.
+  - This saves the original ten buttons and turns off the progress bar and AI music profiles. Playlists, likes and saved tracks stay intact.
+- Zurücksetzen
+  - Reset
+- Panel anpassen
+  - Customize panel
+- Kostenlos
+  - Free
+- Halte eine Taste gedrückt und ziehe sie an ihren Platz. Antippen geht auch. Pro Reihe passen fünf Tasten ins Discord-Panel.
+  - Hold and drag any button, or tap to edit. Each Discord row holds five buttons.
+- Vorschau
+  - Preview
+- Aktueller Titel
+  - Current track
+- Künstler
+  - Artist
+- Nach links
+  - Move left
+- Nach rechts
+  - Move right
+- Entfernen
+  - Remove
+- Fortschrittsbalken
+  - Progress bar
+- KI-Musikprofil
+  - AI music profile
+- Mitglieder aktivieren ihr Profil selbst in Discord. Groq erhält dafür Titel und Künstler. KI-Autoplay startet nach der Warteschlange und endet mit der Sitzung.
+  - Members opt in on Discord. Groq receives song and artist names. AI autoplay starts after the queue and ends with the session.
+- Füge Musikprofil und KI-Autoplay für die persönliche Steuerung hinzu.
+  - Add Profile and AI autoplay for personal controls.
+- Nicht im Panel
+  - Unused controls
+- Für Vorschläge und KI-Autoplay aktiviere das KI-Musikprofil.
+  - Enable AI music profiles to add suggestions and AI autoplay.
+- Auf Standard zurücksetzen
+  - Reset to Standard
+- Speichert …
+  - Saving…
+- Panel speichern
+  - Save panel

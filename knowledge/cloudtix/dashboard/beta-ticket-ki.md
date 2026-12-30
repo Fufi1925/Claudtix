@@ -1,0 +1,325 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Beta Ticket-KI: Beschriftungen im Dashboard
+
+## Beta Ticket-KI: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Geschlossen
+  - Closed
+- Die Beta Ticket-KI lässt sich gerade nicht laden
+  - The beta ticket AI can't be loaded right now
+- Erneut laden
+  - Try again
+- Status wird geladen …
+  - Loading status …
+- Beta Ticket-KI ausschalten?
+  - Turn off the beta ticket AI?
+- Ausschalten
+  - Turn off
+- Danach antwortet auf diesem Server wieder die bisherige Ticket-KI mit ihrem eigenen Wissen.
+  - The previous ticket AI and its own knowledge will answer on this server again.
+- Beta Ticket-KI ist an.
+  - Beta ticket AI is on.
+- Beta Ticket-KI ist aus. Die bisherige Ticket-KI übernimmt.
+  - Beta ticket AI is off. The previous ticket AI takes over.
+- Das hat nicht geklappt.
+  - That didn't work.
+- Auf dem Bot-Server fehlt der vorhandene KI-Zugang der Ticket-KI.
+  - The existing ticket AI access is missing on the bot server.
+- Der KI-Zugang hat mehrfach nicht geantwortet. Neue Versuche starten nach einer kurzen Pause. Tickets gehen bis dahin an das Team.
+  - The AI access failed several times. It is tried again after a short pause. Until then tickets go to the team.
+- Das Wissenspaket fehlt. Spiele das aktuelle Bot-Paket ein.
+  - The knowledge package is missing. Install the current bot package.
+- Das Ticket-System ist noch nicht bereit.
+  - The ticket system is not ready yet.
+- Testbereich
+  - Try it
+- Einstellungen
+  - Settings
+- Wissen
+  - Knowledge
+- Betriebsstatus
+  - Operating status
+- Beantwortet Tickets
+  - Answering tickets
+- Ausgeschaltet
+  - Turned off
+- Eingeschränkt
+  - Limited
+- Die bisherige Ticket-KI ist zuständig.
+  - The previous ticket AI is in charge.
+- Zuletzt aktiv
+  - Last active
+- Noch keine Antwort gesendet.
+  - No answer sent yet.
+- Beta aktiv
+  - Beta active
+- Beta Ticket-KI
+  - Beta ticket AI
+- Bereiche
+  - Sections
+- Letzte 30 Tage
+  - Last 30 days
+- KI-Antworten
+  - AI answers
+- noch keine Zeitmessung
+  - no timing yet
+- Gelöste Tickets
+  - Solved tickets
+- An das Team
+  - Passed to the team
+- häufigster Grund:
+  - top reason:
+- keine Übergabe
+  - no handover
+- Bewertung
+  - Rating
+- noch keine Stimmen
+  - no votes yet
+- Antworten pro Tag
+  - Answers per day
+- Als Tabelle zeigen
+  - Show as table
+- Tag
+  - Day
+- Antworten
+  - Answers
+- Gelöst
+  - Solved
+- Tickets konnten nicht geladen werden
+  - Tickets could not be loaded
+- Tickets werden geladen …
+  - Loading tickets …
+- Noch keine Tickets
+  - No tickets yet
+- Neue Tickets erscheinen hier mit Support-Informationen und Zusammenfassung. 30 Tage nach dem Schließen werden sie entfernt.
+  - New tickets appear here with support information and a summary. They are removed 30 days after closing.
+- Tickets
+- Unbekannt
+  - Unknown
+- Ticket auswählen
+  - Select a ticket
+- Du siehst dann Nutzer, Server, technische Diagnose und den Verlauf.
+  - You will see the user, servers, technical diagnosis and the conversation.
+- Alle Tickets
+  - All tickets
+- Ticket nicht verfügbar
+  - Ticket unavailable
+- Ticket wird geladen …
+  - Loading ticket …
+- Nutzer
+  - User
+- Ticket
+- Die KI antwortet wieder.
+  - The AI is answering again.
+- An KI zurückgeben
+  - Return to AI
+- Diagnose aktualisiert.
+  - Diagnosis updated.
+- Diagnose aktualisieren
+  - Update diagnosis
+- In Discord öffnen
+  - Open in Discord
+- KI-Zusammenfassung
+  - AI summary
+- Grund der Übergabe
+  - Reason for handover
+- Ursprüngliches Problem
+  - Original problem
+- Mögliche Ursache
+  - Possible cause
+- Schon vorgeschlagen
+  - Already suggested
+- Fehlermeldungen
+  - Error messages
+- Discord-ID
+  - Discord ID
+- Konto erstellt
+  - Account created
+- Auf dem Support-Server seit
+  - On the support server since
+- nicht mehr Mitglied
+  - no longer a member
+- Verwaltbare Server mit CloudTIX
+  - Managed servers with CloudTIX
+- Betroffener Server gewählt.
+  - Affected server selected.
+- Diese Person verwaltet keinen Server mit CloudTIX.
+  - This person does not manage a server with CloudTIX.
+- Berechtigungen
+  - Permissions
+- Dashboard
+- Status
+- Bereit
+  - Ready
+- Startet gerade
+  - Starting
+- Bot-Rechte
+  - Bot permissions
+- Es fehlen:
+  - Missing:
+- Grundrechte vorhanden
+  - Basic permissions present
+- Premium
+- Aktiv
+  - Active
+- Nicht aktiv
+  - Not active
+- Präfix
+  - Prefix
+- (aus)
+  - (off)
+- (Rechte fehlen)
+  - (missing permissions)
+- Erkannte Ursachen
+  - Detected causes
+- Nichts Auffälliges gefunden.
+  - Nothing unusual found.
+- Stand
+  - As of
+- . „Diagnose aktualisieren“ prüft zusätzlich gelöschte Kanäle, Rollen und Panels.
+  - . “Update diagnosis” also checks deleted channels, roles and panels.
+- Support-Informationen
+  - Support information
+- Noch nicht erfasst. Wähle „Diagnose aktualisieren“.
+  - Not collected yet. Choose “Update diagnosis”.
+- Verlauf
+  - Conversation
+- Nachrichten im Ticket
+  - Messages in this ticket
+- Der Kanal ist gelöscht oder enthält keine Nachrichten. CloudTIX speichert den Verlauf hier nicht.
+  - The channel was deleted or has no messages. CloudTIX does not store the conversation here.
+- Keine Antwort erhalten.
+  - No answer received.
+- Wie aktiviere ich die Statistiken?
+  - How do I enable the statistics?
+- Der Bot vergibt nach der Verifizierung keine Rolle
+  - The bot doesn't give a role after verification
+- Wie verstecke ich einen Kanal?
+  - How do I hide a channel?
+- Antwort
+  - Answer
+- Rückfrage
+  - Question
+- Übergabe an das Team
+  - Handover to the team
+- Problem gelöst
+  - Problem solved
+- Thema abgelehnt
+  - Topic declined
+- Kurze Antwort
+  - Short reply
+- Stelle eine Frage wie in einem Ticket. Der Test nutzt dasselbe Wissen, sendet nichts an Discord und zählt nicht in den Statistiken.
+  - Ask a question as in a ticket. The test uses the same knowledge, sends nothing to Discord and is not counted in the statistics.
+- aus dem Zwischenspeicher
+  - from cache
+- ohne KI-Anfrage
+  - without an AI request
+- Wissen:
+  - Knowledge:
+- (zu prüfen)
+  - (needs review)
+- Antwort wird geschrieben …
+  - Writing an answer …
+- Testfrage
+  - Test question
+- Beschreibe ein Problem …
+  - Describe a problem …
+- Senden
+  - Send
+- Neues Gespräch
+  - New conversation
+- Gespeichert.
+  - Saved.
+- Speichern hat nicht geklappt.
+  - Saving didn't work.
+- Du kannst Tickets ansehen und testen. Einstellungen ändert, wer den Server verwaltet oder das Teamrecht für Tickets hat.
+  - You can view tickets and run tests. Settings can be changed by server managers or team members with the ticket permission.
+- Beim Öffnen direkt antworten
+  - Answer as soon as a ticket opens
+- Nutzt Kategorie, Formular und Anhänge. Sonst begrüßt die KI nur.
+  - Uses category, form and attachments. Otherwise the AI only says hello.
+- Screenshots auswerten
+  - Read screenshots
+- Bis zu drei Bilder je Nachricht, höchstens 5 MB pro Bild.
+  - Up to three images per message, 5 MB each.
+- Bilder zu Anleitungen senden
+  - Send pictures with instructions
+- Antworten je Ticket
+  - Answers per ticket
+- Danach übernimmt das Team.
+  - Then the team takes over.
+- Antworten je Person und Stunde
+  - Answers per person and hour
+- Schützt das gemeinsame KI-Kontingent.
+  - Protects the shared AI quota.
+- Ticket-Kategorien
+  - Ticket categories
+- Ohne Auswahl antwortet die KI in allen Kategorien.
+  - Without a selection the AI answers in every category.
+- Noch keine Ticket-Kategorien angelegt.
+  - No ticket categories yet.
+- Teamrollen erwähnen
+  - Mention team roles
+- Einmal je Übergabe. Übernommene Tickets lösen keinen Ping aus.
+  - Once per handover. Claimed tickets never ping.
+- Support-Informationen erfassen
+  - Collect support information
+- Konto, verwaltete Server mit CloudTIX und deren Zustand. Nutzer werden im Ticket darüber informiert.
+  - Account, managed servers with CloudTIX and their state. Users are informed in the ticket.
+- Interner Kanal
+  - Internal channel
+- Erhält Support-Karten und Zusammenfassungen. Zur Wahl stehen nur Kanäle, die @everyone nicht sieht.
+  - Receives support cards and summaries. Only channels hidden from @everyone are listed.
+- Nur über den Knopf im Ticket
+  - Only through the ticket button
+- Abschluss
+  - Closing
+- Nach Bewertung fragen
+  - Ask for a rating
+- Erst nachdem die Person die Lösung bestätigt hat.
+  - Only after the person confirms the solution.
+- Bei Inaktivität schließen
+  - Close when inactive
+- Mit Hinweis vorher. Tickets, die das Team betreut, bleiben offen.
+  - With a notice first. Tickets handled by the team stay open.
+- Wartezeit in Stunden
+  - Waiting time in hours
+- Gezählt ab der letzten Antwort der KI.
+  - Counted from the AI's last answer.
+- Ein Wert liegt außerhalb der Grenzen
+  - A value is out of range
+- Kein Wissen geladen
+  - No knowledge loaded
+- Das Paket fehlt auf dem Bot-Server.
+  - The package is missing on the bot server.
+- Wissensstand wechseln?
+  - Switch knowledge version?
+- Wechseln
+  - Switch
+- Die KI nutzt danach wieder den neuesten Stand und folgt künftigen Updates.
+  - The AI will use the newest version again and follow future updates.
+- Wissensstand gewechselt.
+  - Knowledge version switched.
+- Du nutzt bewusst einen früheren Stand. Neue Updates ändern ihn nicht.
+  - You are using an earlier version on purpose. New updates do not change it.
+- Das ist der neueste mitgelieferte Stand. Er wird aus Code, Dashboard und Anleitungen erzeugt und kommt mit jedem Bot-Update.
+  - This is the newest version included. It is generated from code, dashboard and guides and arrives with every bot update.
+- Einträge
+  - Entries
+- Zu prüfen
+  - Needs review
+- Der Code dieser Bereiche hat sich seit der letzten Prüfung geändert. Die KI nutzt sie mit Vorsicht:
+  - The code behind these areas changed since the last review. The AI uses them with caution:
+- Alle Anleitungen passen zum aktuellen Code.
+  - All guides match the current code.
+- Versionen
+  - Versions
+- Neuesten Stand nutzen
+  - Use newest version
+- Auf diesen Stand zurück
+  - Go back to this version
+- Frühere Stände erscheinen hier nach dem nächsten Wissens-Update.
+  - Earlier versions appear here after the next knowledge update.

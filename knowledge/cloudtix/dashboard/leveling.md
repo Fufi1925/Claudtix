@@ -1,0 +1,222 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Level-System: Beschriftungen im Dashboard
+
+## Level-System: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Level-System
+  - Leveling
+- XP fürs Schreiben, Belohnungsrollen und die Bestenliste.
+  - XP for writing, reward roles and the leaderboard.
+- Aus
+  - Off
+- 1 Min
+  - 1 min
+- 5 Min
+  - 5 mins
+- Das Level-System konnte nicht geladen werden.
+  - The leveling system could not be loaded.
+- Neu laden
+  - Reload
+- Mitglieder mit XP
+  - Members with XP
+- XP insgesamt
+  - XP total
+- Nachrichten
+  - Messages
+- Höchstes Level
+  - Highest level
+- XP verdienen
+  - Earn XP
+- XP pro Nachricht
+  - XP per message
+- Zufällig zwischen den beiden Zahlen — gleiche Zahl zweimal heißt immer gleich viel.
+  - Random between the two numbers — the same number twice means always the same amount.
+- Minimale XP pro Nachricht
+- Maximale XP pro Nachricht
+- Abklingzeit
+  - Cooldown time
+- So lange muss zwischen zwei XP-Gewinnen liegen. Verhindert Spam.
+  - This much time must pass between two XP gains. Prevents spam.
+- Wartezeit in Sekunden
+  - Cooldown in seconds
+- Das Minimum ist größer als das Maximum — beim Speichern werden die Werte angeglichen.
+  - The minimum is larger than the maximum — the values will be adjusted on save.
+- Level-Up-Nachricht
+  - Level-up message
+- Wohin melden
+  - Where to report
+- Kanal
+  - Channel
+- Privat
+  - Private
+- Gar nicht
+  - Not at all
+- Leer lassen: die Meldung erscheint dort, wo geschrieben wurde.
+  - Leave empty: the notice appears where the message was written.
+- Wo geschrieben wurde
+  - Where was written
+- Text
+- Vorschau
+  - Preview
+- Level aufgestiegen
+  - Leveled up
+- Farbe
+  - color
+- Bild in der Nachricht
+  - Image in the message
+- Vorschau in den Kanal senden
+  - Send preview to the channel
+- Automatisch aufräumen
+  - Clean up automatically
+- Damit der Chat nicht mit Level-Meldungen und Rangkarten zuläuft.
+  - So the chat doesn't flood with level notices and rank cards.
+- Level-Up-Nachricht löschen nach
+  - Delete level-up message after
+- Levelmeldung löschen nach Sekunden
+  - Seconds before the level-up message is deleted
+- Antworten auf Befehle löschen nach
+  - Delete command replies after
+- Befehl löschen nach Sekunden
+  - Seconds before the command is deleted
+- Auch den Befehl des Mitglieds löschen
+  - Also delete the member's command
+- Das „!rank“ verschwindet gleich mit. Der Bot braucht dafür das Recht, Nachrichten zu verwalten.
+  - The “!rank” disappears along with it. The bot needs the Manage Messages permission for that.
+- Rangkarte
+  - Ranking card
+- Aussehen
+  - Appearance
+- Als Bild
+  - As a picture
+- Gezeichnete Karte mit Profilbild
+  - Drawn card with avatar
+- Als Text
+  - As text
+- Schneller, immer lesbar
+  - Faster and always readable
+- Profilbild in der Level-Up-Nachricht
+  - Avatar in the level-up message
+- Einzelne Belohnung
+  - Single reward
+- Wer dieses Level erreicht, bekommt die Rolle automatisch.
+  - Anyone reaching this level gets the role automatically.
+- Ab Level
+  - From level
+- Rolle
+  - Role
+- Rolle wählen
+  - Select a role
+- Hinzufügen
+  - Add
+- Levelrollen vergeben?
+  - Assign level roles?
+- Alle Mitglieder erhalten die Rollen, die sie mit ihrem aktuellen Level erreicht haben.
+  - All members will receive the roles they earned at their current level.
+- Rollen vergeben
+  - Assign roles
+- Rollen nachtragen
+  - Grant missing roles
+- Frühere Rollen behalten
+  - Keep previous roles
+- Aus: Beim Aufstieg wird die vorige Belohnungsrolle wieder abgenommen, nur die höchste bleibt.
+  - Off: on level-up the previous reward role is removed again; only the highest one stays.
+- Noch keine Belohnungen eingerichtet.
+  - No rewards set up yet.
+- Belohnung entfernen?
+  - Remove reward?
+- Entfernen
+  - Remove
+- Kanal wählen
+  - Select a channel
+- XP-Multiplikatoren
+  - XP multipliers
+- Mehr XP für bestimmte Rollen oder Kanäle. Bei mehreren passenden Rollen zählt die höchste — sie multiplizieren sich nicht.
+  - More XP for certain roles or channels. If several roles match, the highest counts — they don't multiply.
+- Für
+  - For
+- Ziel
+  - Target
+- Faktor
+  - factor
+- Keine Multiplikatoren.
+  - No multipliers.
+- Kein XP für
+  - No XP for
+- In diesen Kanälen, oder mit diesen Rollen, wird kein XP gesammelt.
+  - No XP is collected in these channels, or with these roles.
+- Art
+  - Type
+- Nichts ausgenommen.
+  - Nothing excepted.
+- Name oder ID suchen
+  - Search by name or ID
+- Alle XP löschen?
+  - Delete all XP?
+- Alle Mitglieder verlieren ihre XP. Das lässt sich nicht rückgängig machen.
+  - All members will lose their XP. You can’t undo this.
+- Alle XP löschen
+  - Delete all XP
+- Alles zurücksetzen
+  - Reset everything
+- Bearbeiten
+  - Edit
+- XP zurücksetzen?
+  - Reset XP?
+- Zurücksetzen
+  - Reset
+- Zurück
+  - Back
+- Weiter
+  - Next
+- XP setzen
+  - Set XP
+- Level setzen
+  - Set level
+- XP geben
+  - Give XP
+- Anzahl
+  - number
+- Abbrechen
+  - Cancel
+- Wie viel XP jedes Level braucht
+  - How much XP each level requires
+- XP für dieses Level
+  - XP for this level
+- XP gesamt
+  - XP total
+- Nachrichten:
+  - Messages:
+- „min. Zeit“ ist der schnellstmögliche Fall — jemand schreibt exakt nach jeder Abklingzeit eine Nachricht. In der Praxis dauert es deutlich länger. Multiplikatoren sind hier nicht eingerechnet.
+  - “min. time” is the fastest possible case — someone writes a message exactly after each cooldown. In practice it takes considerably longer. Multipliers aren't included here.
+- Level-Rollen automatisch anlegen
+  - Create level roles automatically
+- Erstellt fertige Rollen mit passenden Farben, sortiert sie und trägt sie als Belohnung ein — in einem Schritt.
+  - Creates ready-made roles with matching colors, sorts them and enters them as rewards — in one step.
+- Alles davon kannst du danach einzeln ändern. Bestehende Belohnungen bleiben unangetastet.
+  - You can change each of these individually afterwards. Existing rewards remain untouched.
+- Nur die Rollen
+  - Only the roles
+- Farbverlauf
+  - Gradient
+- Benennung
+  - Naming
+- Abstände
+  - Intervals
+- Wie viele Rollen
+  - How many roles
+- Anzahl der Rollen
+- Ab Level / Schritt
+  - From level / step
+- Rollen getrennt anzeigen
+  - Show roles separately
+- Mitglieder mit der Rolle stehen in der Mitgliederliste in einer eigenen Gruppe.
+  - Members with the role appear in a separate group in the member list.
+- Das wird angelegt
+  - This will be created
+- Wird berechnet …
+  - Will be calculated...
+- Rollen mit gleichem Namen werden wiederverwendet statt doppelt angelegt. Der Bot braucht dafür das Recht „Rollen verwalten“, und seine eigene Rolle muss über den neuen stehen.
+  - Roles with the same name are reused instead of created twice. The bot needs the “Manage Roles” permission for this, and its own role must be above the new ones.

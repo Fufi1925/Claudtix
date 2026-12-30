@@ -1,0 +1,160 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# KI-Chat: Beschriftungen im Dashboard
+
+## KI-Chat: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Laden fehlgeschlagen.
+  - Could not load settings.
+- Gespeichert.
+  - Saved.
+- Aktion fehlgeschlagen.
+  - Action failed.
+- Nur TXT, MD, CSV oder PDF bis 256 KiB.
+  - Only TXT, MD, CSV or PDF up to 256 KiB.
+- Claudex wird geladen …
+  - Loading Claudex …
+- Erneut laden
+  - Try again
+- Ich bestätige: Wird die Slowmode fünfmal innerhalb von 60 Sekunden unter 5 Sekunden gesetzt, stoppt der KI-Chat und der ausgewählte Discord-Kanal wird dauerhaft gelöscht. Der Serverinhaber erhält eine DM, sofern seine DMs geöffnet sind.
+  - I confirm: if slowmode is set below 5 seconds five times within 60 seconds, AI chat stops and the selected Discord channel is permanently deleted. The server owner receives a DM if their DMs are open.
+- Ein Kanal. Gute Gespräche.
+  - One channel. Good conversations.
+- Dein KI-Chat für die Community. Klar begrenzt, einfach eingerichtet.
+  - Your community’s AI chat. Clear limits, simple setup.
+- Dein Chat-Kanal
+  - Your chat channel
+- Schreib einfach los. Claudex antwortet direkt im Kanal, ohne Erwähnung oder Antwort-Verknüpfung. Nachrichten werden nacheinander bearbeitet.
+  - Just start typing. Claudex writes directly in the channel, without mentions or reply links. Messages are processed one at a time.
+- Das Modul KI-Chat ist ausgeschaltet. Aktiviere es in der Modulübersicht, damit Claudex antwortet.
+  - The AI Chat module is off. Enable it in the module overview so Claudex can respond.
+- Der KI-Dienst ist noch nicht betriebsbereit. Bitte wende dich an den CloudTIX-Support.
+  - The AI service is not ready yet. Please contact CloudTIX support.
+- Claudex wurde wegen wiederholter Slowmode-Änderungen gestoppt. Wähle einen neuen Kanal und bestätige die Regel erneut.
+  - Claudex stopped after repeated slowmode changes. Choose a new channel and confirm the rule again.
+- Bitte bestätige die neuen Kanalregeln, um Claudex zu aktivieren.
+  - Please confirm the new channel rules to activate Claudex.
+- Textkanal
+  - Text channel
+- Kanal auswählen
+  - Choose a channel
+- KI-Chat aktivieren
+  - Enable AI chat
+- Mindestens 5 Sekunden Slowmode, automatisch wiederhergestellt.
+  - Minimum 5-second slowmode, restored automatically.
+- Persönlichkeit
+  - Personality
+- Neutral · natürlich und sachlich
+  - Neutral · natural and factual
+- Freundlich · warm und hilfsbereit
+  - Friendly · warm and helpful
+- Locker · direkt und entspannt
+  - Casual · direct and relaxed
+- Bayerisch · a bisserl Dialekt
+  - Bavarian · a touch of dialect
+- Österreichisch · Servus und passt
+  - Austrian · Servus and passt
+- Schweizerdeutsch · Grüezi
+  - Swiss German · Grüezi
+- Berlinerisch · locker und freundlich
+  - Berlin dialect · casual and friendly
+- Eigener Gesprächsstil
+  - Custom conversational style
+- Antwortlänge
+  - Response length
+- Etwas ausführlicher
+  - A little more detail
+- Antwortet automatisch in der Sprache der aktuellen Nachricht. Kurze Rückfragen übernehmen die Sprache des bisherigen eigenen Gesprächs. Dialekte gelten für deutsche Antworten.
+  - Automatically matches the language of the current message. Short follow-ups use the language of that user's conversation. Dialects apply to German answers.
+- Aktualisiere den Main-Bot für neue Persönlichkeiten, kurze Standardantworten und automatische Sprache.
+  - Update the main bot for new personalities, short default replies and automatic language matching.
+- Beschreibe den Gesprächsstil
+  - Describe the conversational style
+- Zum Beispiel: freundlich, ruhig und mit kurzen Beispielen.
+  - For example: friendly, calm and with short examples.
+- Der Stil ändert weder Identität noch Sicherheitsregeln.
+  - Style changes never override identity or safety rules.
+- Aktuelle Gesprächspaare pro Person
+  - Recent conversation pairs per person
+- Zusätzlich /chat und ai ask im gewählten Kanal erlauben
+  - Also allow /chat and ai ask in the selected channel
+- Eine zugestellte Antwort kostet einen Credit.
+  - Each delivered reply costs one credit.
+- Wähle einen Kanal und bestätige die Kanalregeln.
+  - Select a channel and confirm the channel rules.
+- Wissen für deinen Server
+  - Knowledge for your server
+- Bis zu 5 Quellen · zusammen 60.000 Textzeichen. Nur Text wird übernommen. Keine Bilder, Zugangsdaten oder ausführbaren Inhalte.
+  - Up to 5 sources · 60,000 text characters in total. Only text is extracted. No images, credentials or executable content.
+- Datei
+  - File
+- Zeichen
+  - characters
+- Entfernen
+  - Remove
+- Öffentliche HTTPS-Webseite
+  - Public HTTPS webpage
+- Webseite hinzufügen
+  - Add webpage
+- Wissensdatei hochladen
+  - Upload knowledge file
+- Datei auswählen
+  - Choose file
+- Keine Datei ausgewählt
+  - No file selected
+- 20.000 Zeichen pro Quelle, PDF bis 20 Seiten
+  - 20,000 characters per source, PDFs up to 20 pages
+- Datei hinzufügen
+  - Add file
+- Klare Grenzen
+  - Clear boundaries
+- Dein Kontingent
+  - Your allowance
+- Monatliche Credits
+  - Monthly credits
+- noch verfügbar
+  - remaining
+- Verbraucht
+  - Used
+- In Bearbeitung
+  - Processing
+- Heute
+  - Today
+- 400 Antworten pro Tag, 12.000 pro Monat. Zurücksetzung um 00:00 UTC bzw. am Monatsersten. Fehler und abgelehnte Inhalte kosten keine Credits.
+  - 400 answers per day, 12,000 per month. Resets at 00:00 UTC and the first day of the month. Errors and refused requests cost no credits.
+- Anfrage wird geprüft
+  - Request under review
+- Mehr Credits anfordern
+  - Request more credits
+- In Prüfung
+  - Under review
+- Genehmigt
+  - Approved
+- Abgelehnt
+  - Declined
+- Premium erforderlich
+  - Premium required
+- Aktiviere Premium für diesen Server und gib deiner Community einen eigenen KI-Chat — mit Wissen, Persönlichkeit und monatlichen Credits.
+  - Activate Premium for this server and give your community its own AI chat — with knowledge, personality and monthly credits.
+- Server-Premium entdecken
+  - Explore Server Premium
+- Mehr Raum für Gespräche
+  - More room for conversation
+- Schließen
+  - Close
+- Deine Anfrage geht zur Prüfung ins CloudTIX-Admin-Dashboard. Eine offene Anfrage je Server, höchstens eine pro 24 Stunden.
+  - Your request is reviewed in the CloudTIX admin dashboard. One pending request per server, at most one per 24 hours.
+- Wie viele zusätzliche Credits?
+  - How many additional credits?
+- Warum benötigt ihr mehr Credits?
+  - Why do you need more credits?
+- Was gefällt euch am System?
+  - What do you like about the system?
+- Anfrage eingereicht. Du kannst dieses Fenster schließen.
+  - Request submitted. You can close this window.
+- Wird gesendet …
+  - Sending …
+- Anfrage senden
+  - Send request

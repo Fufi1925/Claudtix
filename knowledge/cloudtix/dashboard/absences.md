@@ -1,0 +1,298 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Abmeldung: Beschriftungen im Dashboard
+
+## Abmeldung: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Sonderabmeldung angefragt
+  - Special absence requested
+- Sonderabmeldung genehmigt
+  - Special absence approved
+- Sonderabmeldung abgelehnt
+  - Special absence rejected
+- Sonderabmeldungen konfiguriert
+  - Special absences configured
+- Abgemeldet
+  - Absent
+- Wieder da
+  - Returned
+- Abgelaufen
+  - Expired
+- Konfiguration gespeichert
+  - Configuration saved
+- Panel veröffentlicht / aktualisiert
+  - Panel published / updated
+- Wartet auf Versand
+  - Queued
+- Wird gesendet
+  - Sending
+- DM zugestellt
+  - DM delivered
+- DM fehlgeschlagen
+  - DM failed
+- Zustellung unbestätigt
+  - Delivery unconfirmed
+- DMs gesperrt
+  - DMs blocked
+- Panel verfügbar
+  - Panel available
+- Wird veröffentlicht
+  - Publishing
+- Panel wurde gelöscht – erneut senden
+  - Panel was deleted — publish again
+- Versand unbestätigt – Kanal vor erneutem Senden prüfen
+  - Publication unconfirmed — check the channel before publishing again
+- Veröffentlichung fehlgeschlagen
+  - Publication failed
+- Abmeldung & Rückkehr
+  - Absence & return
+- Eine Auszeit geplant? Hinterlege deine Abmeldung, damit dein Team Bescheid weiß. Sobald du zurück bist, meldest du dich mit einem Klick wieder verfügbar.
+  - Taking some time away? Record your absence so your team can plan ahead. When you return, mark yourself available again with one click.
+- Sonderabmeldung ·
+  - Special absence ·
+- Abgemeldet seit
+  - Absent since
+- Beendet am
+  - Ended at
+- Geplante Rückkehr
+  - Planned return
+- Bis zur Rückmeldung
+  - Until marked back
+- Abmeldedetails im Dashboard
+  - Absence details in the dashboard
+- Als zurück markieren
+  - Mark as returned
+- VERFÜGBARKEIT
+  - AVAILABILITY
+- Abmeldung
+  - Absence
+- Erfasse Abwesenheiten und prüfe, wer zurück ist.
+  - Record absences and see who has returned.
+- Modul aktivieren
+  - Enable module
+- Einstellungen gespeichert.
+  - Settings saved.
+- Speichern
+  - Save
+- Abmeldebereiche
+  - Absence sections
+- Konfiguration
+  - Configuration
+- Abmeldungen
+  - Absences
+- Audit-Log
+  - Audit log
+- Live-Stats
+  - Live stats
+- Aktualisieren
+  - Refresh
+- Abmeldungen werden geladen …
+  - Loading absences …
+- Neue Abmeldungen sind deaktiviert. Bestehende Abmeldungen können weiterhin beendet werden.
+  - New absences are disabled. Existing absences can still be ended.
+- Panel einrichten
+  - Set up your panel
+- Wähle den Kanal für das öffentliche Panel. Gründe und Zeitangaben werden privat abgefragt.
+  - Choose a channel for the public panel. Reasons and duration are collected privately.
+- Panel-Kanal
+  - Panel channel
+- Kanal auswählen
+  - Select a channel
+- Administrator schließt alle benötigten Kanalrechte des Bots ein.
+  - Administrator includes every channel permission the bot needs.
+- Abwesenheitsrolle · Kostenlos
+  - Absence role · Free
+- Keine Rolle vergeben
+  - Do not assign a role
+- Ausgewählte Rolle derzeit nicht verfügbar
+  - Selected role currently unavailable
+- Bei Abmelden vergeben, bei Wieder da oder Ablauf entfernen. Bereits vorhandene Rollen bleiben erhalten. Der Bot benötigt Rollen verwalten und muss über der gewählten Rolle stehen.
+  - Assigned on check-out, removed on return or expiry. Pre-existing roles are preserved. The bot needs Manage Roles and must rank above the selected role.
+- Aktualisiere den Main-Bot, um eine kostenlose Abwesenheitsrolle auszuwählen.
+  - Update the main bot to choose a free absence role.
+- Rollenaktualisierung wartet: Bitte Bot-Rechte und Rollenhierarchie prüfen. Die Automatik versucht es erneut.
+  - Role update pending: check the bot permissions and role hierarchy. The automation will retry.
+- Rollenaktualisierung ausstehend.
+  - Role update pending.
+- Sonderabmeldungen
+  - Special absences
+- Für längere Abmeldungen eine Freigabe mit eigenem Kanal und bis zu fünf Rollen einrichten.
+  - Set up approval for longer absences with a separate channel and up to five roles.
+- Speichere zuerst die Abmelde-Einstellungen.
+  - Save the absence settings first.
+- Sonderabmeldungen einstellen
+  - Configure special absences
+- Aktualisiere den Main-Bot für Sonderabmeldungen.
+  - Update the main bot to use special absences.
+- Grund abfragen
+  - Ask for a reason
+- Ein Pflichtfeld im privaten Formular. Ausgeschaltet wird kein Grund gespeichert.
+  - A required field in the private form. When off, no reason is saved.
+- Dauer abfragen
+  - Ask for a duration
+- Beispielsweise 2d oder 3 Stunden. Nach Ablauf endet die Abmeldung automatisch.
+  - For example 2d or 3 hours. The absence ends automatically when the duration expires.
+- Schicht bei Abmeldung auf abwesend setzen · Kostenlos
+  - Mark shift absent on check-out · Free
+- Eine laufende Schicht wird bei Abmelden auf abwesend gesetzt und bei Wieder da fortgesetzt. Manuelle Pausen bleiben erhalten.
+  - An active shift is marked absent on check-out and resumed when you return. Manual breaks are preserved.
+- Aktualisiere den Main-Bot, um diese kostenlose Verknüpfung zu nutzen.
+  - Update the main bot to use this free integration.
+- Chat-Log im Panel-Kanal · Premium
+  - Chat log in panel channel · Premium
+- CloudTIX-Banner anzeigen
+  - Show CloudTIX banner
+- Premium: Du kannst das kleine Banner entfernen.
+  - Premium: You can remove the small banner.
+- Das kleine Banner ist standardmäßig dabei. Zum Ausblenden wird Server-Premium benötigt.
+  - The small banner is included by default. Server Premium is required to hide it.
+- Das gleiche animierte Banner wie beim Support-Warteraum.
+  - The same animated banner as the support waiting room.
+- Eigener Titel (optional)
+  - Custom title (optional)
+- Panel-Titel
+  - Panel title
+- Eigener Panel-Text (optional)
+  - Custom panel text (optional)
+- Panel-Text
+  - Panel text
+- Discord-Vorschau
+  - Discord preview
+- Chat-Log-Vorschau
+  - Chat log preview
+- Abmeldung erfasst
+  - Absence recorded
+- Dauer: 2d · Geplante Rückkehr
+  - Duration: 2d · Planned return
+- Grund: Urlaub
+  - Reason: Holiday
+- Darunter steht anschließend das aktuelle Abmeldepanel.
+  - The current absence panel appears underneath.
+- • Grund angeben
+  - • Provide a reason
+- • Dauer angeben – z. B. 2d oder 3 Stunden
+  - • Provide a duration — e.g. 2d or 3 hours
+- • Ohne feste Dauer – bis du wieder da bist
+  - • No fixed duration — until you return
+- • Abwesenheitsrolle bis zur Rückkehr
+  - • Absence role until you return
+- Abmelden
+  - Mark absent
+- Chat-Log aktiv: Mitglied, Grund und Dauer erscheinen in diesem Kanal. Bestätigung zusätzlich per DM.
+  - Chat log enabled: member, reason and duration appear in this channel. Confirmation also sent by DM.
+- Bestätigung per DM · Sonderanfragen samt Grund sind im Freigabekanal sichtbar. Normale Gründe sehen nur du und Server-Verwalter im Dashboard.
+  - Confirmation by DM · special requests and their reasons are visible in the approval channel. Ordinary reasons are visible only to you and server managers in the dashboard.
+- Bestätigung per DM · Gründe sehen nur du und Server-Verwalter im Dashboard.
+  - Confirmation by DM · reasons are visible only to you and server managers in the dashboard.
+- Animiertes CloudTIX-Banner
+  - Animated CloudTIX banner
+- Standardtexte folgen der Serversprache. Eigene Texte und Gründe werden unverändert übernommen.
+  - Default texts follow the server language. Custom texts and reasons are preserved.
+- Panel veröffentlicht / aktualisiert.
+  - Panel published / updated.
+- Panel aktualisieren
+  - Update panel
+- Panel senden
+  - Publish panel
+- Speichere Änderungen, bevor du das Panel sendest.
+  - Save changes before publishing the panel.
+- Noch kein Panel gesendet
+  - No panel published yet
+- In Discord öffnen
+  - Open in Discord
+- So funktioniert es
+  - How it works
+- Mitglied klickt auf „Abmelden“.
+  - A member clicks “Mark absent”.
+- Grund und Dauer werden nach deiner Konfiguration abgefragt.
+  - Reason and duration are requested according to your settings.
+- Die Abmeldung wird gespeichert und per DM bestätigt.
+  - The absence is saved and confirmed by DM.
+- Alle Abmeldungen
+  - All absences
+- Nutzer suchen
+  - Search users
+- Name oder User-ID
+  - Name or user ID
+- Anzeigen:
+  - Show:
+- Alle
+  - All
+- Aktuell abgemeldet
+  - Currently absent
+- Keine passenden Abmeldungen.
+  - No matching absences.
+- Abmeldungen gesamt
+  - Total absences
+- In den letzten 7 Tagen
+  - In the last 7 days
+- Zurückgekehrt
+  - Returned
+- Gerade nicht da
+  - Currently away
+- Aktualisiert alle 15 Sekunden im sichtbaren Browser-Tab
+  - Updates every 15 seconds while the browser tab is visible
+- Aktuell ist niemand abgemeldet.
+  - Nobody is currently absent.
+- Die ersten 100 aktiven Abmeldungen werden angezeigt. Alle findest du im Tab Abmeldungen.
+  - Showing the first 100 active absences. Find all of them in the Absences tab.
+- Abmeldungen je Nutzer
+  - Absences per user
+- Häufigkeit und letzter Beginn – über den gesamten gespeicherten Verlauf.
+  - Frequency and latest start across the full saved history.
+- Zuletzt
+  - Latest
+- Noch keine Abmeldungen.
+  - No absences yet.
+- Wer sich wann abgemeldet hat, zurückgekehrt ist oder eine Änderung vorgenommen hat.
+  - Who marked an absence, returned or changed a setting, and when.
+- Nutzer:
+  - User:
+- Durch:
+  - By:
+- System (automatisch)
+  - System (automatic)
+- Gelöschtes Konto
+  - Deleted account
+- Vorgang:
+  - Record:
+- Noch keine Ereignisse.
+  - No events yet.
+- Letzte DM-Bestätigungen
+  - Latest DM confirmations
+- Eine gesperrte DM verhindert die Abmeldung nicht. Unbestätigte Zustellungen werden nicht automatisch wiederholt.
+  - Blocked DMs do not prevent an absence. Unconfirmed deliveries are not retried automatically.
+- Chat-Log und Panelversand
+  - Chat log and panel delivery
+- Log gesendet · Panel ausstehend
+  - Log posted · panel pending
+- Panel wird neu gesendet
+  - Reposting panel
+- Log und Panel gesendet
+  - Log and panel delivered
+- Versand fehlgeschlagen
+  - Delivery failed
+- Versand unbestätigt · Kanal prüfen
+  - Delivery unconfirmed · check the channel
+- Übersprungen · deaktiviert oder Kanal geändert
+  - Skipped · disabled or channel changed
+- Altes Panel konnte nicht entfernt werden
+  - Old panel could not be removed
+- Log öffnen
+  - Open log
+- Zurück
+  - Previous
+- Seite
+  - Page
+- Weiter
+  - Next
+- Abmeldung beenden?
+  - End this absence?
+- Die Abmeldung wird beendet und der Nutzer erhält eine DM. Diese Aktion erscheint im Audit-Log.
+  - The absence will end and the user will receive a DM. This action is recorded in the audit log.
+- Abbrechen
+  - Cancel
+- Abmeldung beendet.
+  - Absence ended.

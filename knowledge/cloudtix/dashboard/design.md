@@ -1,0 +1,141 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Bot-Design: Beschriftungen im Dashboard
+
+## Bot-Design: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Bitte wähle PNG, JPEG, GIF oder WebP.
+  - Please choose PNG, JPEG, GIF or WebP.
+- Das Bild konnte nicht gelesen werden.
+  - The image could not be read.
+- Bild wählen
+  - Choose an image
+- Entfernen
+  - Remove
+- Entwurf verwerfen
+  - Discard draft
+- Design zurücksetzen?
+  - Reset design?
+- CloudTIX setzt Anzeigename, Profilbild, Banner, Beschreibung und Schriftstil auf diesem Server zurück. Ungespeicherte Änderungen gehen verloren.
+  - CloudTIX will reset the display name, profile picture, banner, bio and type style on this server. You’ll lose unsaved changes.
+- Zurücksetzen
+  - Reset
+- Standardprofil wiederhergestellt.
+  - Default profile restored.
+- Design wird geladen …
+  - Loading design …
+- Design nicht erreichbar
+  - Design unavailable
+- Erneut laden
+  - Reload
+- Einfarbig
+  - Solid colour
+- Farbverlauf
+  - Gradient
+- Leuchten
+  - Glow
+- DEIN SERVER. DEIN STIL.
+  - YOUR SERVER. YOUR STYLE.
+- Design
+- Gestalte Name, Logo, Banner und Guild-Bio von CloudTIX für deinen Server.
+  - Customize CloudTIX's name, logo, banner and server bio for your server.
+- Das Design darf hier nur der Server-Inhaber ändern.
+  - Only the server owner may change the design here.
+- Der Anzeigename kann hier nicht geändert werden.
+  - The display name cannot be changed here.
+- Serverdesign einstellen
+  - Customize server design
+- Anzeigename
+  - Display name
+- Ein eigener Name für deine Community.
+  - A custom name for your community.
+- Bot-Name auf diesem Server
+  - Bot name on this server
+- Leer lassen für den normalen Bot-Namen.
+  - Leave empty to use the regular bot name.
+- Lade ein eigenes Profilbild hoch oder wähle aus unserer Sammlung.
+  - Upload your own avatar or choose from our collection.
+- Bot-Logo
+  - Bot logo
+- Das breite Bild hinter deinem Serverprofil.
+  - The wide image behind your server profile.
+- Bot-Banner
+  - Bot banner
+- Logo-Sammlung
+  - Logo collection
+- CloudTIX-Logos, direkt für deinen Server ausrüsten.
+  - CloudTIX logos you can equip directly on your server.
+- Kein Sammlungslogo aktiv
+  - No collection logo active
+- Sammlung öffnen
+  - Open collection
+- Guild-Bio
+  - Server bio
+- Die Beschreibung im Bot-Profil, nur auf diesem Server.
+  - The bot profile description, only on this server.
+- Erzähle kurz, was CloudTIX für deine Community macht …
+  - Briefly describe what CloudTIX does for your community …
+- Schriftstil
+  - Font style
+- Schriftarten, Effekte und eigene Farben für deine Profil-Vorschau.
+  - Fonts, effects and custom colours for your profile preview.
+- Schriftart
+  - Font
+- Effekt
+  - Effect
+- Zweite Farbe · Verlauf
+  - Second colour · Gradient
+- Zweite Farbe
+  - Second colour
+- Schriftarten, Farbe und Effekte gestalten deine Dashboard-Vorschau. Das Namensformat unten bestimmt den Namen, den Discord anzeigt.
+  - Fonts, colours and effects style your dashboard preview. The name format below determines the name displayed in Discord.
+- Discord-Name
+  - Discord name
+- Namensformat in Discord
+  - Name format in Discord
+- Standard
+- Fett · Sans
+  - Bold · Sans serif
+- Fett · Serif
+  - Bold · Serif
+- Schreibschrift
+  - Script
+- Stil zurücksetzen
+  - Reset style
+- Live-Vorschau
+  - Live preview
+- Profilvorschau
+  - Profile preview
+- Profil
+  - Profile
+- Nachricht
+  - Message
+- Dein Server-Banner
+- Vorschau
+  - Preview
+- ÜBER MICH
+- Willkommen in unserer Community! Schön, dass du dabei bist.
+- Dein Server. Dein Stil.
+- So erscheint CloudTIX mit deinem Profil auf diesem Server.
+- Name, Logo, Banner und Bio werden nach dem Speichern übernommen. Farben und Effekte sind eine Vorschau im Dashboard.
+  - Name, logo, banner and bio are applied after saving. Colours and effects are previews within the dashboard.
+- Nur mit Premium
+  - Premium only
+- Dein Server. Dein Design.
+  - Your server. Your design.
+- Gib CloudTIX einen eigenen Namen, ein Logo, einen Banner und eine Guild-Bio. Mit Premium kannst du dein Serverprofil hier gestalten.
+  - Give CloudTIX a custom name, logo, banner and server bio. Customize your server profile here with Premium.
+- Premium öffnen
+  - Open Premium
+- Wähle ein CloudTIX-Logo für deinen Server.
+  - Choose a CloudTIX logo for your server.
+- Logo-Sammlung schließen
+  - Close logo collection
+- Zum Ausrüsten wird Premium benötigt.
+  - Premium is required to equip this.
+- Ausrüsten ersetzt das Profilbild auf diesem Server. Ein gewählter Bildentwurf wird dabei verworfen.
+  - Equipping replaces the avatar on this server. Any selected image draft will be discarded.
+- Suchen …
+  - Search …

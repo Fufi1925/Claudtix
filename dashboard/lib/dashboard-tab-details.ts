@@ -86,6 +86,11 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Finde Hilfe zu CloudTIX und verfolge deine Supportanfragen.",
     "Find help with CloudTIX and track your support requests.",
   ],
+  "beta-ticket-ki": [
+    "Beta Ticket-KI",
+    "Beantwortet Tickets mit dem CloudTIX-Wissen und holt dein Team dazu, wenn es gebraucht wird.",
+    "Answers tickets with CloudTIX knowledge and calls your team when needed.",
+  ],
   "owner-operations": [
     "Owner-Konsole",
     "Prüfe den Systemstatus und bearbeite Supportfälle und Vorfälle.",

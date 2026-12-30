@@ -1,0 +1,275 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Prüfen & Freigeben: Beschriftungen im Dashboard
+
+## Prüfen & Freigeben: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Gespeichert.
+  - Saved.
+- Std.
+  - hr
+- Min.
+  - min
+- Offen
+  - Open
+- Freigabe ausstehend
+  - Pending approval
+- Angenommen
+  - Accepted
+- Genehmigt
+  - Approved
+- Abgelehnt
+  - Rejected
+- Abgesagt
+  - Cancelled
+- Übernommen
+  - Acknowledged
+- Bestanden
+  - Passed
+- Fehlgeschlagen
+  - Failed
+- Entwurf
+  - Draft
+- Teilweise übernommen
+  - Partially applied
+- Wird übernommen
+  - Applying
+- Notiz
+  - Note
+- Bisher
+  - Before
+- Geplant
+  - Proposed
+- Bereich wird geladen …
+  - Loading workspace…
+- Erneut laden
+  - Reload
+- Teamplanung
+  - Team planning
+- Fachgebiete & Termine
+  - Specialties & appointments
+- Moderationsfälle & Einsprüche
+  - Moderation cases & appeals
+- Prüfen & Freigeben
+  - Inspect & approve
+- Wochenplan
+  - Weekly plan
+- Schichttausch
+  - Swap shifts
+- Übergaben
+  - Handovers
+- Ziele und Abwesenheit
+  - Goals & absence
+- Probezeiten
+  - Probations
+- Alle Zeiten gelten für Berlin. Nach der Buchung musst du dich zum Dienstbeginn einchecken.
+  - All times use Berlin time. After booking, check in when your shift starts.
+- Berechtigungen und Änderungspakete
+  - Permissions and change packages
+- Dein Fachgebiet
+  - Your specialty
+- Vor dem Betreten des Warteraums auswählen. Neue Fälle werden an passende Supporter gemeldet.
+  - Choose before joining the waiting room. New cases notify matching supporters.
+- Ausgewählt
+  - Selected
+- Auswählen
+  - Select
+- Fachgebiet hinzufügen
+  - Add specialty
+- Bezeichnung
+  - Name
+- Deaktivieren
+  - Disable
+- Aktivieren
+  - Enable
+- Vorige Woche
+  - Previous week
+- Heute
+  - Today
+- Nächste Woche
+  - Next week
+- Wochenübersicht
+  - Week overview
+- Supporter
+- Buchung absagen
+  - Cancel booking
+- Zum Tausch anbieten
+  - Offer exchange
+- Anmelden
+  - Book
+- Zeitfenster absagen
+  - Cancel time slot
+- Schicht anbieten
+  - Offer shift
+- Supporttermin anbieten
+  - Offer appointment
+- Titel
+  - Title
+- Beginn · Berlin
+  - Start · Berlin
+- Ende · Berlin
+  - End · Berlin
+- Plätze
+  - Capacity
+- Tauschfreigabe
+  - Exchange approval
+- Leitung muss bestätigen
+  - Manager must approve
+- Direkt übernehmen
+  - Accept directly
+- Supporter · Discord-ID
+  - Supporter · Discord ID
+- Fachgebiet
+  - Specialty
+- Buchungen
+  - Bookings
+- Meine Buchungen
+  - My bookings
+- DM nicht zustellbar
+  - DM could not be delivered
+- Übernahme durch
+  - Accepted by
+- Angebot zurückziehen
+  - Withdraw offer
+- Übernehmen
+  - Accept
+- Genehmigen
+  - Approve
+- Ablehnen
+  - Reject
+- Noch keine Tauschangebote.
+  - No exchanges yet.
+- Schicht beenden & Übergabe hinterlassen
+  - End shift & leave a handover
+- Offene Fallnummern oder Links
+  - Open case IDs or links
+- Übergabe für beendete Schicht ergänzen
+  - Add handover for an ended shift
+- Schicht
+  - Shift
+- Schicht auswählen
+  - Select shift
+- Übernommen von
+  - Acknowledged by
+- Mit meiner aktiven Schicht übernehmen
+  - Accept during my active shift
+- Mein Wochenziel
+  - My weekly goal
+- Kein Ziel festgelegt
+  - No target set
+- Wochenziel pro Rolle
+  - Weekly target by role
+- Sollzeit in Minuten · 0 deaktiviert
+  - Target minutes · 0 disables
+- Abwesenheit beantragen
+  - Request absence
+- Beginn
+  - Start
+- Ende
+  - End
+- Grund
+  - Reason
+- Probezeit anlegen
+  - Create probation
+- Mitglied · Discord-ID
+  - Member · Discord ID
+- Betreuer · Discord-ID
+  - Mentor · Discord ID
+- Enddatum
+  - End date
+- Hinweis
+  - Note
+- Betreuung
+  - Mentor
+- Schichten
+  - shifts
+- Checks bestätigt
+  - checks confirmed
+- Bewerten
+  - Review
+- Entscheidung
+  - Decision
+- Nicht bestanden
+  - Failed
+- Verlängern
+  - Extend
+- Bewertung
+  - Review
+- Neues Ende · nur bei Verlängerung
+  - New end · only when extending
+- Angenommene Einsprüche dokumentieren die Entscheidung. Eine Entbannung oder Aufhebung der Maßnahme erfolgt bewusst über die vorhandenen Moderationsaktionen.
+  - Accepted appeals record the decision. Unbanning or reversing a measure is deliberately performed through the existing moderation actions.
+- Noch keine gespeicherten Moderationsfälle vorhanden. Neue bestätigte Maßnahmen erscheinen hier automatisch.
+  - No stored moderation cases yet. New confirmed actions appear here automatically.
+- Einspruch einreichen
+  - Submit appeal
+- Begründung
+  - Reason
+- Einspruch
+  - Appeal
+- Fall
+  - Case
+- Bearbeitung
+  - Reviewer
+- Unabhängigen Bearbeiter zuweisen
+  - Assign independent reviewer
+- Bearbeiter · Discord-ID
+  - Reviewer · Discord ID
+- Entscheidung dokumentieren
+  - Record decision
+- Stattgeben
+  - Accept
+- Begründung der Entscheidung
+  - Decision reason
+- Berechtigungssimulator
+  - Permission simulator
+- Kanal
+  - Channel
+- Kanal wählen
+  - Choose channel
+- Rollen-Auswirkungen prüfen
+  - Inspect role dependencies
+- Verwendungen anzeigen
+  - Show references
+- Diese Prüfung verändert keine Rechte. Discord-Abhängigkeiten und Timeouts sind berücksichtigt.
+  - This inspection changes no permissions. Discord dependencies and timeouts are included.
+- Thread-Beitritt, Archivierung und Sperrstatus können die Bedienung zusätzlich einschränken.
+  - Thread membership, archive and lock state may further restrict actions.
+- Berechnungsweg
+  - Calculation steps
+- Keine gespeicherten Verwendungen gefunden.
+  - No saved references found.
+- Änderungspaket anlegen
+  - Create change package
+- In Schichtsystem, Aktivitäts-Check und Support-Warteraum lassen sich ungespeicherte Einstellungen einem eigenen Entwurf hinzufügen. Eine andere Leitungsperson prüft und übernimmt die Änderungen hier.
+  - In Shift System, Activity Check and Support Waiting Room, add unsaved settings to your draft. Another manager reviews and applies the changes here.
+- Entfernen
+  - Remove
+- Zur Freigabe einreichen
+  - Submit for approval
+- Verwerfen
+  - Discard
+- Prüfen & Änderungen übernehmen
+  - Approve & apply changes
+- Paket ablehnen
+  - Reject package
+- Bei unterbrochener Übernahme kann nach fünf Minuten der gespeicherte Stand abgeglichen werden.
+  - After an interrupted application, reconcile the saved state after five minutes.
+- Stand abgleichen
+  - Reconcile state
+- In Änderungspaket übernehmen
+  - Add to change package
+- Einstellungen werden als Entwurf gespeichert und noch nicht angewendet.
+  - Settings are saved as a draft and are not applied yet.
+- Eigenen Entwurf wählen
+  - Choose your draft
+- Dem Entwurf hinzugefügt. Änderungen sind noch nicht live.
+  - Added to draft. Changes are not live yet.
+- Hinzufügen
+  - Add
+- Entwürfe & Freigaben öffnen
+  - Open drafts & approvals
+- Schließen
+  - Close

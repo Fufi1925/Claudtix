@@ -1,0 +1,162 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Team-Update: Beschriftungen im Dashboard
+
+## Team-Update: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Team-Update
+  - Team update
+- Beförderungen, Rückstufungen, Ausschlüsse und Verwarnungen — Rollen umstecken und ankündigen in einem Zug.
+  - Promotions, demotions, removals and warnings — swap roles and announce in one go.
+- Beförderung
+  - Promotion
+- Neue Rolle drauf, alte runter.
+  - New role on, old one off.
+- Rückstufung
+  - Demotion
+- Alte Rolle runter, neue drauf.
+  - Old role off, new role on.
+- Team-Ausschluss
+  - Team exclusion
+- Alle Teamrollen runter.
+  - All team roles down.
+- Verwarnung
+  - Warning
+- In die Akte, mit optionaler Folge.
+  - Goes on record, with an optional consequence.
+- Aufnahme
+  - Recording
+- Rolle drauf, Begrüßung.
+  - Role on, welcome message.
+- Ohne Bild
+  - No image
+- Datei hochladen
+  - Upload file
+- Bildlink
+  - Image link
+- PNG, JPEG, GIF oder WebP · maximal 8 MiB. Animationen bleiben erhalten.
+  - PNG, JPEG, GIF or WebP · up to 8 MiB. Animations are preserved.
+- Direkter Bild- oder GIF-Link
+  - Direct image or GIF link
+- Der Link muss direkt auf ein öffentlich erreichbares Bild oder GIF zeigen.
+  - The link must point directly to a publicly accessible image or GIF.
+- Bild entfernen
+  - Remove image
+- Vorlage gespeichert.
+  - Template saved.
+- Verwarnungen aufgehoben.
+  - Warnings lifted.
+- Team-Einstellungen aktualisieren
+  - Refresh team settings
+- Befehle und Aktivität
+  - Commands and activity
+- Team-Update ein- oder ausschalten
+  - Turn team updates on or off
+- Solange das aus ist, antworten
+  - While this is off,
+- Wohin die Ankündigungen gehen
+  - Where the announcements go
+- Ein Kanal für alles — und wenn eine Aktion woanders hin soll, bekommt sie ihren eigenen. Ohne Kanal werden die Rollen trotzdem gesetzt, nur eben still.
+  - One channel for everything — and if an action should go elsewhere, it gets its own. Without a channel the roles are still set, just silently.
+- Hauptkanal
+  - Main channel
+- Hierhin geht alles, was keinen eigenen Kanal hat.
+  - Everything without its own channel goes here.
+- Kanal wählen
+  - Select a channel
+- Wie Hauptkanal
+  - Same as main channel
+- Wer die Befehle benutzen darf — und wo
+  - Who may use the commands — and where
+- Rollen mit Zugriff
+  - Roles with access
+- Wer den Server verwalten darf, kann die Befehle immer benutzen. Ohne Rolle hier bleibt es bei dieser Regel.
+  - Anyone allowed to manage the server can always use the commands. Without a role here, that rule stands.
+- Rollen wählen
+  - Select roles
+- Rollen, die zum Team gehören
+  - Roles that belong to the team
+- Diese nimmt /teamkick ab. Bleibt das leer, gelten die Rollen mit Zugriff.
+  - This is what /teamkick handles. If left empty, the roles with access apply.
+- In jedem Kanal benutzbar
+  - Usable in every channel
+- Aus: nur im Befehlskanal unten. Ist dort keiner gewählt, bleibt es überall erlaubt — sonst wäre der Befehl nirgends benutzbar.
+  - Off: only in the command channel below. If none is selected there, it stays allowed everywhere — otherwise the command would be usable nowhere.
+- Befehlskanal
+  - Command channel
+- Grund ist Pflicht
+  - A reason is required
+- Ohne Grund lehnt der Befehl ab, statt eine Ankündigung mit einem Strich zu senden.
+  - Without a reason the command refuses instead of sending an announcement with a dash.
+- Die betroffene Person bekommt eine DM
+  - The affected person receives a DM
+- Geschlossene Direktnachrichten sind kein Fehler — die Aktion läuft trotzdem durch.
+  - Closed direct messages are not a bug — the action still goes through.
+- Die Person in der Ankündigung anpingen
+  - Ping the person in the announcement
+- Aus: sie wird erwähnt, aber nicht benachrichtigt. Rollen und @everyone werden nie gepingt.
+  - Off: it is mentioned but not notified. Roles and @everyone are never pinged.
+- Was nach zu vielen Verwarnungen passiert
+  - What happens after too many warnings
+- Standard ist: nichts.
+  - The default is: nothing.
+- Ab wie vielen Verwarnungen
+  - From how many warnings
+- 0 heißt: die Automatik ist aus.
+  - 0 means the automation is off.
+- Und dann
+  - And then
+- Aktion bei Erreichen der Grenze
+  - Action when the limit is reached
+- Nichts — nur speichern
+  - Nothing — just save
+- Zurückstufen
+  - Demote
+- Aus dem Team nehmen
+  - Remove from the team
+- Auf welche Rolle zurückstufen
+  - Demote to which role
+- Ohne Rolle wird nur die bisherige entfernt.
+  - Without a role, only the existing one is removed.
+- Rolle wählen (optional)
+  - Select a role (optional)
+- Verwarnungen verfallen nach (Tagen)
+  - Warnings expire after (days)
+- 0 heißt: sie gelten für immer. Verfallene bleiben in der Akte, zählen aber nicht mehr mit.
+  - 0 means they last forever. Expired ones stay on record but no longer count.
+- Ab der
+  - From the
+- Bei einer angenommenen Bewerbung ins Team aufnehmen
+  - Add to the team when an application is accepted
+- Der Bot trägt die Person in die Akte ein und kündigt sie als Aufnahme an — genau wie bei /teamanfang. Welche Rollen sie bekommt, steht weiterhin im Reiter »Bewerbungen« bei der jeweiligen Kategorie.
+  - The bot records the person and announces them as a new member — exactly like /teamanfang. Which roles they get is still shown in the “Applications” tab under the respective category.
+- In der Ankündigung steht die
+  - The announcement contains the
+- Rolle, die die Kategorie beim Annehmen vergibt. Hat eine Kategorie keine Rolle eingestellt, wird die Aufnahme trotzdem verbucht — dann eben ohne Rollennamen.
+  - Role the category grants on acceptance. If a category has no role configured, the acceptance is still recorded — just without a role name.
+- Text der Ankündigung
+  - Announcement text
+- Ankündigung für diese Aktion
+  - Announcement for this action
+- Überschrift
+  - Heading
+- Text im Kanal
+  - Text in the channel
+- Platzhalter werden ersetzt. Eine geschweifte Klammer im Grund bricht nichts — unbekannte Platzhalter bleiben stehen.
+  - Placeholders get replaced. A curly brace in the reason breaks nothing — unknown placeholders stay as they are.
+- Text der DM
+  - DM text
+- Leer lassen heißt: keine DM für diese Aktion.
+  - Leave empty means: no DM for this action.
+- Bilder gelten für die Kanalnachricht und die optionale DM dieser Aktion. Erst „Vorlage speichern“ übernimmt die Änderungen.
+  - Images apply to the channel announcement and optional DM for this action. Click “Save template” to apply your changes.
+- Platzhalter
+  - Placeholder
+- Team und Verlauf
+  - Team and history
+- Alle Verwarnungen aufheben
+  - Cancel all warnings
+- Noch nichts passiert.
+  - Nothing happened yet.

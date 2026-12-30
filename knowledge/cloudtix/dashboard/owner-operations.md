@@ -1,0 +1,312 @@
+<!-- Erzeugt von tools/knowledge/build.py. Nicht von Hand ändern. -->
+
+# Owner-Konsole: Beschriftungen im Dashboard
+
+## Owner-Konsole: Beschriftungen im Dashboard
+
+Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
+
+- Übersicht
+  - Overview
+- Fehler
+  - Error
+- Diagnose
+  - Diagnostics
+- Funktionen
+  - Features
+- Server & Premium
+  - Servers & Premium
+- Zugriffe & Vorlagen
+  - Access & templates
+- Änderungsverlauf
+  - Change history
+- Bitte Eingaben zuerst speichern oder verwerfen.
+  - Save or discard your input first.
+- Diese Konsole gehört zum offiziellen Support-Server.
+  - This console belongs to the official support server.
+- Owner-Konsole wird geladen …
+  - Loading owner console …
+- Owner-Konsole nicht verfügbar
+  - Owner console unavailable
+- Erneut laden
+  - Reload
+- Supportfälle aktualisieren
+  - Refresh support cases
+- Owner-Konsole
+  - Owner console
+- Offizieller Support-Server
+  - Official support server
+- System prüfen. Fehler bearbeiten. Änderungen nachvollziehen.
+  - Check the system. Handle errors. Track changes.
+- Bereiche der Owner-Konsole
+  - Owner console sections
+- Globale Änderungen sind ausschließlich für konfigurierte Owner verfügbar.
+  - Global changes are only available to configured owners.
+- Systemzustand
+  - System Health
+- Discord-Latenz
+  - Discord latency
+- Laufzeit
+  - Duration
+- Verwendete Befehle
+  - Commands used
+- Letzter Heartbeat
+  - Last heartbeat
+- Letztes Backup
+  - Last backup
+- Aktuelle Instanz und Veröffentlichungsstand
+  - Current instance and deployment status
+- Instanz
+  - Instance
+- Commit
+- Systemstatus kopieren
+  - Copy system status
+- Fehler bearbeiten
+  - Manage errors
+- Server prüfen
+  - Check server
+- Diagnose ohne Änderungen
+  - Diagnostics without making changes
+- Änderungen prüfen
+  - Review changes
+- Wer hat was geändert?
+  - Who changed what?
+- Privater Fehlerkanal
+  - Private error channel
+- Automatische Fehlerberichte und Entwickler-Threads im Support-Server
+  - Automatic error reports and developer threads in the support server
+- Privaten Textkanal auswählen …
+  - Select a private text channel …
+- Der Kanal muss für @everyone unsichtbar sein. Der Bot benötigt Nachrichten-, Verlauf- und Threadrechte.
+  - The channel must be hidden from @everyone. The bot needs message, history and thread permissions.
+- Fehlerkanal speichern
+  - Save error channel
+- Verwerfen
+  - Discard
+- Ungespeicherte Änderung
+  - Unsaved change
+- Fehlerzentrale
+  - Error center
+- Suchen: Fehler-ID, Funktion, Meldung oder Server
+  - Search: error ID, feature, message or server
+- ERR-… oder Suchbegriff
+  - ERR-… or search term
+- Fehler-ID öffnen
+  - Open error ID
+- Status
+- Alle offenen
+  - All open reports
+- Neu
+  - New
+- In Untersuchung
+  - Under investigation
+- Behoben
+  - Resolved
+- Alle
+  - All
+- Sortierung
+  - Sort order
+- Zuletzt gemeldet
+  - Last reported
+- Am häufigsten
+  - Most frequent
+- Server
+- Erstmals
+  - First reported
+- Zuletzt
+  - Last
+- Fehlerbericht kopieren
+  - Copy error report
+- Untersuchen
+  - Inspect
+- Fehler als behoben markieren?
+  - Mark error as resolved?
+- Als behoben markieren
+  - Mark as resolved
+- Wieder öffnen
+  - Reopen
+- Entwickler-Thread
+  - Developer thread
+- Entwickler-Ticket erstellen?
+  - Create a developer ticket?
+- Entwickler-Ticket
+  - Developer ticket
+- Keine passenden Fehler
+  - No matching errors
+- Ändere den Suchbegriff oder den Statusfilter.
+  - Change the search term or status filter.
+- Server-Diagnose
+  - Server diagnostics
+- Prüft Berechtigungen und Konfigurationen, ohne den Server zu verändern.
+  - Checks permissions and configuration without changing the server.
+- Discord-Server-ID
+  - Discord server ID
+- Server-ID eingeben
+  - Enter server ID
+- Diagnose starten
+  - Start diagnostics
+- Diagnose kopieren
+  - Copy diagnostics
+- Keine Auffälligkeiten gemeldet
+  - No issues reported
+- Incident eröffnen
+  - Open an incident
+- Titel, Auswirkungen und Schweregrad festhalten.
+  - Record the title, impact and severity.
+- Titel
+  - Title
+- Was ist betroffen?
+  - What is affected?
+- Schweregrad
+  - Severity
+- Auswirkungen und aktueller Stand
+  - Impact and current status
+- Welche Funktionen sind betroffen? Was wurde bereits geprüft?
+  - Which features are affected? What has already been checked?
+- Entwurf verwerfen
+  - Discard draft
+- Incident-Verlauf
+  - Incident history
+- Die letzten 25 Incidents mit Status und Zeitlinie.
+  - The last 25 incidents with their status and timeline.
+- Incidents filtern
+  - Filter incidents
+- Offene
+  - Open reports
+- Behobene
+  - Resolved reports
+- Keine Incidents in diesem Filter
+  - No incidents match this filter
+- Globale Funktionen
+  - Global features
+- Aktivierung, Abhängigkeiten und Rollout vor jeder Änderung prüfen.
+  - Check activation, dependencies and rollout before each change.
+- Funktion suchen
+  - Search features
+- Kategorie
+  - Category
+- Alle Kategorien
+  - All categories
+- Zustand
+  - System health
+- Wirksam
+  - Effective
+- Deaktiviert
+  - Disabled
+- Aktiviert, aber blockiert
+  - Enabled but blocked
+- Rollout ändern?
+  - Change rollout?
+- Keine passenden Funktionen
+  - No matching features
+- Server-Lookup
+  - Server lookup
+- Serverdetails, Bot-Berechtigungen und Premiumstatus.
+  - Server details, bot permissions and Premium status.
+- Server-ID
+  - Server ID
+- Server laden
+  - Load server
+- Diesen Server diagnostizieren
+  - Diagnose this server
+- Inhaber
+  - Owners
+- Mitglieder
+  - Members
+- Kanäle / Rollen
+  - Channels / roles
+- Bot beigetreten
+  - Bot joined
+- Premium
+- Premium-Historie
+  - Premium history
+- Account-, Serverplatz- und Kaufhistorie ohne Änderungen
+  - Account, server slot and purchase history without making changes
+- Server-ID (optional)
+  - Server ID (optional)
+- Nutzer-ID (optional)
+  - User ID (optional)
+- Historie laden
+  - Load history
+- Premiumstatus
+  - Premium status
+- Zuweisung
+  - Assignment
+- Läuft ab
+  - Expires
+- Quelle
+  - Source
+- Notiz
+  - Note
+- Serverplätze
+  - Server slots
+- Keine Serverplätze belegt.
+  - No server slots occupied.
+- Kaufanfragen
+  - Purchase Inquiries
+- Keine Kaufanfragen.
+  - No purchase requests.
+- Supportzugriff
+  - Support access
+- Aktuellen Supportfall prüfen und Zugriff bei Bedarf gezielt widerrufen.
+  - Review the current support case and revoke access if necessary.
+- Supporter-ID
+  - Supporter ID
+- Zugriff prüfen
+  - Check access
+- Fall
+  - Case
+- Server / Supporter
+  - Server / supporter
+- Problem
+  - Issue
+- Akzeptiert
+  - Accepted
+- Supportzugriff widerrufen?
+  - Revoke support access?
+- Zugriff widerrufen
+  - Revoke access
+- Kein Supportfall gefunden
+  - No support case found
+- Template-Inspektor
+  - Template inspector
+- Template-ID
+  - Template ID
+- Vorlage prüfen
+  - Review template
+- Sichtbarkeit
+  - Visibility
+- Quellserver
+  - Source server
+- Größe
+  - Size
+- Bereiche
+  - Sections
+- Die letzten 50 Änderungen an Fehlern, Incidents, Funktionen und Supportzugriffen.
+  - The last 50 changes to errors, incidents, features and support access.
+- Aktion, Owner-ID oder Ziel suchen
+  - Search by action, owner ID or target
+- Suchbegriff
+  - Search term
+- Keine passenden Änderungen
+  - No matching changes
+- Anfrage wird verarbeitet …
+  - Processing request …
+- Rollout prüfen
+  - Review rollout
+- Zurücksetzen
+  - Reset
+- Die Anfrage konnte nicht abgeschlossen werden.
+  - The request could not be completed.
+- Kopieren
+  - Copy
+- Kopiert.
+  - Copied.
+- Die Zwischenablage ist nicht verfügbar.
+  - The clipboard is unavailable.
+- Dialog schließen
+  - Close dialog
+- Notiz für den Verlauf (optional)
+  - History note (optional)
+- Abbrechen
+  - Cancel
