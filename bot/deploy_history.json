@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2bf21e8c5be526d3ef9a7647279e4551cfa20b5e",
+   "at": "1798632848",
+   "subject": "CloudTIX beim Start auf Infynix und nach der Discord-Anmeldung anzeigen",
+   "body": "Beim nächsten Start mit aktualisierten Quellen erscheinen deutsche Hinweise zu Paketen, Speicher, API, Modulen, Anmeldung und Herunterfahren. Das rote Banner zeigt CLOUDTIX. Die Online-Meldung benennt den Nutzer-Cache. Technische Pfade bleiben erhalten.\n\n```diff\n- Der Starter zeigte Wispbyte und beim Anmelden erschien CODEX.\n- Die Konsole mischte Sprachen und bezeichnete die API als Dashboard-Server.\n+ CloudTIX erscheint in der Konsole und als roter Blockschriftzug.\n+ Deutsche Meldungen erklären Start, Fehler und Herunterfahren.\n```\n\nSyntax, Speicher, API-Start, native Laufzeit, CPU-Update, TLS und Paketlisten geprüft. Banner offline simuliert. Zwei Release-Tests scheitern an Dateiabdeckung und Größenlimit. Vollständigen Hosting-Test beim Flag-Test abgebrochen. Kein Live-Start."
+  },
+  {
    "commit": "f54248beac9c43e2782e9af047187ae292e7d099",
    "at": "1798603324",
    "subject": "Änderungsarchiv nach dem Zusammenführen mit main ergänzt",
