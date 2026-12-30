@@ -341,6 +341,9 @@ CPU_FILES.update(['bot/api/routes/support_ai.py',
     'bot/assets/support_ai/guides/guides.json',
     *('bot/assets/support_ai/guides/' + key + '-' + view + '.webp' for view, keys in SUPPORT_GUIDES.items() for key in keys)])
 
+CPU_FILES.update(['bot/utils/cloudy_chat.py', 'bot/utils/cloudy_navigation.py', 'bot/utils/cloudy_knowledge.py',
+    'bot/utils/cloudy_intents.py', 'bot/utils/ticket_ai_matching.py', 'dashboard/public/cloudy-knowledge.json'])
+
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024
 

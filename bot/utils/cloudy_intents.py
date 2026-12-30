@@ -634,10 +634,6 @@ def _deterministic(message: str, entries: list[dict[str, Any]], area: str) -> di
     guild_query = _guild_query(message)
     page_request = _page_request_text(message, guild_query)
     named_request = page_request if kind == "navigate" else navigation.unquoted_text(page_request)
-    if kind in {"navigate", "configure"} and re.search(r"\b(?:ki|ai)[ -]?chat\b", navigation._normalise(named_request)):
-        return {"kind": "navigate", "question": _question(message,
-            "KI-Chat unter Team-Alltag ist derzeit grau und nicht anklickbar. Er ist getrennt von Cloudy, Ticket-KI und dem KI-Einrichtungsassistenten.",
-            "AI Chat under Team Operations is currently grey and not clickable. It is separate from Cloudy, Ticket AI and the AI setup wizard.")}
     destinations = navigation.matched_destinations(navigation.unquoted_text(page_request) if kind in {"configure", "moderate"} else page_request, entries)
     destination = destinations[0] if len(destinations) == 1 else None
     plan: dict[str, Any] = {"kind": kind}

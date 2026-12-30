@@ -313,6 +313,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "cloudy-dashboard-chat",
+    label: "Channel Log · Cloudy chat",
+    summary: "Chat with Cloudy and ask about the current dashboard page.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Cloudy chat" },
+      { type: "text", text: "Open Cloudy to send messages, revisit your conversation or clear your history. Ask “What can I do here?” on a dashboard page." },
+      { type: "text", text: "{{emoji:check}} Cloudy now explains Claudex, absences, roleplay tools, partnerships, connected assistants and how to place Server Stats in an existing category." },
+    ],
+  },
+  {
     id: "dashboard-direct-entry",
     label: "Channel Log · Dashboard and account",
     summary: "Open the server list directly and use account sections while other data loads.",

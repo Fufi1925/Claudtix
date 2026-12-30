@@ -45,7 +45,10 @@ def select(message: str, previous: list[dict], entries: list[dict], area_id: str
                 cloudy_navigation._normalise(query)) for alias in required): return 0
         names = ticket_ai._words(" ".join(entry["title"]) + " " + entry["id"].replace("-", " "))
         direct = hits(query_terms, names)
-        aliases = entry.get("keywords", [])
+        # A complete feature name outweighs generic setup words in other guides.
+        aliases = entry.get("keywords", []) + [
+            title for title in entry["title"] if len(cloudy_navigation._normalise(title).split()) > 1
+        ]
         keyword_hits = max((hits(query_terms, ticket_ai._words(alias)) for alias in aliases), default=0)
         phrase = max((len(alias.split()) for alias in aliases if
             re.search(r"(?<!\w)" + re.escape(cloudy_navigation._normalise(alias)) + r"(?!\w)", normalized)), default=0)

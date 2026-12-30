@@ -45,6 +45,8 @@ Drücke am PC die `6` und innerhalb von fünf Sekunden die `7`, oder beide zusam
 
 ## Chat
 
+Öffne nach der Anmeldung den Chat auf einer Serverseite und frage „Was kann ich hier machen?“. Unter **Abmeldung** erklärt Cloudy zum Beispiel, wie du den Kanal auswählst. Mit „Öffne KI-Chat“ gelangst du bei vorhandenem Zugriff zur Einrichtung von Claudex. Frage „Was ist neu im Dashboard?“ für einen Überblick.
+
 - Am PC ist der Chat ein Fenster unten rechts, auf dem Handy ein Blatt am unteren Rand. Am Griff ziehst du es größer, kleiner oder zu.
 - Vorschläge passen zur geöffneten Seite. Antworten lassen sich stoppen, kopieren und vorlesen.
 - **Verlauf löschen** fragt immer nach.

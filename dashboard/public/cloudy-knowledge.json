@@ -207,8 +207,8 @@
     "title": ["Server Stats", "Server Stats"],
     "path": "/dashboard/guild/{guildId}/server-stats",
     "text": [
-      "Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar.",
-      "Server Stats manages Discord counter channels. With Premium, add custom role counters: choose a name, Unicode emoji and existing role, then enable the counter. Its value counts members with that role. Save changes and check the displayed apply result; custom role counters require Premium. The standard statistic types remain separately selectable."
+      "Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar. Wähle eine vorhandene Discord-Kategorie und speichere. Vorhandene Zähler ziehen einmalig um. Pro Kategorie sind 50 Kanäle möglich.",
+      "Server Stats manages Discord counter channels. With Premium, add custom role counters: choose a name, Unicode emoji and existing role, then enable the counter. Its value counts members with that role. Save changes and check the displayed apply result; custom role counters require Premium. The standard statistic types remain separately selectable. Select an existing Discord category and save. Existing counters move once. Each category holds up to 50 channels."
     ],
     "source": "dashboard/components/dashboard/server-stats-custom.tsx",
     "keywords": ["eigene statistik", "rollenzähler", "rollen zählen", "role count", "custom server stats", "eigener zähler"]
@@ -463,8 +463,8 @@
     "title": ["Eigene Nachrichten", "Custom Messages"],
     "path": "/dashboard/guild/{guildId}/compose",
     "text": [
-      "Hier richtest du Eigene Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Custom Messages for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Öffne Eigene Nachrichten, wähle Kanal und Absender und gestalte die Nachricht mit Components V2. Prüfe die Vorschau vor dem Senden. Channel Logs sind Vorlagen für freigegebene Supportserver.",
+      "Open Custom Messages, select a channel and sender and compose with Components V2. Review the preview before sending. Channel Logs are templates for authorised support servers."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/compose/page.tsx"
   },
@@ -624,8 +624,8 @@
     "path": "/konto",
     "source": "docs/dashboard/cloudy.md",
     "text": [
-      "Cloudy kennt die aktuelle CloudTIX-Oberfläche und hilft auf Deutsch oder Englisch. Sie erklärt den gemeinsamen Ticket-Editor, Nutzerauswahl für Beschwerden, Panel senden, Aktivitäts-Checks, Schichten, Teamlisten-Bilder, Premium-Rollenzähler, Nickname-Abgleich, Verify-Sicherheit und weitere dokumentierte Funktionen. Klare Navigationswünsche führen zu vorhandenen freigegebenen Seiten. Unterstützte Modulschalter sowie Prefix, Leveling, Willkommen, Autorollen und Verify-Grundfelder können als Vorschlag vorbereitet werden; konkrete Änderungen verlangen Bestätigung. Neue Ticket-Panel-/Kategorie-Einstellungen werden im passenden Editor gewählt. KI-Chat bleibt grau und nicht anklickbar. Öffentliche Hilfe ist keine Live-Prüfung privater Einstellungen. Konto → Einstellungen → Cloudy verwaltet Cloudy und Accessoires. Im Cloudy-Menü unter Kleidung gibt es acht Wolkenfarben, Hüte, Outfits, Extras und einen zufälligen Look, auf Wunsch bei jedem Besuch neu, unter Tricks unter anderem Salto, Pirouette, Tanzen und Regenbogen. Unter Cloudy → Einstellungen, unter dem Ausschalten, sowie unter Konto → Cloudy ist das Bewegungstempo einstellbar: Richtwert 50–1000 ms je 100 Pixel, kleinere Werte schneller. Zurücksetzen stellt 225 wieder her und ändert weder Aussehen noch Sichtbarkeit.",
-      "Cloudy knows the current CloudTIX interface and helps in German or English. She explains the shared ticket workspace, complaint member selection, Send panel, activity checks, shifts, team list images, Premium role counters, nickname application, verification security and other documented features. Explicit navigation requests lead to existing accessible pages. Supported module switches plus prefix, leveling, welcome, autoroles and basic verification fields can be prepared as proposals; actual changes require confirmation. New ticket panel/category settings are selected in their editor. AI Chat stays grey and not clickable. Public help is not a live inspection of private settings. Account → Settings → Cloudy manages Cloudy and accessories. In Cloudy's menu, Wardrobe offers eight cloud colours, hats, outfits, extras and a random look, new on every visit if you like, and Tricks includes backflip, pirouette, dance and rainbow. Cloudy → Settings, below Hide, and Account → Cloudy offer movement speed: a nominal 50–1000 ms per 100 pixels, lower values faster. Reset restores 225 without changing appearance or visibility."
+      "Cloudy kennt die aktuelle CloudTIX-Oberfläche und hilft auf Deutsch oder Englisch. Sie erklärt den gemeinsamen Ticket-Editor, Nutzerauswahl für Beschwerden, Panel senden, Aktivitäts-Checks, Schichten, Teamlisten-Bilder, Premium-Rollenzähler, Nickname-Abgleich, Verify-Sicherheit und weitere dokumentierte Funktionen. Klare Navigationswünsche führen zu vorhandenen freigegebenen Seiten. Unterstützte Modulschalter sowie Prefix, Leveling, Willkommen, Autorollen und Verify-Grundfelder können als Vorschlag vorbereitet werden; konkrete Änderungen verlangen Bestätigung. Neue Ticket-Panel-/Kategorie-Einstellungen werden im passenden Editor gewählt. KI-Chat öffnet Claudex. Öffentliche Hilfe ist keine Live-Prüfung privater Einstellungen. Konto → Einstellungen → Cloudy verwaltet Cloudy und Accessoires. Im Cloudy-Menü unter Kleidung gibt es acht Wolkenfarben, Hüte, Outfits, Extras und einen zufälligen Look, auf Wunsch bei jedem Besuch neu, unter Tricks unter anderem Salto, Pirouette, Tanzen und Regenbogen. Unter Cloudy → Einstellungen, unter dem Ausschalten, sowie unter Konto → Cloudy ist das Bewegungstempo einstellbar: Richtwert 50–1000 ms je 100 Pixel, kleinere Werte schneller. Zurücksetzen stellt 225 wieder her und ändert weder Aussehen noch Sichtbarkeit.",
+      "Cloudy knows the current CloudTIX interface and helps in German or English. She explains the shared ticket workspace, complaint member selection, Send panel, activity checks, shifts, team list images, Premium role counters, nickname application, verification security and other documented features. Explicit navigation requests lead to existing accessible pages. Supported module switches plus prefix, leveling, welcome, autoroles and basic verification fields can be prepared as proposals; actual changes require confirmation. New ticket panel/category settings are selected in their editor. AI Chat opens Claudex. Public help is not a live inspection of private settings. Account → Settings → Cloudy manages Cloudy and accessories. In Cloudy's menu, Wardrobe offers eight cloud colours, hats, outfits, extras and a random look, new on every visit if you like, and Tricks includes backflip, pirouette, dance and rainbow. Cloudy → Settings, below Hide, and Account → Cloudy offer movement speed: a nominal 50–1000 ms per 100 pixels, lower values faster. Reset restores 225 without changing appearance or visibility."
     ]
   },
   {
@@ -834,8 +834,8 @@
     "title": ["Beta Ticket-KI", "Beta ticket AI"],
     "path": "/dashboard/guild/{guildId}/beta-ticket-ki",
     "text": [
-      "Die Beta Ticket-KI gibt es nur auf dem offiziellen CloudTIX Support-Server. Berechtigte Teammitglieder schalten sie dort ein, testen Antworten und sehen Support-Informationen zu Tickets. Auf allen anderen Servern bleibt die normale Ticket-KI unverändert.",
-      "The beta ticket AI is only available on the official CloudTIX support server. Authorised team members turn it on there, test answers and view support information for tickets. The normal ticket AI is unchanged on every other server."
+      "Die Beta Ticket-KI gibt es nur auf dem offiziellen CloudTIX Support-Server. Berechtigte Teammitglieder schalten sie dort ein, testen Antworten und sehen Support-Informationen zu Tickets. Auf allen anderen Servern bleibt die normale Ticket-KI unverändert. Öffne Support → Beta Ticket-KI, prüfe Antworten im Testbereich und wähle unter Einstellungen Kategorien und internen Kanal. Mit Beta aktiv ersetzt sie die normale Ticket-KI bis zum Ausschalten.",
+      "The beta ticket AI is only available on the official CloudTIX support server. Authorised team members turn it on there, test answers and view support information for tickets. The normal ticket AI is unchanged on every other server. Open Support → Beta Ticket AI, test replies and select categories and an internal channel in settings. Enabling the beta replaces regular Ticket AI until you turn it off."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/beta-ticket-ki/page.tsx",
     "requires_keywords": ["beta ticket", "beta ki", "beta ai"]
@@ -1365,16 +1365,21 @@
   },
   {
     "id": "ai-chat",
-    "title": ["KI-Chat mit dem Bot", "AI Chat with the bot"],
-    "path": "",
-    "text": [
-      "KI-Chat unter Team-Alltag ist aktuell grau sichtbar und nicht anklickbar. Cloudy bietet keinen Link zum Umgehen dieser Navigationssperre und schaltet sie nicht frei. Dieser Bereich ist getrennt vom persönlichen Cloudy-Chat, der Ticket-KI und dem KI-Einrichtungsassistenten. Die vorhandenen Bot-Funktionen /chat und /chat-clear unterliegen ihren Modul- und Anbieter-Einstellungen; der graue Menüeintrag ist keine Zusage ihrer Aktivierung.",
-      "AI Chat under Team Operations is currently grey and not clickable. Cloudy does not offer a link around that navigation restriction or unlock it. It is separate from personal Cloudy chat, Ticket AI and the AI setup wizard. Existing /chat and /chat-clear bot features depend on their module and provider settings; the grey menu entry does not mean they are enabled."
+    "title": [
+      "KI-Chat",
+      "AI Chat"
     ],
-    "source": "docs/funktionen/team.md",
-    "keywords": ["ki chat", "ki-chat", "ai chat", "ausgegraut", "grauer tab", "nicht anklickbar", "grey ai chat", "disabled ai chat"],
-    "direct_answer": true,
-    "requires_keywords": ["ki chat", "ai chat", "kichat", "aichat"]
+    "path": "/dashboard/guild/{guildId}/ai-chat",
+    "text": [
+      "Öffne KI-Chat auf deinem Server. Dort richtest du mit Server-Premium Claudex in einem eigenen Discord-Kanal ein und wählst seine Quellen. Dein persönlicher Cloudy-Chat bleibt davon unabhängig.",
+      "Open AI Chat on your server. With server Premium, configure Claudex in a dedicated Discord channel and choose its sources. Your personal Cloudy chat is separate."
+    ],
+    "keywords": [
+      "Claudex",
+      "ki chat",
+      "ai chat"
+    ],
+    "source": "docs/funktionen/ki.md"
   },
   {
     "id": "verification-browser-setup",
@@ -1394,8 +1399,8 @@
     "title": ["Was ist neu bei CloudTIX?", "What is new in CloudTIX?"],
     "path": "",
     "text": [
-      "Der aktuelle Stand umfasst den neuen gemeinsamen Ticket-Editor mit Panel-/Kategorie-Auswahl, Nutzerauswahl für Beschwerden und getrenntem Panel senden. Unter Team-Alltag gibt es Aktivitäts-Check und Schichtsystem mit eigenen Texten und Bild/GIF; Checks können Aktiv-/Inaktiv-Rollen vergeben. Teamliste unterstützt eigene Bilder/GIFs, Server Stats eigene Premium-Rollenzähler und Nickname zeigt einen Hintergrundabgleich mit Stoppen/Fortschritt. KI-Chat bleibt im Menü grau und nicht anklickbar. Nenne einen Bereich, dann erkläre ich die aktuellen Schritte.",
-      "Current updates include the shared ticket editor with panel/category selection, complaint member selection and separate Send panel action. Team Operations includes Activity Check and Shift System with custom text and image/GIF; checks can assign active/inactive roles. Team List supports custom images/GIFs, Server Stats offers Premium role counters and Nickname shows a stoppable background apply job. AI Chat remains grey and not clickable in navigation. Name a feature for its current steps."
+      "Neu im Dashboard sind die Beta Ticket-KI auf dem offiziellen Supportserver und die Wahl einer vorhandenen Kategorie für Server Stats. Verbundene KI-Assistenten können Zähler, Giveaways, Ticket-Panels und Components-V2-Nachrichten bearbeiten. Der Bot nutzt neue Emojis und Components V2. Nach der Anmeldung öffnet sich die Serverauswahl direkt.",
+      "The dashboard adds beta Ticket AI on the official support server and existing categories for Server Stats. Connected assistants can manage counters, giveaways, ticket panels and Components V2 messages. The bot uses new emojis and Components V2. Sign-in takes you directly to server selection."
     ],
     "source": "docs/funktionen/tickets.md",
     "keywords": ["was ist neu", "was gibt es neues", "neue funktionen", "neuigkeiten", "latest updates", "what is new", "whats new", "new features"],
@@ -1472,5 +1477,166 @@
       "New confirmed moderation actions have stored cases. Users appeal their own cases; management assigns an independent reviewer. The affected user and original moderator cannot decide. Decisions require reasons and do not automatically reverse sanctions. Moderation DMs link to the personal page even after a kick/ban; /appeal server_id case_id reason works in DMs. A complete historical moderation record is not reconstructed retroactively."
     ],
     "source": "docs/funktionen/team.md"
+  },
+  {
+    "id": "setup",
+    "title": [
+      "Setup",
+      "Setup"
+    ],
+    "path": "/dashboard/guild/{guildId}/setup",
+    "text": [
+      "Im Setup wählst du Deutsch oder Englisch und den Befehlspräfix. Die Sprache gilt auch für Standardnachrichten.",
+      "Select German or English and the command prefix in Setup. The language also applies to default messages."
+    ],
+    "keywords": [
+      "serversprache",
+      "server language",
+      "präfix"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/setup/page.tsx"
+  },
+  {
+    "id": "absences",
+    "title": [
+      "Abmeldung",
+      "Absences"
+    ],
+    "path": "/dashboard/guild/{guildId}/absences",
+    "text": [
+      "Wähle unter Abmeldung einen Kanal und schalte die Funktion ein. Mitglieder nutzen Abmelden und später Wieder da. Als Dauer geht zum Beispiel 2d.",
+      "Select a channel and enable Absences. Members can report their absence for a duration such as 2d and mark their return."
+    ],
+    "keywords": [
+      "abwesenheit",
+      "urlaub",
+      "abmelden",
+      "absence"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/absences/page.tsx"
+  },
+  {
+    "id": "case-menu",
+    "title": [
+      "Case-Menü",
+      "Case menu"
+    ],
+    "path": "/dashboard/guild/{guildId}/case-menu",
+    "text": [
+      "Wähle einen Textkanal und Aktionen. Das Case-Menü erstellt Fallkarten für bereits erfolgte Kicks und Banns im Spiel. Es verhängt selbst keine Strafen.",
+      "Select a text channel and actions. Case menu creates case cards for past in-game kicks and bans. It does not impose penalties."
+    ],
+    "keywords": [
+      "case menü",
+      "fallkarte",
+      "case menu"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/case-menu/page.tsx"
+  },
+  {
+    "id": "rp-assistant",
+    "title": [
+      "RP-Assistent",
+      "RP Assistant"
+    ],
+    "path": "/dashboard/guild/{guildId}/rp-assistant",
+    "text": [
+      "Verbinde im RP-Assistenten zuerst die Quellen für Teamfragen, etwa Spiel-Logs und Serverwissen.",
+      "Connect sources such as game logs and server knowledge in RP Assistant before asking team questions."
+    ],
+    "keywords": [
+      "rp assistent",
+      "roleplay assistant"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/rp-assistant/page.tsx"
+  },
+  {
+    "id": "discord-control",
+    "title": [
+      "Discord Kontrolle",
+      "Discord Check"
+    ],
+    "path": "/dashboard/guild/{guildId}/discord-control",
+    "text": [
+      "Mitglieder geben ihren Roblox-Namen im Kanal an und bestätigen ihr Profil. Das Team prüft die Karte und nimmt an oder lehnt ab.",
+      "Members enter their Roblox name in the channel and confirm their profile. The team reviews and accepts or rejects the card."
+    ],
+    "keywords": [
+      "discord kontrolle",
+      "discord check"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/discord-control/page.tsx"
+  },
+  {
+    "id": "nicknames",
+    "title": [
+      "Roblox-Nicknames",
+      "Roblox Nicknames"
+    ],
+    "path": "/dashboard/guild/{guildId}/nicknames",
+    "text": [
+      "Schalte Nicknames ein und wähle einen Kanal für die Zuordnung von Roblox-Profilen. Allgemeine Namensregeln findest du unter Nickname-Regeln.",
+      "Enable Nicknames and select a channel for linking Roblox profiles. General naming rules are under Nickname Rules."
+    ],
+    "keywords": [
+      "roblox nicknames",
+      "roblox name"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/nicknames/page.tsx"
+  },
+  {
+    "id": "partnerships",
+    "title": [
+      "Partnerschaften",
+      "Partnerships"
+    ],
+    "path": "/dashboard/guild/{guildId}/partnerships",
+    "text": [
+      "Beide Server aktivieren Partnerschaften und hinterlegen einen Einladungslink. Zum Verwalten brauchst du in Discord Server verwalten.",
+      "Both servers enable Partnerships and provide an invite link. You need Manage Server in Discord."
+    ],
+    "keywords": [
+      "partnerschaft",
+      "partnership"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/partnerships/page.tsx"
+  },
+  {
+    "id": "transfer",
+    "title": [
+      "Übertragung",
+      "Transfer"
+    ],
+    "path": "/dashboard/guild/{guildId}/transfer",
+    "text": [
+      "CloudTIX-Owner können hier die Zuständigkeit im Dashboard übertragen. Der Discord-Serverbesitz bleibt unverändert.",
+      "CloudTIX owners can transfer dashboard responsibility here. Discord server ownership stays unchanged."
+    ],
+    "keywords": [
+      "übertragung",
+      "transfer"
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/transfer/page.tsx"
+  },
+  {
+    "id": "connector",
+    "title": [
+      "KI verbinden",
+      "Connect AI"
+    ],
+    "path": "",
+    "destination": "account",
+    "source": "docs/funktionen/ki.md",
+    "keywords": [
+      "ki verbinden",
+      "connector",
+      "mcp",
+      "connect ai",
+      "verbundene ki"
+    ],
+    "text": [
+      "Bestätige den fünf Minuten gültigen Code unter Mein Konto → KI verbinden und wähle den Server. Die Kopplung gilt höchstens eine Stunde. Verbundene Assistenten können Server Stats, Giveaways, Tickets und Components-V2-Nachrichten bearbeiten. Prüfe die Vorschau. Im Verlauf sind die letzten 50 Aktionen sichtbar. Nur Aktionen mit Undo-ID lassen sich zurücknehmen.",
+      "Confirm the five-minute code in My Account → Connect AI and choose a server. Pairing lasts up to one hour. Connected assistants can edit Server Stats, giveaways, tickets and Components V2 messages. Review the preview. History shows the last 50 actions. Only actions with an undo ID can be reversed."
+    ]
   }
 ]

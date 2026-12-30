@@ -50,6 +50,8 @@ type Reply = Omit<Message, "id" | "role"> & { expression?: CloudyAction };
 type Failed = { message: string; request_id: string };
 function publicTopic(text:string){
  const q=text.toLowerCase();
+ // Keep dashboard help in the personal chat, including page context and history.
+ if (/\b(dashboard|cloudy|claudie|connector|mcp)\b|eigene nachrichten|custom messages|server[ -]?stats/.test(q)) return "";
  if(/(cloudtix|support.?server|offiziell)/.test(q)&&/(developer|entwickler|team|staff|wer arbeitet)/.test(q)||/wer (ist|sind).*(entwickler|im team)|who (is|are).*(developer|on the team)/.test(q))return "team";
  if(/(bot|cloudtix|discord).*(down|status|störung|online|offline|ausfall|erreichbar|wartung)|(?:status|störung|ausfall).*(bot|cloudtix)/.test(q))return "incident";
  if(/chann?e?l?[- ]?logs?|change[- ]?logs?|patch.?notes|letzte.{0,12}änderung/.test(q))return "changes";
