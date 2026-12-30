@@ -432,10 +432,7 @@ function DashboardLayoutContent({
 
       {/* Main Content Area (unchanged) */}
       <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#1b1b1b] lg:pl-[250px]", "cloudtix-workspace-frame")}>
-        {/* Top Navbar (unchanged) */}
-        <header className="dashboard-topbar sticky top-2 z-30 mx-3 mb-4 mt-3 flex h-16 isolate items-center justify-between gap-2 rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/78 px-2.5 shadow-[0_22px_70px_rgba(0,0,0,.32)] backdrop-blur-3xl lg:top-4 lg:mx-6 lg:mb-6 lg:mt-4 lg:h-[72px] lg:rounded-[28px] lg:px-4">
-          <div className="dashboard-header-decoration pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/35 to-transparent" />
-          <div className="dashboard-header-decoration pointer-events-none absolute -top-20 right-28 h-40 w-64 rounded-full bg-blue-600/[.08] blur-3xl" />
+        <header className="dashboard-topbar sticky z-30 isolate flex items-center justify-between">
           <button
             className="dashboard-workspace-menu-trigger relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
             aria-label="Navigation öffnen"
@@ -447,15 +444,15 @@ function DashboardLayoutContent({
             <Menu className="h-6 w-6" />
           </button>
 
-          <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>
-          {!currentGuildId && <GlobalSearch />}
+          <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : (language === "de" ? "Übersicht" : "Overview")}</CloudyServerName></Link>
+          <GlobalSearch />
 
-          <div className="relative ml-auto flex items-center gap-1.5 lg:gap-2">
+          <div className="ct-bar-actions relative flex items-center">
             <div className="relative" ref={bellRef}>
               <button 
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
                 className={cn(
-                  "relative grid h-10 w-10 place-items-center rounded-2xl border transition-all",
+                  "ct-bar-bell relative grid place-items-center",
                   isNotificationsOpen
                     ? "border-blue-400/25 bg-blue-500/12 text-blue-300"
                     : "border-white/[.08] bg-white/[.045] text-slate-400 hover:bg-white/[.09] hover:text-white"
@@ -463,11 +460,7 @@ function DashboardLayoutContent({
                 aria-expanded={isNotificationsOpen} aria-label={language === "de" ? "Benachrichtigungen" : "Notifications"}
               >
                 <Bell className="h-5 w-5" />
-                {pendingSupportRequests > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0b0b0b] bg-rose-500 px-1 text-[10px] font-black text-white">{pendingSupportRequests}</span>
-                ) : globalNotification ? (
-                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-500 border-2 border-[#0b0b0b] shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
-                ) : null}
+                {(pendingSupportRequests > 0 || globalNotification) && <i aria-hidden="true" />}
               </button>
 
               <PopoverLayer
@@ -538,7 +531,7 @@ function DashboardLayoutContent({
               <button
                 onClick={() => setIsProfilOpen(!isProfilOpen)}
                 className={cn(
-                  "flex h-10 items-center gap-2 rounded-2xl border px-1.5 pr-2.5 transition-all group",
+                  "ct-bar-profile flex items-center gap-2 group",
                   isProfilOpen
                     ? "border-blue-400/25 bg-blue-500/10"
                     : "border-white/[.08] bg-white/[.045] hover:bg-white/[.09]"
@@ -570,7 +563,7 @@ function DashboardLayoutContent({
                   </span>
                 </div>
                 <ChevronDown
-                  className={cn("h-4 w-4 text-slate-600 transition-transform hidden sm:block", isProfilOpen && "rotate-180")}
+                  className={cn("h-4 w-4 text-slate-600 transition-transform block", isProfilOpen && "rotate-180")}
                 />
               </button>
 

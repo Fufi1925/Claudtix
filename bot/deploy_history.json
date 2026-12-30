@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "493e7855a1043804f115ca7c9d9dcae6f1968615",
+   "at": "1798647126",
+   "subject": "Cloudy mit aktuellem Outfit ins Tourfenster holen",
+   "body": "Im Konto KI verbinden öffnen und Tour starten wählen. Cloudy fliegt vom bisherigen Platz zur Erklärung, bei reduzierter Bewegung erscheint die Figur direkt. Die schwebende Figur bleibt währenddessen ausgeblendet. Der Aufgabenstatus bleibt unberührt.\n\n```diff\n- Die Tour verwendete das Standardoutfit und einen eckigen Ausschnitt.\n- Am Rand der Übersicht konnten Textteile sichtbar bleiben.\n+ Cloudy übernimmt das aktuelle Outfit und fliegt ins Sheet.\n+ Abgerundete Ausschnitte markieren die Übersicht und die erste Serverzeile.\n+ Anleitung und Video stehen zusammen vor der zusätzlichen Verbindungshilfe.\n```\n\nTypeScript, git diff --check und account-stream.test.cjs bestanden. Isolierter Chromium-Test mit simuliertem Outfit und 19 Servern bei 320, 360 und 1280 Pixeln prüft Textsichtbarkeit, Buttons, Markierung und Serverzeilen. Kein Live-Kontotest."
+  },
+  {
    "commit": "2d62f8dacd79e864a46b032bf6286f0b4b3b11ca",
    "at": "1798646643",
    "subject": "Cloudy erklärt KI verbinden in sechs Schritten und Serverzeilen wachsen mit",

@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"dashboard-top-navigation",label:"Channel Log · Dashboard navigation",
+    summary:"Find search, alerts, coins and your account in the same order across dashboards.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} One dashboard navigation bar"},
+      {type:"text",text:"{{emoji:cloud}} **On your phone** tap the magnifying glass to search from your server list or a server dashboard. The bell, coins and your profile follow in the same order as in the admin dashboard."},
+      {type:"text",text:"{{emoji:check}} **On desktop** use the wider search field between the page title and your account controls."},
+    ],
+  },
+  {
     id:"cloudy-wardrobe-3d",label:"Channel Log · Cloudy's wardrobe",
     summary:"Dress Cloudy in a walk-in 3D wardrobe.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

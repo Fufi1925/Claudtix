@@ -81,6 +81,8 @@ function Workspace(props: Props) {
     content = useRef<HTMLDivElement>(null),
     search = useRef<HTMLInputElement>(null),
     bell = useRef<HTMLButtonElement>(null);
+  const profile = useRef<HTMLButtonElement>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const focusSearchOnOpen = useRef(false);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1023px)");
@@ -565,9 +567,6 @@ function Workspace(props: Props) {
               <strong>{label(title)}</strong>
             </div>
             <div className="mono-top-actions">
-              <span className="mono-wallet">
-                <CoinBadge />
-              </span>
               <button
                 className="mono-command-search"
                 onClick={openSearch}
@@ -577,15 +576,6 @@ function Workspace(props: Props) {
                 <span>{s("Suchen", "Search")}</span>
                 <kbd>⌘ K</kbd>
               </button>
-              <Link
-                href={`${root}/setup`}
-                className="mono-language"
-                aria-label={s("Serversprache ändern", "Change server language")}
-              >
-                <Globe2 size={15} />
-                {language.toUpperCase()}
-              </Link>
-              <span className="mono-top-divider" />
               <button
                 ref={bell}
                 className="mono-bell"
@@ -596,16 +586,23 @@ function Workspace(props: Props) {
                 <Bell size={17} />
                 {(props.notification || props.supportRequests > 0) && <i />}
               </button>
-              <Link
-                href="/konto"
-                className="mono-top-avatar"
-                aria-label={s("Mein Konto", "My account")}
-                data-no-translate
-              >
-                {props.user.name.charAt(0).toUpperCase()}
-              </Link>
+              <CoinBadge />
+              <button className="ct-bar-profile" ref={profile} aria-expanded={profileOpen}
+                aria-label={s("Kontomenü", "Account menu")} onClick={() => setProfileOpen(!profileOpen)}>
+                <span className="mono-top-avatar">
+                  {props.user.image ? <img src={props.user.image} alt="" /> : props.user.name.charAt(0).toUpperCase()}
+                </span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
             </div>
           </header>
+          <PopoverLayer anchor={profile} open={profileOpen} onClose={() => setProfileOpen(false)}
+            width={230} align="end" minHeight={0} maxHeight={250} className="mono-notifications ct-top-menu">
+            <section onClick={() => setProfileOpen(false)}>
+              <Link href="/konto">{s("Mein Konto", "My account")}</Link>
+              <Link href={`${root}/setup`}><Globe2 size={15} /> {s("Serversprache", "Server language")} · {language.toUpperCase()}</Link>
+            </section>
+          </PopoverLayer>
           <PopoverLayer
             anchor={bell}
             open={notifications}
