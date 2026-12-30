@@ -324,6 +324,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "support-sidebar-preview",
+    label: "Channel Log · Support server navigation",
+    summary: "Try the grouped sidebar on the official CloudTIX support server.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Support server sidebar preview" },
+      { type: "text", text: "On the official CloudTIX support server, expand a category on desktop, browse two columns on tablets or tap All sections on your phone. Open a section to see its modules." },
+      { type: "text", text: "{{emoji:check}} Search and favourites are still available. Transitions respect reduced motion. Other servers keep their existing navigation." },
+    ],
+  },
+  {
     id: "cloudy-dashboard-chat",
     label: "Channel Log · Cloudy chat",
     summary: "Chat with Cloudy and ask about the current dashboard page.",

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { isOfficialSupportGuild } from "@/lib/official-server";
+import { SupportSections } from "./support-sections";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -224,7 +226,7 @@ export function WorkspaceNavigation({
         ) || [],
       ).filter(
         (element) =>
-          element.getClientRects().length > 0 &&
+          !element.closest("[inert]") && element.getClientRects().length > 0 &&
           getComputedStyle(element).visibility !== "hidden",
       );
       const first = elements[0],
@@ -372,6 +374,7 @@ export function WorkspaceNavigation({
   const sections = visible.filter(
     (item): item is WorkspaceNavigationGroup => "items" in item,
   );
+  const pilot = isOfficialSupportGuild(guildId);
   const searchResults = allLinks.filter(matches);
 
   // Keep the current destination in view when returning to a long menu.
@@ -479,6 +482,20 @@ export function WorkspaceNavigation({
     );
   };
 
+  const renderSectionLinks = (item: WorkspaceNavigationGroup) => item.items.map((link, linkIndex) => (
+      <React.Fragment key={link.href}>
+        {link.section && item.items[linkIndex - 1]?.section !== link.section && (
+          <p className="ct-nav-subheading" data-no-translate>{label(link.section)}</p>
+        )}
+        {navLink(link)}
+        {active(link.href) &&
+          link.children
+            ?.filter(
+              (child) => child.href !== link.href,
+            )
+            .map((child) => navLink(child, true))}
+      </React.Fragment>
+    ));
   return (
     <>
       {mobileOpen && (
@@ -492,6 +509,7 @@ export function WorkspaceNavigation({
       )}
       <aside
         data-cloudy-tour="navigation"
+        data-support-sidebar={pilot || undefined}
         data-account-nav={!guildId || undefined}
         ref={panel}
         id="cloudtix-workspace-navigation"
@@ -515,7 +533,10 @@ export function WorkspaceNavigation({
           </button>
         </div>
         {guildId && (
-          <div className="cloudtix-workspace-server-switch">
+          pilot ? <Link aria-label={text("Server wechseln", "Switch server")} className="support-switch" href="/dashboard/guilds" onClick={onClose} title={text("Server wechseln", "Switch server")}>
+            <img src={guild?.icon || BRAND_LOGO} width={26} height={26} alt=""/>
+            <span data-no-translate>{guild?.name || "CloudTIX Support"}</span><ChevronDown size={16}/>
+          </Link> : <div className="cloudtix-workspace-server-switch">
             <Link
               href="/dashboard/guilds"
               onClick={onClose}
@@ -589,7 +610,7 @@ export function WorkspaceNavigation({
               <>
                 {primary.length > 0 && (
                   <section className="ct-nav-primary" aria-label={text("Schnellzugriff", "Quick access")}>
-                    {guildId ? <div className="ct-nav-shortcuts">{primary.map((item) => navLink(item, false, false, true))}</div> :
+                    {guildId ? <div className="ct-nav-shortcuts">{(pilot ? primary.filter(item => item.href === base) : primary).map((item) => navLink(item, false, false, true))}</div> :
                       [false, true].map((management) => {
                         const links = primary.filter(item => ["/dashboard/admin", "/dashboard/transfer"].includes(item.href) === management);
                         if (!links.length) return null;
@@ -610,6 +631,12 @@ export function WorkspaceNavigation({
                     </details>}
                   </section>
                 )}
+                {pilot ? <>
+                  <SupportSections key={pathname} sections={sections} activeGroup={activeGroup} text={text} label={label}
+                    expandSidebar={() => { if (collapsed && window.innerWidth >= 1024) toggleCollapsed(); }}
+                    renderLinks={renderSectionLinks} />
+                  <div className="support-bottom">{primary.filter(item => item.href !== base).map(item => navLink(item, false, false, true))}</div>
+                </> : <>
                 {sections.length > 0 && (
                   <p className="cloudtix-workspace-nav-caption">
                     {text("Bereiche", "Sections")}
@@ -659,24 +686,12 @@ export function WorkspaceNavigation({
                         />
                       </button>
                       <div id={id} className="cloudtix-workspace-nav-items" hidden={!open}>
-                        {item.items.map((link, linkIndex) => (
-                          <React.Fragment key={link.href}>
-                            {link.section && item.items[linkIndex - 1]?.section !== link.section && (
-                              <p className="ct-nav-subheading" data-no-translate>{label(link.section)}</p>
-                            )}
-                            {navLink(link)}
-                            {active(link.href) &&
-                              link.children
-                                ?.filter(
-                                  (child) => child.href !== link.href,
-                                )
-                                .map((child) => navLink(child, true))}
-                          </React.Fragment>
-                        ))}
+                        {renderSectionLinks(item)}
                       </div>
                     </div>
                   );
                 })}
+                </>}
                 {recent.length > 0 && (
                   <details className="ct-nav-recent">
                     <summary className="ct-nav-history-toggle">
