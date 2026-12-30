@@ -231,7 +231,7 @@ class SecurityEntry(unittest.TestCase):
     def test_complete_personal_starter_updates_sources_before_install_and_activates_after_success(self):
         packager = load('personal_packager_test', ROOT/'hosting/cpu_fix/prepare_release.py')
         release = self.project/'release';packager.prepare(release)
-        project = self.project/'Claudtix-kostenlos';project.mkdir()
+        project = self.project/'CloudTIX';project.mkdir()
         for name in packager.FILES:
             old = subprocess.run(['git','show','7ddd0bdd:'+name],cwd=ROOT,capture_output=True)
             if old.returncode == 0:
@@ -267,7 +267,7 @@ class SecurityEntry(unittest.TestCase):
     def test_complete_generic_update_reaches_start_with_saved_actor_key_missing_from_panel(self):
         packager = load('generic_restore_packager_test', ROOT/'hosting/cpu_fix/prepare_release.py')
         release = self.project/'release'; packager.prepare(release)
-        project = self.project/'Claudtix-kostenlos'; project.mkdir()
+        project = self.project/'CloudTIX'; project.mkdir()
         for name in packager.FILES:
             old = subprocess.run(['git','show','a025cb4c:'+name],cwd=ROOT,capture_output=True)
             if old.returncode == 0:

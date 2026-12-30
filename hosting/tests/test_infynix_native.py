@@ -60,6 +60,17 @@ class NativeTests(unittest.TestCase):
     def test_expanded_limit_applies_before_writing_member(self):
         with patch.object(m,'MAX_EXPANDED',0),self.assertRaisesRegex(ValueError,'Groessenlimit'):
             self.unpack(valid_entries())
+    def test_cloudtix_project_is_found_and_legacy_duplicate_rejected(self):
+        for name in ("CloudTIX", "Claudtix-kostenlos"):
+            project = self.root / name
+            for path in ("hosting/wispbyte/bootstrap.py", "bot/university_bot.py"):
+                (project / path).parent.mkdir(parents=True)
+                (project / path).touch()
+            if name == "CloudTIX":
+                self.assertEqual(m.find_root(self.root), project.resolve())
+        with self.assertRaisesRegex(ValueError, "2 Projektordner"):
+            m.find_root(self.root)
+
     def test_project_selection_handles_nested_upload_and_rejects_ambiguity(self):
         for relative in ['Claudtix-kostenlos/home/container','Cloudtix-kostenlos']:
             p=self.root/relative;(p/'hosting/wispbyte').mkdir(parents=True);(p/'bot').mkdir()

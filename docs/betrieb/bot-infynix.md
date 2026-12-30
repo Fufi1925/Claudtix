@@ -12,6 +12,8 @@
 | MAIN FILE | `start.py` |
 | REQUIREMENTS FILE | `requirements-host-unused.txt` (diese Datei gibt es absichtlich nicht) |
 
+Im Hauptverzeichnis liegt die aktive `start.py` neben dem Projektordner `CloudTIX/` und dem Datenordner `data/`. Ältere Starter gehören ins Archiv. Bei zwei erkannten Projektordnern bricht der Start ab.
+
 Node.js, FFmpeg und Opus bringt der Starter selbst mit. Auf dem Server muss nichts installiert werden.
 
 ## Aktualisieren

@@ -51,8 +51,8 @@ def main():
         native=args.native_root.resolve()
         if not (native/'.venv-wispbyte/bin/python').is_file() or not (native/'.infynix-native/library-paths.txt').is_file():
             parser.error('Use only the prepared disposable musl fixture project')
-        extra_mounts=["--mount", "type=bind,src="+str(native)+",dst=/home/container/Claudtix-kostenlos"]
-        executable="/home/container/Claudtix-kostenlos/.venv-wispbyte/bin/python"
+        extra_mounts=["--mount", "type=bind,src="+str(native)+",dst=/home/container/CloudTIX"]
+        executable="/home/container/CloudTIX/.venv-wispbyte/bin/python"
     if not 384<=args.memory_mib<=4096:parser.error('Memory must be 384–4096 MiB')
     for checked_image in (image, "postgres:16-alpine"):
         docker("image", "inspect", checked_image)
@@ -172,7 +172,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
         if args.api_https:
             values.update(CLOUDTIX_FIXTURE_HTTPS='1',CLOUDTIX_API_SSL_CERTFILE='/fixture/server.crt',CLOUDTIX_API_SSL_KEYFILE='/fixture/server.key')
         if args.native_root:
-            prefix="/home/container/Claudtix-kostenlos/.infynix-native"
+            prefix="/home/container/CloudTIX/.infynix-native"
             values['PATH']=prefix+'/bin:/usr/local/bin:/usr/bin:/bin'
             values['LD_LIBRARY_PATH']=':'.join(prefix+'/'+line for line in (args.native_root/'.infynix-native/library-paths.txt').read_text().splitlines())
             values['ICU_DATA']=prefix+'/usr/share/icu/76.1'

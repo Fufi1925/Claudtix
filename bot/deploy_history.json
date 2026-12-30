@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "20777ab02bce6f2028462e9310e055fc3255e30b",
+   "at": "1798633622",
+   "subject": "Installierte Infynix-Version für das Konsolenupdate berücksichtigen",
+   "body": "Die SHA-256-Prüfsummen des aktiven Starters und der Wissensdatei wurden mit Release und Git abgeglichen. Der Starter darf die bekannten Versionen beim nächsten Start aktualisieren. Unbekannte Änderungen bleiben geschützt.\n\n```diff\n- Der Starter kannte die installierte Wissensdatei aus 8c74b62e nicht.\n+ Die geprüften Git-Stände 8c74b62e und 2bf21e8c sind als Update-Basis registriert.\n```"
+  },
+  {
    "commit": "2bf21e8c5be526d3ef9a7647279e4551cfa20b5e",
    "at": "1798632848",
    "subject": "CloudTIX beim Start auf Infynix und nach der Discord-Anmeldung anzeigen",

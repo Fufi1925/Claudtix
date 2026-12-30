@@ -22,7 +22,7 @@ MAX_EXPANDED = 1200 * 1024 * 1024
 TOOLS = ('node', 'ffmpeg', 'ffprobe', 'ld', 'objdump')
 REQUIRED = ('lib/ld-musl-x86_64.so.1', *(f'usr/bin/{tool}' for tool in TOOLS),
             'usr/lib/libopus.so.0', 'usr/share/icu/76.1/icudt76l.dat')
-LOCATIONS = ('.', 'Claudtix-kostenlos', 'Cloudtix-kostenlos',
+LOCATIONS = ('.', 'CloudTIX', 'CloudTIX/home/container', 'Claudtix-kostenlos', 'Cloudtix-kostenlos',
              'Claudtix-kostenlos/home/container', 'Cloudtix-kostenlos/home/container',
              'Claudtix-kostenlos/Claudtix-kostenlos')
 

@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 entry, archive = map(Path,sys.argv[1:3])
-project=entry.parent/'Claudtix-kostenlos'
+project=entry.parent/'CloudTIX'
 (project/'hosting/wispbyte').mkdir(parents=True,exist_ok=True)
 (project/'bot').mkdir(exist_ok=True)
 (project/'hosting/wispbyte/bootstrap.py').write_text('# native-only fixture; never executed\n')
