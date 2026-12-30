@@ -104,7 +104,7 @@ async def banner_url(action, language):
     files stay as a fallback, so receipts never depend on the website.
     """
     from utils.links import PUBLIC_WEBSITE_URL
-    url = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{action}-{language}-v3.gif"
+    url = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{action}-{language}-v2.gif"
     known = _banner_checks.get(url)
     if known is None or known[1] <= time.monotonic():
         try:
@@ -133,8 +133,9 @@ def card(guild, user, action, *, language="en", banner=ATTACHMENT, reason=None, 
         box.add_item(discord.ui.TextDisplay(f"-# {emoji.INFO} " + (
             "VORSCHAU · Keine Moderationsaktion ausgeführt." if de else
             "PREVIEW · No moderation action was performed.")))
-    box.add_item(discord.ui.TextDisplay(f"## {icon} {title}"))
-    box.add_item(discord.ui.TextDisplay(f"> {emoji.ZSAFE} **{'Server' if de else 'Server'}:** {_plain(guild.name, 100)}\n> **ID:** `{guild.id}`"))
+    box.add_item(discord.ui.TextDisplay(
+        f"## {icon} {title} · {_plain(guild.name, 100)}\n-# Server-ID `{guild.id}`" if de else
+        f"## {icon} {title} · {_plain(guild.name, 100)}\n-# Server ID `{guild.id}`"))
     box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(banner)))
     box.add_item(discord.ui.Separator())
     details = []
@@ -199,27 +200,29 @@ def card(guild, user, action, *, language="en", banner=ATTACHMENT, reason=None, 
     if delete_seconds and not failed:
         hours = int(delete_seconds) // 3600
         details.append(f"{emoji.DELETE} " + (f"Nachrichtenbereinigung: bis zu {hours} Stunden." if de else f"Message cleanup: up to {hours} hours."))
-    box.add_item(discord.ui.TextDisplay("\n\n".join(details)))
+    box.add_item(discord.ui.TextDisplay(details[0] + "\n\n" + "\n".join(details[1:])))
     if action == "honeypot" and not failed:
-        box.add_item(discord.ui.TextDisplay(f"> {emoji.LOCK} " + (
-            "Bei fremdem Zugriff ändere dein Passwort, melde unbekannte Geräte ab und aktiviere die Zwei-Faktor-Authentifizierung." if de else
-            "If someone else accessed your account, change your password, sign out unfamiliar devices and enable two-factor authentication.")))
+        safety = ("Bei fremdem Zugriff ändere dein Passwort, melde unbekannte Geräte ab und aktiviere die Zwei-Faktor-Authentifizierung." if de else
+                  "If someone else accessed your account, change your password, sign out unfamiliar devices and enable two-factor authentication.")
         if not rejoin_blocked:
-            if invite:
-                hint = ("Sobald dein Konto sicher ist und der Bann aufgehoben wurde, kannst du über die Einladung zurückkehren." if de else
-                        "Once your account is secure and the ban is lifted, use the invitation below to rejoin.")
+            if rejoin_ready:
+                if not invite:
+                    safety += (" Frag das Team nach einer Einladung." if de else " Ask the team for an invite.")
+            elif invite:
+                safety += (" Kehre erst zurück, wenn dein Konto sicher und der Bann aufgehoben ist." if de else
+                           " Rejoin only once your account is secure and the ban has been lifted.")
             else:
-                hint = ("Sobald dein Konto sicher ist und der Bann aufgehoben wurde, frag das Serverteam nach einer Einladung." if de else
-                        "Once your account is secure and the ban is lifted, ask the server team for an invite.")
-            box.add_item(discord.ui.TextDisplay("> " + hint))
+                safety += (" Sobald dein Konto sicher und der Bann aufgehoben ist, frag das Team nach einer Einladung." if de else
+                           " Once your account is secure and the ban is lifted, ask the team for an invite.")
+        box.add_item(discord.ui.TextDisplay(f"> {emoji.LOCK} {safety}"))
     if invite and not failed and not rejoin_blocked and action in {"honeypot", "unban"}:
         box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Zum Server zurückkehren" if de else "Rejoin server", url=invite, emoji=emoji.HANDSHAKE)))
     from utils.links import dashboard_url
     from utils.shift_panel import symbols
     if not failed and action in {"ban", "kick", "mute", "warn", "honeypot"} and getattr(guild,"id",0) and dashboard_url():
         box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Prüfen und Einspruch einlegen" if de else "Review or appeal",url=f"{dashboard_url()}/dashboard/operations?server={guild.id}&area=appeals",emoji=discord.PartialEmoji.from_str(symbols()["history"]))))
-    box.add_item(discord.ui.Separator())
-    box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} CloudTIX · <t:{int(discord.utils.utcnow().timestamp())}:f> · " + ("Fragen? Schreib dem Team." if de else "Questions? Ask the team.")))
+    if action != "honeypot" and not failed:
+        box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} " + ("Fragen? Schreib dem Team." if de else "Questions? Ask the team.")))
     view.add_item(box)
     return preserve(view)
 

@@ -580,16 +580,12 @@ EN_LABELS = {
 }
 
 
-def _owner_panel(guild, kind, title, sections, tone, buttons=None):
-    from utils import guild_locale
+def _owner_panel(guild, title, sections, tone, buttons=None):
     from utils.dm_i18n import preserve
-    from utils.links import PUBLIC_WEBSITE_URL
     from utils.panels import Panel
 
-    lang = guild_locale.language(guild.id)
-    image = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{kind}-{lang}-v3.gif"
-    return preserve(Panel(f"{title} · {guild.name}", *sections, tone=tone,
-                          image_url=image, buttons=buttons))
+    return preserve(Panel(f"{title} · {guild.name}", "\n".join(sections[:-1]), sections[-1],
+                          tone=tone, buttons=buttons))
 
 
 def _attack_panel(guild, action, who, detail, cleaned, events):
@@ -613,15 +609,15 @@ def _attack_panel(guild, action, who, detail, cleaned, events):
     summary = _incident_summary(guild.id, labels)
     if events > 1 and summary:
         sections.append(f"**Bisher:** {summary}" if de else f"**So far:** {summary}")
-    sections.append("Weitere Vorfälle siehst du im Alarmkanal oder im Dashboard. Du erhältst vorerst keine weitere DM." if de else
-                    "Check the alert channel or dashboard for updates. Further DMs are paused for now.")
+    sections.append("Weitere DMs pausieren. Updates findest du im Alarmkanal oder Dashboard." if de else
+                    "DMs are paused. Check the alert channel or dashboard for updates.")
     buttons = recovery_buttons(guild, guild_owner.owner_id(guild))
     if not de:
         translations = {"Server wiederherstellen": "Restore server",
                         "Anti-Nuke prüfen": "Review anti-nuke settings", "Hilfe holen": "Get help"}
         for button in buttons or ():
             button.label = translations.get(button.label, button.label)
-    return _owner_panel(guild, "nuke", "Nuke-Angriff gestoppt" if de else "Nuke attack stopped",
+    return _owner_panel(guild, "Nuke-Angriff gestoppt" if de else "Nuke attack stopped",
                         sections, "success", buttons)
 
 
@@ -1121,8 +1117,8 @@ async def report_self_escalation(
                         f"{wer} hat sich mit **{role.name}** selbst Adminrechte gegeben.",
                         "CloudTIX hat die Rolle entfernt." if role_removed else
                         "**Die Rolle konnte nicht entfernt werden.** Prüfe die Rechte sofort.",
-                        "Timeout für 10 Minuten verhängt." if timed_out else "Kein Timeout möglich.",
-                        "Du erhältst diese DM, weil kein Protokollkanal erreichbar war.",
+                        "Timeout für 10 Minuten." if timed_out else "Kein Timeout möglich.",
+                        "Kein Protokollkanal war erreichbar.",
                     ]
                 else:
                     title = "Self-assigned admin role"
@@ -1130,10 +1126,10 @@ async def report_self_escalation(
                         f"{wer} granted themselves admin access through **{role.name}**.",
                         "CloudTIX removed the role." if role_removed else
                         "**The role couldn’t be removed.** Check permissions immediately.",
-                        "A 10-minute timeout was applied." if timed_out else "The timeout failed.",
-                        "You received this DM because no log channel was available.",
+                        "10-minute timeout applied." if timed_out else "The timeout failed.",
+                        "No log channel was available.",
                     ]
-                view = _owner_panel(guild, "escalation", title, sections, "warning")
+                view = _owner_panel(guild, title, sections, "warning")
                 await guild_owner.send_notification(owner, guild, view=view,
                                                     allowed_mentions=discord.AllowedMentions.none())
             except discord.Forbidden:

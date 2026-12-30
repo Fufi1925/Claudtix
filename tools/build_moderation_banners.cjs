@@ -30,28 +30,24 @@ const COLORS = {
 };
 // Motiv: Farbe, drei Symbole, dann je Sprache Zeile, Kapsel und kleine Zeile.
 const BANNERS = {
-  nuke: ['red', ['protected','locked','server'],
-    ['Nuke-Angriff','gestoppt','Prüfe das Serverprotokoll.'], ['Nuke attack','stopped','Check the server log.']],
-  escalation: ['orange',['permissions','member','warning'],
-    ['Adminrechte','prüfen','Eine Rolle wurde selbst vergeben.'], ['Review','admin access','A member assigned themselves a role.']],
   ban: ['red', ['blocked', 'locked', 'gavel'],
-    ['Serverzugang', 'Bann', 'Mitgliedschaft und Rückkehr'], ['Server access', 'Ban', 'Membership and rejoining']],
+    ['Zugang', 'gesperrt', 'Du wurdest gebannt.'], ['Access', 'restricted', 'You were banned.']],
   kick: ['orange', ['leave', 'member', 'server'],
-    ['Mitgliedschaft', 'Kick', 'Hinweise zur Rückkehr'], ['Membership', 'Kick', 'Before you rejoin']],
+    ['Server', 'verlassen', 'Du wurdest gekickt.'], ['Time to', 'step out', 'You were kicked.']],
   mute: ['blue', ['mic_off', 'volume_off', 'clock'],
-    ['Chat und Ton', 'Timeout', 'Schreiben und Sprechen'], ['Text and voice', 'Timeout', 'Messaging and voice access']],
+    ['Eine kurze', 'Pause', 'Du wurdest stummgeschaltet.'], ['Take a', 'moment', 'You were muted.']],
   unmute: ['green', ['mic', 'voice_channel', 'message'],
-    ['Timeout', 'beendet', 'Chat und Sprachkanäle'], ['Timeout', 'ended', 'Text and voice channels']],
+    ['Du kannst', 'wieder reden', 'Deine Stummschaltung wurde aufgehoben.'], ['Your voice', 'is back', 'Your mute was removed.']],
   unban: ['green', ['unlocked', 'welcome', 'undo'],
-    ['Serverzugang', 'freigegeben', 'Rückkehr mit Einladung'], ['Server access', 'restored', 'Rejoin with an invite']],
+    ['Ein neuer', 'Anfang', 'Dein Bann wurde aufgehoben.'], ['A fresh', 'start', 'Your ban was removed.']],
   warn: ['orange', ['warning', 'rules', 'bell'],
-    ['Regelverstoß', 'Verwarnung', 'Bitte prüfe den Grund.'], ['Rule violation', 'Warning', 'Please review the reason.']],
+    ['Beachte bitte', 'die Regeln', 'Du hast eine Verwarnung erhalten.'], ['A friendly', 'reminder', 'You received a warning.']],
   warnings_cleared: ['green', ['new', 'purge', 'yes'],
-    ['Verwarnungen', 'gelöscht', 'Dein aktueller Stand'], ['Warnings', 'cleared', 'Your current record']],
+    ['Wieder', 'bei null', 'Deine Verwarnungen wurden gelöscht.'], ['A clean', 'slate', 'Your warnings were cleared.']],
   warning_removed: ['green', ['checklist', 'protected', 'like'],
-    ['Eine Warnung', 'entfernt', 'Dein aktueller Stand'], ['One warning', 'removed', 'Your current record']],
+    ['Verwarnung', 'entfernt', 'Eine Verwarnung wurde gelöscht.'], ['One less', 'warning', 'A warning was removed.']],
   honeypot: ['red', ['protected', 'fingerprint', 'permissions'],
-    ['Honeypot', 'ausgelöst', 'Sichere dein Discord-Konto.'], ['Honeypot', 'triggered', 'Secure your Discord account.']],
+    ['Schütze deinen', 'Account', 'Honeypot-Schutz'], ['Keep your', 'account safe', 'Honeypot protection']],
 };
 // Spalten neben der mittleren; die mittlere trägt die Symbole des Motivs.
 const GRID = {
@@ -59,7 +55,7 @@ const GRID = {
   1: ['giveaway', 'music', 'star'],
   2: ['trophy', 'support', 'message_new'],
 };
-const WIDTH = 1000, HEIGHT = 400, DELAY = 12, FRAMES = 48; // 5,76 s, drei gleiche Phasen
+const WIDTH = 1000, HEIGHT = 400, DELAY = 7, FRAMES = 87; // 6,09 s, drei gleiche Phasen
 
 const svg = (name) => fs.readFileSync(path.join(icons, `${name}.svg`), 'utf8');
 const uri = (source) => `data:image/svg+xml;base64,${Buffer.from(source).toString('base64')}`;
@@ -81,7 +77,7 @@ function html([color, symbols, ...copy], language) {
   for (const key of ['-1', '1', '2']) columns[key] = GRID[key].map((name) => uri(svg(name)));
   const cloud = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 24"><path fill="#fff" d="M8 23a7 7 0 0 1-1.200-13.900A5 5 0 0 1 11.500 6.200 8.300 8.300 0 0 1 26.600 8.600 7.200 7.200 0 0 1 28.500 23Z"/></svg>');
   return `<!doctype html><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0}body{width:${WIDTH}px;height:${HEIGHT}px;overflow:hidden;background:#000;color:#fff;font-family:Inter, Arial, sans-serif}
+*{box-sizing:border-box;margin:0}body{width:${WIDTH}px;height:${HEIGHT}px;overflow:hidden;background:#000;color:#fff;font-family:Inter}
 #glow{position:absolute;inset:0;background:radial-gradient(ellipse 460px 250px at 70px 420px,rgb(${glow}),rgba(${glow},.45) 45%,transparent),radial-gradient(ellipse 480px 330px at 900px 0,rgb(${glow}),rgba(${glow},.45) 45%,transparent)}
 img{display:block}.cell,#hero{position:absolute;left:0;top:0;will-change:transform}
 .cell{width:96px;height:96px}
@@ -89,19 +85,13 @@ img{display:block}.cell,#hero{position:absolute;left:0;top:0;will-change:transfo
 #ring{width:222px;height:222px;border-radius:62px;padding:15px;background:${tone[2]}}
 #face{position:relative;width:192px;height:192px;border-radius:47px;border:4px solid #77787d;border-color:#9a9ba0 #6d6e73 #55565a #85868b;background:linear-gradient(160deg,#3b3b40,#17171a 62%)}
 #face img{position:absolute;left:-13px;top:-13px;width:210px;height:210px}
-#brand{position:absolute;left:46px;top:47px;display:flex;align-items:center;gap:13px;font:600 23px Inter, Arial, sans-serif;letter-spacing:-.2px}
+#brand{position:absolute;left:46px;top:47px;display:flex;align-items:center;gap:13px;font:600 23px Inter;letter-spacing:-.2px}
 #brand img{width:34px;height:23px;margin:0 5px 0 5px}
-h1{position:absolute;left:48px;top:120px;font:700 62px/76px Inter, Arial, sans-serif;letter-spacing:-2.6px;white-space:nowrap;color:#f6f6f7}
+h1{position:absolute;left:48px;top:120px;font:700 62px/76px Inter;letter-spacing:-2.6px;white-space:nowrap;color:#f6f6f7}
 #pill{position:absolute;left:48px;top:204px;height:76px;border-radius:24px;background:#17171a;border:1px solid #2c2c30;overflow:hidden}
-.term{display:flex;align-items:center;gap:15px;height:74px;padding:0 19px 0 13px;font:700 48px/74px Inter, Arial, sans-serif;letter-spacing:-1.9px;white-space:nowrap;color:#f6f6f7}
+.term{display:flex;align-items:center;gap:15px;height:74px;padding:0 19px 0 13px;font:700 48px/74px Inter;letter-spacing:-1.9px;white-space:nowrap;color:#f6f6f7}
 .term img{width:54px;height:54px}
-p{position:absolute;left:49px;top:317px;font:400 21.5px/28px Inter, Arial, sans-serif;color:#b3b3b8;white-space:nowrap}
-#grid{opacity:.17}
-#glow{background:repeating-radial-gradient(circle at 79.5% 50%,transparent 0 42px,rgba(${glow},.48) 43px 45px),radial-gradient(circle at 79.5% 50%,rgb(${glow}),#10121c 55%)}
-#pill{background:${tone[0]};border:0;border-radius:38px}
-.term{color:#11131d}
-#ring{background:linear-gradient(135deg,${tone[0]},${tone[1]})}
-p{font-size:26px;color:#dedee6}
+p{position:absolute;left:49px;top:317px;font:400 21.5px/28px Inter;color:#b3b3b8;white-space:nowrap}
 </style><div id="glow"></div><div id="grid"></div><div id="hero"><div id="ring"><div id="face"><img></div></div></div>
 <div id="brand"><img src="${cloud}">CloudTIX</div><h1>${line}</h1>
 <div id="pill"><div id="roll">${[2, 0, 1, 2].map((i) => `<div class="term"><img src="${uri(tinted[i])}">${term}</div>`).join('')}</div></div><p>${note}</p>
@@ -136,7 +126,7 @@ async function render(browser, name, language) {
   const page = await browser.newPage({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
   await page.setContent(html(BANNERS[name], language));
   await page.evaluate(() => ready);
-  const target = path.join(output, `${name}-${language}-v3.gif`), raw = `${target}.raw.gif`;
+  const target = path.join(output, `${name}-${language}-v2.gif`), raw = `${target}.raw.gif`;
   const ffmpeg = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-c:v', 'png', '-framerate', `100/${DELAY}`, '-i', 'pipe:0',
     '-filter_complex', 'split[f][c];[c]palettegen=max_colors=200:stats_mode=full[p];[f][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
     '-loop', '0', raw], {stdio: ['pipe', 'inherit', 'inherit']});
@@ -148,11 +138,8 @@ async function render(browser, name, language) {
   ffmpeg.stdin.end();
   const [code] = await closed;
   if (code) throw new Error(`ffmpeg: ${code}`);
-  if (!process.env.GIFSICLE) fs.renameSync(raw, target);
-  else {
-    execFileSync(process.env.GIFSICLE || 'gifsicle', ['-O3', `--lossy=${process.env.LOSSY || 30}`, `--delay=${DELAY}`, '--loopcount=forever', raw, '-o', target], {stdio: ['ignore', 'inherit', 'inherit']});
-    fs.unlinkSync(raw);
-  }
+  execFileSync(process.env.GIFSICLE || 'gifsicle', ['-O3', `--lossy=${process.env.LOSSY || 30}`, `--delay=${DELAY}`, '--loopcount=forever', raw, '-o', target], {stdio: ['ignore', 'inherit', 'inherit']});
+  fs.unlinkSync(raw);
   await page.close();
   console.log(`${path.basename(target)} ${Math.round(fs.statSync(target).size / 1024)} KiB`);
 }
@@ -161,7 +148,7 @@ async function render(browser, name, language) {
   const names = args.length ? args : Object.keys(BANNERS);
   for (const name of names) if (!BANNERS[name]) throw new Error(`Unbekanntes Motiv: ${name}`);
   fs.mkdirSync(output, {recursive: true});
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+  const browser = await chromium.launch();
   try {
     for (const name of names) await Promise.all(['de', 'en'].map((language) => render(browser, name, language)));
   } finally {

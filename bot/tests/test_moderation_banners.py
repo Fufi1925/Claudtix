@@ -31,13 +31,13 @@ class ModerationBanners(unittest.TestCase):
     def test_every_banner_exists_on_website_and_as_fallback(self):
         for action in notices.COPY:
             for language in ("de", "en"):
-                self.assertTrue((ROOT / f"dashboard/public/moderation/{action}-{language}-v3.gif").is_file())
+                self.assertTrue((ROOT / f"dashboard/public/moderation/{action}-{language}-v2.gif").is_file())
                 self.assertTrue((notices.ART / f"{action}-{language}-v1.gif").is_file())
 
     def test_website_banner_needs_no_upload(self):
         sent = self.notify(AsyncMock(return_value=True))
         self.assertNotIn("file", sent)
-        self.assertRegex(media(sent["view"])[0], r"^https://.+/moderation/ban-(de|en)-v3\.gif$")
+        self.assertRegex(media(sent["view"])[0], r"^https://.+/moderation/ban-(de|en)-v2\.gif$")
 
     def test_outage_uses_local_file(self):
         for reachable in (AsyncMock(return_value=False), AsyncMock(side_effect=asyncio.TimeoutError)):

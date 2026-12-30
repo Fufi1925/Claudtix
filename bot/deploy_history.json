@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "303c468e55bbe62ff0f3eb556b431afc3d73ae73",
+   "at": "1798652849",
+   "subject": "Moderations- und Sicherheits-DMs auf Deutsch und Englisch überarbeiten",
+   "body": "```diff\n- Die Moderationskarten nutzten die bisherigen Banner und längere Texte.\n- Bei selbst vergebenen Adminrechten konnte die DM einen erfolglosen Rollenentzug als Erfolg melden.\n+ Neun Moderationskarten und zwei Sicherheitsmeldungen haben neue Texte und 22 animierte Banner.\n+ Die Honeypot-DM erklärt die Rückkehr. Sicherheitsmeldungen zeigen den Bann oder den tatsächlichen Rollenentzug.\n```\n\nDie Karten erscheinen automatisch bei den bisherigen Anlässen. Die englische Vorlage für Channel Logs steht im Nachrichteneditor bereit. Bei Website-Ausfall bleiben die bisherigen lokalen Moderationsbilder verfügbar.\n\nGeprüft mit test_moderation_banners.py, test_dm_delivery.py, test_nuke_alert.py und test_nuke_guard.py. Alle 22 Varianten lokal anhand der Discord-Komponenten angesehen und die Textlängen der neun Moderationskarten verglichen."
+  },
+  {
    "commit": "b9babd06a00441aae848dc3003854c8ffc793a9d",
    "at": "1798652611",
    "subject": "Neuesten Stand übernehmen",

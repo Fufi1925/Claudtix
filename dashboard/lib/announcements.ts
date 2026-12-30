@@ -399,7 +399,18 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
-    id: "moderation-dm-banners",
+    id: "compact-security-dms",
+    label: "Channel Log · Compact moderation and security DMs",
+    summary: "The original moderation banners are back, with fewer text blocks in each DM.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Shorter moderation and security DMs" },
+      { type: "text", text: "The original moderation banners are back. Find the server and action together at the top, followed by the reason, moderator and any time limit." },
+      { type: "text", text: "{{emoji:check}} Honeypot notices group account recovery steps together. Nuke and admin role alerts are text-only again." },
+    ],
+  },
+  {
+    id: "moderation-security-dm-update",
     label: "Channel Log · Moderation and security DMs",
     summary: "Review moderation decisions and security alerts in German or English.",
     guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
