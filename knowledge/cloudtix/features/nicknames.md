@@ -12,6 +12,8 @@ Lass Mitglieder ihr Roblox-Profil privat bestätigen und mit Discord verknüpfen
 
 Mitglieder verknüpfen ihr Roblox-Profil mit Discord. Die Angabe ist eine Selbstauskunft.
 
+Schalte Nicknames ein und wähle einen Kanal für die Zuordnung von Roblox-Profilen. Allgemeine Namensregeln findest du unter Nickname-Regeln.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

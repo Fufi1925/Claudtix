@@ -12,7 +12,7 @@ Beantwortet Tickets mit dem CloudTIX-Wissen und holt dein Team dazu, wenn es geb
 
 Die Beta Ticket-KI antwortet auf dem CloudTIX Support-Server in neuen Tickets. Sie nutzt das geprüfte CloudTIX-Wissen und meldet Fälle an das Team, die sie nicht lösen kann.
 
-Die Beta Ticket-KI gibt es nur auf dem offiziellen CloudTIX Support-Server. Berechtigte Teammitglieder schalten sie dort ein, testen Antworten und sehen Support-Informationen zu Tickets. Auf allen anderen Servern bleibt die normale Ticket-KI unverändert.
+Die Beta Ticket-KI gibt es nur auf dem offiziellen CloudTIX Support-Server. Berechtigte Teammitglieder schalten sie dort ein, testen Antworten und sehen Support-Informationen zu Tickets. Auf allen anderen Servern bleibt die normale Ticket-KI unverändert. Öffne Support → Beta Ticket-KI, prüfe Antworten im Testbereich und wähle unter Einstellungen Kategorien und internen Kanal. Mit Beta aktiv ersetzt sie die normale Ticket-KI bis zum Ausschalten.
 
 ### Voraussetzungen
 
@@ -50,7 +50,7 @@ Dashboard → Server auswählen → Support → Beta Ticket-KI
 
 ### Problemlösungen
 
-- **Die Beta antwortet nicht.** Prüfe Schalter, Ticket-Kategorien und Status des KI-Zugangs. Hat das Team das Ticket übernommen, schweigt sie.
+- **Die Beta antwortet nicht.** Prüfe Schalter, Ticket-Kategorien und Status des KI-Zugangs. Hat das Team das Ticket übernommen, schweigt sie. Alle außer dem Ersteller müssen CloudTIX in der Nachricht erwähnen.
 
 ### Einschränkungen
 

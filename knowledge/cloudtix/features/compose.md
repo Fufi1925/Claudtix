@@ -12,6 +12,8 @@ Gestalte eine Nachricht, prüfe die Vorschau und wähle den Zielkanal.
 
 Du gestaltest eine Nachricht aus Text, Bildern, Trennlinien und Knöpfen und siehst vorher die Vorschau. Der Bot sendet sie in den gewählten Kanal.
 
+Öffne Eigene Nachrichten, wähle Kanal und Absender und gestalte die Nachricht mit Components V2. Prüfe die Vorschau vor dem Senden. Channel Logs sind Vorlagen für freigegebene Supportserver.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

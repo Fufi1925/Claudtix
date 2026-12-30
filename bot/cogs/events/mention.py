@@ -150,6 +150,9 @@ class Mention(commands.Cog):
             self.bot.user in message.mentions
             and len(message.content.strip().split()) == 1
         ):
+            support = self.bot.get_cog("Support AI")
+            if support is not None and await support.takes(message):
+                return
             guild_id = message.guild.id
             data = await getConfig(guild_id)
             prefix = data["prefix"]

@@ -6,9 +6,9 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2026.12.30-67f9970e` |
+| Version | `2026.12.30-413b42eb` |
 | Einträge | 1813 |
-| Zeilen Markdown | 49584 |
+| Zeilen Markdown | 49602 |
 | Zu prüfen | 0 |
 
 ## Inhalt
@@ -263,4 +263,5 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2026.12.30-413b42eb`: 1813 Einträge, 0 neu, 27 geändert, 0 entfernt
 - `2026.12.30-67f9970e`: 1813 Einträge, 1813 neu, 0 geändert, 0 entfernt

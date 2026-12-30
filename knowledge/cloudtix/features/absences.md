@@ -12,6 +12,8 @@ Teammitglieder melden sich über ein Panel ab und später wieder zurück. Auf Wu
 
 Teammitglieder melden sich über ein Panel ab und später wieder zurück. Auf Wunsch setzt eine Abmeldung die laufende Schicht auf abwesend.
 
+Wähle unter Abmeldung einen Kanal und schalte die Funktion ein. Mitglieder nutzen Abmelden und später Wieder da. Als Dauer geht zum Beispiel 2d.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

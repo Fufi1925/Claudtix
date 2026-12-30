@@ -499,6 +499,8 @@ BASES += ['a8acf2d5c5a832fd53f9dd24fd037d5af39f3ae3']
 BASES += ['81c1bb4d1330b56844c7bfe862582c736eab4f88']
 FILES.extend(['bot/utils/cloudy_chat.py', 'bot/utils/cloudy_navigation.py', 'bot/utils/cloudy_knowledge.py',
     'bot/utils/cloudy_intents.py', 'bot/utils/ticket_ai_matching.py', 'dashboard/public/cloudy-knowledge.json'])
+FILES += ['bot/cogs/events/mention.py']
+BASES += ['dda31c3261fe10cdc6305a7e9fad1ce56ccc7852']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

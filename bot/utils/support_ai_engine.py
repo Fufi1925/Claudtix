@@ -63,6 +63,10 @@ STILL = re.compile(r"\b(?:verstehe? (?:das |es )?(?:immer noch |noch |leider )?(
 CLAIM = re.compile(r"\b(?:ich habe|hab(?:e)? ich|i(?:'ve| have)|j'ai|he|ho|yo he)\b[^.!?\n]{0,80}\b(?:geändert|aktiviert|eingeschaltet|ausgeschaltet|deaktiviert|eingestellt|gespeichert|repariert|vergeben|erstellt|gelöscht|zurückgesetzt|changed|enabled|activated|disabled|fixed|saved|created|deleted|updated|reset|granted|activé|modifié|activado|cambiado|attivato|modificato)\b", re.I)
 URL = re.compile(r"https?://[^\s<>()\]]+", re.I)
 HOSTS = ("cloudtix.vercel.app", "discord.com", "support.discord.com", "discordstatus.com", "discord.gg/F3TedBAVZT")
+# Zusatz, wenn nicht der Ticket-Ersteller fragt, sondern jemand CloudTIX erwaehnt.
+COLLEAGUE = """
+
+THIS TURN: You were mentioned by {who} in the ticket, not by the ticket owner. Answer that person's question directly. "You" in the question may mean the CloudTIX bot itself. The rest of the conversation is only background. Never use "escalate" or "solved" and never offer to notify the team. If KNOWLEDGE does not cover the question, use "clarify"."""
 _CANARY = tuple(line.strip()[:60] for line in SYSTEM.splitlines() if len(line) > 80)
 
 
@@ -287,8 +291,11 @@ async def translate_query(text: str) -> str:
 
 
 async def respond(message: str, *, history: list[Turn] | None = None, snapshot: dict | None = None, previous_language: str = "", media: dict | None = None, version: str = "",
-                  subject: str = "", use_guides: bool = True, mobile: bool = False) -> Reply:
-    """Antwortet auf eine Nachricht. Wirft `Unavailable`, wenn der KI-Zugang ausfaellt."""
+                  subject: str = "", use_guides: bool = True, mobile: bool = False, asker: str = "") -> Reply:
+    """Antwortet auf eine Nachricht. Wirft `Unavailable`, wenn der KI-Zugang ausfaellt.
+
+    `asker` ist gesetzt ("staff" oder "guest"), wenn jemand anderes als der
+    Ticket-Ersteller CloudTIX erwaehnt hat. Dann wird nie uebergeben oder geschlossen."""
     started = time.monotonic()
     history = history or []
     media = media or {}
@@ -296,10 +303,13 @@ async def respond(message: str, *, history: list[Turn] | None = None, snapshot: 
     code = language.detect(message, previous_language, sticky=any(turn.role == "user" for turn in history))
     if not media:
         direct = quick(message, history, code)
-        if direct:
+        if direct and asker and THANKS.match(message):
+            direct.action = "smalltalk"
+        if direct and not (asker and direct.action in ("escalate", "solved")):
             return direct
     index = knowledge.ready(version) or await asyncio.to_thread(knowledge.load, version)
-    earlier = " ".join(turn.text[:300] for turn in history if turn.role == "user")[-600:]
+    # Rueckfragen aus dem Team beziehen sich auch auf dessen eigene Nachrichten.
+    earlier = " ".join(turn.text[:300] for turn in history if turn.role == "user" or asker and turn.role == "staff")[-600:]
     search_text = " ".join(part for part in (message[:900], " ".join(media.get("errors") or []), media.get("area", "")) if part)
     area = next((row["module"] for row in index.entries.values() if row["kind"] == "feature" and media.get("area") and knowledge.fold(row["title"]) == knowledge.fold(media["area"])), "")
     context = " ".join(part for part in (earlier, subject, (media.get("image") or "")[:300]) if part)
@@ -322,7 +332,7 @@ async def respond(message: str, *, history: list[Turn] | None = None, snapshot: 
     modules = wanted_modules(results)
     fault = bool(FAULT.search(message)) or bool(media.get("errors"))
     facts = context_info.prompt_facts(snapshot, modules) if snapshot and (fault or context_info.has_problem(snapshot, modules)) else ""
-    cacheable = not history and not facts and not media and not subject and len(message) < 220
+    cacheable = not history and not facts and not media and not subject and not asker and len(message) < 220
     key = (index.meta["version"], code, " ".join(knowledge.tokens(message)), bool(use_guides), mobile)
     if cacheable and key in _cache and time.monotonic() - _cache[key][0] < CACHE_SECONDS:
         _cache.move_to_end(key)
@@ -349,6 +359,8 @@ async def respond(message: str, *, history: list[Turn] | None = None, snapshot: 
         parts.append("The user did not understand the previous answer. Explain it differently with smaller, concrete steps.")
     final = "\n\n".join(parts)
     system = SYSTEM.format(language=language.name(code))
+    if asker:
+        system += COLLEAGUE.format(who="a member of the support team" if asker == "staff" else "another person")
     evidence = excerpt + " " + " ".join(item["path"] for item in results) + " " + (media.get("image") or "") + " " + index.excerpt([item for item in results if item["kind"] == "discord"])
     last_answer = next((turn.text for turn in reversed(history) if turn.role == "assistant"), "")
     note, data = "", None
@@ -367,7 +379,7 @@ async def respond(message: str, *, history: list[Turn] | None = None, snapshot: 
         wrong = unknown_paths(text, evidence)
         if wrong and data["action"] == "answer":
             problems.append("These navigation names are not in KNOWLEDGE: " + ", ".join(wrong[:4]) + ". Use only names from KNOWLEDGE.")
-        if last_answer and difflib.SequenceMatcher(None, text[:800], last_answer[:800]).ratio() > 0.86:
+        if last_answer and (not asker or STILL.search(message)) and difflib.SequenceMatcher(None, text[:800], last_answer[:800]).ratio() > 0.86:
             problems.append("It repeated the previous answer. Explain it differently or check another cause.")
         if not problems:
             break
@@ -389,6 +401,11 @@ async def respond(message: str, *, history: list[Turn] | None = None, snapshot: 
         action = "clarify" if not any(turn.role == "assistant" for turn in history) else "escalate"
         if action == "escalate":
             data["reason"], text = "no_solution", language.say(code, "human")
+    if asker and action in ("escalate", "solved"):
+        # Das Team fragt selbst: ehrlich passen statt es noch einmal zu rufen.
+        if action == "escalate":
+            text = language.say(code, "unsure")
+        action = "clarify" if action == "escalate" else "answer"
     said = str(data.get("language") or "")[:2].lower()
     reply = Reply(action, text, said if said in language.NAMES else code, reason=str(data.get("reason") or "")[:20] if action == "escalate" else "",
                   cause=mask(str(data.get("cause") or ""))[:200], sources=[{"id": item["id"], "title": item["title"], "stale": item["stale"]} for item in results[:4]],

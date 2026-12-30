@@ -12,6 +12,8 @@
 
 Überträgt die Zuständigkeit für einen Server in CloudTIX.
 
+CloudTIX-Owner können hier die Zuständigkeit im Dashboard übertragen. Der Discord-Serverbesitz bleibt unverändert.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

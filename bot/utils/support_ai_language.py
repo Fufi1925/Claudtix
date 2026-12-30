@@ -117,6 +117,22 @@ COPY = {
            "Разговор стал длинным. Передаю тикет команде."),
 }
 COPY = {code: dict(zip(KEYS, values, strict=True)) for code, values in COPY.items()}
+# Antworten auf eine Erwaehnung: keine gesicherte Antwort, gerade nicht erreichbar.
+MENTIONED = {
+    "de": ("Dazu habe ich keine gesicherte Information. Beschreib die Frage etwas genauer oder nenn mir den Bereich.", "Ich kann gerade nicht antworten. Erwähne mich bitte später noch einmal."),
+    "en": ("I don't have reliable information on that. Describe it in more detail or name the area.", "I can't answer right now. Please mention me again later."),
+    "fr": ("Je n'ai pas d'information fiable à ce sujet. Précise la question ou indique la section.", "Je ne peux pas répondre pour le moment. Mentionne-moi à nouveau plus tard."),
+    "es": ("No tengo información fiable sobre eso. Describe la pregunta con más detalle o dime la sección.", "Ahora mismo no puedo responder. Vuelve a mencionarme más tarde."),
+    "it": ("Non ho informazioni affidabili su questo. Descrivi meglio la domanda o indica la sezione.", "Al momento non posso rispondere. Menzionami di nuovo più tardi."),
+    "pt": ("Não tenho informação fiável sobre isso. Descreve melhor a pergunta ou indica a secção.", "Não consigo responder agora. Menciona-me novamente mais tarde."),
+    "nl": ("Daar heb ik geen betrouwbare informatie over. Beschrijf de vraag preciezer of noem het onderdeel.", "Ik kan nu niet antwoorden. Vermeld me later nog eens."),
+    "pl": ("Nie mam na ten temat pewnych informacji. Opisz pytanie dokładniej lub podaj sekcję.", "Nie mogę teraz odpowiedzieć. Wspomnij mnie ponownie później."),
+    "tr": ("Bu konuda güvenilir bilgim yok. Soruyu daha ayrıntılı anlat veya bölümü belirt.", "Şu anda yanıt veremiyorum. Lütfen daha sonra beni tekrar etiketle."),
+    "ru": ("У меня нет надёжной информации об этом. Опиши вопрос подробнее или назови раздел.", "Сейчас я не могу ответить. Упомяни меня ещё раз позже."),
+}
+for _code, _values in MENTIONED.items():
+    COPY[_code].update(zip(("unsure", "later"), _values, strict=True))
+KEYS += ("unsure", "later")
 
 
 def say(code: str, key: str, **values) -> str:

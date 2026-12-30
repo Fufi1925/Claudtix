@@ -12,6 +12,8 @@ Zwei Server mit CloudTIX verbinden sich: Eine Seite fragt an, die andere nimmt a
 
 Zwei Server mit CloudTIX verbinden sich: Eine Seite fragt an, die andere nimmt an, die erste bestätigt.
 
+Beide Server aktivieren Partnerschaften und hinterlegen einen Einladungslink. Zum Verwalten brauchst du in Discord Server verwalten.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

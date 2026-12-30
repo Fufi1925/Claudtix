@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from types import SimpleNamespace
 
@@ -34,6 +35,7 @@ class SupportAI(commands.Cog, name="Support AI"):
         self._load_lock = asyncio.Lock()
         self._pending: dict[int, list] = {}
         self._workers: dict[int, asyncio.Task] = {}
+        self._mention_locks: dict[int, asyncio.Lock] = {}
         self._tasks: set[asyncio.Task] = set()
         self._unclear: dict[int, int] = {}
         self._images: dict[int, dict] = {}
@@ -180,12 +182,117 @@ class SupportAI(commands.Cog, name="Support AI"):
                 self.cancel(channel.id)
                 if await store.update(channel.id, status="human", asked_at=0, warned_at=0, only_status=(*ACTIVE, "escalated"), events=("taken_over",)):
                     log.info("Support AI paused after a team reply")
+                role = "staff"
+            else:
+                role = "guest"
+            if self.mentioned(message):
+                self.background(self.consult(message, info, role))
             return
         if not message.content.strip() and not message.attachments:
             return
         self._pending.setdefault(channel.id, []).append(message)
         if channel.id not in self._workers or self._workers[channel.id].done():
             self._workers[channel.id] = self.background(self.work(channel))
+
+    # ── Erwaehnung durch andere ─────────────────────────────────────
+
+    def mention_pattern(self, guild) -> str:
+        role = getattr(guild, "self_role", None)
+        return rf"<@!?{self.bot.user.id}>" + (rf"|<@&{role.id}>" if role else "")
+
+    def mentioned(self, message) -> bool:
+        """Nur eine geschriebene Erwaehnung zaehlt, nicht der automatische Ping einer Antwort."""
+        return bool(re.search(self.mention_pattern(message.guild), message.content or ""))
+
+    async def takes(self, message) -> bool:
+        """Gehoert diese Erwaehnung der KI? Dann loest sie weder Befehl noch Praefix-Hinweis aus."""
+        guild = getattr(message, "guild", None)
+        if guild is None or not is_official(guild.id) or message.author.bot or not self.mentioned(message):
+            return False
+        try:
+            info = (await self.open_tickets()).get(message.channel.id)
+            if not info or int(info["creator_id"]) == message.author.id or not await store.active(guild.id):
+                return False
+            return await self.may_consult(message.channel) is not None
+        except Exception as error:
+            log.warning("Support AI could not check a mention (%s)", type(error).__name__)
+            return False
+
+    async def may_consult(self, channel) -> dict | None:
+        """Wie may_answer, aber auch in uebernommenen und uebergebenen Tickets."""
+        row, settings = await self.ticket_row(channel.id), await store.settings()
+        if (not row or row["closed_at"] or not settings["enabled"] or not guild_modules.is_enabled(channel.guild.id, "tickets")
+                or not self.allowed_category(settings, row["category_db_id"])):
+            return None
+        return row
+
+    async def consult(self, message, info, role):
+        """Beantwortet genau diese Frage. Der Zustand des Tickets bleibt unveraendert."""
+        channel, guild, author = message.channel, message.guild, message.author
+        async with self._mention_locks.setdefault(channel.id, asyncio.Lock()):
+            if not await self.may_consult(channel):
+                return
+            settings, state = await store.settings(), await store.ticket(channel.id) or {}
+            text = re.sub(self.mention_pattern(guild), " ", message.content).strip(" ,:;-\n")
+            attachments, skip = list(message.attachments), {message.id}
+            quoted = getattr(getattr(message, "reference", None), "resolved", None)
+            if not text and not attachments and quoted is not None and not getattr(getattr(quoted, "author", None), "bot", True):
+                # Nur eine Erwaehnung als Antwort: die zitierte Nachricht ist die Frage.
+                text, attachments = quoted.content.strip(), list(quoted.attachments)
+                skip.add(quoted.id)
+            code = language.detect(text, state.get("language") or guild_locale.language(guild.id), sticky=False)
+            if not text and not attachments:
+                return await self.reply_to(message, language.say(code, "greet"), code)
+            if not engine.within_limit(author.id, settings["hourly_limit"]):
+                return await self.reply_to(message, language.say(code, "later"), code)
+            async with channel.typing():
+                history = await self.history(channel, int(info["creator_id"]), skip)
+                media = await self.read_media(attachments, settings) if attachments else None
+                # Angaben zum Server des Erstellers nur, wenn das Team fragt.
+                snapshot = json.loads(state["snapshot"]) if role == "staff" and state.get("snapshot") else None
+                try:
+                    reply = await engine.respond(text, history=history, snapshot=snapshot, previous_language=code, media=media, version=settings["knowledge_version"],
+                                                 use_guides=settings["send_guides"], mobile=bool(getattr(author, "is_on_mobile", lambda: False)()), asker=role)
+                except engine.Unavailable as error:
+                    await store.event("error", 0, error.code)
+                    return await self.reply_to(message, language.say(code, "later"), code)
+            if not await self.may_consult(channel):
+                return
+            sent = await self.reply_to(message, reply.text, reply.language, idents=reply.guides, footer=language.say(reply.language, "footer") if reply.used_model else "")
+            await store.event(reply.action, reply.milliseconds)
+            if sent:
+                await store.event("guide", sent)
+
+    async def reply_to(self, message, text, code, *, idents=(), footer="") -> int:
+        view, files, count = await self.build(text, code, idents, footer)
+        options = {"files": files} if files else {}
+        if hasattr(message, "to_reference"):
+            options["reference"] = message.to_reference(fail_if_not_exists=False)
+        await message.channel.send(view=view, **options, allowed_mentions=discord.AllowedMentions.none())
+        return count
+
+    async def build(self, text, code, idents, footer, buttons=()):
+        """Antwortkarte mit Bildanleitungen; ein fehlendes Bild verhindert keine Antwort."""
+        images = []
+        for ident in idents:
+            try:
+                images.append(await asyncio.to_thread(guides.render, ident))
+            except Exception as error:
+                log.info("Support guide skipped (%s)", type(error).__name__)
+        if images:
+            footer = " · ".join(guides.caption(ident, code != "de") for ident in idents) + ("\n-# " + footer if footer else "")
+        view, files = views.card(text, code, buttons=buttons, images=images, footer=footer)
+        return view, files, len(images)
+
+    async def read_media(self, attachments, settings) -> dict:
+        await asyncio.to_thread(knowledge.load, settings["knowledge_version"])
+        areas = sorted({row["title"] for row in knowledge.ready(settings["knowledge_version"]).entries.values() if row["kind"] == "feature" and row["audience"] == "public"})
+        media = await media_reader.read(attachments, areas, engine.ask_vision, images_allowed=settings["read_images"])
+        if media["images"]:
+            await store.event("image", media["images"])
+        return media
+
+    # ── Antworten an den Ersteller ──────────────────────────────────
 
     def cancel(self, channel_id):
         self._pending.pop(channel_id, None)
@@ -263,14 +370,10 @@ class SupportAI(commands.Cog, name="Support AI"):
                 return await self.escalate(channel, state, "limit", code, history + [engine.Turn("user", text)], text=language.say(code, "limit"))
             media = None
             if attachments:
-                await asyncio.to_thread(knowledge.load, settings["knowledge_version"])
-                areas = sorted({row["title"] for row in knowledge.ready(settings["knowledge_version"]).entries.values() if row["kind"] == "feature" and row["audience"] == "public"})
-                media = await media_reader.read(attachments, areas, engine.ask_vision, images_allowed=settings["read_images"])
+                media = await self.read_media(attachments, settings)
                 self._images[channel.id] = {"errors": media["errors"], "urls": [getattr(item, "url", "") for item in attachments if str(getattr(item, "content_type", "") or "").startswith("image/")][:3]}
                 while len(self._images) > 200:
                     self._images.pop(next(iter(self._images)))
-                if media["images"]:
-                    await store.event("image", media["images"])
             snapshot = json.loads(state["snapshot"]) if state["snapshot"] else None
             if settings["support_info"] and (snapshot is None or time.time() - snapshot["collected_at"] > 900):
                 try:
@@ -306,19 +409,11 @@ class SupportAI(commands.Cog, name="Support AI"):
             names = ["yes", "no"]
         elif opening is not None or reply.action == "clarify" and self._unclear.get(channel.id, 0) > 1 or state["answers"] in (2, 5, 9):
             names.append("team")
-        images = []
-        for ident in reply.guides:
-            try:
-                images.append(await asyncio.to_thread(guides.render, ident))
-            except Exception as error:
-                log.info("Support guide skipped (%s)", type(error).__name__)
         footer = language.say(code, "privacy") if opening is not None else language.say(code, "footer") if reply.used_model else ""
-        if images:
-            footer = " · ".join(guides.caption(ident, code != "de") for ident in reply.guides) + ("\n-# " + footer if footer else "")
-        view, files = views.card(reply.text, code, buttons=views.controls(code, *names), images=images, footer=footer)
+        view, files, count = await self.build(reply.text, code, reply.guides, footer, views.controls(code, *names))
         await channel.send(view=view, **({"files": files} if files else {}), allowed_mentions=discord.AllowedMentions.none())
         kind = {"answer": "cached" if reply.cached else "answer", "smalltalk": "smalltalk", "off_topic": "off_topic", "clarify": "clarify", "solved": "smalltalk"}[reply.action]
-        events = [(kind, reply.milliseconds)] + [("guide", len(images))] * bool(images)
+        events = [(kind, reply.milliseconds)] + [("guide", count)] * bool(count)
         await store.update(channel.id, add_answers=1, language=code, status="ask" if reply.action == "solved" else "active", asked_at=int(time.time()), warned_at=0, events=events, only_status=ACTIVE)
 
     # ── Uebergabe ───────────────────────────────────────────────────
@@ -498,6 +593,7 @@ class SupportAI(commands.Cog, name="Support AI"):
         self._tickets.pop(channel_id, None)
         self._images.pop(channel_id, None)
         self._unclear.pop(channel_id, None)
+        self._mention_locks.pop(channel_id, None)
         await store.update(channel_id, closed_at=int(time.time()), asked_at=0, warned_at=0)
 
     @commands.Cog.listener()

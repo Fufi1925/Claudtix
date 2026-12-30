@@ -12,6 +12,8 @@ Wähle den Kanal und die Teamrollen für die Prüfung von Roblox-Profilen.
 
 Mitglieder nennen ihren Roblox-Namen und bestätigen ihr Profil. Danach nimmt das Team die Karte an oder lehnt sie ab.
 
+Mitglieder geben ihren Roblox-Namen im Kanal an und bestätigen ihr Profil. Das Team prüft die Karte und nimmt an oder lehnt ab.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

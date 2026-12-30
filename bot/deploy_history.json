@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "dda31c3261fe10cdc6305a7e9fad1ce56ccc7852",
+   "at": "1798593341",
+   "subject": "Cloudy-Chat repariert und Dashboard-Hilfe aktualisiert",
+   "body": "```diff\n- Eine falsch geöffnete Datenbankverbindung blockierte Nachrichten und Verlauf.\n- Cloudy beschrieb den KI-Chat als gesperrt und kannte mehrere Dashboard-Seiten nicht.\n+ Nachrichten senden, Verlauf laden und löschen funktionieren wieder.\n+ 150 Hilfeeinträge erklären unter anderem Claudex, Abmeldungen, RP-Werkzeuge, Server Stats und verbundene KI.\n+ Das Infynix-Paket enthält die Chatmodule und den Hilfekatalog.\n```\n\nIm Cloudy-Menü den Chat öffnen und „Was kann ich hier machen?“ oder „Was ist neu im Dashboard?“ fragen. Dashboard-Fragen bleiben im persönlichen Gespräch. Vollständige Funktionsnamen erhalten bei der Suche mehr Gewicht. „Öffne KI-Chat“ führt bei Zugriff zu Claudex. Hilfe zu Setup, Übertragung, Partnerschaften, Beta Ticket-KI und eigenen Nachrichten ergänzt. Anleitung und englische Channel-Logs-Vorlage aktualisiert.\n\nNeun lokale Cloudy-Tests mit isolierten Dienstabhängigkeiten und echter temporärer SQLite-Datenbank bestanden, darunter Wiederholung, Kontotrennung und Löschen. Katalog und Themenauswahl mit Node geprüft. Infynix-Paket lokal gebaut und ZIP geprüft. Kein Live-Test mit dem KI-Dienst."
+  },
+  {
    "commit": "81c1bb4d1330b56844c7bfe862582c736eab4f88",
    "at": "1798591038",
    "subject": "Beta Ticket-KI für den offiziellen Support-Server",

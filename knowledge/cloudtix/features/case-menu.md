@@ -12,6 +12,8 @@ Erfasse Kicks und Banns aus Notruf Hamburg und lass das Team die Gründe ergänz
 
 Das Case-Menü legt aus bereits ausgeführten Kicks und Banns im Spiel eine Fallkarte an. Es vergibt selbst keine Strafen.
 
+Wähle einen Textkanal und Aktionen. Das Case-Menü erstellt Fallkarten für bereits erfolgte Kicks und Banns im Spiel. Es verhängt selbst keine Strafen.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

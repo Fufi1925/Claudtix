@@ -12,6 +12,8 @@ Der RP-Assistent beantwortet Fragen des Teams aus freigegebenen Protokollen und 
 
 Der RP-Assistent beantwortet Fragen des Teams aus freigegebenen Protokollen und dem Serverwissen.
 
+Verbinde im RP-Assistenten zuerst die Quellen für Teamfragen, etwa Spiel-Logs und Serverwissen.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

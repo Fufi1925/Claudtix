@@ -27,8 +27,20 @@ Ausschalten genügt, um zur bisherigen Ticket-KI samt ihrem Wissen zurückzukehr
 - Sie antwortet in der Sprache des Nutzers und folgt Sprachwechseln.
 - **Team rufen** übergibt sofort. Das Team bekommt eine Zusammenfassung und höchstens einen Ping.
 - Schreibt jemand aus dem Team oder übernimmt das Ticket, schweigt die KI. Mit **An KI zurückgeben** im Dashboard antwortet sie wieder.
+- Alle außer dem Ersteller bekommen nur eine Antwort, wenn sie CloudTIX erwähnen, zum Beispiel „@CloudTIX Wie verbinde ich dich mit dem Dashboard?“. Das geht auch in übernommenen Tickets. Mehr dazu unter [CloudTIX fragen](#cloudtix-fragen).
 - Klingt das Problem gelöst, fragt sie nach. Erst nach **Ja, gelöst** wird geschlossen, drei Minuten später. Darf nur das Team schließen, bleibt das Ticket dafür offen.
 - Schließen bei Inaktivität ist zu Beginn aus. Vorher kommt ein Hinweis, danach bleibt mindestens eine Stunde Zeit.
+
+## CloudTIX fragen
+
+Kommst du als Teammitglied nicht weiter, frag die KI direkt im Ticket:
+
+1. **@CloudTIX** schreiben und die Frage in dieselbe Nachricht setzen. Bilder sind möglich.
+2. Oder auf eine Nachricht antworten und nur **@CloudTIX** schreiben. Dann beantwortet sie die zitierte Nachricht.
+
+Sie antwortet für alle im Ticket sichtbar und nur auf diese eine Frage. Für den Ersteller bleibt sie still, solange das Team hilft. Eine Antwort auf ihre Nachricht ohne geschriebene Erwähnung zählt nicht. Weiß sie es nicht sicher, sagt sie das und ruft niemanden. Je Person gilt das eingestellte Limit pro Stunde.
+
+In diesen Tickets startet eine Erwähnung keine Befehle. Dafür das normale Präfix verwenden.
 
 ## Support-Informationen
 

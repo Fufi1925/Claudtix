@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"beta-ticket-ai-mention",label:"Channel Log · Ask CloudTIX in tickets",
+    summary:"Team members can mention CloudTIX in a ticket and get an answer.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Stuck in a ticket? Ask CloudTIX"},
+      {type:"text",text:"{{emoji:ticket}} **Mention and ask.** Write **@CloudTIX** and your question in a ticket on our support server, for example how to connect the bot to the dashboard. The beta ticket AI replies to that message."},
+      {type:"text",text:"{{emoji:support}} **Works in claimed tickets.** Reply to a message with only **@CloudTIX** and it answers the quoted question."},
+      {type:"text",text:"{{emoji:security}} **Quiet by default.** Anyone who did not open the ticket only gets an answer after mentioning CloudTIX."},
+    ],
+  },
+  {
     id:"beta-ticket-ai",label:"Channel Log · Beta ticket AI",
     summary:"Our support server gets a new AI that knows CloudTIX and Discord.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

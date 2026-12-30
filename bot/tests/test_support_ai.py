@@ -48,6 +48,10 @@ class Message:
         self.components = [item for item in view.children] if view else []
         self.created_at = discord.utils.utcnow()
         self.flags = SimpleNamespace(ephemeral=False)
+        self.reference = None
+
+    def to_reference(self, *, fail_if_not_exists=True):
+        return SimpleNamespace(message_id=self.id, resolved=self)
 
     @property
     def shown(self):
@@ -69,8 +73,9 @@ class Channel:
             async def __aexit__(self, *_): return False
         return Typing()
 
-    async def send(self, content=None, *, view=None, files=(), allowed_mentions=None):
+    async def send(self, content=None, *, view=None, files=(), allowed_mentions=None, reference=None):
         message = Message(self, self.guild.me, content, view, files)
+        message.reference = reference
         message.mentions_allowed = allowed_mentions
         self.messages.append(message)
         return message
@@ -532,6 +537,123 @@ class Handover(Base):
         self.cog.close.assert_not_called()
         await self.cog.idle_ticket(channel, await store.ticket(channel.id), settings, 7 * 3600, now + 3601)
         self.cog.close.assert_awaited_once()
+
+
+class Mentions(Base):
+    """Alle ausser dem Ersteller muessen CloudTIX wirklich erwaehnen."""
+
+    async def test_only_a_written_mention_gets_an_answer(self):
+        await self.on(support_info=False)
+        self.model(answer("Öffne das Dashboard und melde dich mit Discord an."))
+        channel, guest = self.ticket(), member(self.home, 444, "gast")
+        for person in (self.staff, guest):
+            await self.write(channel, "Wie kann man dich mit dem Dashboard verbinden?", person)
+            await self.write(channel, "Frag mal CloudTIX oder <@222222222222222222>", person)
+        reply = Message(channel, self.staff, "Und jetzt?")
+        reply.mentions = [self.home.me]  # Automatischer Ping einer Antwort.
+        await self.cog.on_message(reply)
+        await self.idle()
+        self.assertEqual((self.calls, channel.bot_messages()), ([], []))
+        for person in (self.staff, guest):
+            await self.write(channel, "<@1> Wie kann man dich mit dem Dashboard verbinden?", person)
+            await self.idle()
+            self.assertEqual(channel.bot_messages()[-1].reference.message_id, channel.messages[-2].id)
+        self.assertEqual((len(self.calls), len(channel.bot_messages())), (2, 2))
+        system, question = self.calls[0]["chat_messages"][0]["content"], self.calls[0]["chat_messages"][-1]["content"]
+        self.assertIn("a member of the support team", system)
+        self.assertIn("another person", self.calls[1]["chat_messages"][0]["content"])
+        self.assertNotIn("<@1>", question)
+        self.assertEqual((await store.statistics())["answers"], 2)
+
+    async def test_claimed_and_escalated_tickets_answer_without_waking_the_ai(self):
+        await self.on(support_info=False)
+        self.model(answer())
+        channel = self.ticket()
+        await self.write(channel, "Ich möchte mit einem Mitarbeiter sprechen")
+        await self.idle()
+        self.tickets.db.execute("UPDATE open_tickets SET is_claimed=1 WHERE channel_id=501")
+        await self.write(channel, "<@!1> wie richte ich Server-Statistiken ein?", self.staff)
+        await self.idle()
+        self.assertIn("Server-Statistiken", channel.bot_messages()[-1].shown)
+        self.assertEqual((await store.ticket(channel.id))["status"], "human")
+        count = len(channel.bot_messages())
+        await self.write(channel, "Danke, und wie geht Automod?")
+        await self.idle()
+        self.assertEqual(len(channel.bot_messages()), count)
+
+    async def test_never_calls_the_team_or_closes(self):
+        await self.on(support_info=False)
+        self.model(answer("Ich hole das Team.", "escalate"), answer("Schön!", "solved"))
+        channel = self.ticket()
+        await self.write(channel, "<@1> warum kommt Fehler 77 beim Backup?", self.staff)
+        await self.idle()
+        self.assertEqual(channel.bot_messages()[-1].shown, language.say("de", "unsure"))
+        await self.write(channel, "<@1> die Statistiken funktionieren jetzt wieder", self.staff)
+        await self.write(channel, "<@1> ich brauche einen Mitarbeiter", self.staff)
+        await self.idle()
+        self.assertFalse([item for item in channel.bot_messages() if "<@&777>" in item.content or item.ids])
+        self.assertEqual((await store.statistics())["escalated"], 0)
+
+    async def test_mention_alone_uses_the_quoted_question(self):
+        await self.on(support_info=False)
+        self.model(answer())
+        channel = self.ticket()
+        await self.write(channel, "<@1>", self.staff)
+        await self.idle()
+        self.assertEqual((channel.bot_messages()[-1].shown, self.calls), (language.say("en", "greet"), []))
+        quoted = Message(channel, self.creator, "Wie richte ich Server-Statistiken ein?")
+        ping = Message(channel, self.staff, "<@1>")
+        ping.reference = SimpleNamespace(resolved=quoted)
+        channel.messages += [quoted, ping]
+        await self.cog.on_message(ping)
+        await self.idle()
+        self.assertIn("Server-Statistiken ein?", self.calls[0]["chat_messages"][-1]["content"])
+
+    async def test_limit_outage_and_switches(self):
+        await self.on(support_info=False, hourly_limit=5)
+        channel = self.ticket()
+        with patch.object(engine, "respond", AsyncMock(side_effect=engine.Unavailable("paused"))):
+            await self.write(channel, "<@1> wie geht das Backup?", self.staff)
+            await self.idle()
+        self.assertEqual([item.shown for item in channel.bot_messages()], [language.say("de", "later")])
+        engine._hourly[str(STAFF)].extend([__import__("time").monotonic()] * 5)
+        await self.write(channel, "<@1> wie geht das Backup?", self.staff)
+        await self.idle()
+        self.assertEqual(channel.bot_messages()[-1].shown, language.say("de", "later"))
+        ping = Message(channel, self.staff, "<@1> help")
+        self.assertTrue(await self.cog.takes(ping))
+        self.assertFalse(await self.cog.takes(Message(channel, self.creator, "<@1> help")))
+        self.assertFalse(await self.cog.takes(Message(channel, self.staff, ">help")))
+        self.assertFalse(await self.cog.takes(Message(Channel(self.home, 900), self.staff, "<@1> help")))
+        self.assertFalse(await self.cog.takes(Message(Channel(self.other, 501), self.staff, "<@1> help")))
+        await self.on(enabled=False)
+        self.assertFalse(await self.cog.takes(ping))
+        count = len(channel.bot_messages())
+        await self.write(channel, "<@1> wie geht das Backup?", self.staff)
+        await self.idle()
+        self.assertEqual(len(channel.bot_messages()), count)
+
+    async def test_server_facts_only_for_the_team(self):
+        await self.on(support_info=False)
+        channel, guest = self.ticket(), member(self.home, 444, "gast")
+        await store.open_ticket(channel.id, USER, language="de")
+        await store.update(channel.id, snapshot=json.dumps({"private": True}))
+        spy = AsyncMock(return_value=engine.Reply("answer", "ok", "de"))
+        with patch.object(engine, "respond", spy):
+            for person in (self.staff, guest):
+                await self.write(channel, "<@1> warum geht Automod nicht?", person)
+                await self.idle()
+        self.assertEqual([call.kwargs["snapshot"] for call in spy.await_args_list], [{"private": True}, None])
+
+    async def test_mention_is_a_question_and_not_a_command(self):
+        from core.universitybot import universitybot
+        for taken in (True, False):
+            bot = SimpleNamespace(user=self.home.me, get_cog=lambda name: SimpleNamespace(takes=AsyncMock(return_value=taken)), process_commands=AsyncMock())
+            message = Message(self.ticket(600 + taken), self.staff, "<@1> help")
+            message.mentions = [self.home.me]
+            with patch("utils.owner_voice.handle_message", AsyncMock(return_value=False)), patch("utils.slash_sync.handle_message", AsyncMock(return_value=False)), patch("utils.private_shift_reset.handle_message", AsyncMock(return_value=False)):
+                await universitybot.on_message(bot, message)
+            self.assertEqual(bot.process_commands.await_count, 0 if taken else 1)
 
 
 class RealTicketSystem(Base):

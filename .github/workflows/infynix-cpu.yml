@@ -32,6 +32,8 @@ on:
       - bot/api/routes/personal_voice.py
       - bot/api/routes/support_ai.py
       - bot/cogs/commands/support_ai.py
+      - bot/cogs/events/mention.py
+      - bot/core/universitybot.py
       - bot/cogs/commands/ticket.py
       - bot/utils/support_ai_*.py
       - bot/utils/ticket_ai*.py

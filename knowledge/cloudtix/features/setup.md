@@ -12,6 +12,8 @@ Wähle die Sprache des Bots und das Präfix für Befehle.
 
 Beim ersten Besuch wählst du Bot-Sprache und Präfix. Die Sprache gilt für alle Texte, die der Bot selbst schreibt.
 
+Im Setup wählst du Deutsch oder Englisch und den Befehlspräfix. Die Sprache gilt auch für Standardnachrichten.
+
 ### Voraussetzungen
 
 - CloudTIX ist auf dem Server.

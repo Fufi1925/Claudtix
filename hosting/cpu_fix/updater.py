@@ -242,6 +242,7 @@ CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/
 CPU_FILES.add('bot/utils/config_exports.py')
 CPU_FILES.add('bot/api/routes/personal_voice.py')
 CPU_FILES.add('bot/cogs/events/custom_commands_service.py')
+CPU_FILES.add('bot/cogs/events/mention.py')
 CPU_FILES.update(['bot/api/routes/speedrun.py', 'bot/utils/speedrun_access.py', 'bot/utils/trusted_bots.py', 'bot/utils/feature_flags.py', 'bot/utils/self_test_sources.py'])
 
 CPU_FILES.update(['bot/utils/firewall.py', 'bot/api/routes/dashboard_ai.py', 'bot/utils/ai_dashboard.py', 'bot/utils/ai_role_tools.py', 'bot/utils/ai_server_plan.py'])

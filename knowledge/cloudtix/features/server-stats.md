@@ -12,7 +12,7 @@ Wähle die Kennzahlen für deine Discord-Kanäle und passe die Anzeige an.
 
 Sprachkanäle zeigen Zahlen wie Mitglieder, Bots, Boosts oder Online-Nutzer im Kanalnamen. Der Bot aktualisiert nur den Namen.
 
-Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar.
+Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar. Wähle eine vorhandene Discord-Kategorie und speichere. Vorhandene Zähler ziehen einmalig um. Pro Kategorie sind 50 Kanäle möglich.
 
 ### Voraussetzungen
 

@@ -699,6 +699,10 @@ class universitybot(commands.AutoShardedBot):
                 return
             if await handle_message(message):
                 return
+        # In Tickets des Support-Servers ist eine Erwaehnung eine Frage an die KI.
+        support = self.get_cog("Support AI") if message.guild else None
+        if support is not None and await support.takes(message):
+            return
         if message.guild and self.user and self.user in message.mentions and message.content.strip() in {self.user.mention, f"<@!{self.user.id}>"}:
             try:
                 enabled = True

@@ -12,7 +12,7 @@ Wähle den Chatkanal und lege fest, welche Quellen die KI nutzen darf.
 
 Unter KI-Chat richtest du Claudex ein, einen KI-Kanal für deinen Server. Mit /chat gibt es außerdem eine persönliche Unterhaltung.
 
-KI-Chat unter Team-Alltag ist aktuell grau sichtbar und nicht anklickbar. Cloudy bietet keinen Link zum Umgehen dieser Navigationssperre und schaltet sie nicht frei. Dieser Bereich ist getrennt vom persönlichen Cloudy-Chat, der Ticket-KI und dem KI-Einrichtungsassistenten. Die vorhandenen Bot-Funktionen /chat und /chat-clear unterliegen ihren Modul- und Anbieter-Einstellungen; der graue Menüeintrag ist keine Zusage ihrer Aktivierung.
+Öffne KI-Chat auf deinem Server. Dort richtest du mit Server-Premium Claudex in einem eigenen Discord-Kanal ein und wählst seine Quellen. Dein persönlicher Cloudy-Chat bleibt davon unabhängig.
 
 ### Voraussetzungen
 
