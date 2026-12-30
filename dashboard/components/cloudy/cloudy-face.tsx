@@ -10,6 +10,7 @@ export type CloudyAction =
   | "idle"
   | "curious"
   | "sleepy"
+  | "asleep"
   | "sad"
   | "yawning"
   | "waving"
@@ -34,6 +35,7 @@ type Expression = { eyes: Eyes; mouth: Mouth; brows: Brows };
 const EXPRESSIONS: Partial<Record<CloudyAction, Expression>> = {
   curious: { eyes: "open", mouth: "smile", brows: "curious" },
   sleepy: { eyes: "open", mouth: "smile", brows: "none" },
+  asleep: { eyes: "closed", mouth: "smile", brows: "none" },
   sad: { eyes: "open", mouth: "sad", brows: "sad" },
   yawning: { eyes: "closed", mouth: "oh", brows: "none" },
   waving: { eyes: "happy", mouth: "laugh", brows: "none" },

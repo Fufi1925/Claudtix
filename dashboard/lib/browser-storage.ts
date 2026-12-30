@@ -16,7 +16,7 @@ export const BROWSER_STORAGE: StorageEntry[] = [
   { key: "account-date-format", area: "local", purpose: ["Dein Datumsformat, kopiert aus deinem Konto.", "Your date format, copied from your account."] },
   { key: "account-start-page", area: "local", purpose: ["Deine Startseite nach der Anmeldung.", "Your start page after signing in."] },
   { key: "cloudtix.cloudy.", area: "local", purpose: ["Cloudys Aussehen, ob du ihn eingeblendet hast, was er selbst ausführen darf, wie er sich bewegt und welche Hinweise du schon kennst.", "Cloudy’s look, whether you show him, what he may do on his own, how he moves and which tips you have already seen."] },
-  { key: "cloudtix.workspace.", area: "local", purpose: ["Angeheftete und zuletzt geöffnete Bereiche sowie der Zustand der Seitenleiste.", "Pinned and recently opened areas, and the state of the sidebar."] },
+  { key: "cloudtix.workspace.", area: "local", purpose: ["Dein Lieblingsserver, angeheftete und zuletzt geöffnete Bereiche sowie der Zustand der Seitenleiste.", "Your favourite server, pinned and recently opened areas, and the state of the sidebar."] },
   { key: "cloudtix.monochrome.", area: "local", purpose: ["Ob die Seitenleiste der Server-Ansicht eingeklappt ist.", "Whether the sidebar of the server view is collapsed."] },
   { key: "cloudtix.admin.", area: "local", purpose: ["Farbe, Favoriten und Seitenleiste im Admin-Bereich.", "Color, favorites and sidebar in the admin area."] },
   { key: "cloudtix-application:", area: "local", purpose: ["Der Entwurf deiner Teambewerbung, bis du sie abschickst.", "The draft of your team application until you submit it."] },

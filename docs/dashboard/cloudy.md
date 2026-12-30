@@ -97,6 +97,7 @@ Die KI bekommt deine Nachricht, den Namen der geöffneten Seite und die Beschrif
 ## Regeln für die Weiterentwicklung
 
 - Cloudy verdeckt keine Bedienelemente und weicht Dialogen aus.
+- Hält eine Seite mit `data-cloudy-seat` einen Platz frei, bleibt Cloudy dort und ist etwas größer.
 - Fortschritt und Aussehen gehören zu einem Konto und werden nicht geteilt.
 - Die sieben Cloudy-Emojis sind freiwillige Extras und ersetzen nie andere Symbole.
 

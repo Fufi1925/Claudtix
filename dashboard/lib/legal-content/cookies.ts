@@ -14,6 +14,8 @@ export const cookies: LegalDocument = {
   about: ["Welche Cookies und Browserspeicher wir nutzen.", "Which cookies and browser storage we use."],
   cloudy: ["Hier erklären wir dir, welche Cookies und Speichertechnologien wir verwenden.", "Here we explain which cookies and storage technologies we use."],
   revisions: [
+    { version: "1.2", date: "2026-12-30", summary: ["Ergänzt: Was Cloudy selbst ausführen darf und wie er sich bewegt, wird in diesem Browser gespeichert.", "Added: what Cloudy may do on his own and how he moves is stored in this browser."] },
+    { version: "1.1", date: "2026-12-30", summary: ["Ergänzt: Dein Lieblingsserver in der Serverauswahl wird in diesem Browser gespeichert.", "Added: your favourite server in the server list is stored in this browser."] },
     {
       version: "1.0", date: "2026-12-28",
       summary: ["Erste eigene Cookie-Richtlinie. Bisher stand die Liste in der Datenschutzerklärung. Ergänzt: Cookies der Anmeldung, der Verifizierung und des Inhaber-Bereichs sowie der Browserspeicher.", "First separate cookie policy. The list used to be part of the privacy policy. Added: cookies for sign-in, verification and the owner area, plus browser storage."],

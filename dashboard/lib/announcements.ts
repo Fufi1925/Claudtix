@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"server-list-sky",label:"Channel Log · New server list",
+    summary:"The dashboard start page follows the time of day and shows more of your servers.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Your server list looks alive now"},
+      {type:"text",text:"{{emoji:image}} **Real skies.** The banner greets you by name and shows a photograph for morning, day, evening or night. Cloudy has his own seat there and sleeps at night."},
+      {type:"text",text:"{{emoji:star}} **Your favourite server up front.** Press the star on a server to see it first, with its member history from the last days and shortcuts to tickets and AutoMod."},
+      {type:"text",text:"{{emoji:gift}} **Collect coins right there.** Your daily coins and your streak are on the page, no extra window needed."},
+      {type:"text",text:"{{emoji:settings}} **Colorful cards.** Every server card takes its colors from the server banner or icon."},
+    ],
+  },
+  {
     id:"moderation-dm-banners",label:"Channel Log · New moderation DM banners",
     summary:"Moderation messages arrive with new animated banners.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

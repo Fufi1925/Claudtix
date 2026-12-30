@@ -22,21 +22,24 @@ export function CoinBadge() {
   const coins = useCoins();
   const { language } = useLanguage();
   if (!coins.visible) return null;
+  const locale = language === "en" ? "en-US" : "de-DE";
+  const balance = coins.wallet?.balance;
   return (
     <button
       type="button"
       className={styles.badge}
+      title={balance === undefined ? undefined : `${balance.toLocaleString(locale)} Coins`}
       onClick={() => coins.setOpen(true)}
       aria-label={language === "en" ? "Open login coins" : "Login-Coins öffnen"}
       aria-haspopup="dialog"
     >
       <Coins size={18} />
       <span>
-        {coins.wallet
-          ? coins.wallet.balance.toLocaleString(
-              language === "en" ? "en-US" : "de-DE",
-            )
-          : "—"}
+        {balance === undefined
+          ? "—"
+          : balance.toLocaleString(locale, balance >= 1_000_000
+              ? { notation: "compact", maximumFractionDigits: 1 }
+              : undefined)}
       </span>
     </button>
   );

@@ -46,7 +46,7 @@ Weitere Spiele wie 2048, Zahlenpuzzle und Lights Out startest du mit Präfix.
 
 ## Coins
 
-Wer sich im Dashboard anmeldet, kann alle 24 Stunden **10 Coins** einsammeln.
+Wer sich im Dashboard anmeldet, kann alle 24 Stunden **10 Coins** einsammeln. Das geht direkt unter **Deine Server** mit **10 Coins abholen**. Daneben steht deine Tagesserie: Sie läuft weiter, solange zwischen zwei Abholungen höchstens 48 Stunden liegen.
 
 | Einlösen für | Coins |
 |---|---:|

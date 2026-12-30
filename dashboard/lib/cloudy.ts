@@ -133,7 +133,12 @@ export function visibleBox(element: HTMLElement): DOMRect | null {
     ? rect
     : null;
 }
+/** A place a page keeps free for Cloudy. While visible it comes before any card. */
+export const CLOUDY_SEAT = "data-cloudy-seat";
 function surface(element: HTMLElement): boolean {
+  if (element.hasAttribute(CLOUDY_SEAT)) return Boolean(visibleBox(element));
+  // The surface around a seat must not count as an obstacle for landing on it.
+  if (element.querySelector(`[${CLOUDY_SEAT}]`)) return false;
   if (
     element.closest(
       '[data-cloudy-layer], dialog, [role="dialog"], [role="menu"], header, nav, button, [data-dashboard-surface]',
@@ -482,7 +487,8 @@ export function measureWorld(): {
       rect.top > innerHeight - 20
     )
       continue;
-    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+    const seat = element.hasAttribute(CLOUDY_SEAT);
+    for (const fraction of seat ? [0.5] : [0, 0.25, 0.5, 0.75, 1]) {
       const x = rect.left + 16 + (rect.width - CLOUDY_WIDTH - 32) * fraction;
       const point = { x, y: rect.top - CLOUDY_HEIGHT - CLOUDY_GAP };
       if (!safePoint(point, obstacles) || !restSafePoint(point, restObstacles))
@@ -492,7 +498,7 @@ export function measureWorld(): {
         .elementsFromPoint(x + CLOUDY_WIDTH / 2, rect.top + 3)
         .find((node) => !node.closest("[data-cloudy-layer]"));
       if (!hit || !(element.contains(hit) || hit === element)) continue;
-      perches.push({ element, fraction, point });
+      perches[seat ? "unshift" : "push"]({ element, fraction, point });
     }
   }
   return { perches, obstacles, flightObstacles, restObstacles };
