@@ -1,4 +1,5 @@
 "use client";
+import { CloudyAutomationSettings } from "./cloudy-automation-settings";
 import { CloudyMotionSettings } from "./cloudy-motion-settings";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -40,7 +41,7 @@ const TITLES: Record<Page, { title: [string, string]; hint: [string, string] }> 
   },
   settings: {
     title: ["Einstellungen", "Settings"],
-    hint: ["Tour, Tempo und Sichtbarkeit", "Tour, speed and visibility"],
+    hint: ["Rechte, Tempo und Sichtbarkeit", "Permissions, speed and visibility"],
   },
 };
 
@@ -255,6 +256,7 @@ export function CloudyMenu({
                 <ChevronRight size={16} />
               </Link>
             </div>
+            <CloudyAutomationSettings />
             <CloudyMotionSettings />
             <div className="cloudy-list">
               <button type="button" disabled={cloudy.saving} onClick={onHide}>

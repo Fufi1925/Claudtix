@@ -259,6 +259,10 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "dashboard_login": _export_rows(
             "db/admin_config.db", "dashboard_logins", "user_id=?", (uid,)
         ),
+        # Changes made for this person by Cloudy, see utils/cloudy_audit.py.
+        "cloudy_changes": _export_rows(
+            "db/admin_config.db", "admin_audit_log", "actor=? AND action LIKE 'cloudy_change%'", (uid,)
+        ),
         "account_preferences": _export_rows(
             "db/account_preferences.db", "account_preferences", "user_id=?", (uid,)
         ),
@@ -335,6 +339,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "verification_membership_watch", "label": "Laufende Verifizierungs-Blacklist-Prüfung", "count": len(datasets["verification_membership_watch"]), "purpose": "Nachprüfung und Anforderung einer neuen Verifizierung"},
         {"key": "cloudy_messages", "label": "Persönlicher Cloudy-Chat", "count": len(datasets["cloudy_messages"]), "purpose": "Seitenhilfe und persönliche Unterhaltung"},
         {"key": "cloudy_conversations", "label": "Cloudy-Gesprächsstatus", "count": len(datasets["cloudy_conversations"]), "purpose": "Gesprächstrennung und Anfragelimits"},
+        {"key": "cloudy_changes", "label": "Änderungen durch Cloudy", "count": len(datasets["cloudy_changes"]), "purpose": "Nachvollziehen, was Cloudy für dich im Dashboard geändert hat"},
         {"key": "discord_ai_chat", "label": "Persönlicher Discord-KI-Chat", "count": len(datasets["discord_ai_chat"]), "purpose": "Eigener Gesprächsverlauf im Bot-Chat"},
         {"key": "discord_ai_limits", "label": "Discord-KI-Cooldown", "count": len(datasets["discord_ai_limits"]), "purpose": "Schutz vor zu vielen KI-Anfragen"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
@@ -542,6 +547,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["lookup_activity"] = _delete("db/lookup_activity.db", "lookup_activity_events", "user_id=?", (uid,))
     result["lookup_activity_actor"] = _update("db/lookup_activity.db", "lookup_activity_events", "UPDATE lookup_activity_events SET actor_id='' WHERE actor_id=?", (uid,))
     result["verification_history"] = _delete("db/verification.db", "verification_logs", "user_id=?", (uid,))
+    result["cloudy_changes"] = _delete("db/admin_config.db", "admin_audit_log", "actor = ? AND action LIKE 'cloudy_change%'", (uid,))
     result["dashboard_profile"] = _delete("db/admin_config.db", "dashboard_logins", "user_id = ?", (uid,))
     result["verification_membership_watch"] = _delete("db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,))
     result["verification_oauth_grants"] = _delete("db/verification.db", "verification_oauth_grants", "CAST(user_id AS TEXT)=?", (uid,))

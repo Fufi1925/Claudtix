@@ -55,9 +55,11 @@ def local_request_text(message: str) -> str | None:
 # Catalogue titles and IDs always supplement this vocabulary. These labels
 # handle conversational synonyms, not an independent list of executable URLs.
 ALIASES = {
-    "home": ("home", "homepage", "home page", "startseite", "hauptseite"),
+    "home": ("home", "homepage", "home page", "startseite", "hauptseite", "landing page", "landingpage"),
     "dashboard": ("dashboard", "dashbord", "dachbord", "dachboard", "dash board"),
-    "guilds": ("serverauswahl", "server auswahl", "server picker", "server selection", "meine server"),
+    "guilds": ("serverauswahl", "server auswahl", "server picker", "server selection", "meine server",
+               "alle server", "alle meine server", "all servers", "all my servers", "my servers", "servers", "serverliste",
+               "server liste", "server list", "serverubersicht", "server ubersicht", "server auswahlen", "server wechseln"),
     "overview": ("server uberblick", "server overview", "uberblick", "overview"),
     "tickets": ("ticket", "tickets", "ticket system", "ticketsystem", "support tickets", "nutzerauswahl", "member selection", "teambeschwerde", "complaint tickets", "panel senden", "send panel"),
     "ticket-ai": ("ticket ki", "ticket ai", "ticket kunstliche intelligenz"),
@@ -97,7 +99,8 @@ ALIASES = {
 }
 
 NAVIGATION_VERBS = {
-    "offne", "oeffne", "offe", "offnen", "oeffnen", "open", "geh", "gehe",
+    "zeig", "zeigst", "zeigen", "wechsel", "wechsle", "spring", "springe", "jump", "flieg", "fliege", "fly",
+    "offne", "oeffne", "offe", "offnen", "offn", "oeffn", "oeffnen", "open", "geh", "gehe",
     "gehn", "navigiere", "navigieren", "navigate", "bring", "bringe", "bringen",
     "fuhre", "fuhren", "zeige", "zeigen", "show", "go", "take", "bring", "visit",
 }

@@ -115,6 +115,7 @@ class TrustedActorMiddleware:
         incoming = request.headers
         token = incoming.get(HEADER)
         claim = None
+        body = b''
         try:
             if token:
                 claim = verify(token, 'INTERNAL_ACTOR_SECRET', 'cloudtix:actor:v1')
@@ -189,4 +190,16 @@ class TrustedActorMiddleware:
         scope['headers'] = clean
         scope.setdefault('state', {})['trusted_actor'] = claim
         scope['state']['trusted_client_ip'] = ip
-        await self.app(scope, receive, send)
+        if not claim or 'x-dashboard-via' not in (claim.get('headers') or {}):
+            return await self.app(scope, receive, send)
+        status = 500
+        async def observed(message):
+            nonlocal status
+            if message['type'] == 'http.response.start':
+                status = message['status']
+            await send(message)
+        try:
+            await self.app(scope, receive, observed)
+        finally:
+            from utils import cloudy_audit
+            await cloudy_audit.record(claim, request.method, request.url.path, body, status)

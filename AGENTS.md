@@ -127,6 +127,19 @@ Beispiel:
   weiter berücksichtigt. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 
+# Cloudy als Assistent
+
+- Aufbau und Anleitung zum Anmelden neuer Seiten, Module und Felder:
+  `docs/dashboard/cloudy.md`. Kein zweites System daneben bauen.
+- Jede Änderung über Cloudy braucht `dashboard/lib/cloudy-policy.ts`, die
+  Freigabe des Website-Servers und den Vermerk im Protokoll. Neue Module fragen
+  zuerst nach; `CLOUDY_HARMLESS_MODULES` nur bewusst erweitern.
+- Die KI schlägt nur vor. Ihre Änderungen brauchen immer eine Bestätigung.
+  Erfolg erst melden, wenn der gespeicherte Wert zurückgelesen wurde.
+- Bestätigungsfenster der Seite beantwortet Cloudy nie.
+- Geführte Bewegungen beachten reduzierte Systembewegung auf allen Geräten,
+  auch am Desktop. Die übrige Cloudy-Bewegung folgt weiter der Regel oben.
+
 # CloudTIX-Banner in Discord-Nachrichten
 
 - Neue Nachrichtenbanner verwenden die eigenen CloudTIX-Farben Schwarz,

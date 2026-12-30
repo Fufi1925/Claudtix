@@ -324,6 +324,18 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "cloudy-assistant",
+    label: "Channel Log · Cloudy assistant",
+    summary: "Cloudy leads you through the dashboard and handles settings for you.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Cloudy can do it for you" },
+      { type: "text", text: "Tell Cloudy what you need in your own words, in German or English: “Take me to tickets”, “Turn it on”, “Go back” or “Switch to the Statistics tab”. He flies to the real menu entry, opens the page and reports what was saved." },
+      { type: "text", text: "{{emoji:security}} Cloudy never has more rights than you. He asks before switching something off and before changes to protection, roles or members, and names the server." },
+      { type: "text", text: "{{emoji:check}} Click, type or press Escape to take over at any time. In Cloudy’s settings choose **On his own**, **Always ask** or **Chat only**, and set animations to normal, reduced or off." },
+    ],
+  },
+  {
     id: "cloudy-dashboard-chat",
     label: "Channel Log · Cloudy chat",
     summary: "Chat with Cloudy and ask about the current dashboard page.",

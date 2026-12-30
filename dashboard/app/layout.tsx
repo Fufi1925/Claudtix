@@ -27,6 +27,7 @@ import "@/components/cloudy/cloudy-wardrobe.css";
 import "@/components/cloudy/cloudy-chat.css";
 import "@/components/cloudy/cloudy-motion.css";
 import "@/components/cloudy/cloudy-guide.css";
+import "@/components/cloudy/cloudy-agent.css";
 import "./theme-palette.css";
 import "@/components/ui/interaction-motion.css";
 

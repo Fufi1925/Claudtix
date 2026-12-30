@@ -11,8 +11,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { CloudyTask } from "./cloudy-task";
-import type { CloudyIntent, CloudyGuild } from "@/lib/cloudy-intent";
+import { CloudyTask, type CloudyOutcome } from "./cloudy-task";
+import { useCloudyGuide, type CloudyPose } from "./use-cloudy-guide";
+import type { CloudyIntent } from "@/lib/cloudy-intent";
 import { usePathname } from "next/navigation";
 import {
   ChevronLeft,
@@ -63,15 +64,6 @@ import {
   playSixSeven,
 } from "@/lib/cloudy-six-seven";
 import { playSneeze } from "@/lib/cloudy-sneeze-sound";
-import {
-  guideControl,
-  guideDisclosure,
-  guideVisible,
-  guidePoint,
-  guideWait,
-  guideAtDestination,
-  guideAllowedControl,
-} from "@/lib/cloudy-navigation";
 import { CloudyMenu } from "./cloudy-menu";
 import {
   useHomepageVisits,
@@ -88,9 +80,6 @@ import {
   helpForPage,
   cloudyDestinations,
   showCloudyPageHint,
-  CLOUDY_ADMIN_NAVIGATION_TABS,
-  cloudyNavigationMetadata,
-  resolveCloudyDestination,
   type CloudyDestination,
 } from "@/lib/cloudy-help";
 import {
@@ -168,6 +157,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     resumeStep,
   } = cloudy;
   const { compact } = cloudy;
+  const { motion } = cloudy.automation;
   const {
     width: CLOUDY_WIDTH,
     height: CLOUDY_HEIGHT,
@@ -221,11 +211,23 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const homeVisit = useRef<CloudyHomeVisitSession | null>(null);
   const [homePlay, setHomePlay] = useState<CloudyHomeReaction | null>(null);
   const [guideClick, setGuideClick] = useState<Point | null>(null);
+  const [guideWaiting, setGuideWaiting] = useState(false);
+  const [outcome, setOutcome] = useState<CloudyOutcome | null>(null);
+  const [pose, setPose] = useState<CloudyPose>(null);
+  const poseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showPose = useCallback((next: CloudyPose, duration = 0) => {
+    if (poseTimer.current) clearTimeout(poseTimer.current);
+    poseTimer.current = duration ? setTimeout(() => setPose(null), duration) : null;
+    setPose(next);
+  }, []);
+  // Guided movement respects the system setting on every device.
+  const [systemCalm, setSystemCalm] = useState(false);
   const held =
     interactionHeld ||
     chatOpen ||
     menuOpen ||
     guiding ||
+    motion === "off" ||
     Boolean(task) ||
     Boolean(homePlay);
   const [storm, setStorm] = useState(false);
@@ -547,7 +549,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             Math.min(700, maximumDuration),
             Math.min(maximumDuration, distance * 2.25),
           );
-      const duration = cloudyMovementDuration(baseDuration, cloudy.movementMs);
+      const duration = motion === "off" ? 1 : cloudyMovementDuration(baseDuration, cloudy.movementMs);
       return new Promise<boolean>((resolve) => {
         let frame = 0,
           started: number | null = null,
@@ -634,7 +636,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         frame = requestAnimationFrame(tick);
       });
     },
-    [paint, updateEyes, reduced, cloudy.movementMs],
+    [paint, updateEyes, reduced, motion, cloudy.movementMs],
   );
   const settle = useCallback(
     (perch: Perch | null, value: Point) => {
@@ -936,11 +938,19 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   }, [introVersion, userId]);
   useEffect(() => {
     const media = matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
-    const sync = () => setReduced(media.matches);
+    const system = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setReduced(media.matches || motion !== "full");
+      setSystemCalm(system.matches);
+    };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
+    system.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      system.removeEventListener("change", sync);
+    };
+  }, [motion]);
   useEffect(() => {
     let frame = 0;
     let touchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1959,7 +1969,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     () => () => {
       finishing.current = false;
       guideSession.current?.abort("unmount");
-      document.body.removeAttribute("data-cloudy-guiding");
+      if (poseTimer.current) clearTimeout(poseTimer.current);
       if (closeTimer.current) clearTimeout(closeTimer.current);
       if (happyTimer.current) clearTimeout(happyTimer.current);
       if (heartTimer.current) clearTimeout(heartTimer.current);
@@ -2057,8 +2067,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     (thinking: boolean) => {
       if (thinking) runAction("curious", 60000);
       else if (actionRef.current === "curious") runAction("idle");
+      showPose(thinking ? "think" : null);
     },
-    [runAction],
+    [runAction, showPose],
   );
   const chatExpression = useCallback(
     (expression: CloudyAction) => {
@@ -2069,305 +2080,83 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   );
   const closeChat = useCallback(() => {
     setChatOpen(false);
+    setOutcome(null);
     runAction("idle");
     requestAnimationFrame(() => pet.current?.focus({ preventScroll: true }));
   }, [runAction]);
-  const startGuidedNavigation = useCallback(
-    async (id: string, guild?: CloudyGuild): Promise<boolean> => {
-      if (tour || paused || guideSession.current) return false;
-      const focused = document.activeElement;
-      if (
-        focused instanceof HTMLElement &&
-        focused.closest("[data-cloudy-layer]") &&
-        focused.matches('input, textarea, [contenteditable="true"]')
-      )
-        focused.blur();
-      const destination = resolveCloudyDestination(
-        id,
-        window.location.pathname,
-        guild,
-      );
-      if (!destination) {
-        say(
-          [
-            "Wähle bitte zuerst den Server, zu dem wir gehen sollen.",
-            "Choose the server we should visit first.",
-          ],
-          false,
-          6500,
-        );
-        return false;
-      }
-      const controller = new AbortController(),
-        signal = controller.signal;
-      guideSession.current = controller;
+  const guide = useCloudyGuide({
+    ready: !tour && !paused,
+    calm: reduced || systemCalm,
+    english: en,
+    session: guideSession,
+    position,
+    world,
+    cancelFlight,
+    travel,
+    settle,
+    hide: () => {
+      cancelFlight.current?.();
+      landing.current = null;
+      presentRef.current = false;
+      visibleRef.current = false;
+      setPerched(false);
+      setPresent(false);
+    },
+    runAction,
+    setPose: showPose,
+    onStart: () => {
       setGuiding(true);
       setChatOpen(false);
       setMenuOpen(false);
       setHeld(false);
       setBubble(null);
       if (closeTimer.current) clearTimeout(closeTimer.current);
-      document.body.setAttribute("data-cloudy-guiding", "true");
-      cancelFlight.current?.();
-      runAction("idle");
-      const marked = new Set<HTMLElement>();
-      let expandedDesktop = false,
-        openedPanel: string | null = null,
-        manualNavigationInput = false;
-      let activeDestination = destination;
-      const deadline = setTimeout(() => controller.abort("timeout"), 60000);
-      const cancelGuideFlight = () => {
-        if (guideSession.current === controller) cancelFlight.current?.();
-      };
-      signal.addEventListener("abort", cancelGuideFlight, { once: true });
-      const stopOnInput = (event: Event) => {
-        if (!event.isTrusted) return;
-        if (
-          event.target instanceof Element &&
-          event.target.closest(
-            "#cloudtix-workspace-navigation, #cloudtix-admin-navigation, #public-navigation-drawer",
-          )
-        )
-          manualNavigationInput = true;
-        if (
-          event instanceof KeyboardEvent &&
-          (event.key === "Escape" ||
-            (event.target instanceof Element &&
-              !event.target.closest("[data-cloudy-layer]") &&
-              !["Shift", "Control", "Alt", "Meta"].includes(event.key)))
-        )
-          controller.abort("cancelled");
-        if (
-          event.type === "pointerdown" &&
-          event.target instanceof Element &&
-          !event.target.closest("[data-cloudy-layer]")
-        )
-          controller.abort("cancelled");
-      };
-      document.addEventListener("pointerdown", stopOnInput, true);
-      document.addEventListener("keydown", stopOnInput, true);
-      const flyTo = async (control: HTMLElement) => {
-        control.scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-          behavior: reduced ? "auto" : "smooth",
-        });
-        await guideWait(reduced ? 100 : 350, signal);
-        const box = guideVisible(control);
-        if (!box || !control.isConnected || cloudBlocked(true))
-          throw new Error("Unavailable control");
-        control.classList.add("cloudy-guide-target");
-        marked.add(control);
-        const from = { ...position.current },
-          target = guidePoint(box);
-        const mid = {
-          x: (from.x + target.x) / 2,
-          y: Math.max(
-            cloudyViewport().top + 8,
-            Math.min(from.y, target.y) - 22,
-          ),
-        };
-        const arrived = await travel([from, mid, target], 1400, false);
-        if (!arrived || signal.aborted)
-          throw new DOMException("Stopped", "AbortError");
-        await guideWait(160, signal);
-        if (
-          !guideVisible(control) ||
-          !control.isConnected ||
-          cloudBlocked(true)
-        )
-          throw new Error("Changed control");
-        const current = resolveCloudyDestination(
-          activeDestination.id,
-          window.location.pathname,
-          guild,
-        );
-        if (!current || current.href !== activeDestination.href)
-          throw new Error("Changed destination");
-        const destinationControl = guideControl(activeDestination);
-        if (
-          guideAllowedControl(control, activeDestination)
-            ? destinationControl !== control
-            : guideDisclosure(destinationControl, activeDestination) !== control
-        )
-          throw new Error("Unsupported control");
-        const rect = control.getBoundingClientRect();
-        setGuideClick({
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2,
-        });
-        control.focus({ preventScroll: true });
-        control.click();
-        await guideWait(300, signal);
-        setGuideClick(null);
-        control.classList.remove("cloudy-guide-target");
-      };
-      try {
-        await guideWait(200, signal);
-        const hops: CloudyDestination[] = [];
-        const wantedGuild = destination.href.match(
-          /^\/dashboard\/guild\/(\d{17,20})(?:\/|$)/,
-        )?.[1];
-        const currentGuild = window.location.pathname.match(
-          /^\/dashboard\/guild\/(\d{17,20})(?:\/|$)/,
-        )?.[1];
-        if (wantedGuild && wantedGuild !== currentGuild) {
-          const picker = resolveCloudyDestination(
-            "guilds",
-            window.location.pathname,
-          );
-          const server =
-            guild &&
-            resolveCloudyDestination(
-              `guild:${guild.id}`,
-              window.location.pathname,
-              guild,
-            );
-          if (picker && !guideAtDestination(picker)) hops.push(picker);
-          if (server && server.href !== destination.href) hops.push(server);
-        }
-        if (
-          destination.href.startsWith("/dashboard/admin#") &&
-          window.location.pathname !== "/dashboard/admin"
-        ) {
-          const admin = resolveCloudyDestination(
-            "admin",
-            window.location.pathname,
-          );
-          if (admin) hops.push(admin);
-        }
-        hops.push(destination);
-        for (const hop of hops) {
-          const adminTab = CLOUDY_ADMIN_NAVIGATION_TABS.find(
-            (entry) => entry.id === hop.id,
-          );
-          if (
-            adminTab &&
-            !Array.from(
-              document.querySelectorAll<HTMLElement>(
-                "#cloudtix-admin-navigation [data-cloudy-nav-tabs]",
-              ),
-            ).some((group) =>
-              cloudyNavigationMetadata(group, "data-cloudy-nav-tabs").includes(
-                adminTab.tab,
-              ),
-            )
-          )
-            throw new Error("Unavailable admin tab");
-          activeDestination = hop;
-          if (guideAtDestination(hop)) continue;
-          setGuideRoute(hop);
-          await guideWait(180, signal);
-          let clicked = false;
-          for (let step = 0; step < 8; step++) {
-            const target = guideControl(hop),
-              disclosure = guideDisclosure(target, hop);
-            if (disclosure) {
-              const panelId = disclosure.getAttribute("aria-controls");
-              if (
-                panelId &&
-                [
-                  "cloudtix-workspace-navigation",
-                  "cloudtix-admin-navigation",
-                  "public-navigation-drawer",
-                ].includes(panelId)
-              )
-                openedPanel = panelId;
-              if (disclosure.hasAttribute("data-cloudy-nav-expand"))
-                expandedDesktop = true;
-              await flyTo(disclosure);
-              await guideWait(350, signal);
-              continue;
-            }
-            if (!target) throw new Error("Missing destination control");
-            if (guideControl(hop) !== target)
-              throw new Error("Changed navigation");
-            await flyTo(target);
-            clicked = true;
-            break;
-          }
-          if (!clicked) throw new Error("Navigation not reachable");
-          for (let tick = 0; tick < 45 && !guideAtDestination(hop); tick++)
-            await guideWait(200, signal);
-          if (!guideAtDestination(hop))
-            throw new Error("Navigation not completed");
-          await guideWait(500, signal);
-          if (cloudBlocked(true)) throw new Error("Page unavailable");
-        }
-        world.current = measureWorld();
-        const safe =
-          world.current.perches[0]?.point ||
-          fallbackPoint(world.current.restObstacles);
-        if (safe) {
-          const arrived = await travel([position.current, safe], 1000, false);
-          if (!arrived || signal.aborted)
-            throw new DOMException("Stopped", "AbortError");
-          settle(null, position.current);
-        }
+    },
+    onRoute: setGuideRoute,
+    onPress: setGuideClick,
+    onWaiting: setGuideWaiting,
+    onEnd: () => {
+      setGuideClick(null);
+      setGuideRoute(null);
+      setGuideWaiting(false);
+      setGuiding(false);
+      setPoint({ ...position.current });
+      showPose(null);
+    },
+  });
+  /** Tell and show how a request ended. Only confirmed results count as done. */
+  const report = useCallback(
+    (outcome: CloudyOutcome) => {
+      setTask(null);
+      if (outcome.tone === "success") {
         celebrate();
         runAction("proud", 1800);
-        say(
-          [
-            `Hier ist ${destination.title[0]}.`,
-            `Here's ${destination.title[1]}.`,
-          ],
-          false,
-          5200,
-        );
-        return true;
-      } catch {
-        if (!["unmount", "cancelled", "interrupted"].includes(signal.reason))
-          say(
-            [
-              "Ich konnte den Bereich gerade nicht öffnen. Prüfe deinen Zugriff und versuche es erneut.",
-              "I couldn't open this area. Check your access and try again.",
-            ],
-            false,
-            6500,
-          );
-        return false;
-      } finally {
-        clearTimeout(deadline);
-        signal.removeEventListener("abort", cancelGuideFlight);
-        document.removeEventListener("pointerdown", stopOnInput, true);
-        document.removeEventListener("keydown", stopOnInput, true);
-        marked.forEach((control) =>
-          control.classList.remove("cloudy-guide-target"),
-        );
-        if (
-          signal.reason !== "unmount" &&
-          signal.aborted &&
-          !manualNavigationInput &&
-          openedPanel
-        )
-          document
-            .getElementById(openedPanel)
-            ?.querySelector<HTMLButtonElement>("[data-cloudy-nav-close]")
-            ?.click();
-        if (
-          signal.reason !== "unmount" &&
-          expandedDesktop &&
-          !manualNavigationInput
-        )
-          document
-            .querySelector<HTMLButtonElement>(
-              '#cloudtix-workspace-navigation button[data-cloudy-nav-expand][aria-expanded="true"]',
-            )
-            ?.click();
-        if (guideSession.current === controller) {
-          guideSession.current = null;
-          document.body.removeAttribute("data-cloudy-guiding");
-          cancelFlight.current?.();
-          if (signal.reason !== "unmount") {
-            setGuideClick(null);
-            setGuideRoute(null);
-            setGuiding(false);
-            setPoint({ ...position.current });
-          }
-        }
-      }
+        showPose("success", 900);
+      } else if (outcome.tone === "denied") {
+        runAction("sad", 2400);
+        showPose("denied", 900);
+      } else if (outcome.tone === "failed") {
+        runAction("sad", 2400);
+        showPose("fail", 900);
+      } else runAction("idle");
+      if (!outcome.text) return;
+      // On a large screen the conversation simply continues beside the page.
+      if (!compact && outcome.resume !== false) {
+        setOutcome(outcome);
+        setChatOpen(true);
+      } else say([outcome.text, outcome.text], outcome.tone === "denied" || outcome.tone === "failed", 6500);
     },
-    [tour, paused, reduced, travel, settle, celebrate, runAction, say],
+    [celebrate, runAction, showPose, say, compact],
+  );
+  const startGuidedNavigation = useCallback(
+    async (id: string) => {
+      const result = await guide.navigate(id);
+      report({
+        tone: result.status === "arrived" || result.status === "here" ? "success" : result.status,
+        text: result.message,
+      });
+    },
+    [guide.navigate, report],
   );
 
   const showHelp = () => {
@@ -2789,7 +2578,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       data-cloudy-layer
       data-home-desktop-motion={desktopHomeMotion ? "true" : undefined}
       data-no-translate
-      className={`cloudy-layer ${guiding ? "is-guiding" : ""} ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""}`}
+      className={`cloudy-layer ${guiding ? "is-guiding" : ""} ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""} ${motion === "off" ? "is-still" : ""} ${reduced || systemCalm ? "is-calm" : ""}`}
     >
       {tour && (
         <div className="cloudy-tour-backdrop" aria-hidden="true">
@@ -2844,6 +2633,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       <button
         ref={pet}
         data-storm={storm ? "true" : "false"}
+        data-cloudy-pose={pose || undefined}
         data-home-play={homePlay?.phase === "play" ? homePlay.play : undefined}
         type="button"
         className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy && !storm ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""} ${action === "idle" ? "" : `is-${action === "backflip" ? "backflipping" : action === "orbit" ? "orbiting" : action}`}`}
@@ -3248,17 +3038,17 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       {guiding && (
         <div className="cloudy-guide-status" role="status">
           <span>
-            {en ? "Cloudy is showing the way…" : "Cloudy zeigt dir den Weg…"}
+            {guideWaiting
+              ? en ? "Waiting while you scroll…" : "Ich warte, während du scrollst…"
+              : guideRoute
+                ? en ? "Cloudy is showing the way…" : "Cloudy zeigt dir den Weg…"
+                : en ? "Cloudy is using this page…" : "Cloudy bedient diese Seite…"}
           </span>
-          {guideRoute && (
-            <Link data-cloudy-guide-link href={guideRoute.href}>
-              {guideRoute.title[languageIndex]}
-            </Link>
-          )}
+          {guideRoute && <b data-cloudy-guide-goal>{guideRoute.title[languageIndex]}</b>}
           <button
             type="button"
             onClick={() => guideSession.current?.abort("cancelled")}
-            aria-label={en ? "Stop guidance" : "Begleitung stoppen"}
+            aria-label={en ? "Stop Cloudy" : "Cloudy stoppen"}
           >
             <X size={16} />
           </button>
@@ -3275,31 +3065,29 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         <CloudyTask
           key={task.id}
           intent={task.intent}
-          onNavigate={startGuidedNavigation}
+          guide={guide}
+          onPose={showPose}
           onRect={parkAtChat}
+          onOutcome={report}
           onClose={() => {
             guideSession.current?.abort("cancelled");
+            showPose(null);
             setTask(null);
+            setOutcome(null);
             setChatOpen(true);
-          }}
-          onComplete={() => {
-            setTask(null);
-            celebrate();
-            runAction("proud", 2000);
-            // The explicitly labelled Done action refreshes server-rendered
-            // configuration as well as forms with their own client state.
-            if (task.intent.kind === "configure") window.location.reload();
           }}
         />
       )}
       {chatOpen && !tour && (
         <CloudyChat
+          outcome={outcome}
           onClose={closeChat}
           onThinking={chatThinking}
           onExpression={chatExpression}
           onRect={parkAtChat}
           onNavigate={(id) => void startGuidedNavigation(id)}
           onIntent={(intent) => {
+            setOutcome(null);
             setChatOpen(false);
             setMenuOpen(false);
             setTask({ id: crypto.randomUUID(), intent });

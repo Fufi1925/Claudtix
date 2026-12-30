@@ -1,3 +1,4 @@
+import { trackCloudyPageWrite } from "./cloudy-session";
 import type { MusicBotEntry, MusicBotList } from "@/lib/music-bots";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { fetchSecurityRead } from "@/lib/security-fetch";
@@ -110,6 +111,9 @@ async function request<T>(
   }
 
   if (cloudyWrite) pendingCloudyWrites.set(endpoint, cloudyWrite);
+  // Cloudy pressed a control of this page: mark the write for the audit log.
+  const cloudyResult = !isServer && !["GET", "HEAD"].includes(method) ? trackCloudyPageWrite() : null;
+  if (cloudyResult) headers.set("X-Cloudy-Page", "1");
   try {
     if (!isServer && ["POST", "PATCH", "PUT", "DELETE"].includes(method) && typeof options.body === "string") {
       const parts = endpoint.split("?")[0].split("/").filter(Boolean);
@@ -173,8 +177,10 @@ async function request<T>(
     if (!cloudyWrite || pendingCloudyWrites.get(endpoint) === cloudyWrite) {
       notifyCloudySettingsSaved(endpoint, method, options.body);
     }
+    cloudyResult?.();
     return data as T;
   } catch (error) {
+    cloudyResult?.(error);
     if (error instanceof Error && error.name === "AbortError") throw error;
     if (cloudyWrite && pendingCloudyWrites.get(endpoint) === cloudyWrite) {
       notifyCloudySettingsFailed(endpoint, method, error instanceof ApiError ? error.status : 0);

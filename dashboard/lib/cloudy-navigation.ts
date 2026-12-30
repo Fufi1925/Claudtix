@@ -16,7 +16,7 @@ import {
 export const CLOUDY_GUIDE_NAVIGATION =
   "#cloudtix-workspace-navigation, #cloudtix-admin-navigation, #public-navigation-drawer";
 const CONTROL_SELECTOR =
-  "[data-public-nav] a[href], #public-navigation-drawer a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], main a[href], header a[href], a[data-cloudy-nav-target], a[data-cloudy-guide-link]";
+  "[data-public-nav] a[href], #public-navigation-drawer a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], main a[href], header a[href], a[data-cloudy-nav-target]";
 export type CloudyGuideControl = HTMLAnchorElement | HTMLButtonElement;
 const sameHref = (left: string, right: string) => {
   try {
@@ -35,8 +35,7 @@ const sameHref = (left: string, right: string) => {
   }
 };
 const eligible = (element: HTMLElement) =>
-  (!element.closest("[data-cloudy-layer]") ||
-    element.matches("a[data-cloudy-guide-link]")) &&
+  !element.closest("[data-cloudy-layer]") &&
   !element.closest('[inert], [aria-disabled="true"]') &&
   element.getAttribute("aria-disabled") !== "true" &&
   !element.hasAttribute("disabled");
@@ -126,14 +125,6 @@ export function guideControl(
   return (
     navigation.find((control) => guideVisible(control)) ||
     navigation[0] ||
-    candidates.find(
-      (control) =>
-        !control.hasAttribute("data-cloudy-guide-link") &&
-        guideVisible(control),
-    ) ||
-    candidates.find(
-      (control) => !control.hasAttribute("data-cloudy-guide-link"),
-    ) ||
     candidates.find((control) => guideVisible(control)) ||
     candidates[0] ||
     null

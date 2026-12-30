@@ -32,19 +32,6 @@
   color: var(--cui-soft);
 }
 .cloudy-guide-status button:hover { background: var(--cui-fill); color: var(--cui-text); }
-.cloudy-guide-status a[data-cloudy-guide-link] {
-  display: flex;
-  align-items: center;
-  max-width: 170px;
-  min-height: 44px;
-  overflow: hidden;
-  padding: 4px 12px;
-  border-radius: 14px;
-  background: var(--cui-tint-fill);
-  color: var(--cui-tint);
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
 .cloudy-guide-click {
   position: absolute;
   width: 26px;
@@ -62,6 +49,5 @@
 }
 .is-reduced .cloudy-guide-click { animation: none; }
 @media (max-width: 600px) {
-  .cloudy-guide-status { padding-left: 4px; }
-  .cloudy-guide-status > span { display: none; }
+  .cloudy-guide-status:not([data-cloudy-task-status]):has([data-cloudy-guide-goal]) > span { display: none; }
 }

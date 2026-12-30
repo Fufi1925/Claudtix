@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { cloudyViewport } from "@/lib/cloudy";
-import { CLOUDY_KNOWLEDGE, cloudyVisibleGuilds } from "@/lib/cloudy-help";
+import { CLOUDY_KNOWLEDGE, cloudyVisibleGuilds, helpForPage } from "@/lib/cloudy-help";
+import { CloudyDenied } from "@/lib/cloudy-authorize";
+import { runCloudyPageSteps, describeCloudyStep } from "@/lib/cloudy-page-actions";
+import { prepareCloudySteps, type CloudyPreparedStep } from "@/lib/cloudy-controls";
+import { previousCloudyVisit } from "@/lib/cloudy-session";
+import type { CloudyGuideResult, CloudyPose, useCloudyGuide } from "./use-cloudy-guide";
 import {
   fuzzyCloudyMatches,
   normalizeCloudyIntent,
@@ -37,6 +42,7 @@ import { useCloudy } from "./cloudy-provider";
 type Stage =
   | "loading"
   | "servers"
+  | "ready"
   | "navigating"
   | "preparing"
   | "proposal"
@@ -45,13 +51,23 @@ type Stage =
   | "result"
   | "error";
 type Choice = CloudyActionClarification["choices"][number];
+export type CloudyOutcome = Readonly<{
+  tone: "success" | "denied" | "failed" | "stopped" | "waiting";
+  text: string;
+  /** Keep the page free instead of returning to the conversation. */
+  resume?: boolean;
+}>;
 type Props = {
   intent: CloudyIntent;
+  guide: ReturnType<typeof useCloudyGuide>;
   onClose: () => void;
-  onNavigate: (id: string, guild?: CloudyGuild) => Promise<boolean>;
+  onPose: (pose: CloudyPose, duration?: number) => void;
   onRect: (rect: DOMRect) => void;
-  onComplete: () => void;
+  onOutcome: (outcome: CloudyOutcome) => void;
 };
+/** Stages in which the person has to read or decide something. */
+const ASKING: ReadonlySet<Stage> = new Set(["servers", "question", "ready", "proposal", "result", "error"]);
+const POSES: Partial<Record<Stage, CloudyPose>> = { loading: "search", preparing: "think", servers: "wait", question: "wait", ready: "wait", proposal: "wait", executing: "think" };
 
 const safeGuild = (value: unknown): value is CloudyGuild => {
   if (!value || typeof value !== "object") return false;
@@ -65,15 +81,34 @@ const safeGuild = (value: unknown): value is CloudyGuild => {
   );
 };
 
+/** The page may still be loading its module state when Cloudy arrives. */
+async function moduleSwitch(signal: AbortSignal): Promise<HTMLElement | null> {
+  for (let tick = 0; tick < 25 && !signal.aborted; tick++) {
+    const element = document.querySelector<HTMLInputElement>(".ct-module-status input:not(:disabled)");
+    if (element) return element;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
+}
+function switchedText(proposal: CloudyActionProposal, en: boolean): string {
+  const seen = new Map<string, boolean>();
+  for (const step of proposal.steps)
+    seen.set(step.label.split(" · ")[0], Object.values(step.body)[0] === true);
+  return [...seen].map(([label, on]) => en
+    ? `${label} is now ${on ? "on" : "off"}.`
+    : `${label} ist jetzt ${on ? "eingeschaltet" : "ausgeschaltet"}.`).join(" ") + (en ? ` Confirmed for ${proposal.guild.name}.` : ` Bestätigt für ${proposal.guild.name}.`);
+}
+
 /** Fresh intents are presented here; old conversation messages never start work. */
 export function CloudyTask({
   intent,
+  guide,
   onClose,
-  onNavigate,
+  onPose,
   onRect,
-  onComplete,
+  onOutcome,
 }: Props) {
-  const { userId, compact } = useCloudy();
+  const { userId, compact, automation } = useCloudy();
   const { language } = useLanguage();
   const en = language === "en";
   const [stage, setStage] = useState<Stage>("loading");
@@ -93,9 +128,26 @@ export function CloudyTask({
   const mounted = useRef(false);
   const submitted = useRef(false);
   const english = useRef(en);
-  const callbacks = useRef({ onNavigate, onRect, onComplete, onClose });
-  callbacks.current = { onNavigate, onRect, onComplete, onClose };
+  const callbacks = useRef({ guide, onPose, onRect, onOutcome, onClose });
+  callbacks.current = { guide, onPose, onRect, onOutcome, onClose };
   english.current = en;
+  const mode = useRef(automation.mode);
+  mode.current = automation.mode;
+  const [pageSteps, setPageSteps] = useState<CloudyPreparedStep[] | null>(null);
+  const [denied, setDenied] = useState(false);
+  /** What the button of the "ready" stage starts. */
+  const proceed = useRef<(() => void) | null>(null);
+  const run = useRef<(proposal: CloudyActionProposal, confirmed: boolean) => Promise<void>>(async () => {});
+  const runPage = useRef<(steps: CloudyPreparedStep[]) => Promise<void>>(async () => {});
+  useEffect(() => {
+    callbacks.current.onPose(POSES[stage] || null);
+  }, [stage]);
+  /** Failed and stopped requests end with one clear sentence. */
+  const finishNavigation = (result: CloudyGuideResult) => callbacks.current.onOutcome({
+    tone: result.status === "arrived" || result.status === "here" ? "success" : result.status,
+    text: result.message,
+    ...(result.status === "stopped" ? { resume: false } : {}),
+  });
 
   const operation = () => {
     pending.current?.abort();
@@ -139,13 +191,23 @@ export function CloudyTask({
         );
         if (!active()) return;
         submitted.current = false;
+        setChoices([]);
+        if (prepared.unchanged) {
+          callbacks.current.onOutcome({
+            tone: "success",
+            text: english.current ? "That’s already set. I didn’t change anything." : "Das ist schon so eingestellt. Ich habe nichts geändert.",
+          });
+          return;
+        }
         setProposal(prepared);
         setNow(Date.now());
-        setChoices([]);
-        setStage("proposal");
+        // Harmless and clearly requested: done directly, then verified.
+        if (!prepared.confirm && mode.current === "auto") await run.current(prepared, false);
+        else setStage("proposal");
       } catch (error) {
         if (!active()) return;
         setProposal(null);
+        setDenied(error instanceof CloudyDenied && error.forbidden);
         if (error instanceof CloudyActionClarification) {
           setMessage(error.question);
           setChoices(error.choices);
@@ -166,7 +228,7 @@ export function CloudyTask({
   );
 
   const visit = useCallback(
-    async (next: CloudyIntent, guild?: CloudyGuild) => {
+    async (next: CloudyIntent, guild?: CloudyGuild, agreed = false): Promise<void> => {
       const { controller, active } = operation();
       currentIntent.current = next;
       setProposal(null);
@@ -203,6 +265,14 @@ export function CloudyTask({
         next.destination ||
         configuredPage ||
         (guild ? `guild:${guild.id}` : "guilds");
+      if (mode.current === "ask" && !agreed) {
+        const area = CLOUDY_KNOWLEDGE.find((item) => item.id === destination);
+        const title = area?.title[english.current ? 1 : 0] || guild?.name || destination;
+        setMessage(english.current ? `Shall I take you to “${title}”?` : `Soll ich dich zu „${title}“ bringen?`);
+        proceed.current = () => void visit(next, guild, true);
+        setStage("ready");
+        return;
+      }
       setStage("navigating");
       setMessage(
         english.current
@@ -210,19 +280,11 @@ export function CloudyTask({
           : "Komm mit — ich öffne die passenden Bedienelemente.",
       );
       try {
-        const arrived = await callbacks.current.onNavigate(destination, guild);
+        const result = await callbacks.current.guide.navigate(destination, guild);
         if (!active()) return;
-        if (!arrived) {
-          setMessage(
-            english.current
-              ? "The navigation was interrupted or the control is unavailable. No settings were changed."
-              : "Die Navigation wurde unterbrochen oder das Bedienelement ist nicht verfügbar. Es wurde keine Einstellung geändert.",
-          );
-          setStage("error");
-          return;
-        }
-        if (next.kind === "navigate" || next.kind === "search") {
-          callbacks.current.onComplete();
+        const reached = result.status === "arrived" || result.status === "here";
+        if (!reached || next.kind === "navigate" || next.kind === "search") {
+          finishNavigation(result);
           return;
         }
         if (!guild)
@@ -277,6 +339,46 @@ export function CloudyTask({
           return;
         }
         currentIntent.current = parsed;
+        if (mode.current === "chat") {
+          if (active()) callbacks.current.onClose();
+          return;
+        }
+        if (parsed.kind === "back" && !parsed.question) {
+          const path = previousCloudyVisit();
+          const go = async () => {
+            setStage("navigating");
+            const result = path ? await callbacks.current.guide.revisit(path) : null;
+            if (!active()) return;
+            finishNavigation(result || {
+              status: "failed",
+              message: english.current ? "I don’t know an earlier page from this visit." : "Aus diesem Besuch kenne ich keine vorherige Seite.",
+            });
+          };
+          if (path && mode.current === "ask") {
+            const area = helpForPage(path);
+            const title = area.id === "other" ? path : area.title[english.current ? 1 : 0];
+            if (!active()) return;
+            setMessage(english.current ? `Shall I go back to “${title}”?` : `Soll ich zurück zu „${title}“ gehen?`);
+            proceed.current = () => void go();
+            setStage("ready");
+          } else if (active()) await go();
+          return;
+        }
+        if (parsed.kind === "ui" && parsed.steps) {
+          const prepared = prepareCloudySteps(parsed.steps);
+          if (!active()) return;
+          if (!prepared) {
+            setMessage(english.current ? "This page has changed. Please ask me again." : "Diese Seite hat sich geändert. Frag mich bitte noch einmal.");
+            setStage("error");
+            return;
+          }
+          setPageSteps(prepared);
+          const looking = prepared.every((step) => step.risk === "view");
+          const direct = mode.current === "auto" && !prepared.some((step) => step.risk === "ask") && (looking || !parsed.review);
+          if (direct) await runPage.current(prepared);
+          else setStage("proposal");
+          return;
+        }
         if (parsed.question) {
           if (active()) {
             setMessage(parsed.question);
@@ -450,7 +552,13 @@ export function CloudyTask({
       window.visualViewport?.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("scroll", place);
     };
-  }, [compact, guiding]);
+  }, [compact, guiding, stage]);
+
+  // A question belongs in front of the keyboard as well.
+  useEffect(() => {
+    if (!ASKING.has(stage) || document.activeElement?.closest("[data-cloudy-task]")) return;
+    panel.current?.focus({ preventScroll: true });
+  }, [stage]);
 
   useEffect(() => {
     if (!proposal || stage !== "proposal") return;
@@ -512,31 +620,55 @@ export function CloudyTask({
     await prepare(next, selected, controller, active);
   };
 
-  const confirm = async () => {
-    if (
-      !proposal ||
-      stage !== "proposal" ||
-      submitted.current ||
-      now >= proposal.expiresAt
-    )
-      return;
+  runPage.current = async (steps) => {
+    if (submitted.current) return;
+    submitted.current = true;
+    operation();
+    const token = generation.current;
+    setStage("executing");
+    setMessage(en ? "I’m using this page…" : "Ich bediene diese Seite…");
+    const outcome = await runCloudyPageSteps(steps, guide.touch, en);
+    if (mounted.current && generation.current === token) callbacks.current.onOutcome(outcome);
+  };
+  /** One path for direct and confirmed changes: fly there, write, verify. */
+  run.current = async (accepted, confirmed) => {
+    if (submitted.current || Date.now() >= accepted.expiresAt) return;
     submitted.current = true;
     const { controller, active } = operation();
     const token = generation.current;
     setStage("executing");
+    const first = accepted.steps[0];
+    if (first && Object.keys(first.body).some((key) => key === "enabled" || key === "status")) {
+      const element = await moduleSwitch(controller.signal);
+      const reached = element && !controller.signal.aborted ? await callbacks.current.guide.touch([{ element: () => element }]) : null;
+      if (!mounted.current || generation.current !== token) return;
+      if (reached === "stopped" || controller.signal.aborted) {
+        callbacks.current.onOutcome({ tone: "stopped", text: en ? "Stopped. I didn’t change anything." : "Gestoppt. Ich habe nichts geändert." });
+        return;
+      }
+    }
     setMessage(
       en
-        ? "I’m applying your confirmed request. Each action is sent once."
-        : "Ich führe deine bestätigte Anfrage aus. Jede Aktion wird einmal gesendet.",
+        ? "I’m saving this and checking the result…"
+        : "Ich speichere das und prüfe das Ergebnis…",
     );
     try {
       const executed = await executeCloudyActions(
-        proposal,
+        accepted,
         controller.signal,
         en ? "en" : "de",
+        confirmed,
       );
       // An explicit stop still needs a visible outcome, particularly after an uncertain write.
       if (!mounted.current || generation.current !== token) return;
+      const switched = accepted.steps.every((step) => Object.keys(step.body).every((key) => key === "enabled" || key === "status"));
+      // A switch updates itself. Other values stay on screen until reloaded,
+      // which the person decides, because the form may hold unsaved input.
+      if (executed.status === "complete" && switched) {
+        callbacks.current.onOutcome({ tone: "success", text: switchedText(accepted, en) });
+        return;
+      }
+      if (executed.status === "complete") callbacks.current.onPose("success", 900);
       setResult(executed);
       setMessage(executed.message);
       setStage("result");
@@ -547,6 +679,7 @@ export function CloudyTask({
         (!active() && !controller.signal.aborted)
       )
         return;
+      setDenied(error instanceof CloudyDenied && error.forbidden);
       setMessage(
         error instanceof Error
           ? error.message
@@ -558,6 +691,12 @@ export function CloudyTask({
     }
   };
 
+  const confirm = async () => {
+    if (stage !== "proposal") return;
+    if (pageSteps) await runPage.current(pageSteps);
+    else if (proposal && now < proposal.expiresAt) await run.current(proposal, true);
+  };
+
   const filtered = query.trim()
     ? fuzzyCloudyMatches(query, guilds, 25).map((match) => match.item)
     : guilds;
@@ -565,6 +704,21 @@ export function CloudyTask({
   const busy = ["loading", "navigating", "preparing", "executing"].includes(
     stage,
   );
+  // Working needs no window. A small line with a stop button is enough.
+  if (!ASKING.has(stage))
+    return guiding ? null : (
+      <div className="cloudy-guide-status" data-cloudy-task-status role="status">
+        <Loader2 size={16} className="cloudy-spinner" aria-hidden="true" />
+        <span>{message || (en ? "One moment…" : "Einen Moment…")}</span>
+        <button
+          type="button"
+          onClick={() => (stage === "executing" ? pending.current?.abort() : close())}
+          aria-label={en ? "Stop Cloudy" : "Cloudy stoppen"}
+        >
+          <X size={16} />
+        </button>
+      </div>
+    );
   return (
     <div
       ref={panel}
@@ -573,6 +727,7 @@ export function CloudyTask({
       data-cloudy-chat
       data-guiding={guiding}
       role="dialog"
+      tabIndex={-1}
       aria-labelledby="cloudy-task-title"
       aria-busy={busy}
       onKeyDown={(event) => {
@@ -673,6 +828,30 @@ export function CloudyTask({
             ))}
           </div>
         )}
+        {stage === "error" && (
+          <p className="cloudy-task-explanation" data-tone={denied ? "denied" : "failed"}>
+            <ShieldCheck size={16} aria-hidden="true" />
+            {denied
+              ? en ? "Missing permission. Nothing was changed." : "Fehlende Berechtigung. Es wurde nichts geändert."
+              : en ? "This request was not completed." : "Diese Anfrage wurde nicht ausgeführt."}
+          </p>
+        )}
+        {stage === "proposal" && pageSteps && (
+          <>
+            <p className="cloudy-task-explanation">
+              <ShieldCheck size={16} aria-hidden="true" />
+              {en ? "I’ll do this on the open page once you confirm:" : "Das mache ich auf der geöffneten Seite, sobald du bestätigst:"}
+            </p>
+            <div className="cloudy-task-preview">
+              {pageSteps.map((step, index) => (
+                <article key={index}>
+                  <b>{step.label}</b>
+                  <p>{describeCloudyStep(step, en)}</p>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
         {stage === "proposal" && proposal && (
           <>
             <p className="cloudy-task-explanation">
@@ -722,6 +901,18 @@ export function CloudyTask({
         )}
       </div>
       <footer className="cloudy-task-footer">
+        {stage === "ready" && (
+          <button type="button" className="cloudy-task-primary" onClick={() => proceed.current?.()}>
+            <ArrowRight size={16} aria-hidden="true" />
+            {en ? "Yes, lead the way" : "Ja, bring mich hin"}
+          </button>
+        )}
+        {stage === "proposal" && pageSteps && (
+          <button type="button" className="cloudy-task-primary" onClick={() => void confirm()}>
+            <Check size={16} aria-hidden="true" />
+            {en ? "Confirm and apply" : "Bestätigen und ausführen"}
+          </button>
+        )}
         {stage === "proposal" &&
           proposal &&
           (expired ? (
@@ -752,32 +943,23 @@ export function CloudyTask({
               {en ? "Confirm and apply" : "Bestätigen und ausführen"}
             </button>
           ))}
-        {stage === "executing" ? (
-          <button type="button" onClick={() => pending.current?.abort()}>
-            {en ? "Stop remaining actions" : "Weitere Aktionen stoppen"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              if (stage === "result" && result?.status === "complete")
-                callbacks.current.onComplete();
-              else close();
-            }}
-          >
-            {stage === "result" && result?.status === "complete"
-              ? currentIntent.current.kind === "configure"
-                ? en
-                  ? "Done · reload settings"
-                  : "Fertig · Werte neu laden"
-                : en
-                  ? "Done"
-                  : "Fertig"
-              : en
-                ? "Back to chat"
-                : "Zurück zum Chat"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            // Only reload when the person has asked for it on this button.
+            if (stage === "result" && result?.status === "complete" && currentIntent.current.kind === "configure") window.location.reload();
+            else if (stage === "result" && result?.status === "complete") callbacks.current.onOutcome({ tone: "success", text: result.message });
+            else close();
+          }}
+        >
+          {stage === "result" && result?.status === "complete"
+            ? currentIntent.current.kind === "configure"
+              ? en ? "Done · reload settings" : "Fertig · Werte neu laden"
+              : en ? "Done" : "Fertig"
+            : stage === "proposal" || stage === "ready"
+              ? en ? "Cancel" : "Abbrechen"
+              : en ? "Back to chat" : "Zurück zum Chat"}
+        </button>
       </footer>
     </div>
   );

@@ -86,6 +86,7 @@ on:
       - bot/cogs/commands/general.py
       - bot/cogs/commands/music.py
       - bot/utils/dashboard_reads.py
+      - bot/utils/cloudy_*.py
       - bot/utils/guild_modules.py
       - bot/utils/teamlist_render.py
       - bot/api/routes/guilds.py

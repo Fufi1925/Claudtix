@@ -11,6 +11,8 @@ import {
   GUILD_MODULE_LABELS_DE,
   GUILD_MODULE_LABELS_EN,
 } from "./guild-modules";
+import { authorizeCloudy, cloudyDenialMessage } from "./cloudy-authorize";
+import type { CloudyWrite } from "./cloudy-policy";
 import {
   notifyCloudySettingsSaved,
   notifyCloudySettingsFailed,
@@ -34,6 +36,10 @@ export type CloudyActionProposal = {
   guild: CloudyGuild;
   items: { label: string; before: string; after: string }[];
   steps: Step[];
+  /** The server's decision: this plan needs an explicit yes. */
+  confirm: boolean;
+  /** Every requested value is already set, so nothing has to be written. */
+  unchanged: boolean;
   createdAt: number;
   expiresAt: number;
 };
@@ -69,6 +75,7 @@ async function request(
   signal: AbortSignal,
   method = "GET",
   body?: Values,
+  ticket?: string,
 ): Promise<Values | Values[]> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -83,7 +90,10 @@ async function request(
       cache: "no-store",
       ...(body
         ? {
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(ticket ? { "X-Cloudy-Ticket": ticket } : {}),
+            },
             body: JSON.stringify(body),
           }
         : {}),
@@ -103,6 +113,8 @@ async function request(
     } catch {
       /* A malformed response is handled below. */
     }
+    if (response.status === 401 && method === "GET")
+      throw new RequestFailure(401, cloudyDenialMessage("signed_out", document.documentElement.lang === "en"));
     if (!response.ok)
       throw new RequestFailure(
         response.status,
@@ -138,6 +150,8 @@ const display = (value: unknown, en: boolean): string =>
       : Array.isArray(value)
         ? value.join(", ") || "—"
         : String(value);
+const writesOf = (steps: ReadonlyArray<Step>): CloudyWrite[] =>
+  steps.map(({ path, method, body }) => ({ path, method, body }));
 const same = (left: unknown, right: unknown) =>
   JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 const pathFor = (id: string, module: string, enabled: boolean): string => {
@@ -164,7 +178,7 @@ function readField(snapshot: Values, field: string): unknown {
 }
 const prepared = new WeakMap<
   CloudyActionProposal,
-  { steps: Step[]; guild: CloudyGuild; expiresAt: number }
+  { steps: Step[]; guild: CloudyGuild; confirm: boolean; expiresAt: number }
 >();
 const submitted = new WeakSet<CloudyActionProposal>();
 function lockProposal(proposal: CloudyActionProposal): CloudyActionProposal {
@@ -174,6 +188,7 @@ function lockProposal(proposal: CloudyActionProposal): CloudyActionProposal {
   prepared.set(proposal, {
     steps,
     guild: { ...proposal.guild },
+    confirm: proposal.confirm,
     expiresAt: proposal.expiresAt,
   });
   return proposal;
@@ -449,12 +464,23 @@ export async function prepareCloudyActions(
         ? "Which setting and value should I prepare?"
         : "Welche Einstellung und welchen Wert soll ich vorbereiten?",
     );
+  const unchanged =
+    intent.kind === "configure" &&
+    steps.every((step) =>
+      Object.keys(step.body).every((key) => same(step.before?.[key], step.body[key])),
+    );
+  // The server checks the resolved writes, not the sentence or the AI's plan.
+  const { confirm } = unchanged
+    ? { confirm: false }
+    : await authorizeCloudy({ writes: writesOf(steps), review: intent.review === true }, signal, en);
   const now = Date.now();
   return lockProposal({
     id: crypto.randomUUID(),
     guild: { ...guild },
     items,
     steps,
+    confirm,
+    unchanged,
     createdAt: now,
     expiresAt: now + 120_000,
   });
@@ -465,6 +491,7 @@ export async function executeCloudyActions(
   proposal: CloudyActionProposal,
   signal: AbortSignal,
   language: string,
+  confirmed = false,
 ): Promise<CloudyActionResult> {
   const en = language === "en";
   const plan = prepared.get(proposal);
@@ -475,7 +502,16 @@ export async function executeCloudyActions(
         ? "This proposal has expired or was already submitted. Prepare it again."
         : "Dieser Vorschlag ist abgelaufen oder wurde bereits ausgeführt. Bereite ihn neu vor.",
     );
+  if (plan.confirm && !confirmed)
+    throw new Error(en ? "Please confirm this change first." : "Bestätige diese Änderung bitte zuerst.");
   submitted.add(proposal);
+  // Rechecks session and access now and releases exactly these writes.
+  const { ticket } = await authorizeCloudy(
+    { writes: writesOf(plan.steps), confirmed, release: true, review: plan.confirm },
+    signal,
+    en,
+  );
+  if (!ticket) throw new Error(cloudyDenialMessage("unavailable", en));
   const results: CloudyActionResult["steps"] = [];
   let uncertain = false;
   for (const step of plan.steps) {
@@ -533,6 +569,7 @@ export async function executeCloudyActions(
         signal,
         step.method,
         step.body,
+        ticket,
       )) as Values;
       accepted = true;
       if (step.readPath) {
@@ -603,7 +640,9 @@ export async function executeCloudyActions(
         ? en
           ? "The result is uncertain. Check the dashboard before retrying."
           : "Das Ergebnis ist unklar. Prüfe das Dashboard, bevor du es erneut versuchst."
-        : error instanceof Error
+        : error instanceof RequestFailure && error.status === 401
+          ? cloudyDenialMessage("signed_out", en)
+          : error instanceof Error
           ? error.message
           : en
             ? "Action failed."

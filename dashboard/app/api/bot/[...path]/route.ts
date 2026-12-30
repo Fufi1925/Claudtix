@@ -5,6 +5,7 @@ import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { websiteOrigin } from "@/lib/website";
 import { isOfficialSupportGuild } from "@/lib/official-server";
+import { CLOUDY_TICKET_HEADER, verifyCloudyTicket } from "@/lib/cloudy-ticket";
 /**
  * Backend-for-Frontend proxy.
  *
@@ -2336,6 +2337,20 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
       const bytes = new Uint8Array(size); let offset = 0;
       for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
       body = new TextDecoder().decode(bytes);
+    }
+
+    // Aenderungen ueber Cloudy brauchen eine frische Freigabe fuer genau
+    // diesen Pfad und Inhalt. Sie ersetzt keine Rechtepruefung: authorize()
+    // ist oben bereits gelaufen. Der Vermerk landet signiert im Protokoll.
+    const cloudyTicket = request.headers.get(CLOUDY_TICKET_HEADER);
+    if (cloudyTicket !== null) {
+      const release = actorId ? verifyCloudyTicket(cloudyTicket, actorId, request.method, `/${segments.join("/")}`, body ?? "") : null;
+      if (!release) return deny(403, "Die Freigabe für Cloudy ist abgelaufen oder passt nicht zu dieser Änderung.");
+      headers["X-Dashboard-Via"] = "cloudy";
+      headers["X-Dashboard-Via-Confirmed"] = release.confirmed ? "1" : "0";
+    } else if (actorId && request.headers.get("x-cloudy-page") === "1") {
+      // Cloudy hat ein vorhandenes Bedienelement der Seite betaetigt.
+      headers["X-Dashboard-Via"] = "cloudy-page";
     }
 
     // ── Ohne Sitzung: die Konto-Felder ausdruecklich leeren ──────────

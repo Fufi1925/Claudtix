@@ -31,6 +31,14 @@ import {
   type CloudyAccessories,
   type CloudyPreferencesPatch,
 } from "@/lib/cloudy";
+import {
+  CLOUDY_AUTOMATION_DEFAULT,
+  cloudyAutomationKey,
+  normalizeCloudyAutomation,
+  recordCloudyVisit,
+  resetCloudyTrail,
+  type CloudyAutomation,
+} from "@/lib/cloudy-session";
 const Scene = dynamic(() => import("./cloudy-scene"), { ssr: false });
 type Cache = CloudySettings & {
   /** A look the connected bot does not know yet. Kept here until it does. */
@@ -68,6 +76,9 @@ type ContextValue = {
   shuffle: boolean;
   setShuffle: (enabled: boolean) => void;
   randomLook: () => Promise<void>;
+  /** How much Cloudy may do alone, and how he moves. Kept in this browser. */
+  automation: CloudyAutomation;
+  setAutomation: (patch: Partial<CloudyAutomation>) => void;
 };
 const Context = createContext<ContextValue | null>(null);
 export function useCloudy() {
@@ -400,6 +411,40 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     }
     void randomLook().catch(() => {});
   }, [shuffle, ready, loaded, saving, shuffleKey, randomLook]);
+  const [automation, setAutomationState] = useState<CloudyAutomation>(CLOUDY_AUTOMATION_DEFAULT);
+  const automationKey = cloudyAutomationKey(owner);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setAutomationState(normalizeCloudyAutomation(JSON.parse(localStorage.getItem(automationKey) || "null")));
+      } catch {
+        setAutomationState(CLOUDY_AUTOMATION_DEFAULT);
+      }
+    };
+    read();
+    const storage = (event: StorageEvent) => {
+      if (event.key === automationKey || event.key === null) read();
+    };
+    window.addEventListener("storage", storage);
+    return () => window.removeEventListener("storage", storage);
+  }, [automationKey]);
+  const setAutomation = useCallback(
+    (patch: Partial<CloudyAutomation>) => {
+      setAutomationState((current) => {
+        const next = normalizeCloudyAutomation({ ...current, ...patch });
+        try {
+          localStorage.setItem(automationKey, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [automationKey],
+  );
+  // The way back belongs to one signed-in person and is never stored.
+  useEffect(() => resetCloudyTrail(), [owner]);
+  useEffect(() => {
+    if (!pathname.startsWith("/auth/")) recordCloudyVisit(pathname);
+  }, [pathname, owner]);
   const setMovementMs = useCallback(
     (movement_ms: number) => save({ movement_ms }),
     [save],
@@ -514,6 +559,8 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
         shuffle,
         setShuffle,
         randomLook,
+        automation,
+        setAutomation,
         beginTour,
         pauseTour,
         finishTour,

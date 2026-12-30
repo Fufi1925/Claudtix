@@ -2,7 +2,7 @@
 
 # Cloudy
 
-Cloudy ist die kleine Wolke, die über die Website schwebt, blinzelt und beim Einrichten hilft.
+Cloudy ist die kleine Wolke, die über die Website schwebt. Er beantwortet Fragen, führt dich sichtbar durch das Dashboard und erledigt Einstellungen für dich.
 
 <p align="center"><img src="../assets/screens/funktionen.webp" alt="Cloudy sitzt auf einer Karte der Funktionsseite" width="100%"></p>
 
@@ -15,8 +15,9 @@ Cloudy ist die kleine Wolke, die über die Website schwebt, blinzelt und beim Ei
 | **Tricks** wählen | Salto, Rundflug, Pirouette, Hüpfen, Tanzen, Regenbogen, Strecken, Niesen oder Winken |
 | Am PC `6` und dann `7` drücken | Verstecktes Extra: Cloudy macht mit Ton das 6-7-Meme |
 | Frage stellen | Antwort aus den CloudTIX-Anleitungen |
-| „Bring mich zu …“ | Fliegt mit dir zur passenden Seite |
-| Einstellung nennen | Bereitet sie vor, gespeichert wird erst nach deiner Bestätigung |
+| „Bring mich zu …“, „Geh zurück“ | Fliegt mit dir durch Menü und Seiten |
+| „Aktiviere Tickets“, „Mach es an“ | Schaltet das Modul und prüft das Ergebnis |
+| „Wechsel zum Tab Statistik“, „Suche nach Max“, „Speichern“ | Bedient die geöffnete Seite |
 
 Beim ersten Besuch führt Cloudy durch die sichtbaren Bereiche. Mit `←`, `→` und `Escape` steuerst du die Tour.
 
@@ -47,10 +48,43 @@ Drücke am PC die `6` und innerhalb von fünf Sekunden die `7`, oder beide zusam
 
 Öffne nach der Anmeldung den Chat auf einer Serverseite und frage „Was kann ich hier machen?“. Unter **Abmeldung** erklärt Cloudy zum Beispiel, wie du den Kanal auswählst. Mit „Öffne KI-Chat“ gelangst du bei vorhandenem Zugriff zur Einrichtung von Claudex. Frage „Was ist neu im Dashboard?“ für einen Überblick.
 
+- Schreib, wie du sprichst, auf Deutsch oder Englisch. Tippfehler und Bezüge wie „das“ oder „dahin“ sind in Ordnung.
 - Am PC ist der Chat ein Fenster unten rechts, auf dem Handy ein Blatt am unteren Rand. Am Griff ziehst du es größer, kleiner oder zu.
 - Vorschläge passen zur geöffneten Seite. Antworten lassen sich stoppen, kopieren und vorlesen.
 - **Verlauf löschen** fragt immer nach.
 - Antworten stammen von einer KI und können Fehler enthalten.
+
+## Cloudy erledigt es für dich
+
+1. Schreib im Chat, was du brauchst, zum Beispiel „Aktiviere das Ticket-Modul“.
+2. Cloudy prüft deine Rechte, fliegt zum Menüpunkt und öffnet die Seite.
+3. Er betätigt den Schalter, liest den gespeicherten Wert noch einmal und meldet das Ergebnis.
+
+| Cloudy macht es direkt | Cloudy fragt vorher |
+|---|---|
+| Seiten, Reiter, Suche und Filter | Etwas ausschalten |
+| Einfache Module einschalten | Schutzmodule, Rollen, Präfix und Moderation |
+| Texte und Zahlen einfacher Module | Knöpfe, deren Wirkung er nicht kennt |
+| Felder ausfüllen und Speichern auf einfachen Modulseiten | Vorschläge der KI und mehr als zwei Module auf einmal |
+
+Die Rückfrage nennt Server, alten und neuen Wert. Fragt danach die Seite selbst noch einmal, antwortest immer du.
+
+- **Übernehmen:** Klicken, Tippen oder `Escape` stoppt Cloudy sofort. Beim Scrollen wartet er.
+- **Kein Weg im Menü:** Cloudy teleportiert sich zur Seite. Fremde Adressen öffnet er nie.
+- **Offene Fenster:** Solange ein Fenster der Seite offen ist, pausiert Cloudy. Schließe es selbst.
+
+## Einstellen, was Cloudy darf
+
+Unter **Cloudy → Einstellungen** oder **Konto → Cloudy**, gültig für diesen Browser:
+
+| Auswahl | Wirkung |
+|---|---|
+| **Selbstständig** | Öffnet Seiten, erledigt Einfaches, fragt bei heiklen Änderungen |
+| **Immer fragen** | Fragt vor jedem Seitenwechsel und jeder Änderung |
+| **Nur Chat** | Antwortet, öffnet und ändert aber nichts |
+| **Animationen** | Normal, reduziert oder aus |
+
+Hat dein Gerät reduzierte Bewegung eingestellt, springt Cloudy beim Begleiten ohne Flug zum Ziel. Das gilt auch am PC.
 
 ## Woher Cloudy das weiß
 
@@ -58,7 +92,7 @@ Das Wissen liegt in `dashboard/public/cloudy-knowledge.json`, jeweils auf Deutsc
 
 Ändert sich eine Funktion, gehören **Anleitung und Wissenseintrag** in dieselbe Änderung.
 
-Cloudy kennt keine privaten Servereinstellungen, außer du gibst sie im Chat frei.
+Die KI bekommt deine Nachricht, den Namen der geöffneten Seite und die Beschriftungen, die zur Website selbst gehören. Beschriftungen mit Kanal-, Rollen- oder Personennamen kennt nur der Bot. Eingetragene Werte bleiben im Browser.
 
 ## Regeln für die Weiterentwicklung
 
@@ -77,6 +111,48 @@ node tools/check_cloudy.cjs
 
 Das Skript misst jede Animation, speichert alle Looks und prüft Menü und Chat auf fünf Handy- und Tablet-Größen.
 
+```bash
+CLOUDTIX_PYTHON=python3 node tools/check_cloudy_agent.cjs
+```
+
+Dieses Skript lässt Cloudy im Browser wirklich navigieren, schalten, nachfragen und abbrechen, auf PC, Handy und Tablet. Nach Änderungen an Sprache oder Rechten zusätzlich:
+
+```bash
+python bot/tests/test_cloudy_dialogue.py && python bot/tests/test_cloudy_audit.py
+cd dashboard && node --test tests/cloudy-agent.test.cjs
+```
+
+## So arbeitet der Assistent
+
+| Aufgabe | Ort |
+|---|---|
+| Sprache verstehen | `bot/utils/cloudy_dialogue.py`, `cloudy_intents.py`, `cloudy_navigation.py` |
+| Antwort der KI eingrenzen | `cloudy_dialogue.accept_model_intent` |
+| Regeln: Was ist erlaubt, was braucht ein Ja? | `dashboard/lib/cloudy-policy.ts` |
+| Rechteprüfung und Freigabe | `dashboard/app/api/cloudy/authorize/route.ts`, `dashboard/lib/cloudy-ticket.ts` |
+| Weg durch die Oberfläche | `dashboard/components/cloudy/use-cloudy-guide.ts`, `dashboard/lib/cloudy-navigation.ts` |
+| Einstellungen lesen, schreiben, nachprüfen | `dashboard/lib/cloudy-actions.ts` |
+| Bedienelemente der Seite | `dashboard/lib/cloudy-controls.ts`, `dashboard/lib/cloudy-page-actions.ts` |
+| Ablauf, Rückfragen und Fehler | `dashboard/components/cloudy/cloudy-task.tsx` |
+| Verlauf und Nutzerwahl | `dashboard/lib/cloudy-session.ts` |
+| Protokoll | `bot/utils/cloudy_audit.py`, sichtbar unter **Admin → Protokoll** |
+
+Der Bot liefert nur eine Absicht mit festen Kennungen, nie eine Adresse oder Code. Der Website-Server prüft Sitzung, Serverzugriff und Risiko. Für genau diese Änderungen stellt er eine signierte Freigabe aus, die nach 90 Sekunden abläuft. Der Proxy prüft Freigabe **und** Rechte bei jedem Schreibzugriff erneut.
+
+## Neues für Cloudy anmelden
+
+**Neue Seite:** Trage sie in `dashboard/public/cloudy-knowledge.json` ein, mit Kennung, Titel, Pfad und Text. Gebräuchliche Namen kommen in `ALIASES` in `bot/utils/cloudy_navigation.py`.
+
+**Neues Modul:** Steht der Schlüssel in `MODULE_KEYS` (`bot/utils/guild_modules.py`) und in `dashboard/lib/guild-modules.ts`, kann Cloudy es schalten. Er fragt vorher, bis das Modul in `CLOUDY_HARMLESS_MODULES` steht. Dort gehört es nur hin, wenn es keine Rollen, Zugänge oder Schutzfunktionen betrifft.
+
+**Neue Einstellung:** Ergänze das Feld mit Typ und Grenzen in `_FIELDS` und `_FIELD_ALIASES` (`cloudy_intents.py`) und in `CLOUDY_ACTION_FIELDS` (`dashboard/lib/cloudy-intent.ts`). Braucht sie eine eigene Adresse, kommt diese in `WRITES` in `cloudy-policy.ts` und in `pathFor` in `cloudy-actions.ts`.
+
+**Neues Bedienelement:** Normales, barrierefreies HTML reicht: Rolle, sichtbarer Name, Zustand.
+
+- `data-cloudy-label="…"` gibt einen eindeutigen Produktnamen, den auch die KI sehen darf. Nie Namen von Servern oder Personen eintragen.
+- `data-cloudy-control="off"` hält ein Element von Cloudy fern.
+- Ohne diese Angabe gilt eine Beschriftung als privat, wenn sie nicht in den Übersetzungen der Website steht. Cloudy findet das Element dann, wenn du es beim Namen nennst.
+
 ## Aufbau
 
 | Teil | Ort |
@@ -84,7 +160,7 @@ Das Skript misst jede Animation, speichert alle Looks und prüft Menü und Chat 
 | Figur, Flug und Menü | `dashboard/components/cloudy/` |
 | Silhouette, Farben, Hüte und Kleidung | `dashboard/lib/cloudy-shape.ts`, `dashboard/lib/cloudy-accessories.ts` |
 | Tricks | `dashboard/lib/cloudy-tricks.ts` |
-| Fragen verstehen | `dashboard/lib/cloudy-intent.ts`, `bot/utils/cloudy_knowledge.py` |
+| Hilfetexte finden | `bot/utils/cloudy_knowledge.py` |
 | Chat | `bot/utils/cloudy_chat.py` |
 | Nies-Sound | `dashboard/lib/cloudy-sneeze-sound.ts` |
 | 6-7: Tasten und Ton | `dashboard/lib/cloudy-six-seven.ts`, `dashboard/public/cloudy-67.mp3` |

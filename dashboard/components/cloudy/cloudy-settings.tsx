@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyWardrobe } from "./cloudy-wardrobe";
 import { CloudyMotionSettings } from "./cloudy-motion-settings";
+import { CloudyAutomationSettings } from "./cloudy-automation-settings";
 
 export function CloudySettings() {
   const { language } = useLanguage();
@@ -88,6 +89,7 @@ export function CloudySettings() {
             : en ? "Saved on this device." : "Auf diesem Gerät gespeichert."}
         </p>
       </section>
+      <div className="ct-card ct-cloudy-part"><CloudyAutomationSettings /></div>
       <div className="ct-card ct-cloudy-part"><CloudyWardrobe /></div>
       <div className="ct-card ct-cloudy-part"><CloudyMotionSettings /></div>
     </div>

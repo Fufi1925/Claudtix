@@ -1,0 +1,55 @@
+/* Cloudy at work: one small movement per state, on a layer no trick uses. */
+/* The layer scales from its top left corner, so growing also moves it back. */
+.cloudy-pet[data-cloudy-pose="think"] .cloudy-size { animation: cloudy-pose-think 1.9s ease-in-out infinite; }
+.cloudy-pet[data-cloudy-pose="search"] .cloudy-size { animation: cloudy-pose-search 1.5s ease-in-out infinite; }
+.cloudy-pet[data-cloudy-pose="scroll"] .cloudy-size { animation: cloudy-pose-scroll .5s ease-in-out infinite alternate; }
+.cloudy-pet[data-cloudy-pose="press"] .cloudy-size { animation: cloudy-pose-press .26s cubic-bezier(.3, .7, .3, 1) both; }
+.cloudy-pet[data-cloudy-pose="wait"] .cloudy-size { animation: cloudy-pose-wait 2.6s ease-in-out infinite; }
+.cloudy-pet[data-cloudy-pose="success"] .cloudy-size { animation: cloudy-pose-success .7s cubic-bezier(.25, .8, .35, 1) both; }
+.cloudy-pet[data-cloudy-pose="fail"] .cloudy-size { animation: cloudy-pose-fail .8s ease-out both; }
+.cloudy-pet[data-cloudy-pose="denied"] .cloudy-size { animation: cloudy-pose-denied .6s ease-in-out both; }
+.cloudy-pet[data-cloudy-pose="vanish"] .cloudy-size { animation: cloudy-pose-vanish .19s ease-in both; }
+.cloudy-pet[data-cloudy-pose="appear"] .cloudy-size { animation: cloudy-pose-appear .24s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes cloudy-pose-think { 0%, 100% { translate: -2px 0; } 50% { translate: 2px -3px; } }
+@keyframes cloudy-pose-search { 0%, 100% { translate: -5px 0; } 50% { translate: 5px -1px; } }
+@keyframes cloudy-pose-scroll { from { translate: 0 -2px; } to { translate: 0 4px; } }
+@keyframes cloudy-pose-press { 0%, 100% { scale: 1; translate: 0 0; } 45% { scale: 1.06 .88; translate: -3% 14%; } }
+@keyframes cloudy-pose-wait { 0%, 70%, 100% { translate: 0 0; } 82% { translate: 0 -4px; } }
+@keyframes cloudy-pose-success { 0%, 100% { scale: 1; translate: 0 0; } 35% { scale: 1.05; translate: -2.5% -14%; } }
+@keyframes cloudy-pose-fail { 0%, 100% { translate: 0 0; } 40% { translate: 0 6px; } }
+@keyframes cloudy-pose-denied { 0%, 100% { translate: 0 0; } 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+@keyframes cloudy-pose-vanish { to { scale: .55; translate: 22% 22%; opacity: 0; } }
+@keyframes cloudy-pose-appear { from { scale: .55; translate: 22% 22%; opacity: 0; } to { scale: 1; translate: 0 0; opacity: 1; } }
+/* Faces still tell the state. Only the movement goes. */
+.is-calm .cloudy-pet[data-cloudy-pose] .cloudy-size { animation: none; }
+.is-calm .cloudy-guide-click { animation: none; }
+.cloudy-layer.is-still .cloudy-pet.cloudy-pet, .cloudy-layer.is-still .cloudy-pet.cloudy-pet *, .cloudy-layer.is-still .cloudy-pet.cloudy-pet *::before { animation: none !important; transition: none !important; }
+
+.cloudy-guide-status [data-cloudy-guide-goal] { overflow: hidden; max-width: 170px; color: var(--cui-tint); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cloudy-guide-status[data-cloudy-task-status] > span { display: block; min-width: 0; padding: 10px 0; line-height: 1.35; }
+.cloudy-guide-status > svg { flex: 0 0 auto; color: var(--cui-soft); }
+.cloudy-task:focus { outline: none; }
+.cloudy-task .cloudy-task-explanation[data-tone="denied"] { color: var(--cui-danger); }
+.cloudy-chat-outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0;
+  color: var(--cui-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cloudy-chat-outcome svg { flex: 0 0 auto; margin-top: 3px; }
+.cloudy-chat-outcome:is([data-tone="denied"], [data-tone="failed"]) { color: var(--cui-danger); }
+
+.cloudy-automation { display: grid; gap: 14px; }
+.cloudy-choice { display: grid; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cloudy-choice legend { padding: 0 0 6px; font-size: 14px; font-weight: 620; }
+.cloudy-choice label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 10px; border-radius: 12px; cursor: pointer; }
+.cloudy-choice label:hover { background: rgb(128 134 150 / .12); }
+.cloudy-choice input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #2563d9; }
+.cloudy-choice label:focus-within { outline: 2px solid currentColor; outline-offset: -2px; }
+.cloudy-choice input:focus-visible { outline: none; }
+.cloudy-choice span { display: grid; min-width: 0; }
+.cloudy-choice b { font-size: 14px; font-weight: 560; }
+.cloudy-choice small { font-size: 13px; line-height: 1.4; opacity: .78; }

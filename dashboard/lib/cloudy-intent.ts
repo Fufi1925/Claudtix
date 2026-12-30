@@ -14,7 +14,7 @@ export type CloudyModerationAction =
   | "unmute"
   | "warn";
 export type CloudyIntent = Readonly<{
-  kind: "navigate" | "configure" | "moderate" | "search";
+  kind: "navigate" | "configure" | "moderate" | "search" | "back" | "ui";
   destination?: string;
   guild_query?: string;
   changes?: ReadonlyArray<CloudyChange>;
@@ -24,7 +24,17 @@ export type CloudyIntent = Readonly<{
     reason?: string;
     duration_minutes?: number;
   }>;
+  /** Controls of the page this message was sent from; never selectors or code. */
+  steps?: ReadonlyArray<CloudyStep>;
+  /** Suggested by the language model: every change needs a confirmation. */
+  review?: boolean;
   question?: string;
+}>;
+export type CloudyStepAction = "press" | "on" | "off" | "choose" | "fill";
+export type CloudyStep = Readonly<{
+  control: string;
+  action: CloudyStepAction;
+  value?: string;
 }>;
 export type CloudyGuild = Readonly<{
   id: string;
@@ -174,7 +184,7 @@ const short = (value: unknown, max: number) =>
 export function normalizeCloudyIntent(value: unknown): CloudyIntent | null {
   if (
     !record(value) ||
-    !["navigate", "configure", "moderate", "search"].includes(
+    !["navigate", "configure", "moderate", "search", "back", "ui"].includes(
       String(value.kind),
     )
   )
@@ -234,6 +244,21 @@ export function normalizeCloudyIntent(value: unknown): CloudyIntent | null {
       ...(typeof duration === "number" ? { duration_minutes: duration } : {}),
     });
   }
+  let steps: CloudyStep[] | undefined;
+  if (value.steps !== undefined) {
+    if (kind !== "ui" || !Array.isArray(value.steps) || !value.steps.length || value.steps.length > 5)
+      return null;
+    steps = [];
+    for (const step of value.steps) {
+      if (!record(step) || typeof step.control !== "string" || !/^c\d{1,3}$/.test(step.control)) return null;
+      const action = step.action as CloudyStepAction;
+      if (!["press", "on", "off", "choose", "fill"].includes(action)) return null;
+      const needsValue = action === "choose" || action === "fill";
+      if (needsValue ? typeof step.value !== "string" || step.value.length > 500 : step.value !== undefined) return null;
+      steps.push(Object.freeze({ control: step.control, action, ...(needsValue ? { value: step.value as string } : {}) }));
+    }
+  }
+  if (kind === "ui" && !steps && !question) return null;
   if (kind === "configure" && !changes?.length && !question) return null;
   if (kind === "moderate" && !moderation && !question) return null;
   if (kind !== "configure" && changes?.length) return null;
@@ -244,6 +269,8 @@ export function normalizeCloudyIntent(value: unknown): CloudyIntent | null {
     ...(guild_query ? { guild_query } : {}),
     ...(changes ? { changes: Object.freeze(changes) } : {}),
     ...(moderation ? { moderation } : {}),
+    ...(steps ? { steps: Object.freeze(steps) } : {}),
+    ...(value.review === true ? { review: true } : {}),
     ...(question ? { question } : {}),
   });
 }

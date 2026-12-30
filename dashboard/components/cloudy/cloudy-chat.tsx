@@ -12,6 +12,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  CircleAlert,
   Copy,
   Square,
   Trash2,
@@ -35,6 +36,12 @@ import { useSheetDrag } from "./use-sheet-drag";
 import { cloudyRichText } from "./cloudy-rich-text";
 
 import { normalizeCloudyIntent, type CloudyIntent } from "@/lib/cloudy-intent";
+import { scanCloudyControls } from "@/lib/cloudy-controls";
+import { previousCloudyVisit } from "@/lib/cloudy-session";
+import type { CloudyOutcome } from "./cloudy-task";
+
+/** Version of the action format this website understands. */
+const AGENT_VERSION = 2;
 
 type Message = {
   id: number | string;
@@ -48,8 +55,12 @@ type Message = {
 };
 type Reply = Omit<Message, "id" | "role"> & { expression?: CloudyAction };
 type Failed = { message: string; request_id: string };
+/** "Öffne Giveaways" is a request for the dashboard, not a question about news. */
+const REQUEST=/^(?:(?:hey|hi|bitte|please|cloudy|mal|kannst du|can you|ich (?:will|möchte)|i want to)[\s,]+)*(?:öffne|offne|open|geh|go|bring|take|führ|navigier|spring|wechs|switch|zeig|show|aktivier|deaktivier|activate|deactivate|enable|disable|schalt|mach|turn|stell|setz|set |klick|click|such|search|zurück|back)|\s(?:an|aus|on|off|aktivieren|deaktivieren|öffnen)[.!\s]*$/i;
+const RECENT=/\b(?:neu\w*|letzt\w*|aktuell\w*|latest|recent|news|ankündigung\w*|announcements?)\b/i;
 function publicTopic(text:string){
  const q=text.toLowerCase();
+ if(REQUEST.test(text)&&!RECENT.test(text))return "";
  // Keep dashboard help in the personal chat, including page context and history.
  if (/\b(dashboard|cloudy|claudie|connector|mcp)\b|eigene nachrichten|custom messages|server[ -]?stats/.test(q)) return "";
  if(/(cloudtix|support.?server|offiziell)/.test(q)&&/(developer|entwickler|team|staff|wer arbeitet)/.test(q)||/wer (ist|sind).*(entwickler|im team)|who (is|are).*(developer|on the team)/.test(q))return "team";
@@ -60,6 +71,7 @@ function publicTopic(text:string){
  return "";
 }
 export function CloudyChat({
+  outcome,
   onClose,
   onThinking,
   onExpression,
@@ -67,6 +79,8 @@ export function CloudyChat({
   onNavigate,
   onIntent,
 }: {
+  /** How the last request ended, as confirmed by the page. */
+  outcome: CloudyOutcome | null;
   onClose: () => void;
   onThinking: (thinking: boolean) => void;
   onExpression: (action: CloudyAction) => void;
@@ -74,7 +88,7 @@ export function CloudyChat({
   onNavigate: (destination: string) => void;
   onIntent: (intent: CloudyIntent) => void;
 }) {
-  const { userId, compact, accessories } = useCloudy();
+  const { userId, compact, accessories, automation } = useCloudy();
   const pathname = usePathname();
   const { language } = useLanguage();
   const en = language === "en",
@@ -92,6 +106,7 @@ export function CloudyChat({
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState<Message["id"] | null>(null);
   const [away, setAway] = useState(false);
+  const [note, setNote] = useState(outcome);
   /** Only the newest answer is written out; history appears at once. */
   const [writing, setWriting] = useState<Message["id"] | null>(null);
   const stopped = useRef(false);
@@ -265,7 +280,7 @@ export function CloudyChat({
       behavior: smooth ? "smooth" : "auto",
     });
   }, []);
-  useEffect(() => toEnd(), [messages, busy, loading, toEnd]);
+  useEffect(() => toEnd(), [messages, busy, loading, note, toEnd]);
   useEffect(() => {
     const element = field.current;
     if (!element) return;
@@ -303,6 +318,7 @@ export function CloudyChat({
     setError(null);
     setFailed(null);
     if (!prompt) setInput("");
+    setNote(null);
     setWriting(null);
     setConfirming(false);
     stopped.current = false;
@@ -335,6 +351,13 @@ export function CloudyChat({
           page: pathname,
           area: helpForPage(cloudyPageContext(pathname)).id,
           destinations: cloudyDestinations(pathname).map((item) => item.id),
+          agent: AGENT_VERSION,
+          mode: automation.mode,
+          // Labels and roles, never entered values. Nothing at all in chat-only mode.
+          context: automation.mode === "chat" ? {} : {
+            controls: scanCloudyControls(),
+            can_go_back: Boolean(previousCloudyVisit()),
+          },
         }),
       });
       if (!response.ok)
@@ -355,12 +378,14 @@ export function CloudyChat({
       );
       setWriting(`${request_id}-answer`);
       onExpression(reply.expression || "idle");
-      const intent = topic?null:normalizeCloudyIntent(reply.intent);
+      const acts = automation.mode !== "chat";
+      const intent = topic || !acts ? null : normalizeCloudyIntent(reply.intent);
       if (intent && !intent.question) {
         field.current?.blur();
         stopVoice();
         onIntent(intent);
       } else if (
+        acts &&
         reply.navigation &&
         cloudyDestinations(pathname).some(
           (item) => item.id === reply.navigation && item.id !== "support",
@@ -598,8 +623,16 @@ export function CloudyChat({
                     ? "Sign in with Discord to start your personal conversation. Page help also works without signing in."
                     : "Melde dich mit Discord an, um dein persönliches Gespräch zu starten. Die Seitenhilfe geht auch ohne Anmeldung."
                   : en
-                    ? "I answer questions, take you to the right page and prepare changes. Nothing is saved until you confirm it."
-                    : "Ich beantworte Fragen, bringe dich zur richtigen Seite und bereite Änderungen vor. Gespeichert wird erst, wenn du bestätigst."}
+                    ? automation.mode === "chat"
+                      ? "I answer your questions. In chat-only mode I don’t open or change anything."
+                      : automation.mode === "ask"
+                        ? "I answer questions, take you to the right page and handle settings. I ask before every step."
+                        : "I answer questions, take you to the right page and handle settings. For sensitive changes I ask first."
+                    : automation.mode === "chat"
+                      ? "Ich beantworte deine Fragen. Im Modus „Nur Chat“ öffne und ändere ich nichts."
+                      : automation.mode === "ask"
+                        ? "Ich beantworte Fragen, bringe dich zur richtigen Seite und erledige Einstellungen. Vor jedem Schritt frage ich dich."
+                        : "Ich beantworte Fragen, bringe dich zur richtigen Seite und erledige Einstellungen. Bei heiklen Änderungen frage ich vorher."}
               </p>
               {!userId && (
                 <Link className="cloudy-button is-primary" href="/konto" onClick={onClose}>
@@ -700,6 +733,12 @@ export function CloudyChat({
               </article>
             );
           })}
+          {note && !loading && (
+            <p className="cloudy-chat-outcome" data-tone={note.tone} role="status">
+              {note.tone === "success" ? <Check size={15} aria-hidden="true" /> : <CircleAlert size={15} aria-hidden="true" />}
+              {note.text}
+            </p>
+          )}
           {busy && (
             <div className="cloudy-chat-typing" role="status">
               <span className="sr-only">{en ? "Cloudy is thinking…" : "Cloudy denkt nach…"}</span>

@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from utils import account_preferences, cloudy_navigation, cloudy_intents, cloudy_knowledge, ticket_ai
+from utils import account_preferences, cloudy_dialogue, cloudy_navigation, cloudy_intents, cloudy_knowledge, ticket_ai
 
 
 class ChatUnavailable(Exception):
@@ -106,6 +106,21 @@ def _smalltalk(message: str, en: bool, previous: list[dict]) -> tuple[str, str] 
     return None
 
 
+def _announce(intent: dict[str, Any], en: bool, ctx: dict[str, Any]) -> str:
+    """What happens next. The result is reported by the page, never from here."""
+    if intent["kind"] == "back":
+        return "Back to where we just were." if en else "Zurück zur Seite von eben."
+    if intent["kind"] == "ui":
+        labels = {item["id"]: item["label"] for item in ctx["controls"]}
+        names = ", ".join(dict.fromkeys(f"„{labels[step['control']]}“" if not en else f"“{labels[step['control']]}”" for step in intent["steps"]))
+        return f"I’ll take care of {names} on this page." if en else f"Ich kümmere mich auf dieser Seite um {names}."
+    if intent["kind"] == "moderate":
+        return ("I'll prepare this for the right server. You will see the exact target and changes before confirming." if en else
+                "Ich bereite das für den passenden Server vor. Vor deiner Bestätigung siehst du das genaue Ziel und die Änderungen.")
+    return ("I’ll check your access and the current value first. If the change is sensitive, I’ll ask before saving." if en else
+            "Ich prüfe zuerst deinen Zugriff und den aktuellen Stand. Bei heiklen Änderungen frage ich vor dem Speichern nach.")
+
+
 async def answer(user_id: str, data: dict) -> dict:
     ensure()
     message = _safe_text(data["message"])
@@ -144,8 +159,20 @@ async def answer(user_id: str, data: dict) -> dict:
         allowed_links = set(data.get("destinations", [])) & set(by_id)
         allowed_links.add("support")
         requested = cloudy_navigation.requested_destinations(message, entries)
-        intent = await cloudy_intents.interpret(message, entries, previous, data.get("area", "dashboard"), list(allowed_links))
-        if intent:
+        ctx = cloudy_dialogue.context(data)
+        intent = await cloudy_intents.interpret(message, entries, previous, data.get("area", "dashboard"), list(allowed_links), ctx)
+        if ctx["mode"] == "chat" and (intent or requested):
+            # The person asked Cloudy to talk only: show the way, start nothing.
+            target = (intent or {}).get("destination") or (requested[0] if requested and len(requested) == 1 else None)
+            links = [target] if target in allowed_links else []
+            sources = [target] if target in by_id else []
+            mode, intent, requested = "chat-only", None, None
+            title = by_id[target]["title"][1 if en else 0] if target in by_id else None
+            text = ((f"You’ll find that under {title}. " if title else "") + "I’m set to chat only, so I won’t open or change anything myself. You can change that in my settings." if en else
+                    (f"Das findest du unter {title}. " if title else "") + "Ich bin auf „Nur Chat“ gestellt und öffne oder ändere deshalb nichts selbst. Das kannst du in meinen Einstellungen ändern.")
+        if mode == "chat-only":
+            pass
+        elif intent:
             mode = "intent"
             expression = "curious"
             target = intent.get("destination")
@@ -155,7 +182,9 @@ async def answer(user_id: str, data: dict) -> dict:
                 text = intent["question"]
                 links = [target] if target in allowed_links else []
             elif intent["kind"] in {"configure", "moderate"}:
-                text = ("I'll prepare this for the right server. You will see the exact target and changes before confirming." if en else "Ich bereite das für den passenden Server vor. Vor deiner Bestätigung siehst du das genaue Ziel und die Änderungen.")
+                text = _announce(intent, en, ctx)
+            elif intent["kind"] in {"back", "ui"}:
+                text = _announce(intent, en, ctx)
             else:
                 title = by_id[target]["title"][1 if en else 0] if target in by_id else intent.get("guild_query", "deinem Server")
                 text = (f"Let's go to {title}. I'll find the right controls and guide you there." if en else f"Wir gehen zu {title}. Ich suche die passenden Bedienelemente und begleite dich dorthin.")
@@ -211,9 +240,16 @@ KI-Chat / AI Chat opens Claudex. Distinguish it from personal Cloudy chat, Ticke
 Public knowledge is not a live server inspection. Do not invent a selected panel, saved role, successful nickname change, completed check or active shift.
 If sources don't support an answer, set supported=false and ask for clarification or offer support. Casual chat can have smalltalk=true without sources.
 Do not put URLs in your reply. Link buttons use only the supplied destination IDs. Mention unavailable access honestly.
-Return JSON: {"supported":true,"smalltalk":false,"reply":"...","sources":["knowledge ID"],"links":["destination ID"],"expression":"idle"}. Expressions allowed: idle, curious, waving, proud, playful. Use curious for a question, waving for greetings, proud for thanks, playful for a joke; otherwise idle.
-""".replace("LANGUAGE", "English" if en else "German")
-            prompt += json.dumps({"current_area": data.get("area"), "knowledge": context, "destinations": sorted(allowed_links), "history": [{"role": item["role"], "text": _safe_text(item["text"])[:800]} for item in previous], "question": message}, ensure_ascii=False)
+ACTION_RULES
+Return JSON: {"supported":true,"smalltalk":false,"reply":"...","sources":["knowledge ID"],"links":["destination ID"],"expression":"idle"INTENT_FIELD}. Expressions allowed: idle, curious, waving, proud, playful. Use curious for a question, waving for greetings, proud for thanks, playful for a joke; otherwise idle.
+"""
+            rules = cloudy_dialogue.model_rules(ctx)
+            prompt = (prompt.replace("LANGUAGE", "English" if en else "German").replace("ACTION_RULES\n", rules)
+                      .replace("INTENT_FIELD", ',"intent":null' if rules else ""))
+            # Labels that may name a channel, role or person stay out of this prompt.
+            actions = {"PAGE_CONTROLS": cloudy_dialogue.shared_controls(ctx), "catalogue": [{"id": item["id"], "title": item["title"][1 if en else 0]} for item in entries if item.get("path") and item["id"] not in {"other", "cloudy"}],
+                "ACTION_FIELDS": {key: {field: {name: value for name, value in rule.items() if name != "entity"} for field, rule in fields.items()} if set(fields) != {"enabled"} else "enabled:boolean" for key, fields in cloudy_intents._FIELDS.items()}} if rules else {}
+            prompt += json.dumps({**actions, "current_area": data.get("area"), "knowledge": context, "destinations": sorted(allowed_links), "history": [{"role": item["role"], "text": _safe_text(item["text"])[:800]} for item in previous], "question": message}, ensure_ascii=False)
             try:
                 raw = await asyncio.wait_for(ticket_ai.generate_text(prompt, max_tokens=650, temperature=0.6, timeout=20, json_mode=True), timeout=45)
                 extracted = ticket_ai._extract_json(raw)
@@ -224,6 +260,7 @@ Return JSON: {"supported":true,"smalltalk":false,"reply":"...","sources":["knowl
                 text, links = cloudy_knowledge.guide(topic, en, by_id, allowed_links)
                 result = {"supported": True, "reply": text, "sources": [topic["id"]], "links": links}
                 mode = "guide"
+            proposed = cloudy_dialogue.accept_model_intent(result.get("intent"), message, entries, ctx) if rules else None
             supplied_sources = result.get("sources", [])
             sources = [key for key in supplied_sources if isinstance(key, str) and key in {item["id"] for item in selected}] if isinstance(supplied_sources, list) else []
             product_question = bool(re.search(r"cloudtix|ticket|premium|anti.?nuke|dashboard|einstell|configur|settings|server|befeh|command", message, re.I))
@@ -240,6 +277,13 @@ Return JSON: {"supported":true,"smalltalk":false,"reply":"...","sources":["knowl
                 links = [topic["id"]]
             if not supported:
                 sources, links = [], ["support"]
+            if proposed:
+                # The website shows and checks it; model prose never counts as done.
+                intent, mode, expression = proposed, "intent", "curious"
+                target = intent.get("destination")
+                sources, links = [target] if target in by_id else [], []
+                text = _announce(intent, en, ctx) if intent["kind"] != "navigate" else (
+                    f"Let's go to {by_id[target]['title'][1]}." if en else f"Wir gehen zu {by_id[target]['title'][0]}.") if target in by_id else _announce({"kind": "configure"}, en, ctx)
         response = {"text": text, "links": links, "sources": sources[:4], "mode": mode, "expression": expression, **({"navigation": navigation} if navigation else {}), **({"intent": intent} if intent else {})}
         with account_preferences._connect() as db:
             db.execute("BEGIN IMMEDIATE")
