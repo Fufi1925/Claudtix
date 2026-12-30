@@ -39,7 +39,7 @@ Verbinde einen KI-Assistenten mit CloudTIX und richte deinen Server per Chat ein
 
 1. Beim Assistenten die Adresse als Connector eintragen: `https://cloudtix.vercel.app/api/mcp`
 2. Der Assistent zeigt einen Code, der fünf Minuten gilt.
-3. Unter [Mein Konto](https://cloudtix.vercel.app/konto) nach „KI verbinden“ suchen. Die kurze Tour startet beim ersten Besuch und lässt sich über „Tour starten“ wiederholen.
+3. Unter [Mein Konto](https://cloudtix.vercel.app/konto) nach „KI verbinden“ suchen. Nach dem Laden begrüßt dich Cloudy. Wähle **Tour beginnen** für sechs Schritte oder **Später**. Über **Tour starten** kannst du die Tour wiederholen.
 4. Den Server nach Name oder ID suchen, auswählen und den eigenen Code mit **Verbinden** bestätigen.
 
 Die Kopplung gilt eine Stunde und endet bei Trennung oder Bot-Neustart. Der Assistent muss seine Sitzungskennung behalten. Bei einer erneuten Initialisierung kann er die Sitzung auch über sein privates Cookie fortsetzen. Für häufig wechselnde Sitzungen kannst du den privaten Connector-Schlüssel aus deinem Konto im Client hinterlegen.

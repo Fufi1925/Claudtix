@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e501f62cdb185f89739858c3ab05e9c3f86c28a6",
+   "at": "1798646056",
+   "subject": "KI verbinden mit geführter Einrichtung und Konto-Suche",
+   "body": "Im Konto nach dem Tab suchen. Die Tour erklärt Adresse, Code und Serverwahl beim ersten Besuch pro Konto und Browser. Überspringen oder später erneut starten. Die Serverliste zeigt Trefferzahl und IDs. Anleitung aktualisiert.\n\n```diff\n- Kontotabs wurden über die Liste geöffnet.\n- Die Serversuche filterte nur nach Namen. Die Einrichtung hatte einen kurzen Hinweis.\n+ Kontotabs lassen sich suchen und Server nach Namen oder ID filtern.\n+ Drei Schritte mit unscharfem Hintergrund und sichtbarer Markierung erklären die Einrichtung.\n+ Unter der Anleitung kündigt „Coming soon“ das Erklärvideo an.\n```\n\nGeprüft mit tsc --noEmit, account-stream.test.cjs und git diff --check. Isolierter Chromium-Test mit Testservern bei 360 und 1280 Pixeln für Tour, Position, Wiederaufruf, Escape und ID-Suche. Keine echte Kopplung."
+  },
+  {
    "commit": "1db341ecd7b1b5e1db64fb4a9e01b8fc5f46aaf1",
    "at": "1798640765",
    "subject": "Logging und Support-Warteschlange über MCP konfigurieren",

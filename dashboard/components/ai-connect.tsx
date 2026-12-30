@@ -297,15 +297,15 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
         <>
           <div className={s.actions}>
             <h2>{t("So verbindest du deine KI", "Connect your assistant")}</h2>
-            {!guild && <ConnectTour storageKey={`ct:ai-tour:${userId}`} t={t}/>}
+            {!guild && <ConnectTour storageKey={`ct:ai-tour-v2:${userId}`} t={t}/>}
           </div>
           <h3>{t("1. MCP-Server hinzufügen","1. Add an MCP server")}</h3>
-          <p>{t("Öffne die Einstellungen deiner KI. Füge unter „MCP“ oder „Connectors“ diese Adresse hinzu.", "Open your assistant’s settings and add this address under MCP or Connectors.")}</p>
+          <p data-tour="settings">{t("Öffne die Einstellungen deiner KI. Füge unter „MCP“ oder „Connectors“ diese Adresse hinzu.", "Open your assistant’s settings and add this address under MCP or Connectors.")}</p>
           <div className={s.actions}>
             <button data-tour="address" className={s.primary} onClick={() => copy(endpoint)}>
               <Copy size={17} />{t("MCP-Adresse kopieren", "Copy MCP address")}
             </button>
-            <button onClick={() => copy(guide)}>
+            <button data-tour="guide" onClick={() => copy(guide)}>
               <Copy size={17} />{t("Anleitungslink kopieren", "Copy guide URL")}
             </button>
           </div>
@@ -335,7 +335,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
               {t("Schlüssel erstellen und kopieren", "Generate and copy key")}
             </button>
           </details>
-          <div className={s.video}><Film size={22}/><strong>{t("Erklärvideo zur Einrichtung","Setup video")}</strong><small>Coming soon</small></div>
+          <div className={s.video}><Film size={22}/><strong>{t("Erklärvideo zur Einrichtung","Setup video")}</strong><small>{t("Demnächst", "Coming soon")}</small></div>
         </>
       )}
       <hr />
@@ -359,7 +359,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
                   value={filter} onChange={(e) => search(e.target.value)}/>
               </label>
               <small role="status">{matchingGuilds.length ? t(`${matchingGuilds.length} von ${guilds.length} Servern`, `${matchingGuilds.length} of ${guilds.length} servers`) : t("Kein Treffer. Prüfe den Namen oder die ID.", "No matches. Check the name or ID.")}</small>
-              <div className={s.list}>
+              <div className={s.list} data-tour={matchingGuilds.length ? "list" : undefined}>
                 {matchingGuilds.map((g) => (
                     <button
                       key={g.id}
@@ -369,7 +369,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
                         void run("status", g);
                       }}
                     >
-                      <span className={s.avatar} aria-hidden>{Array.from(g.name)[0]}</span>
+                      <span className={s.avatar} aria-hidden>{Array.from(g.name.replace(/[^\p{L}\p{N}]/gu, ""))[0]?.toUpperCase() || "#"}</span>
                       <span>{g.name}<small>ID {g.id}</small></span><ChevronRight size={18} aria-hidden/>
                     </button>
                   ))}
