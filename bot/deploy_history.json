@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b9babd06a00441aae848dc3003854c8ffc793a9d",
+   "at": "1798652611",
+   "subject": "Neuesten Stand übernehmen",
+   "body": "Führt die neue Homepage unter /neue-homepage mit der aktuellen Dashboard-Navigation aus main zusammen. Beide Channel-Log-Vorlagen und beide Änderungsarchive bleiben erhalten.\n\n```diff\n- Neue Homepage und aktuelle Dashboard-Navigation lagen getrennt\n+ Beide Änderungen sind in einem Stand zusammengeführt\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
    "commit": "3966575aef7cac3ad33d7c9a4b13d28468df3b6e",
    "at": "1798652354",
    "subject": "Neue Homepage mit Himmel unter eigener Adresse, hell und dunkel",
@@ -11,6 +17,12 @@
    "at": "1798651657",
    "subject": "Neuesten Stand übernehmen",
    "body": "Übernimmt die aktuellen Änderungen aus main und führt beide Änderungsarchive vollständig zusammen.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
+   "commit": "5504646f8710bbce835ac8a920a9e01cef16a802",
+   "at": "1798651390",
+   "subject": "Sprache und Darstellung in der Dashboard-Navigation direkt erreichbar machen",
+   "body": "```diff\n- Die Suche stand am PC mittig. Sprache und Design waren im mobilen Menü schwer zu finden.\n+ Rechts am PC stehen Suche, Hell/Dunkel und Sprache vor Glocke, Coins und Profil.\n+ Im mobilen Seiten- und Profilmenü stehen Flaggen unter Sprache und zwei beschriftete Tasten unter Darstellung.\n+ Kopfzeile, Coin-Anzeige und Navigationsmenüs folgen dem gewählten Design.\n```\n\nDie Serversprache wird weiterhin separat eingestellt. Die Testumgebung liefert einen vollständigen Coin-Kontostand. Die Channel-Log-Vorlage erklärt die neuen Bedienelemente.\n\nTypeScript und git diff --check bestanden. Chromium mit Testdaten für Serverliste, Serververwaltung, Studio und Admin verwendet. Screenshots am PC und auf dem Handy geprüft, Designs und Sprachen gewechselt, Kontraste im Studio korrigiert und erneut geprüft. Admin-Test für Übersicht und Serverdetails am PC im dunklen Design bestanden."
   },
   {
    "commit": "7a234a82439773e7d9ef763480d1c78ece11a76f",

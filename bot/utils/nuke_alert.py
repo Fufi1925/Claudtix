@@ -521,7 +521,7 @@ def recovery_buttons(guild, user_id: int = 0):
     return buttons or None
 
 
-def _incident_summary(guild_id: int) -> str:
+def _incident_summary(guild_id: int, labels=LABELS) -> str:
     """What this attack has done so far, as one line."""
     entry = _incident.get(guild_id)
     if not entry:
@@ -532,7 +532,7 @@ def _incident_summary(guild_id: int) -> str:
         return ""
 
     parts = [
-        f"{count}× {LABELS.get(name, name)}"
+        f"{count}× {labels.get(name, name)}"
         for name, count in sorted(counts.items(), key=lambda kv: -kv[1])
     ]
     return ", ".join(parts[:6])
@@ -566,6 +566,63 @@ def _track_incident(guild_id: int, action: str, outcome: str) -> dict:
         entry["worst"] = outcome
 
     return entry
+
+
+EN_LABELS = {
+    "channel_create": "Channel created", "channel_delete": "Channel deleted",
+    "channel_update": "Channel changed", "role_create": "Role created",
+    "role_delete": "Role deleted", "role_update": "Role changed",
+    "ban": "Member banned", "kick": "Member kicked", "prune": "Members removed",
+    "webhook_create": "Webhook created", "webhook_delete": "Webhook deleted",
+    "webhook_update": "Webhook changed", "bot_add": "Bot added",
+    "everyone": "@everyone misuse", "guild_update": "Server settings changed",
+    "integration": "Integration added", "member_update": "Permissions granted",
+}
+
+
+def _owner_panel(guild, kind, title, sections, tone, buttons=None):
+    from utils import guild_locale
+    from utils.dm_i18n import preserve
+    from utils.links import PUBLIC_WEBSITE_URL
+    from utils.panels import Panel
+
+    lang = guild_locale.language(guild.id)
+    image = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{kind}-{lang}-v3.gif"
+    return preserve(Panel(f"{title} · {guild.name}", *sections, tone=tone,
+                          image_url=image, buttons=buttons))
+
+
+def _attack_panel(guild, action, who, detail, cleaned, events):
+    from utils import guild_locale
+
+    de = guild_locale.language(guild.id) == "de"
+    labels = LABELS if de else EN_LABELS
+    event = labels.get(action, action)
+    if who == "unbekannt" and not de:
+        who = "unknown"
+    sections = [
+        f"**{event}** · Prüfe, ob noch Schäden sichtbar sind." if de else
+        f"**{event}** · Check for any remaining damage.",
+        f"**Gesperrtes Konto:** {who}" if de else f"**Banned account:** {who}",
+    ]
+    if detail:
+        sections.append(f"**Details:** {detail}")
+    if cleaned:
+        sections.append(f"**Gelöschte Angriffskanäle:** {cleaned}" if de else
+                        f"**Attack channels removed:** {cleaned}")
+    summary = _incident_summary(guild.id, labels)
+    if events > 1 and summary:
+        sections.append(f"**Bisher:** {summary}" if de else f"**So far:** {summary}")
+    sections.append("Weitere Vorfälle siehst du im Alarmkanal oder im Dashboard. Du erhältst vorerst keine weitere DM." if de else
+                    "Check the alert channel or dashboard for updates. Further DMs are paused for now.")
+    buttons = recovery_buttons(guild, guild_owner.owner_id(guild))
+    if not de:
+        translations = {"Server wiederherstellen": "Restore server",
+                        "Anti-Nuke prüfen": "Review anti-nuke settings", "Hilfe holen": "Get help"}
+        for button in buttons or ():
+            button.label = translations.get(button.label, button.label)
+    return _owner_panel(guild, "nuke", "Nuke-Angriff gestoppt" if de else "Nuke attack stopped",
+                        sections, "success", buttons)
 
 
 async def report(
@@ -711,19 +768,10 @@ async def report(
 
         _last_dm[guild.id] = now
 
-        from utils.panels import Panel
-
-        dm_sections = list(sections)
-        dm_sections.append(
-            "*Weitere Vorfälle in diesem Angriff schicke ich dir nicht "
-            "einzeln — sieh im Server-Kanal oder im Dashboard nach.*"
-        )
-
         try:
-            await guild_owner.send_notification(owner, guild, view=Panel(
-                f"{title} — {guild.name}", *dm_sections,
-                tone=tone, buttons=buttons,
-            ), allowed_mentions=discord.AllowedMentions.none())
+            view = _attack_panel(guild, action, who, detail, cleaned, incident["events"])
+            await guild_owner.send_notification(owner, guild, view=view,
+                                                allowed_mentions=discord.AllowedMentions.none())
         except discord.Forbidden:
             # DMs closed. Nothing to be done, and retrying every event
             # would just burn rate limit.
@@ -1066,14 +1114,28 @@ async def report_self_escalation(
         owner = await guild_owner.recipient(bot, guild)
         if owner is not None:
             try:
-                await guild_owner.send_notification(owner, guild,
-                    content=(
-                        f"**{guild.name}** — kein Log-Kanal erreichbar, "
-                        "deshalb hier:"
-                    ),
-                    embed=embed,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
+                from utils import guild_locale
+                if guild_locale.language(guild.id) == "de":
+                    title = "Adminrolle selbst vergeben"
+                    sections = [
+                        f"{wer} hat sich mit **{role.name}** selbst Adminrechte gegeben.",
+                        "CloudTIX hat die Rolle entfernt." if role_removed else
+                        "**Die Rolle konnte nicht entfernt werden.** Prüfe die Rechte sofort.",
+                        "Timeout für 10 Minuten verhängt." if timed_out else "Kein Timeout möglich.",
+                        "Du erhältst diese DM, weil kein Protokollkanal erreichbar war.",
+                    ]
+                else:
+                    title = "Self-assigned admin role"
+                    sections = [
+                        f"{wer} granted themselves admin access through **{role.name}**.",
+                        "CloudTIX removed the role." if role_removed else
+                        "**The role couldn’t be removed.** Check permissions immediately.",
+                        "A 10-minute timeout was applied." if timed_out else "The timeout failed.",
+                        "You received this DM because no log channel was available.",
+                    ]
+                view = _owner_panel(guild, "escalation", title, sections, "warning")
+                await guild_owner.send_notification(owner, guild, view=view,
+                                                    allowed_mentions=discord.AllowedMentions.none())
             except discord.Forbidden:
                 pass
     except Exception as exc:  # noqa: BLE001

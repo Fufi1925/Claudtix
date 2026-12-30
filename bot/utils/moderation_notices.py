@@ -31,14 +31,14 @@ _context = ContextVar("cloudtix_moderation_notice", default=None)
 
 # A separate localized animation for every action, not a shared generic image.
 COPY = {
-    "ban": ("Access restricted", "Zugang gesperrt", "You were banned", "Du wurdest gebannt", "ZBAN"),
+    "ban": ("Access restricted", "Zugang gesperrt", "You were banned", "Serverbann", "ZBAN"),
     "kick": ("Time to step out", "Server verlassen", "You were kicked", "Du wurdest gekickt", "ZARROW"),
-    "mute": ("Take a moment", "Eine kurze Pause", "You were muted", "Du wurdest stummgeschaltet", "MUTE"),
+    "mute": ("Take a moment", "Eine kurze Pause", "You were muted", "Timeout aktiv", "MUTE"),
     "unmute": ("Your voice is back", "Du kannst wieder reden", "Your mute was removed", "Deine Stummschaltung wurde aufgehoben", "ZUNMUTE"),
-    "unban": ("A fresh start", "Ein neuer Anfang", "Your ban was removed", "Dein Bann wurde aufgehoben", "UNLOCK"),
-    "warn": ("A friendly reminder", "Bitte beachte die Regeln", "You received a warning", "Du hast eine Verwarnung erhalten", "WARNING"),
-    "warnings_cleared": ("A clean slate", "Wieder bei null", "Your warnings were cleared", "Deine Verwarnungen wurden gelöscht", "TICK"),
-    "warning_removed": ("One less warning", "Verwarnung entfernt", "A warning was removed", "Eine Verwarnung wurde gelöscht", "TICK"),
+    "unban": ("A fresh start", "Ein neuer Anfang", "Ban lifted", "Bann aufgehoben", "UNLOCK"),
+    "warn": ("A friendly reminder", "Bitte beachte die Regeln", "New warning", "Neue Verwarnung", "WARNING"),
+    "warnings_cleared": ("A clean slate", "Wieder bei null", "Warnings cleared", "Verwarnungen gelöscht", "TICK"),
+    "warning_removed": ("One less warning", "Verwarnung entfernt", "Warning removed", "Verwarnung gelöscht", "TICK"),
     "honeypot": ("Keep your account safe", "Schütze deinen Account", "Honeypot protection", "Honeypot-Schutz", "ZSAFE"),
 }
 
@@ -49,7 +49,7 @@ AUTOMATIC_REASONS = {
     "Server-Einladung": ("Server invite posted", "Server-Einladung gepostet"),
     "Massen-Erwähnung": ("Mass mentions", "Massen-Erwähnung"),
     "Zu viele Großbuchstaben": ("Excessive capital letters", "Zu viele Großbuchstaben"),
-    "Selbst Administrator-Rolle vergeben": ("Self-assigned administrator role", "Selbst Administrator-Rolle vergeben"),
+    "Selbst Administrator-Rolle vergeben": ("Self-assigned administrator role", "Adminrolle selbst vergeben"),
     "Mentioned Everyone/Here | Unwhitelisted User": ("Everyone/here mention without security exemption", "Everyone-/Here-Erwähnung ohne Sicherheitsausnahme"),
     "Member Role Update with Dangerous Permissions | Unwhitelisted User": ("Dangerous member role change without security exemption", "Gefährliche Rollenänderung ohne Sicherheitsausnahme"),
 }
@@ -104,7 +104,7 @@ async def banner_url(action, language):
     files stay as a fallback, so receipts never depend on the website.
     """
     from utils.links import PUBLIC_WEBSITE_URL
-    url = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{action}-{language}-v2.gif"
+    url = f"{PUBLIC_WEBSITE_URL.rstrip('/')}/moderation/{action}-{language}-v3.gif"
     known = _banner_checks.get(url)
     if known is None or known[1] <= time.monotonic():
         try:
@@ -139,35 +139,43 @@ def card(guild, user, action, *, language="en", banner=ATTACHMENT, reason=None, 
     box.add_item(discord.ui.Separator())
     details = []
     if failed:
-        details.append("Discord hat die Aktion nicht bestätigt. Diese Nachricht ist keine Bestätigung einer Strafe." if de else
-                       "Discord did not confirm this action. This message does not confirm a punishment.")
+        details.append("Discord hat den Vorgang nicht bestätigt. Bitte frag das Team nach dem aktuellen Stand." if de else
+                       "Discord hasn’t confirmed the action. Ask the server team about your current status.")
     elif action == "honeypot":
-        details.append(("Der Bann konnte nicht automatisch aufgehoben werden. Bitte kontaktiere das Serverteam; über den Einladungslink kannst du mit aktivem Bann noch nicht zurückkehren." if de else
-                        "The bot could not lift your ban automatically. Contact the server team; the invite cannot bypass an active ban.") if rejoin_blocked else
-                       ("Du hast im Honeypot-Kanal geschrieben. Zum Schutz des Servers wirst du kurz gebannt; dabei werden letzte Nachrichten gelöscht. Danach versucht der Bot, den Bann sofort aufzuheben." if de else
-                        "You posted in the honeypot channel. To protect the server, a softban removes you and deletes recent messages. The bot then attempts to lift the ban immediately.") if not rejoin_ready else
-                       ("Der Honeypot-Softban ist abgeschlossen und dein Bann wurde aufgehoben. Sichere deinen Account, bevor du erneut beitrittst." if de else
-                        "The honeypot softban is complete and your ban has been lifted. Secure your account before rejoining."))
+        if rejoin_blocked:
+            details.append("CloudTIX konnte den Bann nach der Nachrichtenbereinigung nicht aufheben. Bitte das Serverteam um Hilfe. Solange der Bann gilt, funktioniert auch eine Einladung nicht." if de else
+                           "CloudTIX couldn’t lift the ban after removing recent messages. Contact the server team for help. An invite won’t work while the ban is active.")
+        elif rejoin_ready:
+            details.append("CloudTIX hat deine letzten Nachrichten entfernt und den Bann aufgehoben. Prüfe vor der Rückkehr, ob noch jemand Zugriff auf dein Konto hat." if de else
+                           "CloudTIX removed your recent messages and lifted the ban. Before you rejoin, check whether anyone else has access to your account.")
+        else:
+            details.append("Zum Schutz des Servers bannt CloudTIX dich kurz und löscht deine letzten Nachrichten. Direkt danach versucht CloudTIX, den Bann wieder aufzuheben." if de else
+                           "CloudTIX will briefly ban you to clear recent messages, then immediately try to lift the ban.")
     elif action == "ban":
-        details.append("Du kannst erst nach einer Entbannung wieder beitreten." if de else "You can rejoin only after the server lifts your ban.")
+        details.append("Erst nach Aufhebung des Banns kannst du zurückkehren." if de else "You can rejoin once the ban is lifted.")
     elif action == "kick":
-        details.append(("Du wirst vom Server entfernt. Beachte beim erneuten Beitritt die Serverregeln." if de else "You will be removed from the server. Follow the server rules if you rejoin.") if pending else
-                       ("Du wurdest vom Server entfernt. Beachte beim erneuten Beitritt die Serverregeln." if de else "You were removed from the server. Follow the server rules if you rejoin."))
+        details.append(("Du verlässt gleich den Server." if pending else "Du bist kein Mitglied mehr.") + " Lies vor der Rückkehr die Regeln." if de else
+                       ("You’re about to lose server access." if pending else "You’re no longer a member.") + " Review the rules before rejoining.")
     elif action == "mute":
-        details.append("Du kannst während des Timeouts keine Nachrichten senden oder an Sprachkanälen teilnehmen." if de else "You cannot send messages or participate in voice channels during this timeout.")
+        details.append("Bis zum Ende des Timeouts kannst du weder schreiben noch Sprachkanälen beitreten." if de else
+                       "Until the timeout ends, you can’t post or join voice channels.")
     elif action == "unmute":
-        details.append("Du kannst entsprechend deinen Serverrechten wieder schreiben und sprechen." if de else "You can write and speak again according to your server permissions.")
+        details.append("Du kannst wieder schreiben und sprechen, wo deine Rolle es erlaubt." if de else
+                       "You can use text and voice where your roles allow.")
     elif action == "unban":
-        details.append("Du darfst dem Server wieder beitreten." if de else "You may rejoin the server.")
+        details.append("Mit einer Einladung kannst du zurückkehren." if de else "You can rejoin with an invite.")
     elif action == "warn":
-        details.append("Bitte beachte die Serverregeln. Weitere Verstöße können zu weiteren Maßnahmen führen." if de else "Please follow the server rules. Further violations may lead to additional action.")
+        details.append("Lies die Serverregeln. Bei weiteren Verstößen kann das Team erneut eingreifen." if de else
+                       "Review the server rules. Further violations may lead to more restrictions.")
     elif action == "warnings_cleared":
-        details.append("Die angegebenen Verwarnungen wurden aus deinem aktiven Verlauf entfernt." if de else "These warnings were removed from your active record.")
+        details.append("Die gelöschten Verwarnungen zählen nicht mehr für dein Konto." if de else
+                       "Cleared warnings no longer count against you.")
     elif action == "warning_removed":
-        details.append("Eine Verwarnung wurde aus deinem aktiven Verlauf entfernt." if de else "One warning was removed from your active record.")
+        details.append("Diese Verwarnung zählt nicht mehr für dein Konto." if de else
+                       "This warning no longer counts against you.")
     why = reason if reason else ("Kein Grund angegeben." if de else "No reason provided.")
     if action == "honeypot" and not reason:
-        why = "Nachricht im geschützten Honeypot-Kanal." if de else "Message posted in the protected honeypot channel."
+        why = "Beitrag im Honeypot-Kanal." if de else "Post in the honeypot channel."
     # Only bot-authored audit templates are localized. Moderator reasons remain exact.
     if not moderator:
         why = AUTOMATIC_REASONS.get(str(why), (translate(why, "en"), translate(why, "de")))[int(de)]
@@ -193,22 +201,25 @@ def card(guild, user, action, *, language="en", banner=ATTACHMENT, reason=None, 
         details.append(f"{emoji.DELETE} " + (f"Nachrichtenbereinigung: bis zu {hours} Stunden." if de else f"Message cleanup: up to {hours} hours."))
     box.add_item(discord.ui.TextDisplay("\n\n".join(details)))
     if action == "honeypot" and not failed:
-        box.add_item(discord.ui.TextDisplay(f"> {emoji.LOCK} " + ("Falls dein Account übernommen wurde: Ändere dein Passwort, beende fremde Sitzungen und aktiviere Zwei-Faktor-Authentifizierung." if de else
-                              "If your account was compromised: change your password, end unknown sessions and enable two-factor authentication.")))
-        if invite:
-            box.add_item(discord.ui.TextDisplay("> " + ("Wenn du deinen Account wieder sicher kontrollierst, kannst du über den Link zurückkehren. Ein noch aktiver Bann muss zuerst aufgehoben werden." if de else
-                              "Once you have secured your account, use the link to return. Any remaining ban must first be lifted.")))
-        else:
-            box.add_item(discord.ui.TextDisplay("> " + ("Für eine Rückkehr bitte das Serverteam um einen Einladungslink bitten. Ein noch aktiver Bann muss zuerst aufgehoben werden." if de else
-                              "Ask the server team for an invite to return. Any remaining ban must first be lifted.")))
+        box.add_item(discord.ui.TextDisplay(f"> {emoji.LOCK} " + (
+            "Bei fremdem Zugriff ändere dein Passwort, melde unbekannte Geräte ab und aktiviere die Zwei-Faktor-Authentifizierung." if de else
+            "If someone else accessed your account, change your password, sign out unfamiliar devices and enable two-factor authentication.")))
+        if not rejoin_blocked:
+            if invite:
+                hint = ("Sobald dein Konto sicher ist und der Bann aufgehoben wurde, kannst du über die Einladung zurückkehren." if de else
+                        "Once your account is secure and the ban is lifted, use the invitation below to rejoin.")
+            else:
+                hint = ("Sobald dein Konto sicher ist und der Bann aufgehoben wurde, frag das Serverteam nach einer Einladung." if de else
+                        "Once your account is secure and the ban is lifted, ask the server team for an invite.")
+            box.add_item(discord.ui.TextDisplay("> " + hint))
     if invite and not failed and not rejoin_blocked and action in {"honeypot", "unban"}:
         box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Zum Server zurückkehren" if de else "Rejoin server", url=invite, emoji=emoji.HANDSHAKE)))
     from utils.links import dashboard_url
     from utils.shift_panel import symbols
     if not failed and action in {"ban", "kick", "mute", "warn", "honeypot"} and getattr(guild,"id",0) and dashboard_url():
-        box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Entscheidung prüfen / Einspruch" if de else "Review decision / appeal",url=f"{dashboard_url()}/dashboard/operations?server={guild.id}&area=appeals",emoji=discord.PartialEmoji.from_str(symbols()["history"]))))
+        box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Prüfen und Einspruch einlegen" if de else "Review or appeal",url=f"{dashboard_url()}/dashboard/operations?server={guild.id}&area=appeals",emoji=discord.PartialEmoji.from_str(symbols()["history"]))))
     box.add_item(discord.ui.Separator())
-    box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} CloudTIX · <t:{int(discord.utils.utcnow().timestamp())}:f> · " + ("Fragen? Wende dich an das Serverteam." if de else "Questions? Contact the server team.")))
+    box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} CloudTIX · <t:{int(discord.utils.utcnow().timestamp())}:f> · " + ("Fragen? Schreib dem Team." if de else "Questions? Ask the team.")))
     view.add_item(box)
     return preserve(view)
 

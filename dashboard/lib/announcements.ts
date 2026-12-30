@@ -399,6 +399,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "moderation-dm-banners",
+    label: "Channel Log · Moderation and security DMs",
+    summary: "Review moderation decisions and security alerts in German or English.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Moderation and security DMs" },
+      { type: "text", text: "New animated banners and shorter messages explain bans, kicks, timeouts and warnings in German and English. Honeypot notices tell you when you can safely rejoin." },
+      { type: "text", text: "{{emoji:check}} Server owners can see which account was banned during a nuke attack and whether CloudTIX removed a self-assigned admin role." },
+    ],
+  },
+  {
     id: "mcp-logs-support",
     label: "Channel Log · MCP logging and support queue",
     summary: "Configure log destinations and your support queue through MCP.",

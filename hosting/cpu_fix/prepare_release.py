@@ -511,6 +511,8 @@ BASES += ['b51fe7190946b57f9a64f88e0db582ce158e1e85']
 BASES += ['8c74b62ec4ea9842102ccf478c7d3cdd95e7ce16', '2bf21e8c5be526d3ef9a7647279e4551cfa20b5e']
 BASES += ['20777ab02bce6f2028462e9310e055fc3255e30b']
 BASES += ['76a0fc9953f2774c3ae43f7cd8a06e85c4d9f192']
+BASES += ['5504646f8710bbce835ac8a920a9e01cef16a802']
+BASES += ['b9babd06a00441aae848dc3003854c8ffc793a9d']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
