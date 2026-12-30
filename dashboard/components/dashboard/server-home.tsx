@@ -1,25 +1,44 @@
 "use client";
 
-import { Cloud, Plus, ShieldCheck, Users } from "lucide-react";
+import { Plus, ShieldCheck, Users } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useDayPhase, type DayPhase } from "@/lib/day-phase";
 
-export function ServerHomeHeader({ inviteUrl }: { inviteUrl: string }) {
+/** Real sky photographs by Poly Haven, CC0. Sources: docs/dashboard/design.md */
+const PHASES: Record<DayPhase, { greeting: readonly [string, string]; cloudy: readonly [string, string] }> = {
+  morning: { greeting: ["Guten Morgen", "Good morning"], cloudy: ["Bereit für den Tag?", "Ready for the day?"] },
+  day: { greeting: ["Guten Tag", "Good afternoon"], cloudy: ["Schön, dich zu sehen!", "Good to see you!"] },
+  evening: { greeting: ["Guten Abend", "Good evening"], cloudy: ["Schön, dass du da bist!", "Glad you’re here!"] },
+  night: { greeting: ["Noch wach", "Still awake"], cloudy: ["Zzz …", "Zzz …"] },
+};
+
+export function ServerHomeHeader({ inviteUrl, name = "", connected = 0 }: {
+  inviteUrl: string;
+  name?: string;
+  connected?: number;
+}) {
   const de = useLanguage().language === "de";
+  const phase = useDayPhase();
+  const pick = (pair: readonly [string, string]) => pair[de ? 0 : 1];
+  const greeting = phase ? pick(PHASES[phase].greeting) : de ? "Willkommen" : "Welcome";
   return (
-    <header className="sh-hero" data-no-translate>
-      <svg className="sh-horizon" viewBox="0 0 760 220" fill="none" aria-hidden="true">
-        {Array.from({ length: 22 }, (_, i) => (
-          <path key={i} stroke="currentColor" opacity={0.14 + i * 0.015}
-            d={`M0 ${177+i*3} C235 ${235-i*6} 290 ${45+i*13} 490 ${143+i*3} S675 ${38+i*5} 800 ${70+i*9}`} />
-        ))}
-      </svg>
-      <div className="sh-sky" aria-hidden="true"><Cloud size={56} strokeWidth={1.6} /></div>
-      <h1 id="dashboard-tab-title">{de ? "Deine Server" : "Your servers"}</h1>
-      <p>{de ? "Wähle einen Server aus, um ihn zu verwalten." : "Choose a server to manage its settings."}</p>
+    <section className="sh-hero" data-phase={phase || undefined} data-theme-fixed aria-labelledby="dashboard-tab-title" data-no-translate>
+      {phase && (
+        // eslint-disable-next-line @next/next/no-img-element -- decorative, one fixed size
+        <img key={phase} className="sh-photo" src={`/images/dashboard-sky/${phase}.webp`} alt="" width={2256} height={640} fetchPriority="high" />
+      )}
+      <h1 id="dashboard-tab-title">{greeting}{name && <>, <span dir="auto">{name}</span></>}{phase === "night" && "?"}</h1>
+      <p>{connected > 1
+        ? (de ? `CloudTIX ist auf ${connected} deiner Server dabei.` : `CloudTIX is on ${connected} of your servers.`)
+        : (de ? "Wähle einen Server aus, um ihn zu verwalten." : "Choose a server to manage its settings.")}</p>
       <a href={inviteUrl} target="_blank" rel="noopener noreferrer">
         <Plus size={18} aria-hidden="true" />{de ? "CloudTIX hinzufügen" : "Add CloudTIX"}
       </a>
-    </header>
+      {/* Cloudy lands here. The scene marks the seat while he is on it. */}
+      <div className="sh-seat" data-cloudy-seat data-cloudy-perch aria-hidden="true">
+        {phase && <span className="sh-say">{pick(PHASES[phase].cloudy)}</span>}
+      </div>
+    </section>
   );
 }
 

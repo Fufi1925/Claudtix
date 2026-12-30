@@ -689,3 +689,15 @@
     animation-play-state: running;
   }
 }
+
+/* On a reserved seat Cloudy is the page's host: larger, still one figure. */
+.cloudy-pet .cloudy-size { transition: scale .45s cubic-bezier(.22, 1, .36, 1), translate .45s cubic-bezier(.22, 1, .36, 1); }
+.cloudy-pet[data-seated] {
+  --seat-scale: 1.95;
+  & .cloudy-size {
+    scale: var(--seat-scale);
+    translate: calc(-48px * var(--cloudy-scale, 1) * (var(--seat-scale) - 1)) calc(-72px * var(--cloudy-scale, 1) * (var(--seat-scale) - 1));
+  }
+  & .cloudy-perch-shadow { display: none; }
+}
+.is-compact .cloudy-pet[data-seated] { --seat-scale: 1.4; }

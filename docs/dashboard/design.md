@@ -36,6 +36,29 @@ Unter [`/new-homepage-2027`](https://cloudtix.vercel.app/new-homepage-2027) steh
 
 Zum Übernehmen bindet `app/page.tsx` die Komponente `Homepage2027` ein.
 
+## Serverauswahl
+
+`/dashboard/guilds` begrüßt dich passend zur Uhrzeit deines Geräts.
+
+| Zeit | Himmel | Bild in `public/images/dashboard-sky/` |
+|---|---|---|
+| 5 bis 11 Uhr | Sonnenaufgang | `morning.webp` |
+| 11 bis 17 Uhr | Blauer Himmel | `day.webp` |
+| 17 bis 22 Uhr | Sonnenuntergang | `evening.webp` |
+| 22 bis 5 Uhr | Sternenhimmel | `night.webp` |
+
+- **Lieblingsserver:** Stern auf einer Karte drücken. Der Server steht dann groß oben, mit Mitgliederverlauf der letzten 14 Tage. Ohne Auswahl steht dort dein größter Server. Die Auswahl gilt je Konto in diesem Browser.
+- **Karten:** Farben kommen aus dem Serverbanner, sonst aus dem Servericon. Sie bleiben auch im hellen Design dunkel (`data-theme-fixed`).
+- **Cloudy:** Auf dem mit `data-cloudy-seat` markierten Platz sitzt der echte Cloudy. Solange der Platz sichtbar ist, fliegt er nicht über Karten. Nachts trägt er dort eine Schlafmütze; der gespeicherte Look bleibt.
+- **Coins:** Münzen fliegen nur, wenn der Bot die Abholung bestätigt hat.
+- **Dateien:** `server-home.tsx`, `favorite-server.tsx`, `guild-grid.tsx` und `server-home.css` unter `components/dashboard/`, Uhrzeiten in `lib/day-phase.ts`.
+
+Die Himmelsfotos stammen von [Poly Haven](https://polyhaven.com) (CC0): `kloppenheim_06_puresky`, `kloofendal_48d_partly_cloudy_puresky`, `the_sky_is_on_fire` und `rogland_clear_night`. Zugeschnitten und farblich angepasst; das Nachtbild verbindet Wolken und Sternenhimmel aus zwei Aufnahmen.
+
+```bash
+node tools/check_server_home.cjs
+```
+
 ## Kontoseite
 
 `/konto` folgt den Apple Human Interface Guidelines. Am Handy öffnet eine Liste die einzelnen Bereiche, ab 801 Pixeln stehen Liste und Inhalt nebeneinander. Beide Ansichten haben dieselben Funktionen.

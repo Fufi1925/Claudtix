@@ -63,6 +63,7 @@ Cloudy kennt keine privaten Servereinstellungen, außer du gibst sie im Chat fre
 ## Regeln für die Weiterentwicklung
 
 - Cloudy verdeckt keine Bedienelemente und weicht Dialogen aus.
+- Hält eine Seite mit `data-cloudy-seat` einen Platz frei, bleibt Cloudy dort und ist etwas größer.
 - Fortschritt und Aussehen gehören zu einem Konto und werden nicht geteilt.
 - Die sieben Cloudy-Emojis sind freiwillige Extras und ersetzen nie andere Symbole.
 

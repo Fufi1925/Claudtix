@@ -32,6 +32,7 @@ import {
   cloudyViewport,
   cloudBounds,
   CLOUDY_AVOIDANCE_EVENT,
+  CLOUDY_SEAT,
   setCloudyAvoidance,
   fallbackPoint,
   flightPath,
@@ -47,6 +48,7 @@ import {
   type Perch,
   type Point,
 } from "@/lib/cloudy";
+import { useDayPhase } from "@/lib/day-phase";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyFace, type CloudyAction } from "./cloudy-face";
 import { CloudyChat } from "./cloudy-chat";
@@ -1242,6 +1244,22 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         return;
       }
       world.current = measureWorld();
+      // A page with a reserved seat keeps Cloudy there instead of over its cards.
+      const reserved = world.current.perches.find((perch) =>
+        perch.element.hasAttribute(CLOUDY_SEAT),
+      );
+      if (
+        reserved &&
+        Math.hypot(
+          reserved.point.x - position.current.x,
+          reserved.point.y - position.current.y,
+        ) <= 1
+      ) {
+        if (landing.current?.element !== reserved.element)
+          settle(reserved, position.current);
+        timer = setTimeout(visit, 3000);
+        return;
+      }
       const seats = world.current.perches.map((perch) => ({
         point: perch.point,
         perch,
@@ -1256,7 +1274,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           .map((item) => ({ item, rank: Math.random() }))
           .sort((a, b) => a.rank - b.rank)
           .map(({ item }) => item);
-      const choices = [
+      const choices = reserved
+        ? [{ point: reserved.point, perch: reserved, score: 0 }]
+        : [
         ...shuffle(seats).slice(0, 18),
         ...shuffle(air).slice(0, 18),
       ]
@@ -2784,6 +2804,17 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     width: number,
     height: number,
   ) => ({ left, top, width: Math.max(0, width), height: Math.max(0, height) });
+  const seat = perched && !tour ? landing.current?.element : null;
+  const seated = Boolean(seat?.hasAttribute(CLOUDY_SEAT));
+  const quiet = !bubble && !menuOpen && !chatOpen && !task && !storm;
+  // The page may show its own words next to the seat while Cloudy says nothing.
+  useEffect(() => {
+    if (!seated || !seat || !quiet) return;
+    seat.setAttribute("data-seated", "true");
+    return () => seat.removeAttribute("data-seated");
+  }, [seated, seat, quiet]);
+  const bedtime = useDayPhase() === "night" && seated;
+  const asleep = bedtime && quiet && action === "idle" && !happy && !held;
   return createPortal(
     <div
       data-cloudy-layer
@@ -2844,6 +2875,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       <button
         ref={pet}
         data-storm={storm ? "true" : "false"}
+        data-seated={seated || undefined}
+        data-asleep={asleep || undefined}
         data-home-play={homePlay?.phase === "play" ? homePlay.play : undefined}
         type="button"
         className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy && !storm ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""} ${action === "idle" ? "" : `is-${action === "backflip" ? "backflipping" : action === "orbit" ? "orbiting" : action}`}`}
@@ -2971,9 +3004,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             <span className="cloudy-body">
               <CloudyFace
                 happy={happy && !storm}
-                action={action}
-                accessories={cloudy.accessories}
-                evening={evening}
+                action={asleep ? "asleep" : action}
+                accessories={
+                  bedtime
+                    ? { ...cloudy.accessories, hat: "none" }
+                    : cloudy.accessories
+                }
+                evening={evening || bedtime}
                 storm={storm}
               />
             </span>

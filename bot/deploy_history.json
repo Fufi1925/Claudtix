@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6c0343ebdab608ff553c140fdcc34a6eda2f6aad",
+   "at": "1798597087",
+   "subject": "Neue Moderationsbanner kommen von der Website",
+   "body": "Der Bot verlinkt in Moderations-DMs jetzt die neuen Banner auf der CloudTIX-\nWebsite. So brauchen die großen Animationen keinen Platz im Infynix-Paket und\nmüssen nicht bei jeder DM hochgeladen werden. Vor dem Versand prüft der Bot\nhöchstens 1,5 Sekunden, ob das Banner erreichbar ist, und merkt sich das\nErgebnis eine Stunde, bei einem Ausfall fünf Minuten. Ist die Website nicht\nerreichbar, schickt er wie bisher seine lokale Datei mit. Zu benutzen ist nichts.\n\nDie Datei bot/utils/moderation_notices.py ist neu im Infynix-Paket. Wirksam wird\ndie Änderung erst mit der neuen start.py auf Infynix.\n\n```diff\n- Neue Banner lagen im Bot und fehlten im Infynix-Paket\n- Jede Moderations-DM lud das Banner als Datei hoch\n+ Neue Banner liegen auf der Website und werden verlinkt\n+ Bei einem Ausfall der Website nutzt der Bot das lokale Ersatzbild\n+ Das Infynix-Paket enthält die angepasste Nachrichten-Datei\n```\n\nDurchgeführte Prüfungen (lokal, kein Versand über Discord):\n- bot/tests/test_moderation_banners.py mit 5 neuen Tests bestanden.\n- bot/tests/test_owner_commands.py: 12 bestanden.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgF9nbizxCjSk6AtN2R"
+  },
+  {
    "commit": "63013960114dabb886dc1edfd5b9c28b7ab4d445",
    "at": "1798596815",
    "subject": "Moderations-DMs mit neuen animierten Bannern im Kachelstil",

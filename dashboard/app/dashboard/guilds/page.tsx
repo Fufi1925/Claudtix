@@ -102,6 +102,7 @@ export default async function GuildsPage() {
       banner: botGuildMap.get(guild.id)?.banner ?? null,
       owner: guild.owner,
       hasBot: true,
+      delegated: true,
       memberCount: guild.member_count,
       premium: Boolean(botGuildMap.get(guild.id)?.premium),
       premiumFrozen: Boolean(botGuildMap.get(guild.id)?.premium_frozen),
@@ -115,8 +116,11 @@ export default async function GuildsPage() {
 
   return (
     <div className="sh-home">
-      <ServerHomeHeader inviteUrl={BOT_INVITE_URL} />
-      <DashboardCoinSummary />
+      <ServerHomeHeader
+        inviteUrl={BOT_INVITE_URL}
+        name={session.user?.name || ""}
+        connected={error ? 0 : connected.length}
+      />
       {!error && <GuildRecoveryReset userId={session.user?.id || "current"} />}
       {userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={userDiscordError} />}
       {botError && !userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={botError} />}
@@ -126,8 +130,10 @@ export default async function GuildsPage() {
           connected={connected}
           missing={missing}
           inviteUrl={BOT_INVITE_URL}
+          userId={session.user?.id}
         />
       )}
+      {(error || entries.length === 0) && <DashboardCoinSummary />}
 
       {!error && entries.length === 0 && <EmptyServers hasGuilds={userGuilds.length > 0} />}
     </div>

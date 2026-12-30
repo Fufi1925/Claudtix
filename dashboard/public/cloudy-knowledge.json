@@ -34,8 +34,8 @@
     "title": ["Serverauswahl", "Server picker"],
     "path": "/dashboard/guilds",
     "text": [
-      "Wähle einen verbundenen Server aus der Liste. Die Suche hilft beim Finden. Der Zugriff richtet sich nach deinen Discord- und Dashboard-Berechtigungen.",
-      "Choose a connected server from the list. Search helps you find it. Access depends on your Discord and dashboard permissions."
+      "Wähle einen verbundenen Server aus der Liste. Die Suche hilft beim Finden. Mit dem Stern auf einer Karte legst du deinen Lieblingsserver fest, er steht dann groß oben mit Mitgliederverlauf. Daneben holst du alle 24 Stunden deine 10 Coins ab und siehst deine Tagesserie. Das Himmelsbild wechselt morgens, mittags, abends und nachts. Der Zugriff richtet sich nach deinen Discord- und Dashboard-Berechtigungen.",
+      "Choose a connected server from the list. Search helps you find it. The star on a card sets your favourite server, which then appears first with its member history. Next to it you collect your 10 coins every 24 hours and see your daily streak. The sky picture changes for morning, day, evening and night. Access depends on your Discord and dashboard permissions."
     ],
     "source": "dashboard/app/dashboard/guilds/page.tsx"
   },
@@ -1399,8 +1399,8 @@
     "title": ["Was ist neu bei CloudTIX?", "What is new in CloudTIX?"],
     "path": "",
     "text": [
-      "Neu im Dashboard sind die Beta Ticket-KI auf dem offiziellen Supportserver und die Wahl einer vorhandenen Kategorie für Server Stats. Verbundene KI-Assistenten können Zähler, Giveaways, Ticket-Panels und Components-V2-Nachrichten bearbeiten. Der Bot nutzt neue Emojis und Components V2. Nach der Anmeldung öffnet sich die Serverauswahl direkt.",
-      "The dashboard adds beta Ticket AI on the official support server and existing categories for Server Stats. Connected assistants can manage counters, giveaways, ticket panels and Components V2 messages. The bot uses new emojis and Components V2. Sign-in takes you directly to server selection."
+      "Neu im Dashboard sind die Serverauswahl mit Lieblingsserver, Coin-Abholung und Himmelsbildern je Tageszeit, die Beta Ticket-KI auf dem offiziellen Supportserver und die Wahl einer vorhandenen Kategorie für Server Stats. Verbundene KI-Assistenten können Zähler, Giveaways, Ticket-Panels und Components-V2-Nachrichten bearbeiten. Der Bot nutzt neue Emojis und Components V2. Nach der Anmeldung öffnet sich die Serverauswahl direkt.",
+      "The dashboard adds a new server list with a favourite server, coin collection and skies for each time of day, beta Ticket AI on the official support server and existing categories for Server Stats. Connected assistants can manage counters, giveaways, ticket panels and Components V2 messages. The bot uses new emojis and Components V2. Sign-in takes you directly to server selection."
     ],
     "source": "docs/funktionen/tickets.md",
     "keywords": ["was ist neu", "was gibt es neues", "neue funktionen", "neuigkeiten", "latest updates", "what is new", "whats new", "new features"],
