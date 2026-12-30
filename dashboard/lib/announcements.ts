@@ -54,6 +54,16 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id:"dashboard-language-theme",label:"Channel Log · Language and appearance",
+    summary:"Change your dashboard language and appearance from the header or mobile menu.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Dashboard preferences"},
+      {type:"text",text:"{{emoji:cloud}} **On desktop** find search, light and dark mode, and language together on the right. The header now follows your theme."},
+      {type:"text",text:"{{emoji:check}} **On mobile** open the sidebar or your profile. Tap a flag under Language or choose Light or Dark under Appearance."},
+    ],
+  },
+  {
     id:"dashboard-clean-icons",label:"Channel Log · Dashboard icons",
     summary:"A simpler dashboard header on phones and desktops.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

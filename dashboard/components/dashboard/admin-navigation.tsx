@@ -9,6 +9,7 @@
  * diese Liste.
  */
 
+import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,8 +21,6 @@ import {
 import { toast } from "sonner";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { AnimatedCollapse } from "@/components/ui/animated-collapse";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { CoinBadge } from "@/components/coins/coin-panel";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateNavigationLabel } from "@/lib/i18n/navigation";
@@ -197,6 +196,7 @@ export function AdminNavigation({
           </button>
         </div>
         <nav className="adm-sidebar-scroll" aria-label="Admin-Bereiche" data-cloudy-nav-tabs={JSON.stringify(tabs.map((tab) => tab.id))}>
+          <DashboardPreferences />
           {tabs.some((tab) => tab.id === "overview") && item(tabs.find((tab) => tab.id === "overview")!)}
           {pinned.length > 0 && <section className="adm-nav-pinned" aria-label="Favoriten">
             <p>Favoriten</p>
@@ -247,6 +247,7 @@ export function AdminNavigation({
           <Search size={16} aria-hidden="true" /><span>Bereich, Server oder ID suchen</span><kbd aria-hidden="true">Strg K</kbd>
         </button>
         <div className="adm-topbar-end">
+          <DashboardPreferences desktop />
           <Notifications onOpenTab={open} counts={counts} tabs={tabs} />
           <CoinBadge />
           <Profile role={role} />
@@ -309,6 +310,7 @@ function Profile({ role }: { role: string }) {
       </button>
       <PopoverLayer anchor={anchor} open={open} onClose={close} align="end" width={288} minHeight={0} maxHeight={560} className="adm-popover">
         <div className="adm-popover-scroll">
+          <DashboardPreferences />
           <div className="adm-profile-head">
             <Avatar src={session?.user?.image} name={session?.user?.name} size={40} />
             <div><b data-no-translate>{session?.user?.name || "Mein Konto"}</b><small>{[role, chrome.premium].filter(Boolean).join(" · ")}</small></div>
@@ -319,10 +321,6 @@ function Profile({ role }: { role: string }) {
             <Link href="/dashboard/premium" className="adm-menu-item" onClick={close}><Gem size={16} aria-hidden="true" /><span>Premium</span></Link>
             <Link href="/" className="adm-menu-item" onClick={close}><Home size={16} aria-hidden="true" /><span>Zur Website</span></Link>
             <a href={chrome.supportInvite} target="_blank" rel="noopener noreferrer" className="adm-menu-item"><LifeBuoy size={16} aria-hidden="true" /><span>Support-Server</span></a>
-          </div>
-          <div className="adm-menu-group">
-            <div className="adm-menu-setting"><span>Darstellung</span><ThemeToggle embedded /></div>
-            <div className="adm-menu-setting"><span>Sprache</span><LanguageSwitcher /></div>
           </div>
           <div className="adm-menu-group">
             <button type="button" className="adm-menu-item" onClick={() => signOut({ callbackUrl: "/" })}><LogOut size={16} aria-hidden="true" /><span>Abmelden</span></button>

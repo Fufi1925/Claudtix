@@ -115,6 +115,11 @@ const direct = {
   '/api/owner-louckup/status': () => ({ configured: true, unlocked: true, expires_at: NOW + 600 }),
 };
 function answer(pathname, query) {
+  if (pathname === '/api/bot/coins/me' || pathname === '/api/bot/coins/claim') return {
+    balance: 70, earned: 70, days_collected: 7, streak: 7, longest_streak: 7, public: false,
+    can_claim: false, claimed_today: true, last_claim_at: 0, next_claim_at: 2000000000,
+    daily_reward: 10, transactions: [], offers: [],
+  };
   if (direct[pathname]) return direct[pathname]();
   if (pathname.startsWith('/api/owner-louckup/users/')) return lookupResult;
   if (!pathname.startsWith('/api/bot/')) return undefined;

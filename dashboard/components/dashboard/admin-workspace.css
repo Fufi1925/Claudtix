@@ -1126,11 +1126,99 @@ header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] input { opaci
   :is(.ct-user-dashboard .cloudtix-workspace-frame,.ct-user-dashboard .mono-frame,.adm-workspace) > header[data-dashboard-bar]:is(.dashboard-topbar,.mono-topbar,.adm-topbar) { --bar-gap: 1px; padding-inline: 3px; }
   header[data-dashboard-bar] button:is(.adm-profile,.ct-bar-profile) { padding: 0; gap: 2px; }
 }
-@media (min-width: 768px) {
-  :is(.ct-user-dashboard .cloudtix-workspace-frame,.ct-user-dashboard .mono-frame,.adm-workspace) > header[data-dashboard-bar]:is(.dashboard-topbar,.mono-topbar,.adm-topbar) {
-    grid-template-columns: 44px minmax(0,1fr) 44px minmax(0,1fr) 44px;
-    padding-inline: 18px;
+header[data-dashboard-bar] .ct-bar-settings,
+.ct-menu-settings { display: none; }
+@media (min-width: 1024px) {
+  header[data-dashboard-bar] .ct-bar-settings { display: flex; align-items: center; gap: 8px; }
+  header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle {
+    display: flex;
+    padding: 2px;
+    background: var(--settings-track);
+    border: 0;
   }
-  header[data-dashboard-bar] :is(.adm-topbar-end,.ct-bar-actions,.mono-top-actions) { grid-column: 4 / 6; justify-self: end; }
-  header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] { inset-inline: 50% auto; width: min(420px, 42%); transform: translateX(-50%); }
+  header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle button { width: 44px; height: 44px; border-radius: 24px; }
+  header[data-dashboard-bar] .ct-bar-settings > :last-child > button { width: auto; gap: 5px; padding: 0 6px; }
+  header[data-dashboard-bar] .ct-bar-settings > :last-child > button svg:last-child { width: 14px; }
+  header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] {
+    position: relative;
+    inset: auto;
+    width: min(300px,24vw);
+    justify-self: end;
+    box-shadow: none;
+  }
+  header[data-dashboard-bar]:has(.ct-bar-search[data-search-open="true"]) { grid-template-columns: 44px minmax(0,1fr) auto auto !important; }
 }
+header[data-dashboard-bar], .ct-menu-settings {
+  --settings-track: #202125;
+  --settings-active: #3b3d43;
+  --settings-text: #f7f7f8;
+  --settings-muted: #b7bbc3;
+  --settings-line: #34353a;
+}
+html[data-theme="light"] :is(header[data-dashboard-bar], .ct-menu-settings) {
+  --settings-track: #edf0f5;
+  --settings-active: white;
+  --settings-text: #152034;
+  --settings-muted: #48566c;
+  --settings-line: #dce1e9;
+}
+html[data-theme="light"] header[data-dashboard-bar] {
+  background: #fff !important;
+  color: #172033 !important;
+  border-bottom-color: #dce1e9 !important;
+}
+html[data-theme="light"] header[data-dashboard-bar] :is(button:not([data-coin-badge]),.ct-bar-search svg) { color: #48566c; }
+html[data-theme="light"] header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] { background: white; box-shadow: none; }
+html[data-theme="light"] header[data-dashboard-bar] button i { box-shadow: 0 0 0 2px white; }
+@media (max-width: 1023px) {
+  .ct-menu-settings {
+    display: grid;
+    gap: 14px;
+    padding: 12px 8px 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--settings-line);
+  }
+  .ct-menu-settings strong {
+    display: block;
+    margin: 0 0 7px 3px;
+    font: 550 14px/1.3 "CloudTIX Workspace",sans-serif;
+    color: var(--settings-text);
+  }
+  .ct-menu-settings [role="group"] {
+    display: flex;
+    width: 100%;
+    padding: 4px;
+    gap: 4px;
+    border: none;
+    border-radius: 14px;
+    background: var(--settings-track);
+  }
+  .ct-menu-settings [role="group"] button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--settings-muted);
+    font-size: 14px;
+  }
+  .ct-menu-settings button span[data-no-translate] { display: none; }
+  .ct-menu-settings button svg[viewBox="0 0 30 20"] { width: 30px; height: 20px; }
+}
+.ct-menu-settings [role="group"] button[aria-pressed="true"],
+header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle button[aria-pressed="true"] {
+  background: var(--settings-active) !important;
+  color: var(--settings-text) !important;
+  box-shadow: 0 1px 4px #0002 !important;
+}
+
+html[data-theme="light"] header[data-dashboard-bar] button[data-coin-badge] {
+  background: #fff6db padding-box;
+  color: #825306;
+}
+html[data-theme="light"] header[data-dashboard-bar] [data-coin-badge]::after { border-color: #e7cd89; }
+header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle button svg { width: 18px; height: 18px; }

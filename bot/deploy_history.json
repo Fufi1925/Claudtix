@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3966575aef7cac3ad33d7c9a4b13d28468df3b6e",
+   "at": "1798652354",
+   "subject": "Neue Homepage mit Himmel unter eigener Adresse, hell und dunkel",
+   "body": "Unter /neue-homepage steht der freigegebene Entwurf 8 als fertige Seite zum Ausprobieren. Die normale Homepage bleibt unverändert. Suchmaschinen nehmen die Testseite nicht auf.\n\nBenutzung: Seite öffnen und oben im Menü zwischen Sonne und Mond wechseln. Die Auswahl bleibt gespeichert und gilt wie bisher auch für das Dashboard. Hell zeigt Tageshimmel und Abendrosa, dunkel Sternenhimmel und Abendrot, ohne reines Schwarz. Jeder Cloudy auf der Seite reagiert auf Antippen. Die Zahlen kommen live vom Bot. Deutsch und Englisch sind enthalten, die Fragen stammen von der bisherigen Homepage. Der fliegende Cloudy und die gemeinsame Fußzeile bleiben auf dieser Seite aus; alle rechtlichen Links stehen in der eigenen Fußzeile.\n\nGeprüft: Produktionsbuild; Webtests einschließlich des neuen Tests home-sky (auth-session braucht dafür einen gesetzten lokalen Schlüssel); im Browser Moduswechsel samt Neuladen, Antippen, Fragen, Menüsprung, Englisch, Breiten von 320 bis 1920 Pixel ohne seitliches Überlaufen und die unveränderte normale Homepage. Die Live-Zahlen wurden lokal mit Testwerten geprüft.\n\n```diff\n- Entwurf 8 gab es nur als Bild\n- Die Himmel-Homepage hatte keine eigene Adresse\n+ Entwurf 8 ist als Seite unter /neue-homepage gebaut\n+ Heller und dunkler Modus mit eigenen Himmelsbildern und Schalter im Menü\n+ Cloudy reagiert in jeder Szene auf Antippen\n+ Channel-Log-Vorlage „Homepage preview“ unter Eigene Nachricht\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
    "commit": "10433122c02926cfaa813a50519fc84d5001ff28",
    "at": "1798651657",
    "subject": "Neuesten Stand übernehmen",
