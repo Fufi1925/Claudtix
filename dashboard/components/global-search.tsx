@@ -236,9 +236,10 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
     <div
       className={cn(
         "relative min-w-0 items-center group",
-        sidebar ? "flex w-full" : "hidden max-w-xl flex-1 md:flex"
+        sidebar ? "flex w-full" : "ct-bar-search flex flex-1"
       )}
       ref={boxRef}
+      data-search-open={open}
     >
       <span
         className={cn(
@@ -252,6 +253,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
       </span>
       <input
         ref={inputRef}
+        aria-label={language === "de" ? "Seiten und Server suchen" : "Search pages and servers"}
         type="text"
         value={query}
         onChange={(e) => {

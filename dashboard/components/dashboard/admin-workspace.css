@@ -1016,3 +1016,121 @@ textarea.adm-input { resize: vertical; }
   background: currentColor;
   border-radius: 3px;
 }
+
+/* Dieselbe Kopfzeile in allen drei Dashboard-Layouts. */
+:is(.ct-user-dashboard .cloudtix-workspace-frame,.ct-user-dashboard .mono-frame,.adm-workspace) > header[data-dashboard-bar]:is(.dashboard-topbar,.mono-topbar,.adm-topbar) {
+  --bar-gap: clamp(2px, calc(5vw - 12px), 10px);
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px auto;
+  align-items: center;
+  gap: var(--bar-gap);
+  padding: 0 10px 0 8px;
+  min-height: 60px;
+  height: 60px;
+  background: #0d0e10;
+  border-bottom: 1px solid #252629;
+  color: #eeeef0;
+  font: 550 15px/1.3 "CloudTIX Workspace", sans-serif;
+}
+header[data-dashboard-bar] :is(.adm-topbar-end,.ct-bar-actions,.mono-top-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--bar-gap);
+  margin: 0;
+}
+header[data-dashboard-bar] :is(.adm-crumb,.mono-breadcrumb,.cloudtix-workspace-top-label),
+.ct-user-dashboard header[data-dashboard-bar] :is(.mono-breadcrumb strong,.cloudtix-workspace-top-label) {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  max-width: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+header[data-dashboard-bar] .mono-breadcrumb strong { display: block; }
+header[data-dashboard-bar] button:not([data-coin-badge]) {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #a7a8ac;
+}
+header[data-dashboard-bar] button:not([data-coin-badge]):hover { color: white; }
+header[data-dashboard-bar] button:not([data-coin-badge]) > svg { width: 20px; height: 20px; color: inherit; }
+header[data-dashboard-bar] button:is(.adm-profile,.ct-bar-profile) { width: auto; gap: 8px; padding-inline: 5px; }
+header[data-dashboard-bar] :is(.adm-profile,.ct-bar-profile) > :first-child {
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+header[data-dashboard-bar] .mono-top-avatar img { width: 100%; height: 100%; object-fit: cover; }
+header[data-dashboard-bar] button:is(.adm-profile,.ct-bar-profile) > svg { width: 14px; height: 14px; }
+header[data-dashboard-bar] button i {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #eab657;
+  box-shadow: 0 0 0 2px #0d0e10;
+}
+header[data-dashboard-bar] button[data-coin-badge] {
+  height: 44px;
+  position: relative;
+  padding: 0 11px;
+  max-width: min(22vw,110px);
+  border-radius: 999px;
+  background: #242016 padding-box;
+  border: 2px solid transparent;
+  color: #f7d580;
+  font: 500 15px/1 "CloudTIX Workspace",sans-serif;
+}
+header[data-dashboard-bar] [data-coin-badge]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid #56472b; pointer-events: none; }
+header[data-dashboard-bar] :is(.mono-command-search,.adm-search-trigger) :is(span,kbd),
+header[data-dashboard-bar] .ct-bar-search kbd { display: none; }
+header[data-dashboard-bar] .ct-bar-search { height: 44px; width: 44px; }
+header[data-dashboard-bar] .ct-bar-search > span {
+  pointer-events: none;
+  left: 6px;
+  border: none;
+  background: transparent;
+}
+header[data-dashboard-bar] .ct-bar-search svg { width: 18px; height: 18px; color: #a7a8ac; }
+header[data-dashboard-bar] .ct-bar-search input { opacity: 0; padding: 0; cursor: pointer; font-size: 16px; }
+header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] {
+  position: absolute;
+  inset-inline: 8px;
+  width: auto;
+  max-width: none;
+  z-index: 2;
+  background: #0d0e10;
+  box-shadow: 0 0 0 6px #0d0e10;
+}
+header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] input { opacity: 1; padding-inline: 42px 12px; cursor: text; }
+@media (max-width: 374px) {
+  :is(.ct-user-dashboard .cloudtix-workspace-frame,.ct-user-dashboard .mono-frame,.adm-workspace) > header[data-dashboard-bar]:is(.dashboard-topbar,.mono-topbar,.adm-topbar) { --bar-gap: 1px; padding-inline: 3px; }
+  header[data-dashboard-bar] button:is(.adm-profile,.ct-bar-profile) { padding: 0; gap: 2px; }
+}
+@media (min-width: 768px) {
+  :is(.ct-user-dashboard .cloudtix-workspace-frame,.ct-user-dashboard .mono-frame,.adm-workspace) > header[data-dashboard-bar]:is(.dashboard-topbar,.mono-topbar,.adm-topbar) {
+    grid-template-columns: 44px minmax(0,1fr) 44px minmax(0,1fr) 44px;
+    padding-inline: 18px;
+  }
+  header[data-dashboard-bar] :is(.adm-topbar-end,.ct-bar-actions,.mono-top-actions) { grid-column: 4 / 6; justify-self: end; }
+  header[data-dashboard-bar] .ct-bar-search[data-search-open="true"] { inset-inline: 50% auto; width: min(420px, 42%); transform: translateX(-50%); }
+}

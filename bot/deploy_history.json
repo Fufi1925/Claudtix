@@ -1,6 +1,42 @@
 {
  "commits": [
   {
+   "commit": "2f3c83fb1ee38e9a2279abfe24edf2982ef48b33",
+   "at": "1798647868",
+   "subject": "Discord-Serverbilder und Banner in KI verbinden anzeigen",
+   "body": "Im Konto unter KI verbinden zeigen die Auswahl und der ausgewählte Server dieselben Bilder wie die Serverübersicht. Beide Bereiche verwenden eine gemeinsame Bildkomponente. Fehlende Discord-Daten ergänzt die bestehende Bot-Liste. Zugriffsfilter bleiben bestehen.\n\n```diff\n- Die Serverauswahl zeigte nur Initialen und einfarbige Karten.\n+ Discord-Profilbilder und Banner kennzeichnen die Server auch nach der Auswahl.\n+ Ohne Banner färbt das Profilbild die Karte. Fehlt es ebenfalls, bleibt ein Initial.\n```\n\nTypeScript, git diff --check, account-stream und guild-picker-latency bestanden. Chromium mit simulierten CDN-Bildern bei 320, 360 und 1280 Pixeln prüfte Bildquellen, lange Namen und den Ausfall von Banner und Profilbild. Kein Test mit persönlichem Discord-Konto."
+  },
+  {
+   "commit": "1208b9c06ffc843366d2b022b466f0a8fdbb68bd",
+   "at": "1798647363",
+   "subject": "Serverliste und Serververwaltung an der Admin-Kopfzeile ausrichten",
+   "body": "```diff\n- Die mobile Serverliste blendete die Seitensuche aus, die Serververwaltung hatte eine andere Anordnung.\n+ Handy zeigt Menü, Titel, Lupe, Glocke, Coins und Profil in der Reihenfolge des Admin-Dashboards.\n+ Auf dem PC hat die Suche mehr Platz. In der separaten Serveransicht liegt die Sprachwahl im Profilmenü.\n```\n\nDie Lupe öffnet die Seiten- und Serversuche oder die bestehende Modulsuche. Die Coin-Anzeige bleibt an die Discord-Sitzung gebunden. Channel-Log-Vorlage ergänzt.\n\nGeprüft mit tsc --noEmit und git diff --check. Chromium mit Testdaten für Serverliste und beide Serverlayouts bei 320, 375, 430 und 1440 Pixeln ohne horizontalen Überlauf, Suchfokus und Profilmenü bei 375 Pixeln. Der erste mobile Admin-Übersichtstest meldete einen Klick-Timeout."
+  },
+  {
+   "commit": "493e7855a1043804f115ca7c9d9dcae6f1968615",
+   "at": "1798647126",
+   "subject": "Cloudy mit aktuellem Outfit ins Tourfenster holen",
+   "body": "Im Konto KI verbinden öffnen und Tour starten wählen. Cloudy fliegt vom bisherigen Platz zur Erklärung, bei reduzierter Bewegung erscheint die Figur direkt. Die schwebende Figur bleibt währenddessen ausgeblendet. Der Aufgabenstatus bleibt unberührt.\n\n```diff\n- Die Tour verwendete das Standardoutfit und einen eckigen Ausschnitt.\n- Am Rand der Übersicht konnten Textteile sichtbar bleiben.\n+ Cloudy übernimmt das aktuelle Outfit und fliegt ins Sheet.\n+ Abgerundete Ausschnitte markieren die Übersicht und die erste Serverzeile.\n+ Anleitung und Video stehen zusammen vor der zusätzlichen Verbindungshilfe.\n```\n\nTypeScript, git diff --check und account-stream.test.cjs bestanden. Isolierter Chromium-Test mit simuliertem Outfit und 19 Servern bei 320, 360 und 1280 Pixeln prüft Textsichtbarkeit, Buttons, Markierung und Serverzeilen. Kein Live-Kontotest."
+  },
+  {
+   "commit": "2d62f8dacd79e864a46b032bf6286f0b4b3b11ca",
+   "at": "1798646643",
+   "subject": "Cloudy erklärt KI verbinden in sechs Schritten und Serverzeilen wachsen mit",
+   "body": "Nach dem Laden eine Sekunde warten, dann Tour beginnen oder später über Tour starten aufrufen. Zurück, Weiter und Schließen erlauben eigenes Tempo. Die neue Tour erscheint einmal je Browser und Konto auch nach der früheren Einführung.\n\n```diff\n- Serverzeilen konnten sich überlappen und die Tour begann sofort.\n- Drei Hinweise ohne Cloudy und schwächerer Kontrast beim Weiterklicken.\n+ Flexible Serverzeilen und größere mobile Bedienelemente.\n+ Cloudy begrüßt dich nach dem Laden. Der Hintergrund wird weich ausgeblendet.\n+ Sechs Schritte auf Deutsch und Englisch mit wanderndem Rahmen und kontrastreichen Schaltflächen.\n```\n\nGeprüft mit TypeScript, git diff --check und account-stream.test.cjs. Isolierter Chromium-Test auf Deutsch mit 19 Testservern bei 320, 360 und 1280 Pixeln einschließlich Zeilenhöhe, Markierung, Buttonfarbe, Wiederaufruf und Escape. Keine echte Kopplung."
+  },
+  {
+   "commit": "e501f62cdb185f89739858c3ab05e9c3f86c28a6",
+   "at": "1798646056",
+   "subject": "KI verbinden mit geführter Einrichtung und Konto-Suche",
+   "body": "Im Konto nach dem Tab suchen. Die Tour erklärt Adresse, Code und Serverwahl beim ersten Besuch pro Konto und Browser. Überspringen oder später erneut starten. Die Serverliste zeigt Trefferzahl und IDs. Anleitung aktualisiert.\n\n```diff\n- Kontotabs wurden über die Liste geöffnet.\n- Die Serversuche filterte nur nach Namen. Die Einrichtung hatte einen kurzen Hinweis.\n+ Kontotabs lassen sich suchen und Server nach Namen oder ID filtern.\n+ Drei Schritte mit unscharfem Hintergrund und sichtbarer Markierung erklären die Einrichtung.\n+ Unter der Anleitung kündigt „Coming soon“ das Erklärvideo an.\n```\n\nGeprüft mit tsc --noEmit, account-stream.test.cjs und git diff --check. Isolierter Chromium-Test mit Testservern bei 360 und 1280 Pixeln für Tour, Position, Wiederaufruf, Escape und ID-Suche. Keine echte Kopplung."
+  },
+  {
+   "commit": "0118282eda0564977e2ea0a8e33b61a5043f0653",
+   "at": "1798643111",
+   "subject": "Rollen-Ping bei „Eigene Nachricht“ zurückgenommen",
+   "body": "Auf Wunsch wurde die gerade ergänzte Auswahl „Rolle pingen“ vollständig\nentfernt. Bot, Dashboard, Anleitung und Channel-Log-Vorlage entsprechen\nwieder dem Stand davor. Die Funktion war nie live.\n\nGeprüft: Abgleich mit dem vorherigen Stand ohne Unterschied, abgesehen vom\nÄnderungsarchiv.\n\n```diff\n- Auswahl „Rolle pingen“ und „Nur pingen, ohne Nachricht“\n+ „Eigene Nachricht“ wie vor dieser Ergänzung\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
    "commit": "886adae93e49b120c13cfb28280eeccb6fdb7cfe",
    "at": "1798642888",
    "subject": "Eigene Nachricht: Eine Rolle direkt unter der Nachricht pingen",

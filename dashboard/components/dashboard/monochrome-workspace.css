@@ -2132,17 +2132,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-
-[data-mono-dashboard] .mono-wallet button {
-  background: #202025 !important;
-  border-color: #35353c !important;
-  color: #aaa !important;
-  box-shadow: none !important;
-  font-size: 10px;
-  padding: 4px 8px;
-  min-height: 26px;
-}
-[data-mono-dashboard] .mono-wallet button svg {
-  width: 14px;
-  height: 14px;
-}

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
-import { ChevronLeft, ChevronRight, Cloud, Crown, Files, LifeBuoy, LockKeyhole, LogOut, Plug, Settings2, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import styles from "./ai-connect.module.css";
+import { Search, ChevronLeft, ChevronRight, Cloud, Crown, Files, LifeBuoy, LockKeyhole, LogOut, Plug, Settings2, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { AccountDialog, useAccountCopy } from "@/components/account-ui";
 
 const GROUPS = [
@@ -47,6 +48,8 @@ export function AccountWorkspace({ header, panels, values }: {
   values: Partial<Record<AccountSection, ReactNode>>;
 }) {
   const { en, t } = useAccountCopy();
+  const [query, setQuery] = useState("");
+  const matches = ([key,de,en]: Section) => [key,de,en,key === "ki-verbinden" ? "MCP ChatGPT Claude" : ""].some(label => label.toLowerCase().includes(query.trim().toLowerCase()));
   const [open, setOpen] = useState<AccountSection | null>(null);
   const [visited, setVisited] = useState<ReadonlySet<AccountSection>>(() => new Set(["profil"]));
   const [leaving, setLeaving] = useState(false);
@@ -115,7 +118,7 @@ export function AccountWorkspace({ header, panels, values }: {
     if (!list) return;
     const place = () => {
       const row = list.querySelector<HTMLElement>(`[data-section="${active}"]`);
-      if (!row) return;
+      if (!row) { delete list.dataset.marked; return; }
       list.style.setProperty("--mark-top", `${row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop}px`);
       list.style.setProperty("--mark-height", `${row.offsetHeight}px`);
       list.dataset.marked = "true";
@@ -124,7 +127,7 @@ export function AccountWorkspace({ header, panels, values }: {
     const resize = new ResizeObserver(place);
     resize.observe(list);
     return () => resize.disconnect();
-  }, [active, en]);
+  }, [active, en, query]);
 
   function back() {
     if (history.state?.ctAccountList) { history.back(); return; }
@@ -138,11 +141,16 @@ export function AccountWorkspace({ header, panels, values }: {
         {header}
         <nav ref={nav} aria-label={t("Kontobereiche", "Account sections")}>
           <span className="ct-mark" aria-hidden />
-          {GROUPS.map((group, index) => (
+          <label className={styles.find}>
+            <Search size={18} aria-hidden/>
+            <input type="search" aria-label={t("Tab suchen","Search tabs")} placeholder={t("Tab suchen …","Search tabs …")} value={query} onChange={event => setQuery(event.target.value)}/>
+          </label>
+          {!SECTIONS.some(matches) && <p role="status">{t("Kein Tab gefunden.","No matching tabs.")}</p>}
+          {GROUPS.map((group, index) => group.items.some(matches) && (
             <div className="ct-nav-group" key={index}>
               {group.title && <h2>{en ? group.title[1] : group.title[0]}</h2>}
               <ul>
-                {group.items.map(([key, de, english, Icon]) => {
+                {group.items.filter(matches).map(([key, de, english, Icon]) => {
                   const value = values[key];
                   return <li key={key}>
                     <a href={"#" + key} data-section={key} data-destructive={key === "gefahrenbereich" || undefined}

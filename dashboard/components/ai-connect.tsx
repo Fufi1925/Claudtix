@@ -1,10 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { Copy, Settings2, Check } from "lucide-react";
+import { ConnectTour } from "./connect-tour";
+import { Search, Film, ChevronRight, Copy, Settings2, Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import s from "./ai-connect.module.css";
 
-type Guild = { name: string; id: string };
+import { GuildArt, type GuildIdentity as Guild } from "./dashboard/guild-art";
 type Connection = {
   connected: boolean;
   ended?: string;
@@ -48,7 +49,7 @@ type Connection = {
 const endpoint = "https://cloudtix.vercel.app/api/mcp";
 const guide = "https://cloudtix.vercel.app/cloudtix-ai.json";
 
-export function AIConnect({ guilds }: { guilds: Guild[] }) {
+export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] }) {
   const { language } = useLanguage();
   const t = (de: string, en: string) => (language === "en" ? en : de);
   const [settings, showSettings] = useState(false);
@@ -288,26 +289,36 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
       "Some changes may have been saved. Check your server.",
     ),
   };
+  const term = filter.trim().toLowerCase();
+  const matchingGuilds = guilds.filter(g => g.name.toLowerCase().includes(term) || g.id.includes(term));
   return (
     <section className={`${s.root} ct-card`}>
       {!state?.connected && (
         <>
-          <p>
-            {t(
-              "MCP-Adresse hinzufügen und die KI nach dem Code fragen.",
-              "Add the MCP address and ask your assistant for a code.",
-            )}
-          </p>
+          <header className={s.overview} data-tour="overview">
+            <div>
+            <h2>{t("So verbindest du deine KI", "Connect your assistant")}</h2>
+            <p>{t("Adresse hinzufügen, Code anfordern und Server auswählen.", "Add the address, request a code and choose a server.")}</p>
+            </div>
+            {!guild && <ConnectTour storageKey={`ct:ai-tour-v2:${userId}`} t={t}/>}
+          </header>
+          <div className={s.setup}>
+          <h3>{t("1. MCP-Server hinzufügen","1. Add an MCP server")}</h3>
+          <p data-tour="settings">{t("Öffne die Einstellungen deiner KI. Füge unter „MCP“ oder „Connectors“ diese Adresse hinzu.", "Open your assistant’s settings and add this address under MCP or Connectors.")}</p>
           <div className={s.actions}>
-            <button onClick={() => copy(endpoint)}>
-              <Copy size={17} />
-              {t("MCP-Adresse kopieren", "Copy MCP address")}
+            <button data-tour="address" className={s.primary} onClick={() => copy(endpoint)}>
+              <Copy size={17} />{t("MCP-Adresse kopieren", "Copy MCP address")}
             </button>
-            <button onClick={() => copy(guide)}>
-              <Copy size={17} />
-              {t("Anleitung kopieren", "Copy guide URL")}
+            <button data-tour="guide" onClick={() => copy(guide)}>
+              <Copy size={17} />{t("Anleitungslink kopieren", "Copy guide URL")}
             </button>
           </div>
+          </div>
+          <div className={s.setup}>
+          <h3>{t("2. Frag deine KI im Chat", "2. Ask your assistant in chat")}</h3>
+          <blockquote data-tour="prompt" className={s.quote}>{t("„Gib mir einen Einmalcode für CloudTIX.“", "“Give me a CloudTIX pairing code.”")}</blockquote>
+          </div>
+          <div className={s.video}><Film size={22}/><strong>{t("Erklärvideo zur Einrichtung","Setup video")}</strong><small>{t("Demnächst", "Coming soon")}</small></div>
           <details>
             <summary>
               {t("Häufige Verbindungsabbrüche?", "Frequent disconnects?")}
@@ -332,12 +343,14 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
               {t("Schlüssel erstellen und kopieren", "Generate and copy key")}
             </button>
           </details>
+
         </>
       )}
       <hr />
       {!guild ? (
         <>
-          <h3>{t("Server auswählen", "Choose a server")}</h3>
+          <h3 data-tour={guilds.length ? undefined : "server"}>{t("3. Server auswählen", "3. Choose a server")}</h3>
+          <p>{t("Wähle den Discord-Server, den du mit deiner KI verwalten möchtest. Danach gibst du den Code ein.", "Choose the Discord server you want to manage. Then enter your code.")}</p>
           {guilds.length === 0 ? (
             <p>
               {t(
@@ -347,19 +360,17 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
             </p>
           ) : (
             <>
-              <input
-                aria-label={t("Server suchen", "Search servers")}
-                placeholder={t("Server suchen", "Search servers")}
-                value={filter}
-                onChange={(e) => search(e.target.value)}
-              />
+              <label className={s.find} data-tour="server">
+                <Search size={18} aria-hidden/>
+                <input type="search" aria-label={t("Server suchen", "Search servers")}
+                  placeholder={t("Servername oder ID", "Server name or ID")}
+                  value={filter} onChange={(e) => search(e.target.value)}/>
+              </label>
+              <small role="status">{matchingGuilds.length ? t(`${matchingGuilds.length} von ${guilds.length} Servern`, `${matchingGuilds.length} of ${guilds.length} servers`) : t("Kein Treffer. Prüfe den Namen oder die ID.", "No matches. Check the name or ID.")}</small>
               <div className={s.list}>
-                {guilds
-                  .filter((g) =>
-                    g.name.toLowerCase().includes(filter.toLowerCase()),
-                  )
-                  .map((g) => (
+                {matchingGuilds.map((g, index) => (
                     <button
+                      data-tour={index === 0 ? "list" : undefined}
                       key={g.id}
                       onClick={() => {
                         setGuild(g);
@@ -367,7 +378,8 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                         void run("status", g);
                       }}
                     >
-                      {g.name} <small>{g.id}</small>
+                      <GuildArt guild={g} avatar={s.avatar} cover={s.cover} glow={s.glow} />
+                      <span>{g.name}<small>ID {g.id}</small></span><ChevronRight size={18} aria-hidden/>
                     </button>
                   ))}
               </div>
@@ -376,9 +388,10 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
         </>
       ) : (
         <>
-          <div className={s.actions}>
+          <div className={s.selected}>
+            <GuildArt guild={guild} avatar={s.avatar} cover={s.cover} glow={s.glow} />
             <h3>
-              {guild.name} <small>{guild.id}</small>
+              {guild.name} <small>ID {guild.id}</small>
             </h3>
             <button
               disabled={busy}
@@ -579,7 +592,7 @@ export function AIConnect({ guilds }: { guilds: Guild[] }) {
                 )}
               </p>
               <label>
-                {t("Einmalcode", "Pairing code")}
+                {t("3. Einmalcode eingeben", "Pairing code")}
                 <input
                   autoComplete="off"
                   value={code}
