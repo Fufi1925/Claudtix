@@ -36,6 +36,18 @@ Unter [`/new-homepage-2027`](https://cloudtix.vercel.app/new-homepage-2027) steh
 
 Zum Übernehmen bindet `app/page.tsx` die Komponente `Homepage2027` ein.
 
+## Neue Homepage mit Himmel (Test)
+
+Unter [`/neue-homepage`](https://cloudtix.vercel.app/neue-homepage) steht ein weiterer Entwurf zum Ausprobieren. Die normale Startseite bleibt unverändert. Suchmaschinen nehmen die Testseite nicht auf.
+
+- **Hell und dunkel:** Der Schalter oben im Menü gilt wie überall für Website und Dashboard. Hell zeigt Tag und Abendrosa, dunkel Sternenhimmel und Abendrot. Beide Farbsätze stehen am Anfang von `components/home/homepage-sky.module.css`. Reines Schwarz kommt nicht vor.
+- **Dateien:** `components/home/homepage-sky.tsx`, die Adresse steht in `lib/home-sky.ts`.
+- **Bilder:** `public/images/home-sky/`, je Modus vier Himmel in zwei Breiten. Geladen wird nur der aktive Modus. Quellen sind dieselben Fotos wie bei der Serverauswahl.
+- **Cloudy:** Er sitzt in jeder Szene und reagiert auf Antippen. Der fliegende Cloudy bleibt auf dieser Seite aus.
+- **Zahlen** kommen live vom Bot. Ohne Antwort zeigt die Seite keine. Fragen und Antworten stammen aus `new-homepage.tsx`.
+
+Zum Übernehmen bindet `app/page.tsx` die Komponente `HomepageSky` ein.
+
 ## Serverauswahl
 
 `/dashboard/guilds` begrüßt dich passend zur Uhrzeit deines Geräts.

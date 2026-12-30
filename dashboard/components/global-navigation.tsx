@@ -14,6 +14,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { HOME_2027_PATH } from "@/lib/home-2027";
+import { HOME_SKY_PATH } from "@/lib/home-sky";
 import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
 
@@ -39,10 +40,11 @@ export function GlobalNavigation() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [active, setActive] = useState("");
-  // The test homepage uses the same sections, so its links stay on that page.
-  const preview = pathname === HOME_2027_PATH;
+  // Test homepages keep section links on their own address.
+  const sky = pathname === HOME_SKY_PATH;
+  const preview = pathname === HOME_2027_PATH || sky;
   const homepage = pathname === "/" || preview;
-  const home = preview ? HOME_2027_PATH : "/";
+  const home = preview ? pathname : "/";
   const [scrolled, setScrolled] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
@@ -51,7 +53,7 @@ export function GlobalNavigation() {
       ? [
           { href: dashboardHref, label: "Dashboard" },
           { href: `${home}#cloudy`, label: "Cloudy" },
-          { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
+          { href: sky ? "/docs" : `${home}#setup`, label: copy("Einrichtung", "Setup") },
           { href: `${home}#premium`, label: "Premium" },
           { href: `${home}#faq`, label: "FAQ" },
         ]
@@ -74,9 +76,9 @@ export function GlobalNavigation() {
         ];
 
   const menuLinks = homepage ? [
-    { href: `${home}#features`, label: "Features" },
+    { href: `${home}#${sky ? "tickets" : "features"}`, label: "Features" },
     { href: `${home}#cloudy`, label: "Cloudy" },
-    { href: `${home}#setup`, label: copy("Einrichtung", "Setup") },
+    ...(sky ? [] : [{ href: `${home}#setup`, label: copy("Einrichtung", "Setup") }]),
     { href: `${home}#premium`, label: "Premium" },
     { href: `${home}#faq`, label: "FAQ" },
     { href: "/growth", label: copy("Wachstum", "Growth") },
@@ -162,7 +164,8 @@ export function GlobalNavigation() {
   return (
     <>
       <div className={styles.spacer} aria-hidden="true" />
-      <header className={styles.header} data-clear={preview && !scrolled ? "true" : undefined} data-no-translate>
+      <header className={styles.header} data-clear={preview && !scrolled ? "true" : undefined}
+        data-sky={sky ? "true" : undefined} data-theme-fixed={sky && !scrolled ? "" : undefined} data-no-translate>
         <nav
           className={styles.bar}
           data-dashboard={String(pathname.startsWith("/dashboard"))}
@@ -181,7 +184,7 @@ export function GlobalNavigation() {
           <div className={styles.links}>{navLinks()}</div>
           <div className={styles.actions}>
             <div className={styles.theme}>
-              <ThemeToggle embedded compact />
+              <ThemeToggle embedded compact={!sky} />
             </div>
             <div className={styles.language}>
               <LanguageSwitcher compactLabel />

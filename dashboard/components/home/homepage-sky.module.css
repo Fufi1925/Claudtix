@@ -1,0 +1,663 @@
+/* One day, two skies. Dark mode is the same day at night. Colours live in the variables. */
+.home {
+  --page: #17152e;
+  --ink: #fff;
+  --soft: #d5daf0;
+  --card: #262b52;
+  --card-soft: #b9c0e2;
+  --line: #ffffff29;
+  --solid: #fff;
+  --on-solid: #1b2145;
+  --veil: 11 16 44;
+  --lift: 0 24px 50px #0a0c2455;
+  --hero: 1040px;
+  --gap: clamp(20px, 4.45vw, 64px);
+  --sky-hero: url("/images/home-sky/dark-hero-2200.webp");
+  --sky-clouds: url("/images/home-sky/dark-clouds-2200.webp");
+  --sky-sunset: url("/images/home-sky/dark-sunset-2200.webp");
+  --sky-night: url("/images/home-sky/dark-night-2200.webp");
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  margin-top: calc(-1 * var(--global-nav-height, 86px));
+  background: var(--page);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 400 18px/1.5 var(--font-home-sky), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:global(html[data-theme="light"]) .home {
+  --page: #fbf2f6;
+  --ink: #14233f;
+  --soft: #33435f;
+  --card: #fff;
+  --card-soft: #50607c;
+  --line: #14233f24;
+  --solid: #14233f;
+  --on-solid: #fff;
+  --veil: 18 63 133;
+  --lift: 0 2px 0 #14233f12, 0 22px 50px #2a3a6424;
+  --sky-hero: url("/images/home-sky/light-hero-2200.webp");
+  --sky-clouds: url("/images/home-sky/light-clouds-2200.webp");
+  --sky-sunset: url("/images/home-sky/light-sunset-2200.webp");
+  --sky-night: url("/images/home-sky/light-night-2200.webp");
+  color-scheme: light;
+}
+.home *,
+.home *::before {
+  box-sizing: border-box;
+}
+.home section[id] {
+  scroll-margin-top: 110px;
+}
+.home :is(a, button, summary):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.home h2 {
+  font-size: clamp(42px, 4.9vw, 70px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.daytime,
+.evening {
+  position: relative;
+}
+.hero,
+.moment,
+.plans,
+.faq,
+.end,
+.footer {
+  position: relative;
+  width: 100%;
+  max-width: calc(1312px + 2 * var(--gap));
+  margin-inline: auto;
+  padding-inline: var(--gap);
+}
+
+/* Skies. Every edge fades out, so no picture ends in a line. */
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  background-position: 50% 0;
+  background-size: cover;
+  pointer-events: none;
+}
+.heroSky {
+  top: 0;
+  height: calc(var(--hero) + 130px);
+  background-image: var(--sky-hero);
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.heroSky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(var(--veil) / 0.45), transparent 200px),
+    radial-gradient(72% 46% at 12% 66%, rgb(var(--veil) / 0.72), rgb(var(--veil) / 0.32) 55%, transparent 80%),
+    radial-gradient(48% 32% at 90% 58%, rgb(var(--veil) / 0.72), rgb(var(--veil) / 0.34) 55%, transparent 84%);
+}
+.clouds {
+  top: calc(var(--hero) - 240px);
+  bottom: -330px;
+  background-image: var(--sky-clouds);
+  mask-image: linear-gradient(transparent, #000 330px, #000 calc(100% - 400px), transparent);
+}
+.sunset {
+  top: -230px;
+  height: 1340px;
+  background-image: var(--sky-sunset);
+  mask-image: linear-gradient(transparent, #000 340px, #000 72%, transparent);
+}
+.night {
+  top: 770px;
+  bottom: 0;
+  background-image: var(--sky-night);
+  mask-image: linear-gradient(transparent, #000 220px);
+}
+
+/* Start */
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--hero);
+  padding-top: 158px;
+  padding-bottom: 150px;
+  color: #fff;
+}
+.word {
+  position: relative;
+  align-self: center;
+  font-size: min(22.1vw, 318px);
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.038em;
+  white-space: nowrap;
+  user-select: none;
+}
+.intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+.intro h1 {
+  font-size: clamp(42px, 4.6vw, 66px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.intro p {
+  max-width: 27em;
+  margin: 18px 0 26px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.primary,
+.glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 28px;
+  border-radius: 14px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font-weight: 640;
+  transition: transform 0.18s;
+}
+.primary svg {
+  transition: transform 0.18s;
+}
+.hero .primary {
+  background: #fff;
+  color: #14233f;
+}
+.glass {
+  border: 1px solid #ffffff66;
+  background: rgb(var(--veil) / 0.42);
+  color: #fff;
+}
+.numbers {
+  display: flex;
+  gap: 44px;
+  min-height: 80px;
+  margin-bottom: 110px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.numbers[data-ready="true"] {
+  opacity: 1;
+}
+.numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.numbers dd {
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.numbers dt {
+  font-weight: 540;
+}
+
+/* Cloudy */
+.pet {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 9px 12px #0a1c4440);
+  transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.pet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pet[data-tapped="true"] {
+  transform: translateY(-10px) rotate(-3deg);
+}
+.onWord {
+  width: 0.54em;
+  left: 1.402em;
+  top: -0.085em;
+}
+.right,
+.left {
+  width: 166px;
+  bottom: calc(100% - 9px);
+}
+.right {
+  right: 52px;
+}
+.left {
+  left: 48px;
+}
+
+/* Moments of the day */
+.moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
+  gap: 64px;
+  align-items: center;
+  padding-block: 150px;
+}
+.daytime .moment + .moment {
+  padding-top: 130px;
+}
+.moment[data-flip="true"] {
+  grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+}
+.moment[data-flip="true"] .story {
+  order: 2;
+}
+.story time {
+  display: inline-block;
+  margin-bottom: 22px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font-size: 22px;
+  font-weight: 640;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.story p {
+  max-width: 26em;
+  margin-top: 18px;
+  color: var(--soft);
+  font-size: 21px;
+}
+.stage {
+  position: relative;
+}
+.card {
+  margin: 0;
+  padding: 12px 32px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  list-style: none;
+}
+.card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+}
+.card li:last-child {
+  border: 0;
+}
+.card strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.card :is(small, li > span) {
+  color: var(--card-soft);
+  font-size: 18px;
+}
+.card li > span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.player {
+  padding: 32px;
+}
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 96px;
+  margin: 18px 0 8px;
+}
+.wave i {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--ink);
+  opacity: 0.28;
+}
+.wave i[data-played="true"] {
+  opacity: 1;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 14px;
+}
+.controls span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+/* Free and Premium */
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 60px;
+  max-width: 1312px;
+  width: calc(100% - 2 * var(--gap));
+  margin-top: 30px;
+  padding: 56px 56px 40px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+.plans h2 {
+  margin-bottom: 26px;
+  font-size: clamp(38px, 3.6vw, 52px);
+}
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+.plans table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 19px;
+}
+.plans :is(th, td) {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 620;
+}
+.plans thead :is(th, td) {
+  padding-top: 4px;
+  color: var(--card-soft);
+  font-size: 17px;
+}
+.plans tbody th {
+  padding-right: 14px;
+  font-weight: 450;
+}
+.plans :is(td, thead th):not(:first-child) {
+  width: 22%;
+}
+
+/* Questions */
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 60px;
+  padding-top: 140px;
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 76px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary svg {
+  flex: none;
+  transition: transform 0.2s;
+}
+.faq details[open] summary svg {
+  transform: rotate(45deg);
+}
+.faq details p {
+  max-width: 36em;
+  padding-bottom: 26px;
+  color: var(--soft);
+}
+
+/* End */
+.end {
+  padding-top: 150px;
+}
+.end h2 {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(46px, 7.2vw, 104px);
+}
+.end .actions {
+  gap: 14px 28px;
+  margin-top: 38px;
+}
+.beside {
+  width: 160px;
+  right: calc(var(--gap) + 180px);
+  top: 200px;
+}
+.footer {
+  margin-top: 110px;
+  padding-bottom: 40px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 28px;
+}
+.footer nav:first-child {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.footer :is(a, strong) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer strong {
+  margin-right: auto;
+  color: var(--ink);
+  font-weight: 650;
+}
+.footer p {
+  margin-top: 10px;
+}
+.footer p a {
+  margin-left: 8px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .primary:hover svg {
+    transform: translateX(4px);
+  }
+  .footer a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .home {
+    --hero: 900px;
+  }
+  .numbers {
+    margin-bottom: 0;
+  }
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 34px;
+  }
+  .hero {
+    height: auto;
+    min-height: var(--hero);
+    gap: 60px;
+    padding-top: 150px;
+    padding-bottom: 110px;
+  }
+  .moment,
+  .moment[data-flip="true"],
+  .plans,
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moment {
+    gap: 150px;
+    padding-block: 80px;
+  }
+  .daytime .moment + .moment {
+    padding-top: 80px;
+  }
+  .moment[data-flip="true"] .story {
+    order: 0;
+  }
+  .plans,
+  .faq {
+    gap: 30px;
+  }
+  .faq {
+    padding-top: 100px;
+  }
+  .beside {
+    right: var(--gap);
+    top: 40px;
+    width: 130px;
+  }
+}
+@media (max-width: 620px) {
+  .home {
+    --hero: 800px;
+    --sky-hero: url("/images/home-sky/dark-hero-1100.webp");
+    --sky-clouds: url("/images/home-sky/dark-clouds-1100.webp");
+    --sky-sunset: url("/images/home-sky/dark-sunset-1100.webp");
+    --sky-night: url("/images/home-sky/dark-night-1100.webp");
+  }
+  :global(html[data-theme="light"]) .home {
+    --sky-hero: url("/images/home-sky/light-hero-1100.webp");
+    --sky-clouds: url("/images/home-sky/light-clouds-1100.webp");
+    --sky-sunset: url("/images/home-sky/light-sunset-1100.webp");
+    --sky-night: url("/images/home-sky/light-night-1100.webp");
+  }
+  .word {
+    font-size: 22.4vw;
+  }
+  .onWord {
+    width: 0.7em;
+    left: 1.32em;
+    top: -0.245em;
+  }
+  .hero .actions,
+  .hero .primary,
+  .hero .glass {
+    width: 100%;
+  }
+  .intro > div {
+    width: 100%;
+  }
+  .numbers {
+    margin-bottom: 0;
+    gap: 26px;
+  }
+  .numbers dd {
+    font-size: 36px;
+  }
+  .numbers dt {
+    font-size: 16px;
+  }
+  .moment {
+    gap: 130px;
+  }
+  .right,
+  .left {
+    width: 140px;
+  }
+  .right {
+    right: 22px;
+  }
+  .left {
+    left: 22px;
+  }
+  .card {
+    padding: 8px 20px;
+  }
+  .card strong {
+    font-size: 19px;
+  }
+  .card :is(small, li > span) {
+    font-size: 16px;
+  }
+  .player {
+    padding: 24px 20px;
+  }
+  .wave {
+    gap: 3px;
+  }
+  .controls {
+    gap: 22px;
+  }
+  .plans {
+    padding: 32px 22px 18px;
+  }
+  .plans table {
+    font-size: 17px;
+  }
+  .plans thead :is(th, td) {
+    font-size: 15px;
+  }
+  .plans :is(td, thead th):not(:first-child) {
+    width: 25%;
+  }
+  .footer strong {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet,
+  .primary,
+  .primary svg,
+  .numbers,
+  .faq summary svg {
+    transition: none;
+  }
+}

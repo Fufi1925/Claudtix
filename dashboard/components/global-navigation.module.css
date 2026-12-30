@@ -394,3 +394,91 @@
   .drawer a, .drawer button, .drawer svg { transition: none; }
   .drawerClose:hover, .drawerActions > a:hover, .drawerLinks > a:hover > svg { transform: none; }
 }
+
+/* Sky homepage: one switch for light and dark, white on the sky, navy once scrolled. */
+.header[data-sky="true"] .bar {
+  max-width: 1348px;
+}
+.header[data-sky="true"] .theme > div {
+  border: 0;
+  padding: 0;
+  background: #ffffff33;
+  box-shadow: none;
+}
+.header[data-sky="true"] .theme button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: inherit;
+}
+.header[data-sky="true"] .theme button[aria-pressed="true"] {
+  background: #fff;
+  color: #14233f;
+}
+.header[data-sky="true"] :is(.links a, .invite, .login) {
+  font-size: 15px;
+}
+.header[data-sky="true"] :is(.links a, .invite, .login, .language > div > button, .menuButton) {
+  min-height: 44px;
+}
+.header[data-sky="true"] .menuButton {
+  width: 44px;
+}
+.header[data-sky="true"][data-clear="true"] :is(.links a, .language > div > button, .menuButton, .account) {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+.header[data-sky="true"][data-clear="true"] :is(.links a:hover, .language > div > button:hover, .menuButton:hover) {
+  background: #ffffff29;
+}
+.header[data-sky="true"][data-clear="true"] .login {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+.header[data-sky="true"][data-clear="true"] .invite {
+  border-color: #fff;
+  background: #fff;
+  color: #14233f;
+}
+:global(html[data-theme="dark"]) .header[data-sky="true"]:not([data-clear]) .bar {
+  border-color: #ffffff24;
+  background: #1c2042f5;
+}
+:global(html[data-theme="dark"]) .header[data-sky="true"]:not([data-clear]) :is(.login, .language > div > button, .menuButton, .account) {
+  border-color: transparent;
+  background: #ffffff1f;
+  color: #fff;
+}
+:global(html[data-theme="dark"]) .header[data-sky="true"]:not([data-clear]) .invite {
+  border-color: #fff;
+  background: #fff;
+  color: #14233f;
+}
+@media (max-width: 600px) {
+  .header[data-sky="true"] .theme {
+    display: block;
+  }
+  .header[data-sky="true"] .theme button[aria-pressed="true"],
+  .header[data-sky="true"] .login svg {
+    display: none;
+  }
+  .header[data-sky="true"] .bar {
+    gap: 8px;
+  }
+  .header[data-sky="true"] .brand {
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .header[data-sky="true"] :is(.invite, .language) {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .header[data-sky="true"] .brand span {
+    display: none;
+  }
+}

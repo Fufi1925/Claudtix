@@ -1,6 +1,18 @@
 {
  "commits": [
   {
+   "commit": "10433122c02926cfaa813a50519fc84d5001ff28",
+   "at": "1798651657",
+   "subject": "Neuesten Stand übernehmen",
+   "body": "Übernimmt die aktuellen Änderungen aus main und führt beide Änderungsarchive vollständig zusammen.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
+   "commit": "7a234a82439773e7d9ef763480d1c78ece11a76f",
+   "at": "1798648134",
+   "subject": "Dashboard-Leisten mit freistehender Glocke und rundem Profilbild vereinheitlichen",
+   "body": "```diff\n- Die Kopfzeilen hatten unterschiedliche Bedienelemente und auf dem PC zusätzliche Profiltexte.\n+ Glocke und Profil stehen ohne Hintergrund, Umrandung oder Schatten neben der goldenen Coin-Anzeige.\n+ Am PC sitzt die Lupe mittig. Das Menü schaltet die Seitenleiste um.\n```\n\nName, Rolle und persönliche Einstellungen sind über das Profil erreichbar. Gemeinsame Gestaltung für Serverliste, Serververwaltung und Admin-Bereich, größere Coin-Bedienfläche und Channel-Log-Vorlage.\n\nTypeScript und git diff --check erfolgreich. Chromium mit Testdaten bei 320, 375, 430 und 1440 Pixeln auf transparente Schaltflächen und Überlauf geprüft. Suchfokus und Profilmenü bei 375 Pixeln geprüft."
+  },
+  {
    "commit": "2f3c83fb1ee38e9a2279abfe24edf2982ef48b33",
    "at": "1798647868",
    "subject": "Discord-Serverbilder und Banner in KI verbinden anzeigen",

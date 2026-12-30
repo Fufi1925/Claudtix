@@ -1,0 +1,29 @@
+require('./security-fixture.cjs');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { HOME_SKY_PATH } = require('../lib/home-sky.ts');
+const { publicPageDesign } = require('../lib/public-page-design.ts');
+const { previewByPath } = require('../lib/link-previews.ts');
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+test('the sky homepage has its own hidden address and leaves the current one alone', () => {
+  assert.ok(fs.existsSync(path.join(__dirname, '../app', HOME_SKY_PATH, 'page.tsx')));
+  assert.equal(publicPageDesign(HOME_SKY_PATH), 'home');
+  assert.equal(previewByPath(HOME_SKY_PATH), undefined, 'the sitemap lists every link preview page');
+  assert.match(read('app/neue-homepage/page.tsx'), /robots: NO_INDEX/);
+  assert.match(read('app/page.tsx'), /<NewHomepage \/>/);
+});
+test('light and dark each have every sky in both sizes', () => {
+  const css = read('components/home/homepage-sky.module.css');
+  const used = [...css.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1]);
+  const wanted = ['light', 'dark'].flatMap((mode) => ['hero', 'clouds', 'sunset', 'night'].flatMap((sky) =>
+    [1100, 2200].map((width) => `/images/home-sky/${mode}-${sky}-${width}.webp`)));
+  assert.deepEqual([...used].sort(), wanted.sort());
+  for (const file of used) assert.ok(fs.existsSync(path.join(__dirname, '../public', file)), file);
+});
+test('the page keeps every legal link, because the shared footer is hidden there', () => {
+  const page = read('components/home/homepage-sky.tsx');
+  for (const href of ['/imprint', '/privacy', '/terms', '/cookies', '/dashboard/premium/widerruf', '/legal']) assert.ok(page.includes(`"${href}"`), href);
+});

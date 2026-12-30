@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-sky-preview",label:"Channel Log · Homepage preview",
+    summary:"Try the new homepage design in light and dark mode.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} A new homepage to try"},
+      {type:"text",text:"{{emoji:cloud}} **Take a look.** Open https://cloudtix.vercel.app/neue-homepage and follow one day on a server, from the first ticket to a quiet night. The current homepage stays as it is."},
+      {type:"text",text:"{{emoji:star}} **Light or dark.** The sun and moon switch at the top changes the whole sky. Your choice also applies to the dashboard."},
+      {type:"text",text:"{{emoji:check}} **Say hi.** Tap any Cloudy on the page and he reacts."},
+    ],
+  },
+  {
     id:"dashboard-clean-icons",label:"Channel Log · Dashboard icons",
     summary:"A simpler dashboard header on phones and desktops.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",
