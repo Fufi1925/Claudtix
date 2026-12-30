@@ -4,6 +4,9 @@
 //   node tools/build_moderation_banners.cjs ban honeypot   nur diese Motive
 //   --out <Ordner>                                         anderer Zielordner
 //
+// Der Bot verlinkt die Dateien auf der Website (bot/utils/moderation_notices.py).
+// Bei geändertem Inhalt die Version im Dateinamen erhöhen, Discord merkt sich Bilder.
+//
 // Benötigt Playwright mit Chromium, ffmpeg, gifsicle (Pfad über GIFSICLE) und die
 // Schrift Inter. Die Symbole sind die SVG-Quellen des Emoji-Pakets „mono“.
 const fs = require('node:fs');
@@ -16,7 +19,7 @@ const root = path.resolve(__dirname, '..');
 const icons = path.join(root, 'bot/assets/emojis/cloudtix/mono/sources');
 const args = process.argv.slice(2);
 const flag = args.indexOf('--out');
-const output = flag >= 0 ? path.resolve(args.splice(flag, 2)[1]) : path.join(root, 'bot/assets/moderation');
+const output = flag >= 0 ? path.resolve(args.splice(flag, 2)[1]) : path.join(root, 'dashboard/public/moderation');
 
 // [heller Ton, dunkler Ton, Rahmen, Farbschein]
 const COLORS = {
@@ -123,7 +126,7 @@ async function render(browser, name, language) {
   const page = await browser.newPage({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
   await page.setContent(html(BANNERS[name], language));
   await page.evaluate(() => ready);
-  const target = path.join(output, `${name}-${language}-v1.gif`), raw = `${target}.raw.gif`;
+  const target = path.join(output, `${name}-${language}-v2.gif`), raw = `${target}.raw.gif`;
   const ffmpeg = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-c:v', 'png', '-framerate', `100/${DELAY}`, '-i', 'pipe:0',
     '-filter_complex', 'split[f][c];[c]palettegen=max_colors=200:stats_mode=full[p];[f][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
     '-loop', '0', raw], {stdio: ['pipe', 'inherit', 'inherit']});

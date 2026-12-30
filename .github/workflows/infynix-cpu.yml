@@ -62,6 +62,7 @@ on:
       - bot/utils/guild_delivery.py
       - bot/utils/gemini_api.py
       - bot/utils/dm_delivery.py
+      - bot/utils/moderation_notices.py
       - bot/utils/custom_command_panels.py
       - bot/cogs/events/custom_commands_service.py
       - bot/cogs/commands/supportqueue.py

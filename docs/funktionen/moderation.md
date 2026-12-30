@@ -40,7 +40,7 @@ Bei Bann, Kick, Timeout, Verwarnung und deren Aufhebung verschickt der Bot eine 
 
 Sind Direktnachrichten geschlossen, wird die Aktion trotzdem ausgeführt.
 
-Jede Nachricht hat ein animiertes Banner in der Sprache des Mitglieds. Rot steht für Bann und Honeypot, Orange für Kick und Verwarnung, Blau für Stummschaltung und Grün für alles, was aufgehoben oder gelöscht wurde. Neu erzeugen: `node tools/build_moderation_banners.cjs`.
+Jede Nachricht hat ein animiertes Banner in der Sprache des Mitglieds. Rot steht für Bann und Honeypot, Orange für Kick und Verwarnung, Blau für Stummschaltung und Grün für alles, was aufgehoben oder gelöscht wurde. Die Banner liegen auf der Website. Ist sie nicht erreichbar, schickt der Bot sein lokales Ersatzbild mit. Neu erzeugen: `node tools/build_moderation_banners.cjs`.
 
 ## Protokolle
 

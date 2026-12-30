@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "63013960114dabb886dc1edfd5b9c28b7ab4d445",
+   "at": "1798596815",
+   "subject": "Moderations-DMs mit neuen animierten Bannern im Kachelstil",
+   "body": "Die 18 Banner für Bann, Kick, Stummschaltung, Verwarnung, deren Aufhebung und\nHoneypot sind neu, je neun auf Deutsch und Englisch. Links stehen Logo,\nÜberschrift, rollende Kapsel und eine kurze Erklärung, rechts gleitet ein\nRaster aus Symbolkacheln mit einer großen Kachel davor. Alle zwei Sekunden\nerscheint ein neues Symbol. Jeder Anlass hat eine Farbe. Zu benutzen ist nichts,\nder Bot verschickt sie wie bisher in der Sprache des Mitglieds.\n\nNeu erzeugen: node tools/build_moderation_banners.cjs. Der alte Python-Bau und\nsein Symbolbild sind entfernt. Anleitung, Banner-Regel und Channel-Log-Vorlage\nsind ergänzt.\n\nDie Banner sind je rund 2,6 MB groß und passen nicht in das auf 6 MB begrenzte\nInfynix-Updatepaket. Sie stehen dort nicht in der Dateiliste und müssen für den\nlaufenden Bot gesondert eingespielt werden.\n\n```diff\n- Schwarzer Wolkenhintergrund mit einem schwebenden Symbol\n- Farbige Reste vom Nachbarsymbol in sechs Bannern\n+ Dunkler Hintergrund mit Farbschein, gleitendes Kachelraster und rollende Kapsel\n+ Drei wechselnde Symbole je Anlass und eine kurze Erklärung im Banner\n+ Keine Reste vom Nachbarsymbol mehr\n```\n\nDurchgeführte Prüfungen (lokal, kein Versand über Discord):\n- Alle 18 GIFs: 1000 x 400, 87 Bilder, 6,09 s, Endlosschleife ohne Sprung.\n- Einzelbilder aller neun Motive angesehen.\n- Alle vom Bot erwarteten Dateinamen vorhanden.\n- bot/tests/test_owner_commands.py: 12 bestanden.\n- Syntax der Channel-Log-Datei ohne Fehler, kein vollständiger Typcheck.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgF9nbizxCjSk6AtN2R"
+  },
+  {
    "commit": "8c755a3bc63a9f6c46a20461fccbf9bb46722e1b",
    "at": "1798596208",
    "subject": "Monochrome Navigation auf dem offiziellen Supportserver testen",
