@@ -2,9 +2,9 @@
 
 # Architektur
 
-CloudTIX besteht aus drei Teilen bei drei Anbietern: der Website auf Vercel, dem Bot auf Infynix und der Datenbank bei Aiven.
+CloudTIX besteht aus drei Teilen bei drei Anbietern: der Website auf Vercel, dem Bot auf Infynix und der Datenbank bei Enzonic.
 
-<p align="center"><img src="assets/grafik/architektur.svg" alt="Browser, Website auf Vercel, Bot auf Infynix und Datenbank bei Aiven" width="100%"></p>
+<p align="center"><img src="assets/grafik/architektur.svg" alt="Browser, Website auf Vercel, Bot auf Infynix und Datenbank bei Enzonic" width="100%"></p>
 
 ## Die Teile
 
@@ -13,7 +13,7 @@ CloudTIX besteht aus drei Teilen bei drei Anbietern: der Website auf Vercel, dem
 | Website und Dashboard | Next.js 16, React 19, TypeScript | `dashboard/` |
 | Bot | Python 3.11, discord.py 2 | `bot/cogs/`, `bot/core/` |
 | Schnittstelle | FastAPI unter `/api/v1` | `bot/api/` |
-| Datenbank | Aiven PostgreSQL | `bot/database/` |
+| Datenbank | Enzonic PostgreSQL | `bot/database/` |
 | Musik | Lavalink 4 | `lavalink/` |
 | Statusdienst | Cloudflare Workers mit D1 | `hosting/cloudflare-status/` |
 | Statusbot für Discord | Python, derzeit nicht in Betrieb | `statusbot/` |
@@ -34,7 +34,7 @@ Die Einzelheiten stehen unter [Sicherheit](../SECURITY.md).
 
 ## Daten
 
-Der Bot arbeitet mit SQLite, der verbindliche Stand liegt in PostgreSQL. Bestätigt wird eine Änderung erst, wenn Aiven sie gespeichert hat. Mehr dazu unter [Datenbank](betrieb/datenbank.md).
+Der Bot arbeitet mit SQLite, der verbindliche Stand liegt in PostgreSQL. Bestätigt wird eine Änderung erst, wenn Enzonic sie gespeichert hat. Mehr dazu unter [Datenbank](betrieb/datenbank.md).
 
 ## Beta Ticket-KI
 
@@ -65,7 +65,7 @@ Das Produkt heißt überall **CloudTIX**. Einige technische Namen stammen aus de
 |---|---|
 | `bot/university_bot.py`, `bot/core/universitybot.py`, `bot/cogs/universitybot/` | Der Infynix-Starter aktualisiert genau diese Pfade |
 | `UNIVERSITY_DISCORD_CLIENT_ID` und `…_SECRET` | In Vercel hinterlegt; `DISCORD_CLIENT_*` funktioniert ebenso |
-| `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` | Teil der Kennung, unter der die Daten bei Aiven liegen |
+| `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` | Teil der Kennung, unter der die Daten bei Enzonic liegen |
 | `src: university-bot` | Protokollwert für den [Template-Bot](betrieb/template-bot.md) |
 | `hosting/wispbyte/`, `CLOUDTIX_HOSTING_PROFILE=wispbyte` | Startprofil des Bots auf Infynix |
 

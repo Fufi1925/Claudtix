@@ -23,16 +23,18 @@ Trage in Discord vorher den Redirect `http://localhost:3000/api/auth/callback/di
 
 ## Daten
 
-Mit Aiven-Zugang nutzt der PC-Host denselben Datenbestand wie der Bot auf Infynix. Findet er mehrere Bestände, fragt er nach, statt zu raten. Ohne Aiven beginnt er mit leeren lokalen Daten.
+Für den gemeinsamen Datenbestand müssen PC-Host und Infynix-Bot dieselbe Enzonic-Datenbank und dieselbe Kennung (`CLOUDTIX_STORAGE_SCOPE`) verwenden. Findet er mehrere Bestände, fragt er nach, statt zu raten. Bei einer neuen Installation ohne PostgreSQL beginnt er mit leeren lokalen Daten.
 
 Die `.env` wird unter Windows verschlüsselt gespeichert. Lösche `%LOCALAPPDATA%\CloudTIX-PC-Host` nicht.
 
 ## Wenn etwas nicht klappt
 
+Die Fehlercodes mit `AIVEN_` gelten auch für die Verbindung zu Enzonic.
+
 | Meldung | Lösung |
 |---|---|
-| `AIVEN_CONNECTION` | Läuft die Datenbank bei Aiven, ist das Netz erlaubt? |
-| `AIVEN_AUTH`, `AIVEN_TLS` | Service-URI und Zertifikat neu aus Aiven kopieren |
+| `AIVEN_CONNECTION` | Ist die Datenbank bei Enzonic erreichbar und der Netzwerkzugriff erlaubt? |
+| `AIVEN_AUTH`, `AIVEN_TLS` | Verbindungsadresse und CA-Zertifikat mit den Angaben bei Enzonic abgleichen |
 | `AIVEN_DNS` | Internet und Namensauflösung prüfen |
 | Virtualisierung deaktiviert | VT-x, AMD-V oder SVM im BIOS einschalten |
 

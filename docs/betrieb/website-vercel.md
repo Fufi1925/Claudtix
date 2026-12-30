@@ -34,7 +34,7 @@ Eine Vorlage liegt in [`hosting/vercel/.env.example`](../../hosting/vercel/.env.
 | `OWNER_IDS` | Discord-IDs der Owner |
 | `CLOUDTIX_VERCEL_ACTIVATED` | `1` |
 
-Nicht auf Vercel gehören `TOKEN`, die Aiven-Zugangsdaten und private Zertifikatsschlüssel.
+Nicht auf Vercel gehören `TOKEN`, die Enzonic-Zugangsdaten und private Zertifikatsschlüssel.
 
 Geänderte Werte gelten erst nach einem neuen Deployment.
 
@@ -69,4 +69,4 @@ Die Antwortzeit des Bots steht unter `/api/status` als `latency_ms`. Liegt sie d
 
 - Vercel nimmt pro Anfrage höchstens 4,5 MB an. Größere Uploads brauchen einen anderen Weg.
 - Dauerhafte Verbindungen zu Discord und Lavalink laufen nur beim Bot.
-- Vercel speichert keine Dateien. Alles Dauerhafte liegt bei Aiven.
+- Vercel speichert keine Dateien. Der Bot speichert die Dashboard-Einstellungen dauerhaft bei Enzonic.

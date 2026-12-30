@@ -28,7 +28,7 @@ Die Kurzfassung für alle, die CloudTIX ausrollen oder einen Fehler suchen.
 
 | Was du siehst | Woran es meist liegt |
 |---|---|
-| Website lädt, Dashboard zeigt „Verbindung wird wiederhergestellt“ | Bot startet neu oder Aiven ist kurz nicht erreichbar |
+| Website lädt, Dashboard zeigt „Verbindung wird wiederhergestellt“ | Bot startet neu oder Enzonic ist kurz nicht erreichbar |
 | Anmeldung scheitert | Redirect fehlt im Discord Developer Portal oder `NEXTAUTH_URL` stimmt nicht |
 | Dashboard meldet 503 direkt nach einem Schlüsselwechsel | `DASHBOARD_API_KEY` oder `INTERNAL_ACTOR_SECRET` sind auf Vercel und Infynix verschieden |
 | Neue Funktion fehlt im Dashboard oder zeigt einen Update-Hinweis | Der Bot läuft noch mit einer älteren `start.py` |

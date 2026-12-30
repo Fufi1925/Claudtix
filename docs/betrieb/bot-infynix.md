@@ -57,7 +57,7 @@ Eine Vorlage liegt in [`hosting/wispbyte/.env.example`](../../hosting/wispbyte/.
 
 ## Wenn etwas ausfällt
 
-- **Aiven nicht erreichbar:** Der Bot schließt defekte Verbindungen und versucht es mit wachsenden Pausen erneut. Er schreibt in der Zeit nicht heimlich lokal weiter.
+- **Enzonic nicht erreichbar:** Der Bot schließt defekte Verbindungen und versucht es mit wachsenden Pausen erneut. Er schreibt in der Zeit nicht heimlich lokal weiter.
 - **Musikserver fehlt:** Alle anderen Funktionen laufen weiter.
 - **Ein fehlerhafter eigener Befehl:** Er wird übersprungen und protokolliert, der Rest startet normal.
 

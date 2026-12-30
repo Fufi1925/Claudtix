@@ -2,24 +2,26 @@
 
 # Datenbank
 
-Die Daten von CloudTIX liegen bei **Aiven** in einer PostgreSQL-Datenbank. Sie ist der verbindliche Speicher. Auf Infynix liegen nur Arbeits- und Rückfallkopien.
+Die Daten von CloudTIX liegen bei **Enzonic** in einer PostgreSQL-Datenbank. Sie ist der verbindliche Speicher. Auf Infynix liegen nur Arbeits- und Rückfallkopien.
 
-<p align="center"><img src="../assets/grafik/speicher.svg" alt="Änderung, geänderte Blöcke, Bestätigung durch Aiven, lokale Kopie" width="100%"></p>
+<p align="center"><img src="../assets/grafik/speicher.svg" alt="Änderung, geänderte Blöcke, Bestätigung durch Enzonic, lokale Kopie" width="100%"></p>
 
 ## So funktioniert es
 
 - Der Bot nutzt weiter SQLite für seine Abfragen, jede Funktion hat eine eigene Datei unter `db/`.
 - In PostgreSQL liegen diese Dateien als Blöcke zu 4 KiB, mit Version und Prüfsumme.
 - Bei einer Änderung werden nur die betroffenen Blöcke übertragen, alle zusammen in einer Transaktion.
-- Bestätigt wird erst, wenn Aiven gespeichert hat. Fällt die Verbindung aus, meldet das Dashboard einen Fehler, statt Daten still lokal abzulegen.
+- Bestätigt wird erst, wenn Enzonic gespeichert hat. Fällt die Verbindung aus, meldet das Dashboard einen Fehler, statt Daten still lokal abzulegen.
 
 Unter den lokalen Pfaden stehen danach nur Verweise. Lesbare Rückfallkopien liegen in `DATA_DIR/backups/pg-current/`.
 
 ## Verbindung
 
+Seit dem Wechsel von Aiven zu Enzonic am 29. November 2026 verwendet der Bot weiterhin die Variablennamen mit `AIVEN_`. Trage dort die Verbindungsdaten von Enzonic ein.
+
 | Variable | Inhalt |
 |---|---|
-| `AIVEN_DATABASE_URL` | Vollständige Service-URI aus Aiven, inklusive Benutzer und Passwort |
+| `AIVEN_DATABASE_URL` | Vollständige PostgreSQL-URI von Enzonic, inklusive Benutzer und Passwort |
 | `AIVEN_CA_CERT` | CA-Zertifikat im PEM-Format, mehrzeilig oder mit `\n` |
 | `CLOUDTIX_STORAGE_SCOPE` | Kennung des Datenbestands |
 
@@ -28,7 +30,7 @@ Alle drei gehören nur zum Bot auf Infynix. Die Verbindung prüft Zertifikat und
 > [!WARNING]
 > Die Kennung entscheidet, welchen Datenbestand der Bot öffnet. Ältere Installationen leiten sie aus `RAILWAY_ENVIRONMENT_ID` und `RAILWAY_SERVICE_ID` ab. Diese beiden Werte deshalb behalten, auch wenn der frühere Anbieter nicht mehr genutzt wird.
 
-Die Verbindung lässt sich lesend prüfen:
+Das Prüfskript hat seinen alten Namen behalten. Es prüft die konfigurierte Verbindung und gibt die belegte Datenbankgröße in Bytes unter `aiven.database_bytes` aus. Das Speicherlimit findest du im gebuchten Tarif bei Enzonic.
 
 ```bash
 python tools/aiven_readiness.py --check-aiven

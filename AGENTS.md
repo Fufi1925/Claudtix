@@ -8,7 +8,7 @@
   Dienstadresse und Konto-IDs nicht ins Repository schreiben.
 - Bot, Schnittstelle und Musikserver laufen auf **Infynix**, dem
   offiziellen Hosting-Partner. **Railway wird nicht mehr genutzt.**
-- Verbindlicher Speicher ist **Aiven PostgreSQL**. Auf Infynix liegen nur
+- Verbindlicher Speicher ist **Enzonic PostgreSQL**. Auf Infynix liegen nur
   Arbeits- und Rückfallkopien.
 - Technische Namen aus der Anfangszeit nicht umbenennen, laufende
   Installationen brauchen sie: `bot/university_bot.py`,
