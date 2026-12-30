@@ -3,11 +3,10 @@
 import { useWebsiteLocale, websiteLocale } from "@/lib/i18n/locale";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { GuildArt } from "./guild-art";
 import Link, { useLinkStatus } from "next/link";
 import { ChevronRight, Crown, ExternalLink, Search, Star, X } from "lucide-react";
 import { compareGuildMembers } from "@/lib/guild-sorting";
-import { guildIconUrl } from "@/lib/guild-icon";
 import { useFavoriteServer } from "@/lib/favorite-server";
 import { FavoriteServer } from "@/components/dashboard/favorite-server";
 import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
@@ -38,30 +37,9 @@ function ServerCard({
   onFavorite: (guildId: string) => void;
 }) {
   const { language } = useLanguage();
-  const [brokenIcon, setBrokenIcon] = useState("");
-  const [brokenBanner, setBrokenBanner] = useState("");
-  const banner = guild.banner && /^(?:a_)?[a-f0-9]{32}$/i.test(guild.banner)
-    ? `https://cdn.discordapp.com/banners/${guild.id}/${guild.banner}.webp?size=1024`
-    : "";
-  const src = guildIconUrl(guild);
   const contents = (
     <>
-      {banner && banner !== brokenBanner && (
-        <Image className="sh-cover" src={banner} alt="" width={1024} height={576}
-          unoptimized onError={() => setBrokenBanner(banner)} />
-      )}
-      {/* Without a banner the icon lends the card its colours. */}
-      {!(banner && banner !== brokenBanner) && src && src !== brokenIcon && (
-        <Image className="sh-glow" src={src} alt="" width={64} height={64} unoptimized />
-      )}
-      <div className="ct-server-avatar">
-        {src && src !== brokenIcon ? (
-          <Image src={src} alt="" width={64} height={64} unoptimized onError={() => setBrokenIcon(src)} />
-        ) : (
-          <b aria-hidden="true">{Array.from(guild.name)[0]?.toUpperCase()}</b>
-        )}
-
-      </div>
+      <GuildArt guild={guild} />
       <div className="ct-server-copy">
         <h3 data-no-translate dir="auto">
           {guild.name}

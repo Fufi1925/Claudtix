@@ -5,7 +5,7 @@ import { Search, Film, ChevronRight, Copy, Settings2, Check } from "lucide-react
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import s from "./ai-connect.module.css";
 
-type Guild = { name: string; id: string };
+import { GuildArt, type GuildIdentity as Guild } from "./dashboard/guild-art";
 type Connection = {
   connected: boolean;
   ended?: string;
@@ -378,7 +378,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
                         void run("status", g);
                       }}
                     >
-                      <span className={s.avatar} aria-hidden>{Array.from(g.name.replace(/[^\p{L}\p{N}]/gu, ""))[0]?.toUpperCase() || "#"}</span>
+                      <GuildArt guild={g} avatar={s.avatar} cover={s.cover} glow={s.glow} />
                       <span>{g.name}<small>ID {g.id}</small></span><ChevronRight size={18} aria-hidden/>
                     </button>
                   ))}
@@ -388,9 +388,10 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
         </>
       ) : (
         <>
-          <div className={s.actions}>
+          <div className={s.selected}>
+            <GuildArt guild={guild} avatar={s.avatar} cover={s.cover} glow={s.glow} />
             <h3>
-              {guild.name} <small>{guild.id}</small>
+              {guild.name} <small>ID {guild.id}</small>
             </h3>
             <button
               disabled={busy}

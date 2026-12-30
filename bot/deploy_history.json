@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "1208b9c06ffc843366d2b022b466f0a8fdbb68bd",
+   "at": "1798647363",
+   "subject": "Serverliste und Serververwaltung an der Admin-Kopfzeile ausrichten",
+   "body": "```diff\n- Die mobile Serverliste blendete die Seitensuche aus, die Serververwaltung hatte eine andere Anordnung.\n+ Handy zeigt Menü, Titel, Lupe, Glocke, Coins und Profil in der Reihenfolge des Admin-Dashboards.\n+ Auf dem PC hat die Suche mehr Platz. In der separaten Serveransicht liegt die Sprachwahl im Profilmenü.\n```\n\nDie Lupe öffnet die Seiten- und Serversuche oder die bestehende Modulsuche. Die Coin-Anzeige bleibt an die Discord-Sitzung gebunden. Channel-Log-Vorlage ergänzt.\n\nGeprüft mit tsc --noEmit und git diff --check. Chromium mit Testdaten für Serverliste und beide Serverlayouts bei 320, 375, 430 und 1440 Pixeln ohne horizontalen Überlauf, Suchfokus und Profilmenü bei 375 Pixeln. Der erste mobile Admin-Übersichtstest meldete einen Klick-Timeout."
+  },
+  {
    "commit": "493e7855a1043804f115ca7c9d9dcae6f1968615",
    "at": "1798647126",
    "subject": "Cloudy mit aktuellem Outfit ins Tourfenster holen",

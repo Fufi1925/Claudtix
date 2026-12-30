@@ -17,7 +17,7 @@ test('account navigation streams before Discord and a slow premium request does 
     AccountOverview: ({stats,servers}) => React.createElement('section',null,'Level '+stats.highest_level,servers),
     AccountServers: ({connected}) => 'Servers '+connected,
     AccountPremiumPanel: () => 'Premium resolved',
-    AIConnect: ({guilds}) => 'Choices '+guilds.map(g => g.name).join(','),
+    AIConnect: ({guilds}) => 'Choices '+guilds.map(g => g.name).join(',')+' '+guilds[0].icon+' '+guilds[0].banner,
     Loading: () => 'Pending',
   };
   const imports = {
@@ -25,8 +25,8 @@ test('account navigation streams before Discord and a slow premium request does 
     'next/navigation':{redirect:()=>assert.fail('unexpected redirect')},
     '@/lib/auth':{},
     '@/lib/server-discord-token':{getDiscordAccessToken:async()=>'private-token'},
-    '@/lib/api':{api:{getMyAccountStats:async()=>({highest_level:42}),getMyPremium:()=>delayed,listGuilds:async()=>[{id:'1'},{id:'1530378233579704370'}]}},
-    '@/lib/guild-auth':{fetchUserGuildsStrict:async()=>{guildReads++;return [{id:'1',name:'Allowed'},{id:'1530378233579704370',name:'Support'}];},hasManagePermission:()=>true,fetchTeamAccess:async()=>({is_owner:false})},
+    '@/lib/api':{api:{getMyAccountStats:async()=>({highest_level:42}),getMyPremium:()=>delayed,listGuilds:async()=>[{id:'1',icon_url:'bot-icon',banner:'bot-banner'},{id:'1530378233579704370'}]}},
+    '@/lib/guild-auth':{fetchUserGuildsStrict:async()=>{guildReads++;return [{id:'1',name:'Allowed',icon:'discord-icon'},{id:'1530378233579704370',name:'Support'}];},hasManagePermission:()=>true,fetchTeamAccess:async()=>({is_owner:false})},
   };
   Module._load = function(name,...args) {
     if(name.startsWith('@/components/')) return new Proxy(components,{get:(obj,key)=>obj[key]||(()=>null)});
@@ -52,7 +52,7 @@ test('account navigation streams before Discord and a slow premium request does 
     await done;
     assert.equal(guildReads,1);
     assert.match(html,/Premium resolved/);
-    assert.match(html,/Choices Allowed/);
+    assert.match(html,/Choices Allowed discord-icon bot-banner/);
     assert.doesNotMatch(html,/private-token|Choices Allowed,Support/);
   } finally { finish(null); Module._load=saved; global.fetch=savedFetch; }
 });

@@ -77,9 +77,16 @@ export default async function AccountPage() {
   const profile = discordProfile(accessToken).catch(() => null);
   const stats = api.getMyAccountStats(userId).catch(() => null);
   const managed = fetchUserGuildsStrict(accessToken).then(list => list.filter(hasManagePermission)).catch(() => null);
-  const installed = api.listGuilds().then(list => new Set(list.map(g => String(g.id)))).catch(() => null);
-  const connected = Promise.all([managed, installed]).then(([guilds, ids]) =>
-    guilds && ids ? guilds.filter(g => ids.has(String(g.id))) : null);
+  const installed = api.listGuilds().then(list => new Map(list.map(g => [String(g.id), g]))).catch(() => null);
+  const connected = Promise.all([managed, installed]).then(([guilds, bots]) =>
+    guilds && bots ? guilds.flatMap(g => {
+      const info = bots.get(String(g.id));
+      return info ? [{
+        id: g.id, name: g.name,
+        icon: g.icon ?? info.icon_url ?? null,
+        banner: g.banner ?? info.banner ?? null,
+      }] : [];
+    }) : null);
   const premium = api.getMyPremium(userId).then(value => value?.premium ?? null).catch(() => null);
   const plan = Promise.all([premium, managed]).then(([value, guilds]) => premiumView(value, guilds));
 
@@ -115,8 +122,7 @@ export default async function AccountPage() {
             const supportId = "1530378233579704370";
             const supportOwner = list.some(g => g.id === supportId)
               && (await fetchTeamAccess(userId, true).catch(() => null))?.is_owner === true;
-            return <AIConnect userId={userId} guilds={list.filter(g => g.id !== supportId || supportOwner)
-              .map(g => ({ id: g.id, name: g.name }))} />;
+            return <AIConnect userId={userId} guilds={list.filter(g => g.id !== supportId || supportOwner)} />;
           })}</Suspense>,
           support: <AccountSupportPanel userId={userId} />,
           bewerbungen: <AccountApplicationsPanel userId={userId} />,
