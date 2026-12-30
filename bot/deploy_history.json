@@ -1,6 +1,24 @@
 {
  "commits": [
   {
+   "commit": "ffb3a36e01af4eb651b975b1e1e8b8e621b35e22",
+   "at": "1798603268",
+   "subject": "Merge remote-tracking branch 'origin/main' into claude/gifted-feynman-4eugof",
+   "body": ""
+  },
+  {
+   "commit": "e5c352d9f5a9b5daafd977b24fff7f80e2791191",
+   "at": "1798603114",
+   "subject": "Cloudys Schrank: Cloudy in einem begehbaren 3D-Kleiderschrank umziehen",
+   "body": "Neben „Deine Server“ gibt es jetzt den Bereich „Cloudys Schrank“. Cloudy\nschwebt in der Mitte eines 3D-Raums, drei Zickzack-Pfeile führen zu Kopf,\nKörper und Extras im beleuchteten Schrank.\n\nSo wird es benutzt:\n- Bereich anklicken: Cloudy schwebt nach links, der Schrank fährt herein.\n- Ein Klick auf ein Teil probiert es an. „Anziehen“ speichert den Look im\n  Konto, „Zurück“ oder Escape verwirft ihn.\n- Unter „Körper“ gibt es Outfits und Farben. Mit den Pfeilen unten rechts\n  blätterst du durch die Regale.\n- „Zufälliger Look“ und „Zurücksetzen“ stehen auf der Startansicht.\n- Cloudys kleines Menü führt über „Begehbarer Schrank“ ebenfalls dorthin.\n\nAlle 20 Hüte, 17 Outfits, 8 Farben und 4 Extras sind als 3D-Teile gerendert\nund frei kombinierbar. Cloudy schwebt, blinzelt, schaut zur Maus und freut\nsich beim Umziehen. Am Handy stehen Cloudy und Schrank untereinander. Die\nBilder entstehen mit tools/cloudy_3d. Der fliegende Cloudy bleibt auf dieser\nSeite aus. Anleitung, Cloudys Wissen und Channel-Log-Vorlage sind ergänzt.\n\nGeprüft: TypeScript, Produktionsbuild, Webtests ohne auth-session, die neue\nBrowserprüfung tools/check_cloudy_closet.cjs (alle Hutregale, Anprobieren,\nSpeichern, Tastatur, Fehler beim Speichern, Breiten 320 bis 1440 Pixel),\ntools/check_cloudy.cjs und tools/check_cloudy_agent.cjs. Nicht mit einem\nechten Konto und nicht live geprüft.\n\n```diff\n- Cloudy nur im kleinen Menü und im Konto umziehen\n- Jede Auswahl wurde sofort gespeichert\n- Kleidung nur als flache Vorschaukacheln\n+ Eigener Bereich „Cloudys Schrank“ mit 3D-Raum\n+ Teile erst anprobieren, dann mit „Anziehen“ speichern\n+ Alle Hüte, Outfits, Farben und Extras als 3D-Teile\n+ Link „Begehbarer Schrank“ in Cloudys kleinem Menü\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgH7WjEx27RRf91KCPh"
+  },
+  {
+   "commit": "36e3595943c53a60abd8a5dc6988396138e52364",
+   "at": "1798601810",
+   "subject": "Enzonic als PostgreSQL-Anbieter in der CloudTIX-Dokumentation eintragen",
+   "body": "Die Betriebsanleitung erklärt, wie man die Enzonic-Verbindung mit den bisherigen Variablennamen einrichtet und die belegte Datenbankgröße ausliest. Das Testerarchiv wurde aktualisiert.\n\nAlle 22 READMEs durchsucht, drei Grafiken neu erzeugt und als XML geprüft. git diff --check war erfolgreich.\n\n```diff\n- Anleitungen und Grafiken nannten Aiven als aktuellen Anbieter.\n- Die Bot-Anleitung beschrieb den lokalen Betrieb ohne Einschränkung.\n+ READMEs, Betriebsanleitungen, Projektregeln und Grafiken nennen Enzonic.\n+ Die Dokumentation erklärt die AIVEN_-Namen und den Schutz vor einem lokalen Wechsel nach PostgreSQL-Aktivierung.\n```"
+  },
+  {
    "commit": "8c74b62ec4ea9842102ccf478c7d3cdd95e7ce16",
    "at": "1798599825",
    "subject": "Neue Serverauswahl von main übernommen, Cloudy-Assistent damit abgeglichen",
