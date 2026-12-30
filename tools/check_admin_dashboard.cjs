@@ -27,7 +27,7 @@ put('postcss.config.js', `module.exports={plugins:{tailwindcss:{config:${JSON.st
 put('app/layout.tsx', `import '@/app/globals.css';import '@/app/theme-palette.css';import '@/components/ui/interaction-motion.css';import {Providers} from './providers';
 export default function Layout({children}){return <html lang="de" data-theme="dark" suppressHydrationWarning><body><Providers>{children}</Providers></body></html>}`);
 put('app/providers.tsx', `'use client';import {SessionProvider} from 'next-auth/react';import {Toaster} from 'sonner';import {CoinsProvider} from '@/components/coins/coins-provider';import {LanguageProvider} from '@/lib/i18n/LanguageContext';
-export function Providers({children}){return <SessionProvider session={{user:{id:'${U}',name:'Alex Beispiel'},expires:'2099-01-01'} as any} refetchOnWindowFocus={false} refetchInterval={0}><LanguageProvider initialLanguage="de"><CoinsProvider>{children}<Toaster/></CoinsProvider></LanguageProvider></SessionProvider>}`);
+export function Providers({children}){return <SessionProvider session={{hasDiscordToken:true,user:{id:'${U}',name:'Alex Beispiel'},expires:'2099-01-01'} as any} refetchOnWindowFocus={false} refetchInterval={0}><LanguageProvider initialLanguage="de"><CoinsProvider>{children}<Toaster/></CoinsProvider></LanguageProvider></SessionProvider>}`);
 put('app/[[...route]]/page.tsx', `'use client';
 import {usePathname} from 'next/navigation';import Layout from '@/app/dashboard/layout';import {AdminContent} from '@/components/dashboard/admin-content';
 import {OwnerLouckupPanel} from '@/components/dashboard/owner-louckup-panel';import {TesterChangeArchive,TesterChangeDetail} from '@/components/dashboard/tester-change-archive';
@@ -104,9 +104,10 @@ async function open(context, mode, where) {
   });
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.startsWith('/api/auth/')) return route.fulfill({ json: { user: { id: U, name: 'Alex Beispiel' }, expires: '2099-01-01' } });
+    if (url.pathname.startsWith('/api/auth/')) return route.fulfill({ json: { hasDiscordToken:true, user: { id: U, name: 'Alex Beispiel' }, expires: '2099-01-01' } });
     const data = answer(url.pathname, url.searchParams), essential = /team\/me\/|owner-louckup\/status/.test(url.pathname);
     if (mode === 'error' && !essential) return route.fulfill({ status: 503, json: { detail: 'Der Dienst antwortet gerade nicht.' } });
+    if (url.pathname === '/api/bot/coins/claim') return route.fulfill({ json: data });
     if (route.request().method() !== 'GET') return route.fulfill({ json: {} });
     if (data === undefined) { if (url.pathname.startsWith('/api/bot/')) unknown.add(url.pathname); return route.fulfill({ json: {} }); }
     if (mode === 'empty' && !essential) return route.fulfill({ json: hollow(data) });

@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import React, { useEffect, useRef, useState } from "react";
 import { isOfficialSupportGuild } from "@/lib/official-server";
 import { SupportSections } from "./support-sections";
@@ -25,8 +26,6 @@ import { translateNavigationLabel } from "@/lib/i18n/navigation";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { BRAND_LOGO } from "@/lib/brand";
 import { guildModuleFromHref } from "@/lib/guild-modules";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { CloudyServerName } from "@/components/cloudy/cloudy-dashboard-motion";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
@@ -595,6 +594,7 @@ export function WorkspaceNavigation({
           )}
         </label>
         <div className="cloudtix-workspace-nav-scroll">
+          {!needle && <DashboardPreferences />}
           <nav aria-label={text("Dashboard-Bereiche", "Dashboard sections")}>
             {needle ? (
               <section>
@@ -706,11 +706,6 @@ export function WorkspaceNavigation({
               </>
             )}
           </nav>
-          <div className="ct-nav-mobile-preferences">
-            <span>Anzeige</span>
-            <ThemeToggle embedded compact />
-            <LanguageSwitcher compactLabel />
-          </div>
         </div>
         <footer className="cloudtix-workspace-nav-footer">
           <Link className="cloudtix-workspace-account" href="/konto" onClick={onClose}

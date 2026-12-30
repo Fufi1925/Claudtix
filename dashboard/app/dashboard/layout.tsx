@@ -17,6 +17,7 @@
 
 
 
+import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import { RoleImpactReviewHost } from "@/components/dashboard/role-impact-review";
 import { DashboardDetailsMotion } from "@/components/ui/details-motion";
 import { CloudyDashboardMotion, CloudyServerName, isDashboardMotionEnabled } from "@/components/cloudy/cloudy-dashboard-motion";
@@ -30,7 +31,6 @@ import { usePathname } from "next/navigation";
 import { UserDashboardScope } from "@/components/dashboard/dashboard-modal";
 import { DashboardConfirmationProvider } from "@/components/dashboard/dashboard-confirmation";
 import { UserDashboardFeedback } from "@/components/dashboard/user-dashboard-feedback";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { GlobalSearch } from "@/components/global-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -60,7 +60,6 @@ import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { MonochromeWorkspace } from "@/components/dashboard/monochrome-workspace";
 import { isMonochromeGuildPath } from "@/lib/monochrome-workspace";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector";
 import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 import "@/components/dashboard/user-workspace.css";
@@ -449,6 +448,7 @@ function DashboardLayoutContent({
           <GlobalSearch />
 
           <div className="ct-bar-actions relative flex items-center">
+            <DashboardPreferences desktop />
             <div className="relative" ref={bellRef}>
               <button 
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
@@ -539,16 +539,14 @@ function DashboardLayoutContent({
                 open={isProfilOpen}
                 onClose={() => setIsProfilOpen(false)}
                 align="end"
-                width={224}
+                width={288}
                 minHeight={0}
-                maxHeight={420}
+                maxHeight={560}
                 className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", "ct-user-popover ct-top-menu")}
               >
                 <div className="overflow-y-auto p-2">
-                    <div className="hidden md:flex items-center justify-between px-3 py-2">
-                      {currentGuildId ? <Link href={`/dashboard/guild/${currentGuildId}/setup`} className="text-xs text-slate-400 hover:text-white">{language === "de" ? "Sprache: Deutsch" : "Language: English"}</Link> : <LanguageSwitcher />}
-                      <ThemeToggle embedded />
-                    </div>
+                    <DashboardPreferences />
+                    {currentGuildId && <Link href={`/dashboard/guild/${currentGuildId}/setup`} className="block p-3 text-sm">{language === "de" ? "Serversprache" : "Server language"}</Link>}
                     <div className="px-4 py-3 border-b border-white/5 mb-2">
                       <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">{language === "de" ? "Angemeldet als" : "Signed in as"}</p>
                       <p className="text-sm font-bold text-white truncate">{session?.user?.name || "Administrator"}</p>

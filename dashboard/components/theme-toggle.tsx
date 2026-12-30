@@ -104,6 +104,7 @@ export function ThemeToggle({
         className="grid h-8 w-8 place-items-center rounded-full transition-colors"
       >
         <Sun className="h-4 w-4" />
+        {showLabel && (language === "en" ? "Light" : "Hell")}
       </button>
       <button
         type="button"
@@ -115,6 +116,7 @@ export function ThemeToggle({
         className="grid h-8 w-8 place-items-center rounded-full transition-colors"
       >
         <Moon className="h-4 w-4" />
+        {showLabel && (language === "en" ? "Dark" : "Dunkel")}
       </button>
     </div>
   );

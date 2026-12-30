@@ -132,3 +132,30 @@ body:has([data-user-dashboard="true"]) .ct-user-popover { font-family:"CloudTIX 
  .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat:last-child > strong{font-size:20px}
  .ct-user-dashboard.ct-user-dashboard .ct-server-tile{padding:20px}
 }
+
+/* Die Navigation des Studio-Servers folgt dem gewählten Website-Design. */
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard].ct-top-menu,
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] #cloudtix-monochrome-navigation {
+  --user-sidebar: #fff;
+  --user-active: #dce5f1;
+  --user-secondary: #48566c;
+  --user-card: #fff;
+  --user-text: #172033;
+  --user-line: #dce1e9;
+  --user-raised: #edf0f5;
+  background: #fff;
+  color: #172033;
+  border-color: #dce1e9;
+}
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] #cloudtix-monochrome-navigation :is(.mono-brand strong,.mono-server b,.mono-nav-link,.mono-group-toggle,.mono-account b,.mono-search input,.mono-nav-label,.mono-mobile-close,.mono-collapse,.mono-support-link,.mono-brand a) {
+  color: #243248;
+}
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] #cloudtix-monochrome-navigation :is(small,.mono-brand strong span,.mono-nav-section > p,.mono-nav-link svg,.mono-group-toggle svg,.mono-search svg) { color: #54627a; }
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] #cloudtix-monochrome-navigation :is(.mono-server,.mono-account,.mono-search,.mono-nav-link:hover,.mono-group-toggle:hover) {
+  background: #f3f5f8;
+  border-color: #dce1e9;
+}
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] #cloudtix-monochrome-navigation .mono-selected { background: #dce5f1; }
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] :is(.mono-server-icon,.mono-avatar,.mono-logomark) { background: #e2e8f0; color: #243248; }
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard] .mono-top-avatar { color: #243248; }
+html[data-theme="light"] .ct-user-dashboard[data-mono-dashboard].ct-top-menu :is(p,a,header b) { color: #243248; border-color: #dce1e9; }

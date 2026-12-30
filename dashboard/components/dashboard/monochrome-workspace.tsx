@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import React, {
   useCallback,
   useEffect,
@@ -435,6 +436,7 @@ function Workspace(props: Props) {
             className="mono-nav"
             aria-label={s("Server-Bereiche", "Server sections")}
           >
+            {!query && <DashboardPreferences />}
             {query ? (
               <section className="mono-nav-section">
                 <p>{s("Suchergebnisse", "Search results")}</p>
@@ -573,6 +575,7 @@ function Workspace(props: Props) {
                 <kbd>⌘ K</kbd>
               </button>
             <div className="mono-top-actions">
+              <DashboardPreferences desktop />
               <button
                 ref={bell}
                 className="mono-bell"
@@ -594,7 +597,8 @@ function Workspace(props: Props) {
             </div>
           </header>
           <PopoverLayer anchor={profile} open={profileOpen} onClose={() => setProfileOpen(false)}
-            width={230} align="end" minHeight={0} maxHeight={250} className="mono-notifications ct-top-menu">
+            width={288} align="end" minHeight={0} maxHeight={460} className="mono-notifications ct-top-menu">
+            <DashboardPreferences />
             <section onClick={() => setProfileOpen(false)}>
               <Link href="/konto">{s("Mein Konto", "My account")}</Link>
               <Link href={`${root}/setup`}><Globe2 size={15} /> {s("Serversprache", "Server language")} · {language.toUpperCase()}</Link>
