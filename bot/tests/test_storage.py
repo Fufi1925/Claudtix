@@ -339,7 +339,7 @@ def test_startup_and_docker():
           "bootstrap would otherwise create the directories first")
 
     check("it warns when nothing is mounted",
-          "WARNING: DATA_DIR is set but nothing is mounted" in main,
+          "Für DATA_DIR wurde kein separates Laufwerk erkannt" in main,
           "silent half-configuration is worse than none")
 
     docker = open(os.path.join(os.path.dirname(BOT), "Dockerfile"),

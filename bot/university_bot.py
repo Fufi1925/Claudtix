@@ -88,22 +88,22 @@ def _prepare_storage():
     storage = _load_standalone("storage")
     if storage.is_persistent():
         for line in storage.prepare():
-            print(f"[storage] {line}")
-        print(f"[storage] data lives in {storage.data_dir()}")
+            print(f"[Speicher] {line}")
+        print(f"[Speicher] Datenverzeichnis: {storage.data_dir()}")
         from database.runtime import enabled as authoritative_postgres
         if authoritative_postgres():
-            print("[storage] PostgreSQL ist verbindlicher Datenbankspeicher; lokale Datenbankdateien sind Caches.")
+            print("[Speicher] PostgreSQL ist aktiv. Lokale Datenbankdateien dienen als Cache.")
         elif not storage.looks_mounted():
             print(
-                "[storage] WARNING: DATA_DIR is set but nothing is mounted "
-                "there. Kein separater Mount erkannt; ohne PostgreSQL muss "
+                "[Speicher] Für DATA_DIR wurde kein separates Laufwerk erkannt. "
+                "Ohne PostgreSQL muss "
                 "der Hoster die lokalen Dateien dauerhaft bereitstellen. "
                 f"Speicherpfad: {storage.data_dir()}."
             )
     else:
         print(
-            "[storage] DATA_DIR is not set — the databases sit next to the "
-            "code and will be lost on the next deploy."
+            "[Speicher] DATA_DIR fehlt. Lokale Dateien im Projektordner können beim "
+            "nächsten Deployment verloren gehen."
         )
 
 
@@ -122,7 +122,7 @@ try:
     asyncio.run(_load_standalone("application_emojis").sync_from_token(os.getenv("TOKEN", "")))
 except Exception as emoji_error:
     # Emoji availability must never prevent the bot itself from starting.
-    logging.warning("CloudTIX emoji synchronization unavailable (%s); using available fallbacks",
+    logging.warning("[Emojis] Synchronisierung fehlgeschlagen (%s). Nutze verfügbare Ersatzsymbole.",
                     type(emoji_error).__name__)
 
 from core import Context
@@ -206,7 +206,7 @@ async def update_stats():
                     await rename_counter(channel, wanted, reason="Globale Bot-Statistik aktualisiert")
 
         except Exception as e:
-            print(f"Error updating stats: {e}")
+            print(f"[Statistik] Aktualisierung fehlgeschlagen: {e}")
 
         await asyncio.sleep(interval)
 
@@ -224,20 +224,15 @@ _COMMANDS_SYNCED = False
 async def on_ready():
     await client.wait_until_ready()
     
-    print("""
-        \033[1;31m
- ██████╗ ██████╗ ██████╗ ███████╗██╗  ██╗
-██╔════╝██╔═══██╗██╔══██╗██╔════╝╚██╗██╔╝
-██║     ██║   ██║██║  ██║█████╗   ╚███╔╝ 
-██║     ██║   ██║██║  ██║██╔══╝   ██╔██╗ 
-╚██████╗╚██████╔╝██████╔╝███████╗██╔╝ ██╗
- ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝
-        \033[0m
-       """)
-    print("Loaded & Online!")
-    print(f"Logged in as: {client.user}")
-    print(f"Connected to: {len(client.guilds)} guilds")
-    print(f"Connected to: {len(client.users)} users")
+    print("""\033[1;31m
+ ██████╗██╗      ██████╗ ██╗   ██╗██████╗ ████████╗██╗██╗  ██╗
+██╔════╝██║     ██╔═══██╗██║   ██║██╔══██╗╚══██╔══╝██║╚██╗██╔╝
+██║     ██║     ██║   ██║██║   ██║██║  ██║   ██║   ██║ ╚███╔╝
+██║     ██║     ██║   ██║██║   ██║██║  ██║   ██║   ██║ ██╔██╗
+╚██████╗███████╗╚██████╔╝╚██████╔╝██████╔╝   ██║   ██║██╔╝ ██╗
+ ╚═════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═════╝    ╚═╝   ╚═╝╚═╝  ╚═╝\033[0m""")
+    print(f"[CloudTIX] Online als {client.user}")
+    print(f"[Discord] Server: {len(client.guilds)} | Nutzer im Cache: {len(client.users)}", flush=True)
 
     # ------------------------------------------------------------------
     # Slash-Befehle anmelden.
@@ -269,8 +264,8 @@ async def on_ready():
             await guard_sync(client.tree)
             synced = await client.tree.sync()
             print(
-                f"Synced {len(list(client.commands))} prefix commands and "
-                f"{len(synced)} slash commands"
+                f"[Befehle] Präfixbefehle: {len(list(client.commands))} | "
+                f"Synchronisierte Slash-Befehle: {len(synced)}"
             )
             if not synced:
                 # Kein Absturz, aber fast immer ein Fehler: ohne
@@ -368,7 +363,7 @@ async def on_command_completion(context: commands.Context) -> None:
         try:
             await webhook.send(view=from_embed(embed), allowed_mentions=discord.AllowedMentions.none())
         except Exception as e:
-            print(f'Command log webhook failed: {e}')
+            print(f'[Befehle] Protokoll konnte nicht per Webhook gesendet werden: {e}')
 
 
 # --- Utility Commands ---
@@ -521,6 +516,7 @@ def run_api():
     global _hosted_api_server
     socket = os.getenv("CUSTOM_BOT_SOCKET")
     if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        print(f"[API] Starte auf Port {API_PORT}.")
         _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app, proxy_headers=False,
             host=api_bind_host(), port=API_PORT,
             ssl_certfile=os.getenv("CLOUDTIX_API_SSL_CERTFILE"),
@@ -528,16 +524,18 @@ def run_api():
             log_level="warning", access_log=False, timeout_graceful_shutdown=8))
         _hosted_api_server.run()
     elif socket:
+        print("[API] Starte über den lokalen Unix-Socket.")
         uvicorn.run(fastapi_app, proxy_headers=False, uds=socket, log_level="warning", access_log=False)
     else:
+        print(f"[API] Starte auf Port {API_PORT}.")
         uvicorn.run(fastapi_app, proxy_headers=False, host=api_bind_host(), port=API_PORT, log_level="warning")
 
 def keep_alive():
     global _hosted_api_thread
     if not API_ENABLED:
-        print(f"\033[33m◈ API+Dashboard Server: Disabled via API_ENABLED=false\033[0m")
+        print("[API] Deaktiviert (API_ENABLED=false).")
         return
-    print(f"\033[32m◈ API+Dashboard Server: Starting on port {API_PORT}\033[0m")
+
     server = Thread(target=run_api, daemon=True)
     _hosted_api_thread = server
     server.start()
@@ -569,7 +567,7 @@ async def main():
                 name="cloudtix-emoji-retirement",
             )
             emoji_cleanup.add_done_callback(
-                lambda task: logging.error("CloudTIX emoji cleanup failed (%s)", type(task.exception()).__name__)
+                lambda task: logging.error("[Emojis] Bereinigung fehlgeschlagen (%s)", type(task.exception()).__name__)
                 if not task.cancelled() and task.exception() else None
             )
 
@@ -577,7 +575,7 @@ async def main():
         if not os.getenv("CUSTOM_BOT_GUILD_ID"):
             if os.getenv("ENABLE_JISHAKU", "false").strip().lower() == "true":
                 if not client.owner_ids:
-                    raise RuntimeError("ENABLE_JISHAKU requires explicitly configured OWNER_IDS")
+                    raise RuntimeError("Für ENABLE_JISHAKU müssen OWNER_IDS gesetzt sein")
                 await client.load_extension("jishaku")
 
         # Login rate limits are per IP and get WORSE with every attempt, so
@@ -615,24 +613,16 @@ async def main():
                     break
 
                 print(
-                    f"⏳ Login rate limited by Discord (429). "
-                    f"Waiting {wait_time / 60:.1f} minutes before retry "
+                    f"[Discord] Zu viele Anmeldeversuche (HTTP 429). "
+                    f"Nächster Versuch in {wait_time / 60:.1f} Minuten: "
                     f"{attempt + 2}/{max_retries}."
                 )
                 await asyncio.sleep(wait_time)
 
         print(
-            "\n"
-            "❌ Could not log in: Discord is rate limiting this IP.\n"
-            "\n"
-            "   Retrying immediately makes it worse, so the process now stops.\n"
-            "   Common causes:\n"
-            "     • the container restarted many times in a row\n"
-            "     • several instances running with the same token\n"
-            "     • the token was reset while an instance was still running\n"
-            "\n"
-            "   What to do: stop the service, wait 15-30 minutes, start it once.\n"
-            "   If it persists, reset the bot token in the Discord developer portal.\n"
+            "[Discord] Anmeldung nach mehreren Versuchen gestoppt (HTTP 429). "
+            "Prüfe, ob mehrere Bot-Instanzen laufen oder der Host ständig neu startet. "
+            "Warte 15 bis 30 Minuten und starte den Bot dann einmal."
         )
         # Signals start.sh to back off instead of restarting after 5 seconds.
         sys.exit(RATE_LIMIT_EXIT_CODE)

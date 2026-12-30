@@ -108,7 +108,7 @@ def _link_or_copy(source: str, target: str) -> str:
     """
     if os.path.islink(source):
         if os.path.realpath(source) == os.path.realpath(target):
-            return "already linked"
+            return "bereits verknüpft"
         os.unlink(source)
 
     # A real file at the source that is not yet in the data directory is
@@ -116,15 +116,15 @@ def _link_or_copy(source: str, target: str) -> str:
     if os.path.exists(source) and not os.path.islink(source):
         if not os.path.exists(target):
             shutil.move(source, target)
-            action = "moved"
+            action = "verschoben"
         else:
             # Both exist. The one in the data directory wins -- it is the
             # one that persists -- but the other is kept aside rather
             # than deleted, because guessing wrong here loses data.
             _preserve_source(source)
-            action = "kept the volume copy"
+            action = "Kopie auf dem Laufwerk beibehalten"
     else:
-        action = "linked"
+        action = "verknüpft"
 
     try:
         os.symlink(target, source)
@@ -132,7 +132,7 @@ def _link_or_copy(source: str, target: str) -> str:
         # Windows without developer mode, or a filesystem that has no
         # symlinks. Fall back to copying, which at least works, and say
         # so rather than pretending it is persistent.
-        return f"could not link ({err}); the file stays local"
+        return f"Verknüpfung fehlgeschlagen ({err}). Datei bleibt lokal"
 
     return action
 
@@ -174,7 +174,7 @@ def prepare() -> list[str]:
             notes.append(f"{name}/ -> {target}")
         except OSError as err:
             os.makedirs(source, exist_ok=True)
-            notes.append(f"{name}/ could not be linked: {err}")
+            notes.append(f"{name}/ Verknüpfung fehlgeschlagen: {err}")
 
     for name in (*STRAY_DATABASES, *STRAY_STATE_FILES):
         source = os.path.join(base, name)

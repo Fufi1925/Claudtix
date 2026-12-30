@@ -136,7 +136,7 @@ def ensure_native(project, url=NATIVE_URL, expected=NATIVE_SHA256):
         import re
         if not re.fullmatch(r'[a-f0-9]{64}', expected) or not re.fullmatch(r'https://github.com/Fufi1925/Claudtix/releases/download/[A-Za-z0-9._-]+/native-musl-x86_64[.]tar[.]gz', url):
             raise ValueError('Dieser Starter wurde noch nicht mit einer geprueften Laufzeit veroeffentlicht.')
-        print('[CloudTIX] Native Node-/FFmpeg-/Opus-Laufzeit einmalig laden und SHA256 pruefen.', flush=True)
+        print('[CloudTIX] Lade Node.js, FFmpeg und Opus herunter und prüfe die SHA-256-Prüfsumme.', flush=True)
         with tempfile.TemporaryDirectory(prefix='.infynix-install-', dir=project) as directory:
             archive = Path(directory)/'native.tar.gz'; total = 0
             with urllib.request.urlopen(url, timeout=60) as response, archive.open('wb') as out:
@@ -153,7 +153,7 @@ def ensure_native(project, url=NATIVE_URL, expected=NATIVE_SHA256):
     if version != 'v24.22.1': raise ValueError('Unerwartete native Node-Version.')
     subprocess.run(['ffmpeg','-version'], stdout=subprocess.DEVNULL, check=True, timeout=15)
     subprocess.run([sys.executable, '-c', "import ctypes,ctypes.util; p=ctypes.util.find_library('opus'); assert p, 'Opus nicht gefunden'; ctypes.CDLL(p)"], check=True, timeout=15)
-    print(f'[CloudTIX] Native Laufzeit bereit: Node {version}, FFmpeg und Opus.', flush=True)
+    print(f'[CloudTIX] Node.js {version}, FFmpeg und Opus sind bereit.', flush=True)
 
 
 def main():
@@ -183,5 +183,5 @@ if __name__ == '__main__':
     try: main()
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         # No environment values or signed download URLs in errors.
-        print('[CloudTIX] Start gestoppt: '+str(error) if isinstance(error,ValueError) else '[CloudTIX] Start gestoppt ('+type(error).__name__+'). Vorherige Meldung pruefen.', file=sys.stderr)
+        print('[CloudTIX] Start gestoppt: '+str(error) if isinstance(error,ValueError) else '[CloudTIX] Start gestoppt ('+type(error).__name__+'). Prüfe die vorherige Fehlermeldung.', file=sys.stderr)
         raise SystemExit(1)

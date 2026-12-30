@@ -127,10 +127,10 @@ class FreeHostingTest(unittest.TestCase):
             await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:True),timeout=1)
             events.append("features started");await task
             self.assertEqual(events,["schema committed","features started"])
-            with self.assertRaisesRegex(RuntimeError,"stopped"):
+            with self.assertRaisesRegex(RuntimeError,"API-Start gestoppt"):
                 await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:False))
             server.started=False
-            with self.assertRaisesRegex(RuntimeError,"deadline"):
+            with self.assertRaisesRegex(RuntimeError,"Zeitlimit"):
                 await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:True),timeout=0)
         asyncio.run(run())
 

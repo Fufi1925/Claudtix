@@ -112,6 +112,8 @@ CPU_FILES = {
  'bot/cogs/events/server_stats.py',
  'bot/cogs/events/teamlist.py',
  'bot/core/universitybot.py',
+ 'bot/utils/bootstrap.py',
+ 'bot/utils/storage.py',
  'bot/cpu_sample.py',
  'bot/database/async_workers.py',
  'bot/database/resilience.py',

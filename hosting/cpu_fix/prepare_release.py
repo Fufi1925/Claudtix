@@ -109,6 +109,8 @@ FILES=['bot/cogs/commands/anti_unwl.py',
  'bot/cogs/events/server_stats.py',
  'bot/cogs/events/teamlist.py',
  'bot/core/universitybot.py',
+ 'bot/utils/bootstrap.py',
+ 'bot/utils/storage.py',
  'bot/cpu_sample.py',
  'bot/database/async_workers.py',
  'bot/database/resilience.py',
@@ -504,6 +506,7 @@ BASES += ['dda31c3261fe10cdc6305a7e9fad1ce56ccc7852']
 FILES += ['bot/utils/moderation_notices.py']
 BASES += ['f59bebd6a00007e1a32c727b35e715ae03c0533a']
 BASES += ['6c0343ebdab608ff553c140fdcc34a6eda2f6aad']
+BASES += ['f54248beac9c43e2782e9af047187ae292e7d099']
 BASES += ['b51fe7190946b57f9a64f88e0db582ce158e1e85']
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)

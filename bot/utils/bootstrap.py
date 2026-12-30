@@ -93,7 +93,7 @@ def ensure_json_files() -> list[str]:
                 json.dump(default, handle, indent=4, ensure_ascii=False)
             created.append(name)
         except OSError as exc:
-            print(f"[bootstrap] Could not create {name}: {exc}")
+            print(f"[Start] {name} konnte nicht angelegt werden: {exc}")
     return created
 
 
@@ -107,9 +107,9 @@ def run() -> None:
     directories = ensure_directories()
     files = ensure_json_files()
     if directories:
-        print(f"[bootstrap] Created directories: {', '.join(directories)}")
+        print(f"[Start] Ordner angelegt: {', '.join(directories)}")
     if files:
-        print(f"[bootstrap] Created files: {', '.join(files)}")
+        print(f"[Start] Dateien angelegt: {', '.join(files)}")
 
 
 # Run on import so that simply importing the module is enough.

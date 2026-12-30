@@ -17,17 +17,17 @@ async def wait_for_api_startup(server, thread, *, timeout=600):
     """
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    print("[startup] Waiting for API schema/preloads before bot features...", flush=True)
+    print("[API] Warte auf Datenbankschema und Startdaten …", flush=True)
     while True:
         worker = thread()
         api = server()
         if worker is None or not worker.is_alive():
-            raise RuntimeError("API startup stopped; Discord login cancelled.")
+            raise RuntimeError("API-Start gestoppt. Discord-Anmeldung abgebrochen.")
         if api is not None and api.started:
-            print("[startup] API initialization complete; continuing bot startup.", flush=True)
+            print("[API] Bereit. Bot-Start wird fortgesetzt.", flush=True)
             return
         if loop.time() >= deadline:
-            raise RuntimeError("API startup deadline exceeded; Discord login cancelled.")
+            raise RuntimeError("Zeitlimit beim API-Start erreicht. Discord-Anmeldung abgebrochen.")
         await asyncio.sleep(.1)
 
 
@@ -56,7 +56,7 @@ def track_sqlite_connections():
         await asyncio.gather(*(connection.close() for connection in connections))
         from database import store
         await asyncio.to_thread(store.shutdown)
-        print("[hosted] Remaining database workers closed.", flush=True)
+        print("[Datenbank] Hintergrundprozesse beendet.", flush=True)
     return close_remaining
 
 
@@ -69,11 +69,11 @@ async def run_with_shutdown(operation, shutdown, cleanup=None):
     waiter = asyncio.create_task(stopped.wait())
     try:
         await asyncio.wait((task, waiter), return_when=asyncio.FIRST_COMPLETED)
-        print("[hosted] Draining API requests before shutdown.", flush=True)
+        print("[API] Warte auf laufende Anfragen …", flush=True)
         # Drain API requests while the Discord loop is still alive. Then the
         # bot's existing async context manager closes cogs/voice/clients.
         await asyncio.wait_for(shutdown(), timeout=11)
-        print("[hosted] API stopped; closing bot tasks and voice clients.", flush=True)
+        print("[CloudTIX] API beendet. Schließe Aufgaben und Sprachverbindungen …", flush=True)
         if not task.done():
             task.cancel()
         try:
@@ -81,7 +81,7 @@ async def run_with_shutdown(operation, shutdown, cleanup=None):
         except asyncio.CancelledError:
             if not stopped.is_set():
                 raise
-        print("[hosted] Bot closed.", flush=True)
+        print("[CloudTIX] Bot beendet.", flush=True)
     finally:
         waiter.cancel()
         if not task.done():

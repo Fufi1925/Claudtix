@@ -1,4 +1,4 @@
-"""Wispbyte launcher: explicit install/check/start, no auto-deploy or secrets.
+"""CloudTIX launcher: explicit install/check/start, no auto-deploy or secrets.
 
 --check is offline. --check-storage reads the selected existing database only.
 --start additionally requires explicit operator cutover approval; it creates the
@@ -69,7 +69,7 @@ def environment(values):
         if not 1024 <= port <= 65535:
             raise ValueError()
     except ValueError:
-        raise SetupError("PORT muss die im Wispbyte-Panel zugewiesene Portnummer sein (1024–65535).") from None
+        raise SetupError("PORT muss die im Infynix-Panel zugewiesene Portnummer sein (1024–65535).") from None
     origin = https_origin(values["NEXTAUTH_URL"], "NEXTAUTH_URL")
     # The original IDs may be used offline to calculate the scope, but must not
     # make the backup command mistake /home/container for a host mount.
@@ -125,7 +125,7 @@ def install_node():
     arch, digest = NODE_ARCHIVES[platform.machine()]
     name = f"node-v{NODE_VERSION}-linux-{arch}"
     url = f"https://nodejs.org/dist/v{NODE_VERSION}/{name}.tar.xz"
-    print(f"[Wispbyte] Node.js {NODE_VERSION} einmalig von nodejs.org laden und SHA256 prüfen …", flush=True)
+    print(f"[CloudTIX] Node.js {NODE_VERSION} einmalig von nodejs.org laden und SHA256 prüfen …", flush=True)
     with tempfile.TemporaryDirectory(prefix=".node-install-", dir=ROOT) as temporary:
         folder = Path(temporary); archive = folder / "node.tar.xz"
         total = 0; checksum = hashlib.sha256()
@@ -156,7 +156,7 @@ def install_node():
             raise SetupError("Unvollständige Node-Installation gefunden. Vor einer Reparatur prüfen.")
         destination.rename(ROOT / ".node-wispbyte")
     use_local_node()
-    print("[Wispbyte] Node lokal bereit; wird bei weiteren Starts wiederverwendet.", flush=True)
+    print("[CloudTIX] Node.js ist installiert und steht für weitere Starts bereit.", flush=True)
 
 
 def runtime_check():
@@ -190,7 +190,7 @@ def install():
         print(f"[Speicher] Dateisystem frei: Server {volume_free} MiB; bisheriges Temp {temp_free} MiB. Panelquoten können abweichen.", flush=True)
         with tempfile.TemporaryDirectory(prefix=".pip-install-", dir=ROOT) as temporary:
             pip_env = dict(os.environ, TMPDIR=temporary, TMP=temporary, TEMP=temporary)
-            print("[Wispbyte] pip verwendet temporären Platz im Serververzeichnis; wird danach aufgeräumt.", flush=True)
+            print("[CloudTIX] Temporäre Installationsdateien im Serverordner werden anschließend gelöscht.", flush=True)
             try:
                 subprocess.run([str(interpreter), "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "-c", str(requirements[2]), "-r", str(requirements[0]), "-r", str(requirements[1]), "-r", str(requirements[3])], cwd=ROOT, env=pip_env, check=True)
                 subprocess.run([str(interpreter), "-m", "pip", "check"], env=pip_env, check=True)
@@ -241,7 +241,8 @@ def main():
     if args.install:
         install_node()
         runtime_check()
-        print("[Wispbyte] Abhängigkeiten bereit:", install().relative_to(ROOT))
+        install()
+        print("[CloudTIX] Python-Pakete sind bereit.", flush=True)
         return 0
     # The image's python3 need not have python-dotenv (or any bot dependency).
     # Enter the installed venv BEFORE importing dependencies or reading .env.
@@ -259,7 +260,7 @@ def main():
     # Preserve the verified local runtime path in venv re-exec and bot children.
     values["PATH"] = os.environ.get("PATH", os.defpath)
     if args.check:
-        print("[Wispbyte] Offline-Konfiguration gültig. Kein Netzwerkzugriff, keine Bot-Anmeldung.")
+        print("[CloudTIX] Offline-Konfiguration gültig. Kein Netzwerkzugriff, keine Bot-Anmeldung.")
         return 0
     if args.start and values.get("CLOUDTIX_CUTOVER_APPROVED") != "1":
         raise SetupError("Umschaltung nicht freigegeben. Nach separater Freigabe und Stoppen des alten Hosts CLOUDTIX_CUTOVER_APPROVED=1 setzen.")
@@ -269,7 +270,7 @@ def main():
     Settings.from_environment()
     from database.hosting import hydrate_existing_scope
     counts = hydrate_existing_scope(Path(values["DATA_DIR"]))
-    print("[Wispbyte] Bestehender Speicher ausschließlich lesend geprüft:", json.dumps(counts), flush=True)
+    print("[CloudTIX] Speicher geprüft (nur Lesezugriff):", json.dumps(counts), flush=True)
     if args.check_storage:
         return 0
     backup_code = run_child([sys.executable, str(ROOT / "tools/aiven_deploy_backup.py"), "--before-start"], cwd=ROOT, env=values)
@@ -277,7 +278,7 @@ def main():
         raise SetupError("Die verifizierte Vorstartsicherung ist fehlgeschlagen; der Bot wird nicht gestartet.")
     from local_lavalink import managed
     if values.get('CLOUDTIX_LAVALINK_PROFILE', '').strip().lower() == 'legacy':
-        print('[Musik] Direkter Lavalink-Modus aktiv; ausschließlich die konfigurierten Nodes werden verwendet.', flush=True)
+        print('[Musik] Lavalink nutzt die konfigurierten Musikserver.', flush=True)
     with managed(ROOT, values):
         return run_child([sys.executable, "university_bot.py"], cwd=ROOT / "bot", env=values)
 
@@ -286,9 +287,9 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (SetupError, ConfigurationError) as error:
-        print("[Wispbyte] " + str(error), file=sys.stderr)
+        print("[CloudTIX] " + str(error), file=sys.stderr)
         raise SystemExit(2)
     except Exception as error:
         # libpq errors/argv/ENV may contain secrets; show the class only.
-        print("[Wispbyte] Einrichtung gestoppt (" + type(error).__name__ + "). Verbindung und Paketinstallation prüfen; keine Secrets veröffentlichen.", file=sys.stderr)
+        print("[CloudTIX] Einrichtung gestoppt (" + type(error).__name__ + "). Verbindung und Pakete prüfen. Zugangsdaten vertraulich behandeln.", file=sys.stderr)
         raise SystemExit(1)

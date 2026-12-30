@@ -122,7 +122,7 @@ class universitybot(commands.AutoShardedBot):
                 try:
                     voice_restart.save(self)
                 except OSError as error:
-                    voice_restart.LOG.warning("Voice restart snapshot failed: %s", type(error).__name__)
+                    voice_restart.LOG.warning("Sprachverbindungen konnten nicht für den Neustart gespeichert werden: %s", type(error).__name__)
         voice_stats = self.get_cog("VoiceStats")
         if voice_stats:
             try:
@@ -205,7 +205,7 @@ class universitybot(commands.AutoShardedBot):
 
     async def setup_hook(self):
         setup_started = asyncio.get_running_loop().time()
-        print("[startup] Preparing bot services...", flush=True)
+        print("[CloudTIX] Bereite Bot-Dienste vor …", flush=True)
         # Global admin feature flags must be available before the first command
         # or listener runs, otherwise the safety gates would be bypassed during
         # startup.
@@ -249,7 +249,7 @@ class universitybot(commands.AutoShardedBot):
             await asyncio.to_thread(changelog.sync)
         except Exception as exc:
             import logging
-            logging.getLogger(__name__).warning("Change archive could not be updated: %s", exc)
+            logging.getLogger(__name__).warning("[Archiv] Aktualisierung fehlgeschlagen: %s", exc)
 
         await bot_settings.load()
         await feature_flags.load()
@@ -305,11 +305,11 @@ class universitybot(commands.AutoShardedBot):
         try:
             await dashboard_roles.load()
         except Exception as exc:
-            print(f"[setup] Dashboard role preload failed: {exc}")
+            print(f"[Dashboard] Rollen konnten nicht vorgeladen werden: {exc}")
         await feature_gates.refresh_blacklist()
         await feature_gates.refresh_premium_guilds()
 
-        print("[startup] Loading bot features...", flush=True)
+        print("[Module] Lade Bot-Funktionen …", flush=True)
         await self.load_extensions()
         await self._load_no_prefix_state()
 
@@ -356,7 +356,7 @@ class universitybot(commands.AutoShardedBot):
         from utils import voice_restart
         self._voice_restart_task = asyncio.create_task(voice_restart.restore(self), name="voice-restart-restore")
         elapsed = asyncio.get_running_loop().time() - setup_started
-        print(f"[startup] {len(self.cogs)} bot features loaded in {elapsed:.1f}s; opening Discord gateway.", flush=True)
+        print(f"[Discord] {len(self.cogs)} Module in {elapsed:.1f} s geladen. Verbinde mit Discord …", flush=True)
 
     def _count_failed_slash_commands(self):
         """Fehlgeschlagene Slash-Befehle in die Statistik aufnehmen.
@@ -477,19 +477,18 @@ class universitybot(commands.AutoShardedBot):
         for extension in extensions:
             try:
                 await self.load_extension(extension)
-                print(Fore.GREEN + Style.BRIGHT + f"Loaded extension: {extension}")
+                print(Fore.GREEN + Style.BRIGHT + f"[Module] Geladen: {extension}")
             except Exception as e:
                 from utils.custom_bots import WORKER
                 if WORKER or os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
                     # A hosted bot must not continue with a half-loaded feature
                     # set. The entry point reports a safe startup error code.
                     raise
-                print(f"{Fore.RED}{Style.BRIGHT}Failed to load extension {extension}. {e}")
+                print(f"{Fore.RED}{Style.BRIGHT}[Module] Fehler beim Laden von {extension}: {e}")
                 # Remembered so module_load_guard can report it and
                 # cog_auto_recovery can retry the load later.
                 if extension not in runtime.failed_extensions:
                     runtime.failed_extensions.append(extension)
-        print(Fore.GREEN + Style.BRIGHT + "*" * 20)
 
    
     @tasks.loop(seconds=30)
@@ -617,7 +616,7 @@ class universitybot(commands.AutoShardedBot):
                 async with db.execute("SELECT guild_id, role_id FROM np_roles") as cursor:
                     roles = {(int(row[0]), int(row[1])) async for row in cursor}
         except Exception as exc:
-            print(f"No-prefix cache refresh failed: {exc}")
+            print(f"[Befehle] Cache für Befehle ohne Präfix konnte nicht aktualisiert werden: {exc}")
             return
 
         self._np_users = users
