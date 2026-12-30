@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "76a0fc9953f2774c3ae43f7cd8a06e85c4d9f192",
+   "at": "1798639354",
+   "subject": "CloudTIX als Infynix-Projektordner unterstützen",
+   "body": "start.py neben CloudTIX und data ablegen. Die Starter erkennen auch ältere Installationen und stoppen bei mehrdeutigem Projektpfad. Laufzeitprüfung, Testumgebung und Betriebsanleitung verwenden CloudTIX. Die bisherige Version 20777ab0 bleibt als Ausgangsstand registriert.\n\n```diff\n- Die Projektsuche kannte CloudTIX als Ordnernamen noch nicht.\n- Die Prüfungen verwendeten den alten Ordnernamen mit kostenlos.\n+ Starter und Prüfungen unterstützen CloudTIX und erkennen doppelte Installationen.\n+ Die Betriebsanleitung beschreibt die Trennung von Starter, Projekt und Daten.\n```\n\n9 Tests zum nativen Starter und 17 Tests zum sicheren Start bestanden. Git-Diff auf Leerraumfehler geprüft."
+  },
+  {
    "commit": "20777ab02bce6f2028462e9310e055fc3255e30b",
    "at": "1798633622",
    "subject": "Installierte Infynix-Version für das Konsolenupdate berücksichtigen",

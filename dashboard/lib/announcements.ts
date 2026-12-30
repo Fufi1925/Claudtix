@@ -358,6 +358,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "mcp-logs-support",
+    label: "Channel Log · MCP logging and support queue",
+    summary: "Configure log destinations and your support queue through MCP.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "30.12.2026", accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} Logging and support queue in MCP" },
+      { type: "text", text: "Ask your connected assistant to route each log type to its own text channel. Choose the voice waiting room, notification channel and ping role for support." },
+      { type: "text", text: "{{emoji:check}} Adjust announcement volume, import separate open and closed announcements from direct HTTPS links with Premium, or restore the defaults." },
+    ],
+  },
+  {
     id: "cloudy-assistant",
     label: "Channel Log · Cloudy assistant",
     summary: "Cloudy leads you through the dashboard and handles settings for you.",

@@ -737,3 +737,62 @@ async def test_pairing_clock(client,monkeypatch):
     with pytest.raises(HTTPException) as expired:
         await bridge.device_call(client.request,status,client.bot)
     assert expired.value.status_code==404
+
+
+@pytest.mark.asyncio
+async def test_log_channels(client):
+    from api.routes import logging_cfg
+    assert set(dashboard.LOG_TYPES)==set(logging_cfg.CATEGORIES)
+    cache={42:{"log_channels":{"voice_events":123}}}
+    async def save(gid,channels,enabled,*rest):
+        cache[gid]=dict(log_channels=channels,log_enabled=enabled)
+    client.bot.get_cog=lambda name:NS(config_cache=cache,_save_log_config=save)
+    await client.call("update","logging",changes={"message_events":"counting"})
+    assert "message_events" not in cache[42]["log_channels"]
+    await client.approve()
+    state=await client.call("read","logging")
+    assert state["message_events"]==str(client.channel.id) and state["message_events_enabled"]
+    assert state["voice_events"]=="123"
+    await client.call("update","logging",changes={"message_events":None})
+    await client.approve()
+    assert not cache[42]["log_enabled"]["message_events"]
+    client.perms.view_channel=False
+    with pytest.raises(HTTPException):
+        await client.call("update","logging",changes={"message_events":str(client.channel.id)})
+
+
+@pytest.mark.asyncio
+async def test_queue_settings(client,monkeypatch):
+    from api.routes import supportqueue as queue
+    client.perms.connect=client.perms.speak=True
+    client.guild.voice_channels=[NS(name="Lobby",id=456,permissions_for=lambda m:client.perms)]
+    client.guild.roles=[NS(name="Help",id=789,managed=False)]
+    state=dict(enabled=False,volume=80,channel_id=None,notify_channel_id=None,ping_role_id=None,
+               audio={"open":{"custom":False}},premium=True)
+    async def save(gid,data,actor,bot):
+        state.update(data)
+    monkeypatch.setattr(queue,"get_settings",AsyncMock(return_value=state))
+    monkeypatch.setattr(queue,"save_settings",save)
+    await client.call("update","supportqueue",changes=dict(channel_id="Lobby",notify_channel_id="Counting",ping_role_id="Help"))
+    await client.approve()
+    assert (state["channel_id"],state["notify_channel_id"],state["ping_role_id"])==("456",str(client.channel.id),"789")
+    monkeypatch.setattr(queue.audio,"premium",lambda *a,**kw:False)
+    with pytest.raises(HTTPException):
+        await client.call("update","supportqueue",changes={"audio_open":"https://example.org/a.ogg"})
+    monkeypatch.setattr(queue,"reset_audio",AsyncMock())
+    await client.call("update","supportqueue",changes={"audio_open":None})
+    await client.approve()
+    queue.reset_audio.assert_awaited_once_with(42,"open","1",client.bot)
+    monkeypatch.setattr(queue.audio,"premium",lambda *a,**kw:True)
+    monkeypatch.setattr(queue,"_guild_or_404",AsyncMock(return_value=client.guild))
+    jobs={}
+    monkeypatch.setattr(queue.audio,"JOBS",jobs)
+    def start(gid,kind,data,actor):
+        assert data=={"url":"https://example.org/a.ogg"}
+        jobs["job"]=dict(id="job",guild_id=gid,kind=kind,status="queued",expires=9999999999)
+        return {"id":"job","status":"queued"}
+    monkeypatch.setattr(queue.audio,"start_import",start)
+    await client.call("update","supportqueue",changes={"audio_closed":"https://example.org/a.ogg"})
+    assert not jobs
+    await client.approve()
+    assert (await client.call("read","supportqueue"))["import_closed"]["status"]=="queued"

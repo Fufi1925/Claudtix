@@ -9,7 +9,15 @@ def booleans(keys):
 
 
 MODE = ["reset", "continue"]
+LOG_TYPES = ("message_events", "join_leave_events", "member_moderation", "voice_events",
+             "channel_events", "role_events", "emoji_events", "reaction_events", "system_events")
+AUDIO_FIELDS = ("audio_open", "audio_closed")
 FIELDS = {
+    "logging": {**dict.fromkeys(LOG_TYPES, "text_channel_or_null"),
+                **{key+"_enabled": "bool" for key in LOG_TYPES}},
+    "supportqueue": {"channel_id": "voice_channel_or_null", "notify_channel_id": "text_channel_or_null",
+                     "ping_role_id": "role_or_null", "enabled": "bool", "volume": [0,100],
+                     **dict.fromkeys(AUDIO_FIELDS, "https_audio_or_null")},
     "giveaways": {"prize":200,"channel":"channel","winners":[1,20],"duration":[1,86400],
                   "heading":200,"description":2000,"button_text":80,"button_emoji":32,
                   "image_url":"url","color":[0,0xffffff]},
@@ -228,6 +236,10 @@ def validate(module, changes):
             valid = type(v) is bool
         elif spec in ("channels","roles"):
             valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
+        elif spec in ("voice_channel_or_null", "text_channel_or_null", "role_or_null"):
+            valid = v is None or isinstance(v,str) and 0 < len(v.strip()) <= 100
+        elif spec == "https_audio_or_null":
+            valid = len(changes)==1 and (v is None or isinstance(v,str) and v.startswith("https://") and len(v)<=2048)
         elif spec == "url":
             valid = isinstance(v,str) and len(v)<=500 and (not v or v.startswith("https://"))
         elif isinstance(spec,str) and spec in LAYOUTS:
@@ -413,9 +425,63 @@ def channel_key(module):
     return "channel" if module=="counting" else "channel_id"
 
 
+def resolve_settings(module, guild, member, changes):
+    from api.routes.dashboard_ai import _unique
+    from utils import support_audio
+    resolved = changes.copy()
+    for key, value in changes.items():
+        spec = FIELDS[module][key]
+        if key in AUDIO_FIELDS and value is not None:
+            check(support_audio.premium(guild.id, str(member.id), configure=True), "Premium required", 403)
+            try:
+                support_audio.check_url(value)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from None
+        if module=="logging" and key in LOG_TYPES:
+            flag = key+"_enabled"
+            resolved.setdefault(flag, value is not None)
+            check(value is not None or not resolved[flag], "Cannot enable a cleared log")
+        if value is None or spec not in ("voice_channel_or_null","text_channel_or_null","role_or_null"):
+            continue
+        if spec=="role_or_null":
+            roles = [r for r in guild.roles if r.id!=guild.id and not r.managed]
+            rid = value if value.isdecimal() else _unique(roles,value)
+            check(any(str(r.id)==rid for r in roles), "Invalid ping role")
+            resolved[key] = rid
+            continue
+        voice = spec=="voice_channel_or_null"
+        channels = guild.voice_channels if voice else guild.text_channels
+        visible = [c for c in channels if all(c.permissions_for(m).view_channel for m in (member,guild.me))]
+        cid = value if value.isdecimal() else _unique(visible,value)
+        channel = channel_for(guild, member, cid, voice, send=not voice)
+        if voice:
+            perms = channel.permissions_for(guild.me)
+            check(perms.connect and perms.speak, "Bot needs Connect and Speak", 403)
+        resolved[key] = str(channel.id)
+    return resolved
+
+
 async def snapshot(module, guild, member, bot):
     from api.routes import extras, guilds, leveling, music, tickets
     gid = guild.id
+    if module=="logging":
+        from api.routes import logging_cfg
+        config = logging_cfg._config(logging_cfg._cog(bot), gid)
+        values = {}
+        for key in LOG_TYPES:
+            cid = config["log_channels"].get(key)
+            values[key] = str(cid) if cid else None
+            values[key+"_enabled"] = bool(config["log_enabled"].get(key))
+        return values
+    if module=="supportqueue":
+        from api.routes import supportqueue
+        data = await supportqueue.get_settings(gid, str(member.id), bot)
+        values = {k:data[k] for k in FIELDS[module] if k not in AUDIO_FIELDS}
+        values.update(audio=data["audio"], premium=data["premium"])
+        for job in list(supportqueue.audio.JOBS.values()):
+            if job["guild_id"]==gid and job["expires"]>time.time():
+                values["import_"+job["kind"]] = {k:job[k] for k in ("id","status","error") if k in job}
+        return values
     if module=="behaviour":
         values = await guild_settings.load(gid,force=True)
         return {k:values.get(k) for k in FIELDS[module]}
@@ -565,6 +631,8 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
             gone = [c["name"] for c in state["role_counters"] if c["id"] not in left]
             if gone:
                 op["message"] = "Removes role counters: "+", ".join(gone)
+    if module in ("logging","supportqueue"):
+        op["changes"] = resolve_settings(module,guild,member,changes)
     if module=="sticky":
         check("channel" in changes and ("message" in changes)!=("layout" in changes),"Provide channel and either message or layout")
     if "layout" in changes:
@@ -643,7 +711,30 @@ async def apply(bot, device, op):
                 await verify.store.save_settings(db,gid,{"panel_message_id":message.id,"panel_channel_id":channel.id})
         await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"verification/send_panel {channel.id}")
         return {"module":module,"action":action,"url":message.jump_url,"channel_id":str(channel.id),"primary":primary}
-    if module=="server-stats":
+    if module in ("logging","supportqueue"):
+        validate(module,data)
+        check(resolve_settings(module,guild,member,data)==data, "Settings changed",409)
+        if module=="logging":
+            from api.routes import logging_cfg
+            categories = {}
+            for key, value in data.items():
+                name = key.removesuffix("_enabled")
+                categories.setdefault(name,{})["channel" if name==key else "enabled"] = value
+            await logging_cfg.patch_logging(gid, {"categories":categories}, bot)
+        else:
+            from api.routes import supportqueue
+            key = next(iter(data))
+            if key not in AUDIO_FIELDS:
+                await supportqueue.save_settings(gid,data,str(actor),bot)
+            elif data[key] is None:
+                await supportqueue.reset_audio(gid,key[6:],str(actor),bot)
+            else:
+                await supportqueue._guild_or_404(bot,gid)
+                try:
+                    result = supportqueue.audio.start_import(gid,key[6:],{"url":data[key]},str(actor))
+                except (PermissionError,ValueError) as exc:
+                    raise HTTPException(400,str(exc)) from None
+    elif module=="server-stats":
         result = await apply_stats(bot,guild,member,op)
     elif module=="tickets":
         check(member.guild_permissions.manage_channels,"Manage Channels required",403)
@@ -878,6 +969,15 @@ async def checked_apply(bot, d, op):
     if op["action"]!="update" or op["module"]=="sticky" or "categories" in op["changes"]:
         return await apply(bot,d,op)
     module=op["module"]
+    if module=="supportqueue" and set(op["changes"]).intersection(AUDIO_FIELDS):
+        result = await apply(bot,d,op)
+        key = next(iter(op["changes"]))
+        if op["changes"][key] is None:
+            check(not result["saved"]["audio"][key[6:]]["custom"], "Reset not verified",409)
+            result["verified"]=op["verified"]=True
+        else:
+            result["note"]="Import queued only. Read import_"+key[6:]+" until done or error."
+        return result
     before=selected(op,await prepare(bot,d,{"action":"read","module":module}))
     check("expected" not in op or op["expected"]==before,"Settings changed since save",409)
     expected=dict(op["changes"])

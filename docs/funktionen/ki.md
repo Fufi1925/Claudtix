@@ -88,6 +88,14 @@ Zeig Mitglieder und Boosts als Server Stats in der Kategorie Infos.
 
 Alle Schlüssel gehören nur auf den Bot-Server.
 
+## Logging und Support-Warteschlange über MCP
+
+Bitte die verbundene KI zum Beispiel „Leite Nachrichten-Logs nach #nachrichten und Sprach-Logs nach #voice weiter.“ Die Kanalwahl aktiviert den jeweiligen Log-Typ. Du kannst ihn auch ausschalten und den Kanal behalten.
+
+Für die Warteschlange kannst du sagen „Nutze Lobby als Warteraum, benachrichtige #support und erwähne die Rolle Support-Team.“ Gib für eigene Ansagen mit Premium je einen direkten öffentlichen HTTPS-Audiolink für offene und geschlossene Zeiten an. Lass den Importstatus prüfen, bevor du die Ansage verwendest. Beide Spuren lassen sich einzeln auf die Standardansage zurücksetzen.
+
+Im Werkzeug `dashboard` findest du die Felder über `catalog`. Lies `logging` oder `supportqueue` mit `read`, ändere mit `update` nur die gewünschten Felder und prüfe sie nach der Freigabe erneut. Schicke `audio_open` und `audio_closed` jeweils einzeln.
+
 ## Dashboard-Emojis über MCP verwenden
 
 Mit `bot_emojis` erhältst du alle einsetzbaren Bot-Emojis mit Discord-ID. Über `search` und `category` kannst du die Auswahl eingrenzen, etwa auf „Mitglieder“. Nutze den Schlüssel im Text als `{{emoji:mono_member}}` und im Feld `button_emoji` als `{{emoji:mono_link}}`. Bei `discord` mit Aktion `post` gelten die Platzhalter in Textblöcken und im Feld `emoji` einzelner Buttons. Vorschauen ohne bestätigte ID bleiben im Dashboard.
