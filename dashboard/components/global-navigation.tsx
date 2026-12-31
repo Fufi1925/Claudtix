@@ -14,7 +14,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { GLASS_INVITE_URL, INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { HOME_2027_PATH } from "@/lib/home-2027";
-import { HOME_GLASS_PATH, isSkyPreview } from "@/lib/home-sky";
+import { isGlassPreview, isSkyPreview } from "@/lib/home-sky";
 import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
 
@@ -41,7 +41,7 @@ export function GlobalNavigation() {
   const pathname = usePathname();
   const [active, setActive] = useState("");
   // Test homepages keep section links on their own address.
-  const glass = pathname === HOME_GLASS_PATH;
+  const glass = isGlassPreview(pathname);
   const sky = isSkyPreview(pathname);
   const preview = pathname === HOME_2027_PATH || sky;
   const homepage = pathname === "/" || preview;

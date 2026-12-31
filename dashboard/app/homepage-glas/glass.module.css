@@ -90,18 +90,45 @@
   z-index: -1;
   pointer-events: none;
 }
+/* Anchor the horizon to Cloudy, even when the introduction wraps. */
+.sky {
+  --figure: min(74vw, clamp(272px, 68svh - 126px, 510px));
+  --headroom: calc(var(--global-nav-height, 86px) + 24px + var(--figure) * .12);
+  --horizon: calc(var(--headroom) + var(--figure) * .42);
+  --panorama: max(100%, 940px);
+}
 .sky::before {
   background:
-    linear-gradient(180deg, #08132f85, transparent 26%),
-    linear-gradient(100deg, #0b193dbd, #0a174359 64%, transparent),
-    var(--hero) center / cover, #15285b;
-  mask-image: linear-gradient(#000 73%, transparent 100%);
+    linear-gradient(#080e24b8, transparent var(--horizon), #10111a99 calc(var(--horizon) + 195px), var(--bg) calc(var(--horizon) + 500px)),
+    radial-gradient(ellipse 42% 34% at 50% var(--horizon), #b1c8ff66, transparent),
+    var(--finish) center calc(var(--horizon) - 205px) / var(--panorama) 720px no-repeat,
+    var(--hero) center top / cover, #15285b;
+  mask-image: linear-gradient(#000 76%, transparent 100%);
 }
 :global(html[data-theme="light"]) .sky::before {
   background:
-    var(--hero) center bottom / 100% auto no-repeat,
-    radial-gradient(ellipse at 79% 34%, #fff8df 0%, #fff8df00 26%),
-    linear-gradient(165deg, #eff9ff, #aad9ff 53%, #ebf5ff 94%);
+    linear-gradient(transparent var(--horizon), #ffffff42 calc(var(--horizon) + 180px), var(--bg) calc(var(--horizon) + 450px)),
+    var(--hero) center calc(var(--horizon) - 320px) / var(--panorama) 780px no-repeat,
+    radial-gradient(ellipse at 79% 21%, #fff6d8 0%, transparent 27%),
+    linear-gradient(168deg, #ddf2ff, #90caff 39%, #edf7ff 79%);
+}
+/* A crescent over the night clouds, a sun in the morning. */
+.sky::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: calc(var(--headroom) - 20px);
+  right: min(16%, 50% - var(--figure) * .53);
+  width: clamp(36px, 5vw, 78px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 76% 25%, transparent 51%, #fff7db 53%, #ebefff);
+  filter: drop-shadow(0 0 18px #ffefc980);
+}
+:global(html[data-theme="light"]) .sky::after {
+  background: #fffef4;
+  box-shadow: 0 0 30px 14px #fff3ccad, 0 0 90px 42px #fff2c485;
 }
 .hero, .story, .supportGuide, .inner, .faq, .numbers {
   width: var(--width);
@@ -109,27 +136,30 @@
 }
 .hero {
   display: grid;
-  align-items: center;
-  grid-template-columns: 1.18fr 1fr;
-  gap: clamp(32px, 5vw, 78px);
-  min-height: clamp(735px, 91svh, 960px);
-  padding-block: 175px 168px;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(20px, 3svh, 32px);
+  padding-block: var(--headroom) clamp(72px, 10svh, 128px);
 }
-.intro h1 { font-size: clamp(3.3rem, 6.35vw, 5.55rem); line-height: 1.03; letter-spacing: -.055em; }
+.intro h1 {
+  font-size: clamp(2rem, min(10vw, 9.5svh), 5.25rem);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+}
 .intro p, .end p {
   font-size: clamp(1.125rem, 1.55vw, 1.35rem);
   line-height: 1.48;
-  margin-top: 24px;
   color: var(--sky-copy);
-  max-width: 39ch;
+  max-width: 46ch;
 }
+.home .intro p { margin: 14px auto 0; text-wrap: balance; }
 .actions, .actions a, .primary, .support, .expand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
 }
-.actions { flex-wrap: wrap; margin-top: 30px; gap: 12px; }
+.actions { flex-wrap: wrap; margin-top: 24px; gap: 12px; }
 .actions a, .primary {
   min-height: 52px;
   padding: 12px 22px;
@@ -139,8 +169,16 @@
 }
 .primary { background: var(--button); color: var(--on-button); box-shadow: 0 6px 20px #091a4026; }
 .actions a + a { border: 1px solid var(--rim); background: var(--glass); backdrop-filter: blur(18px); }
-.cloudy { display: grid; justify-items: center; gap: 16px; }
-.portrait { width: var(--cloudy-size); filter: drop-shadow(0 26px 26px #0e235a38); }
+.home .cloudy[id] {
+  display: grid;
+  justify-items: center;
+  scroll-margin-top: var(--headroom);
+}
+.portrait {
+  width: var(--figure);
+  margin-bottom: calc(var(--figure) * -.05);
+  filter: drop-shadow(0 22px 26px #06081f61);
+}
 :global(html[data-theme="light"]) .portrait { filter: drop-shadow(0 18px 24px #25579530); }
 .home :is(.portrait,.helper,.farewell) svg { width: 100%; height: auto; overflow: visible; display: block; }
 .glass, .segment {
@@ -294,16 +332,9 @@
   .finder li button:hover, .glass button:hover { background: var(--line); }
 }
 @media (max-width: 940px) {
-  .hero, .story, .team .inner, .faq, .steps, .moderation .columns { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .hero, .story, .supportGuide, .inner, .faq { max-width: 610px; }
-  .hero { padding-block: 132px 110px; }
-  .intro { text-align: center; }
-  .intro h1 { font-size: clamp(2.6rem, 9.8vw, 4.65rem); }
-  .intro p { margin: 18px auto 0; }
-  .actions { justify-content: center; margin-top: 24px; }
-  .cloudy { margin-top: 38px; }
+  .story, .team .inner, .faq, .steps, .moderation .columns { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .story, .supportGuide, .inner, .faq { max-width: 610px; }
   .home { --cloudy-size: min(54vw, 300px); }
-  :global(html[data-theme="light"]) .sky::before { background-size: auto 53%, auto, auto; }
   .guideTop { flex-direction: column; align-items: start; gap: 22px; }
   .steps li { position: relative; padding-left: 49px; }
   .steps li::before { position: absolute; left: 0; top: -3px; margin: 0; }
@@ -320,7 +351,6 @@
     --hero: url("/images/home-2027/day-1200.webp");
     --finish: url("/images/home-sky/light-sunset-1100.webp");
   }
-  .hero { min-height: auto; padding-block: 118px 92px; }
   .actions { width: 100%; }
   .actions a { flex: auto; padding-inline: 16px; }
   .numbers dd { font-size: clamp(1.6rem, 7vw, 2.45rem); }
@@ -333,14 +363,13 @@
 }
 @media (max-width: 390px) {
   .actions a { width: 100%; }
-  .intro h1 { font-size: clamp(2.15rem, 10.7vw, 2.6rem); }
   .steps li { padding-left: 41px; }
   .steps li::before { width: 29px; height: 29px; top: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .portrait, .steps, .faq details[open] p { animation: appear .24s ease-out; }
-  .intro, .cloudy { animation: appear .5s cubic-bezier(.22,1,.36,1) both; }
-  .cloudy { animation-delay: .08s; }
+  .steps, .faq details[open] p { animation: appear .24s ease-out; }
+  .portrait { animation: settle .42s cubic-bezier(.22,1,.36,1); }
+  .intro { animation: appear .5s cubic-bezier(.22,1,.36,1) both; }
   @supports (animation-timeline: view()) {
     .story, .supportGuide, .faq, .end h2, .inner {
       animation: appear linear both;
@@ -348,6 +377,10 @@
       animation-range: entry 0% entry 30%;
     }
   }
+}
+@keyframes settle {
+  from { transform: translateY(12px) scale(.96); }
+  to { transform: none; }
 }
 @keyframes appear {
   from { opacity: 0; transform: translateY(14px); }
@@ -359,7 +392,7 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass, .actions a + a { background: var(--bg); color: var(--ink); }
-  .sky::before, .end::before { opacity: .25; }
+  .sky::before, .sky::after, .end::before { opacity: .25; }
 }
 @media (forced-colors: active) {
   .segment button[aria-pressed=true] { outline: 2px solid Highlight; }

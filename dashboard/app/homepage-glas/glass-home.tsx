@@ -108,15 +108,15 @@ export function GlassHome() {
     <main className={`${s.home} ${geist.className}`} data-theme-fixed data-glass-sky data-no-translate>
       <div className={s.sky}>
         <div className={s.hero}>
+          <Cloudy />
           <div className={s.intro}>
-            <h1>{t("Mehr Zeit für", "More time for")}<br />{t("deine Leute.", "your people.")}</h1>
+            <h1>{t("Hi, ich bin Cloudy.", "Hi, I’m Cloudy.")}</h1>
             <p>{t("CloudTIX filtert Spam auf deinem Discord-Server und bringt Fragen direkt zu deinem Team.", "CloudTIX filters spam on your Discord server and routes questions straight to your team.")}</p>
             <div className={s.actions}>
               {invite}
               <Link href="/dashboard/guilds">Dashboard</Link>
             </div>
           </div>
-          <Cloudy />
         </div>
       </div>
       <BotNumbers />

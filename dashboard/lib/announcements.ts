@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-glass-cloudy",label:"Channel Log · Meet Cloudy",
+    summary:"Try Cloudy’s hats in the new sky and compare the previous homepage design.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:cloud}} Meet Cloudy"},
+      {type:"text",text:"{{emoji:check}} Cloudy greets you above the clouds at https://cloudtix.vercel.app/homepage-glas. Use the arrows to try on a hat and the theme switch to see the sky by day or night."},
+      {type:"text",text:"{{emoji:cloud}} You can still open the previous design at https://cloudtix.vercel.app/newhomepage.back"},
+    ],
+  },
+  {
     id:"homepage-glass-clouds",label:"Channel Log · Night clouds and reading colours",
     summary:"A clearer night sky above the footer and quieter colours in both themes.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",

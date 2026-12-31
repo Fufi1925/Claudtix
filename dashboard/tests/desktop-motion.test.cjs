@@ -32,7 +32,7 @@ test("dashboard motion queries include desktop and restrict reduction to touch d
       if (!file.endsWith(".css")) continue;
       const css = fs.readFileSync(file, "utf8");
       if (!css.includes("prefers-reduced-motion")) continue;
-      if (file === path.join(__dirname, "../app/homepage-glas/glass.module.css")) {
+      if (["homepage-glas", "newhomepage.back"].some(route => file === path.join(__dirname, "../app", route, "glass.module.css"))) {
         const own = postcss([plugin()]).process(css, {from:file}).css;
         assert.equal(own, css, "the glass homepage keeps the system setting on desktop");
         assert.match(own, /@media \(prefers-reduced-motion: reduce\)/);

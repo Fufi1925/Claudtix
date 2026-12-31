@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "474667311964e8b24aba9aad087e29d609517b40",
+   "at": "1798687082",
+   "subject": "Sichtbare Nachtwolken und weniger Blau auf /homepage-glas",
+   "body": "```diff\n- Über der Fußzeile waren die Nachtwolken kaum erkennbar.\n- Die Flächen und Texte in der Seitenmitte hatten in beiden Modi einen deutlichen Blaustich.\n+ Im Dunkelmodus zeigt der Abschluss strukturierte Nachtwolken mit gezielter Abdunklung hinter dem Text.\n+ Neutrale Grauwerte und zurückhaltende Linkfarben prägen die Mitte in beiden Modi.\n```\n\nÜber die Sonne oder den Mond oben wechseln und zum Seitenende scrollen.\nTexte, Anordnung, Cloudy, oberes Himmelsbild und Fußzeile bleiben erhalten.\nDie erwarteten Bilddateien im Test und die englische Channel-Logs-Vorlage\nsind aktualisiert. Tester-Archiv ergänzt.\n\nGeprüft mit PostCSS, 17 Tests für Homepage, Bewegung und SEO sowie\nKontrastberechnungen für 16 Farbpaare in beiden Modi. Der niedrigste\ngemessene Textkontrast auf diesen einfarbigen Flächen beträgt 6,46 zu 1."
+  },
+  {
    "commit": "760e48e4310956acf821a3f66143dae6d5f6a913",
    "at": "1798686693",
    "subject": "Tageshimmel, Nachtfarben und neues Textlayout auf /homepage-glas",

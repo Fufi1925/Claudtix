@@ -3,6 +3,12 @@ export const HOME_SKY_PATH = "/neue-homepage";
 
 export const HOME_GLASS_PATH = "/homepage-glas";
 
+export const HOME_GLASS_BACKUP_PATH = "/newhomepage.back";
+
+export function isGlassPreview(path: string) {
+  return path === HOME_GLASS_PATH || path === HOME_GLASS_BACKUP_PATH;
+}
+
 export function isSkyPreview(path: string) {
-  return path === HOME_SKY_PATH || path === HOME_GLASS_PATH;
+  return path === HOME_SKY_PATH || isGlassPreview(path);
 }
