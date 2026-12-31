@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "76cc9020ea339cdc860d66d39680c037e71175c3",
+   "at": "1798685188",
+   "subject": "Interaktive CloudTIX-Homepage unter /homepage-glas",
+   "body": "```diff\n- Der bisherige Entwurf zeigte auch zwischen den Funktionen Wolkenbilder und Karten.\n- Die Dashboard-Schalter und der Ticketablauf waren dort nicht zusammen ausprobierbar.\n+ /homepage-glas zeigt Cloudy, neue Texte und eine interaktive Dashboard-Vorschau vor dem Tag- oder Nachthimmel.\n+ In der wolkenfreien Mitte lässt sich eine Beispielanfrage übernehmen, beantworten, schließen und zurücksetzen.\n+ Handy und Desktop erhalten eigene Anordnungen. Die neuen Scroll-Effekte beachten reduzierte Bewegung.\n+ Die bisherige Startseite und /neue-homepage bleiben erhalten.\n```\n\nOben Sonne oder Mond wählen, Cloudy antippen und die drei Module umschalten.\n„Ticket testen“ führt zum Beispiel mit Nika. Die Vorschau verändert keinen\nServer und sendet nichts an Discord. Die Einladung verwendet auf dieser\nAdresse den Bot-Link mit Rückfall auf die Serverauswahl-Konfiguration.\nNeue deutsche und englische Texte, FAQ und Links zum Support sowie zu den\nrechtlichen Seiten ergänzen den Entwurf. Die Testadresse bleibt aus der Sitemap\nund trägt noindex. Anleitung und englische Channel-Logs-Vorlage ergänzt.\n\nPrüfungen: Lokaler Next.js-Produktionsbuild mit TypeScript, 16 Tests für\nHomepage, Motion und SEO, ESLint mit Next Core Web Vitals für die neuen Seiten\nund Pfadhelfer. In Chromium beide Farbmodi, Tastatur, Schalter, Cloudy, die\nTicketvorschau und FAQ bei 320, 390 und 1440 Pixeln getestet. Aktualisierte\nDiscord-Einladung separat im Entwicklungsserver geprüft."
+  },
+  {
    "commit": "6b9c36f989c1aee185311102d8bccc1ddf0e602b",
    "at": "1798661028",
    "subject": "Admin-Dashboard im Wolken-Design mit „Zu erledigen“ und Personenseite",

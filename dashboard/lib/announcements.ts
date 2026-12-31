@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-glass-guides",label:"Channel Log · Homepage guides and commands",
+    summary:"Explore support options, search commands and use the full website footer.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Explore CloudTIX on the homepage"},
+      {type:"text",text:"{{emoji:cloud}} Open https://cloudtix.vercel.app/homepage-glas and try Cloudy’s hats. Choose Tickets or Waiting room for setup instructions, then explore moderation and team tools."},
+      {type:"text",text:"{{emoji:check}} Search a selection of commands from the bot and copy them for Discord. The full footer brings back the status indicator, product links and support contacts."},
+    ],
+  },
+  {
     id:"homepage-glass-preview",label:"Channel Log · Interactive homepage",
     summary:"Try the dashboard switches and handle a sample ticket.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",

@@ -28,7 +28,7 @@ test('the page keeps every legal link, because the shared footer is hidden there
   for (const href of ['/imprint', '/privacy', '/terms', '/cookies', '/dashboard/premium/widerruf', '/legal']) assert.ok(page.includes(`"${href}"`), href);
 });
 
-test('glass preview stays separate, unlisted and shares only the sky navigation', () => {
+test('glass preview stays separate and unlisted with the common website footer', () => {
   assert.notEqual(HOME_GLASS_PATH, HOME_SKY_PATH);
   for (const route of [HOME_GLASS_PATH, HOME_SKY_PATH]) {
     assert.ok(isSkyPreview(route));
@@ -37,9 +37,12 @@ test('glass preview stays separate, unlisted and shares only the sky navigation'
   }
   assert.ok(!isSkyPreview('/'));
   assert.match(read('app/homepage-glas/page.tsx'), /robots: NO_INDEX/);
-  const page = read('app/homepage-glas/glass-home.tsx');
+  assert.doesNotMatch(read('app/homepage-glas/glass-home.tsx'), /<footer/);
+  const footer = read('components/public-footer.tsx');
+  assert.match(footer, /pathname === HOME_SKY_PATH/);
+  assert.doesNotMatch(footer, /isSkyPreview|HOME_GLASS_PATH/);
   for (const href of ['/imprint', '/privacy', '/terms', '/cookies', '/dashboard/premium/widerruf', '/legal']) {
-    assert.ok(page.includes(`"${href}"`), href);
+    assert.ok(footer.includes(`"${href}"`), href);
   }
 });
 
