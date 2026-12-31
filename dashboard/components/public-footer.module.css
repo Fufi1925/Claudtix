@@ -31,6 +31,16 @@
   background: linear-gradient(90deg, transparent, #ffffff42 35%, #ffffff42 65%, transparent);
   pointer-events: none;
 }
+/* On the glass homepage the sky already fades into the footer surface. */
+:global(body:has([data-glass-sky])) .footer {
+  border-top: 0;
+}
+:global(body:has([data-glass-sky])) .footer::before {
+  mask-image: linear-gradient(transparent, #000 18%, #000 45%, transparent 100%);
+}
+:global(body:has([data-glass-sky])) .footer::after {
+  content: none;
+}
 .container {
   max-width: 1240px;
   margin-inline: auto;

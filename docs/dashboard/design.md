@@ -38,10 +38,10 @@ Zum Übernehmen bindet `app/page.tsx` die Komponente `Homepage2027` ein.
 
 ## Homepage mit Glas und Anleitungen (Test)
 
-Unter [`/homepage-glas`](https://cloudtix.vercel.app/homepage-glas) wechseln Sonne und Mond den Himmel oben und unten. Mit den Pfeilen unter Cloudy probierst du Kopfbedeckungen aus. Das ändert dein Konto nicht.
+Unter [`/homepage-glas`](https://cloudtix.vercel.app/homepage-glas) wechseln Sonne und Mond zwischen hellem Tageshimmel und Sternennacht. Schrift, Navigation und Schaltflächen wechseln mit. Der untere Himmel geht in die gemeinsame Fußzeile über. Mit den Pfeilen unter Cloudy probierst du Kopfbedeckungen aus. Das ändert dein Konto nicht.
 
 - Wähle **Tickets** oder **Warteraum**, um die passende Anleitung zu öffnen. Weitere Abschnitte führen zur Verifizierung, zu AutoMod, Schichten und Abmeldungen.
-- Suche bei **Wie hieß der Befehl?** nach Namen oder Funktion. Kopiere den Befehl und passe bei Bedarf das Standardpräfix an. Das vollständige Verzeichnis ist verlinkt.
+- Suche unter **Befehle finden und kopieren** nach Namen oder Funktion. **Mehr anzeigen** öffnet die restliche Auswahl. Die Suche prüft immer die gesamte Auswahl. Kopiere den Befehl und passe bei Bedarf das Standardpräfix an. Das vollständige Verzeichnis ist verlinkt.
 - Die Zahlen und die Befehlsauswahl stammen vom Bot. Ohne Antwort bleiben die Zahlen ausgeblendet. Bei einem Ladefehler kannst du die Befehle erneut abrufen.
 - Die Seite nutzt dieselbe Fußzeile wie die Startseite. Der Entwurf liegt in `dashboard/app/homepage-glas/`, die Adresse in `lib/home-sky.ts`.
 

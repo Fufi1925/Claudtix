@@ -49,7 +49,21 @@ test('glass preview stays separate and unlisted with the common website footer',
 test('glass preview uses only the opening and closing skies at each size', () => {
   const css = read('app/homepage-glas/glass.module.css');
   const used = [...css.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
-  const expected = ['light', 'dark'].flatMap(mode => ['hero', 'sunset'].flatMap(sky =>
-    [1100, 2200].map(width => `/images/home-sky/${mode}-${sky}-${width}.webp`)));
+  const expected = [
+    ...[1200, 2400].map(width => `/images/home-2027/day-${width}.webp`),
+    ...['dark-hero', 'dark-night', 'light-sunset'].flatMap(sky =>
+      [1100, 2200].map(width => `/images/home-sky/${sky}-${width}.webp`)),
+  ];
   assert.deepEqual(used.sort(), expected.sort());
+  for (const file of used) assert.ok(fs.existsSync(path.join(__dirname, '../public', file)), file);
+});
+
+test('glass page owns both palettes and fades into the matching footer', () => {
+  const css = read('app/homepage-glas/glass.module.css');
+  assert.doesNotMatch(css, /invert\(/i);
+  assert.match(css, /--footer: #060606/);
+  assert.match(css, /--footer: #f5f7fb/);
+  assert.match(css, /linear-gradient\(var\(--bg\), var\(--footer\)\)/);
+  assert.match(read('components/public-footer.module.css'), /:has\(\[data-glass-sky\]\)/);
+  assert.match(read('app/homepage-glas/glass-home.tsx'), /data-glass-sky/);
 });

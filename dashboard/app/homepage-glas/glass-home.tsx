@@ -56,19 +56,21 @@ function SupportGuide() {
   const t = useCopy();
   const [voice, setVoice] = useState(false);
   const steps = voice ? [
-    [t("Warteraum öffnen", "Open the waiting room"), t("Wähle einen Sprachkanal und lege fest, wann dein Team erreichbar ist.", "Choose a voice channel and set your team’s opening hours.")],
-    [t("Team benachrichtigen", "Notify the team"), t("Lege fest, welche Rolle beim Betreten des Warteraums eine Nachricht bekommt. Außerhalb der Öffnungszeiten bleibt der Ping aus.", "Choose who gets notified when someone joins. Outside opening hours, the team won’t get a ping.")],
-    [t("Gespräch übernehmen", "Take the call"), t("Geh in einen Support-Sprachkanal und übernimm die Anfrage über die Benachrichtigung.", "Join a support voice channel and claim the request from its notification.")],
+    [t("Zeiten festlegen", "Set opening hours"), t("Wähle den Sprachkanal und gib an, wann dein Team erreichbar ist.", "Choose a voice channel and set the hours your team is available.")],
+    [t("Team informieren", "Notify the team"), t("Wähle die Rolle für Benachrichtigungen. Außerhalb der Öffnungszeiten bleibt der Ping aus.", "Choose a role to notify. Outside opening hours, the team won’t get a ping.")],
+    [t("Gespräch übernehmen", "Take the call"), t("Geh in einen Support-Sprachkanal und übernimm die Anfrage über die Benachrichtigung.", "Join a support voice channel and claim the request from the notification.")],
   ] : [
-    [t("Anliegen sortieren", "Route requests"), t("Lege im Dashboard Kategorien und Teamrollen fest. Veröffentliche das Ticket-Panel in einem Discord-Kanal.", "Set categories and team roles in your dashboard. Publish the ticket panel in a Discord channel.")],
-    [t("Privat schreiben", "Start a private conversation"), t("Mitglieder wählen eine Kategorie. CloudTIX öffnet einen eigenen Kanal für die Anfrage und das zuständige Team.", "Members choose a category. CloudTIX opens a dedicated channel for them and the team handling the request.")],
-    [t("Antworten nachlesen", "Keep a record"), t("Lege fest, wo dein Team nach dem Schließen das Transkript findet. Häufige Antworten lassen sich als Textbausteine speichern.", "Choose where the team can find the transcript after closing. Save frequent replies as snippets.")],
+    [t("Panel veröffentlichen", "Publish a panel"), t("Wähle Kategorien und Teamrollen im Dashboard. Sende das Panel an einen Discord-Kanal.", "Set categories and team roles in the dashboard. Send the panel to a Discord channel.")],
+    [t("Privat antworten", "Reply privately"), t("Ein Mitglied wählt eine Kategorie. CloudTIX öffnet einen Kanal für das Mitglied und dein Team.", "A member picks a category. CloudTIX opens a channel for them and your team.")],
+    [t("Verlauf aufbewahren", "Keep a record"), t("Bestimme, wo dein Team nach dem Schließen des Tickets das Transkript findet.", "Choose where your team can find the transcript after closing a ticket.")],
   ];
   return (
-    <section id="tickets" className={s.story} aria-labelledby="support-title">
-      <div>
-        <p className={s.kicker}>Support</p>
-        <h2 id="support-title">{t("Lieber schreiben oder reden?", "Would you rather type or talk?")}</h2>
+    <section id="tickets" className={s.supportGuide} aria-labelledby="support-title">
+      <div className={s.guideTop}>
+        <div>
+          <p className={s.kicker}>Support</p>
+          <h2 id="support-title">{t("Schreiben oder sprechen?", "Chat or voice?")}</h2>
+        </div>
         <div className={s.segment} role="group" aria-label={t("Supportweg", "Support channel")}>
           <button aria-pressed={!voice} onClick={() => setVoice(false)}>Tickets</button>
           <button aria-pressed={voice} onClick={() => setVoice(true)}>{t("Warteraum", "Waiting room")}</button>
@@ -90,25 +92,25 @@ export function GlassHome() {
   const t = useCopy();
   const questions = [
     [t("Welche Rechte braucht CloudTIX?", "What permissions does CloudTIX need?"),
-      t("Bei der Einladung fragt CloudTIX nach Administratorrechten. Platziere die Bot-Rolle über den Rollen, die CloudTIX verwalten soll. Discord prüft diese Reihenfolge auch bei Administratoren.", "CloudTIX requests administrator permissions when you invite it. Place the bot’s role above the roles it manages. Discord checks role order even for administrators.")],
+      t("CloudTIX fragt bei der Einladung nach Administratorrechten. Ordne die Bot-Rolle über den Rollen an, die der Bot verwalten soll.", "CloudTIX requests administrator permissions when you invite it. Place the bot’s role above the roles it manages.")],
     [t("Wieso fehlt mein Server im Dashboard?", "Why can’t I see my server?"),
-      t("Prüfe, mit welchem Discord-Konto du angemeldet bist. Du brauchst die passenden Verwaltungsrechte oder einen Zugang, den dir dein Team im Dashboard freigegeben hat.", "Check which Discord account you’re using. You need server management permissions or dashboard access granted by your team.")],
+      t("Prüfe dein Discord-Konto. Du brauchst Verwaltungsrechte für den Server oder eine Freigabe deines Teams im Dashboard.", "Check which Discord account you’re using. You need server management permissions or dashboard access granted by your team.")],
     [t("Brauche ich Premium für Tickets?", "Do tickets require Premium?"),
       t("Du kannst kostenlos ein Ticket-Panel einrichten. Für eigene Eröffnungsformulare pro Kategorie brauchst du Premium.", "You can set up a ticket panel for free. Custom forms for individual categories require Premium.")],
-    [t("Warum sehe ich meine Änderungen am Panel nicht?", "Why hasn’t my panel changed?"),
+    [t("Wie aktualisiere ich ein Panel?", "Why hasn’t my panel changed?"),
       t("Speichern aktualisiert den Entwurf im Dashboard. Sende das Panel danach erneut, damit die Änderungen auch im Discord-Kanal erscheinen.", "Saving updates the dashboard draft. Send the panel again to show your changes in the Discord channel.")],
     [t("Wo ändere ich Cloudys Aussehen dauerhaft?", "How do I keep Cloudy’s look?"),
-      t("Die Hüte oben probierst du nur auf dieser Seite an. Öffne im Konto den Bereich Cloudy, um Aussehen, Sichtbarkeit und Tempo einzustellen.", "The hats above are just for trying on here. Open Cloudy in your account to set appearance, visibility and speed.")],
+      t("Die Hüte oben kannst du hier anprobieren. Für dauerhafte Änderungen öffne „Cloudy“ in deinem Konto.", "The hats above are just for trying on here. Open Cloudy in your account to set appearance, visibility and speed.")],
   ];
   const invite = <a className={s.primary} href={GLASS_INVITE_URL}>{t("Zu Discord hinzufügen", "Add to Discord")}<ArrowRight size={19} aria-hidden /></a>;
 
   return (
-    <main className={`${s.home} ${geist.className} theme-filter-reset`} data-theme-fixed data-no-translate>
+    <main className={`${s.home} ${geist.className}`} data-theme-fixed data-glass-sky data-no-translate>
       <div className={s.sky}>
         <div className={s.hero}>
           <div className={s.intro}>
             <h1>{t("Mehr Zeit für", "More time for")}<br />{t("deine Leute.", "your people.")}</h1>
-            <p>{t("CloudTIX begrüßt neue Mitglieder, filtert Spam und bringt Fragen direkt zu deinem Discord-Team.", "CloudTIX welcomes new members, filters spam and takes questions straight to your Discord team.")}</p>
+            <p>{t("CloudTIX filtert Spam auf deinem Discord-Server und bringt Fragen direkt zu deinem Team.", "CloudTIX filters spam on your Discord server and routes questions straight to your team.")}</p>
             <div className={s.actions}>
               {invite}
               <Link href="/dashboard/guilds">Dashboard</Link>
@@ -122,16 +124,16 @@ export function GlassHome() {
       <section className={s.moderation} aria-labelledby="protection-title">
         <div className={s.inner}>
           <p className={s.kicker}>Moderation</p>
-          <h2 id="protection-title">{t("Wer darf rein?", "Who gets in?")}<br /><span>{t("Was darf bleiben?", "What stays in chat?")}</span></h2>
+          <h2 id="protection-title">{t("Regeln für deinen Server", "Rules for your server")}</h2>
           <div className={s.columns}>
             <div>
               <h3>{t("Beim Beitritt", "When someone joins")}</h3>
-              <p>{t("Bestimme, wo sich neue Mitglieder verifizieren und welche Rolle sie danach erhalten. So öffnest du die passenden Kanäle erst nach der Prüfung.", "Choose where new members verify and which role they receive afterwards. Open the right channels once they’ve passed the check.")}</p>
+              <p>{t("Wähle eine Rolle für verifizierte Mitglieder. Damit entscheidest du, welche Kanäle sich nach der Prüfung öffnen.", "Choose where new members verify and which role they receive afterwards. Open the right channels once they’ve passed the check.")}</p>
               <GuideLink path="verifizierung">{t("Verifizierung einrichten", "Set up verification")}</GuideLink>
             </div>
             <div>
-              <h3>{t("Im laufenden Chat", "In the conversation")}</h3>
-              <p>{t("Mit AutoMod legst du für Spam, Einladungslinks und Massenerwähnungen eigene Regeln fest. Für jeden Filter kannst du Ausnahmen zulassen.", "Set individual AutoMod rules for spam, invite links and mass mentions. Each filter has its own exceptions.")}</p>
+              <h3>{t("Im Chat", "In the conversation")}</h3>
+              <p>{t("AutoMod filtert Spam, Einladungslinks und Massenerwähnungen. Du bestimmst für jeden Filter, wer davon ausgenommen ist.", "Set individual AutoMod rules for spam, invite links and mass mentions. Each filter has its own exceptions.")}</p>
               <GuideLink path="einrichten">{t("Mit AutoMod starten", "Get started with AutoMod")}</GuideLink>
             </div>
           </div>
@@ -140,23 +142,29 @@ export function GlassHome() {
       <CommandFinder />
       <section className={s.team} aria-labelledby="team-title">
         <div className={s.inner}>
-          <h2 id="team-title">{t("Wenn das Team wechselt.", "When the shift changes.")}</h2>
+          <div>
+            <p className={s.kicker}>{t("Teamplanung", "Team scheduling")}</p>
+            <h2 id="team-title">{t("Wer ist im Dienst?", "Who’s on duty?")}</h2>
+          </div>
           <div className={s.columns}>
             <div>
-              <h3>{t("Heute im Dienst", "On duty today")}</h3>
-              <p>{t("Dein Team startet und beendet Schichten direkt in Discord. Pausen lassen sich dort ebenfalls eintragen. Im Dashboard siehst du die Auswertung.", "Your team clocks in, takes breaks and clocks out directly in Discord. Review the shift reports in your dashboard.")}</p>
-              <GuideLink path="schichten">{t("Schichten planen", "Set up shifts")}</GuideLink>
+              <h3>{t("Schichten", "Shifts")}</h3>
+              <p>{t("Dein Team trägt Dienstzeiten und Pausen in Discord ein. Die Auswertung findest du im Dashboard.", "Your team clocks in, takes breaks and clocks out directly in Discord. Review the shift reports in your dashboard.")}</p>
+              <GuideLink path="schichten">{t("Schichten einrichten", "Set up shifts")}</GuideLink>
             </div>
             <div>
-              <h3>{t("Ein paar Tage weg", "Taking time off")}</h3>
-              <p>{t("Mitglieder melden sich im selben Discord-Panel ab und zurück. Du entscheidest, ob sie einen Grund oder die Dauer angeben sollen.", "Members use one Discord panel to mark themselves away and back. You decide whether to ask for a reason or a duration.")}</p>
+              <h3>{t("Abwesenheiten", "Time off")}</h3>
+              <p>{t("Mitglieder melden sich über ein Panel ab und zurück. Du legst fest, ob sie Grund und Dauer angeben.", "Members use one Discord panel to mark themselves away and back. You decide whether to ask for a reason or a duration.")}</p>
               <GuideLink path="abmeldung">{t("Abmeldungen einrichten", "Set up absences")}</GuideLink>
             </div>
           </div>
         </div>
       </section>
       <section id="faq" className={s.faq} aria-labelledby="faq-title">
-        <h2 id="faq-title">{t("Vor dem Start", "Before you start")}</h2>
+        <div className={s.faqTitle}>
+          <span className={s.helper} aria-hidden><CloudyFace still action="curious" accessories={{ ...CLOUDY_DEFAULT_LOOK, glasses: true }} /></span>
+          <h2 id="faq-title">{t("Häufige Fragen", "Common questions")}</h2>
+        </div>
         <div>
           {questions.map(([question, answer]) => (
             <details key={question}>
@@ -168,8 +176,12 @@ export function GlassHome() {
         </div>
       </section>
       <div className={s.end}>
+        <span className={s.farewell} aria-hidden>
+          <span className={s.sunny}><CloudyFace still action="waving" accessories={CLOUDY_DEFAULT_LOOK} /></span>
+          <span className={s.sleepy}><CloudyFace still evening action="asleep" accessories={{ ...CLOUDY_DEFAULT_LOOK, hat: "none" }} /></span>
+        </span>
         <h2>{t("CloudTIX einrichten", "Set up CloudTIX")}</h2>
-        <p>{t("Wähle deinen Server bei Discord und prüfe die angefragten Rechte. Danach kannst du im Dashboard die ersten Module aktivieren.", "Choose your Discord server and review the requested permissions. Then enable your first modules in the dashboard.")}</p>
+        <p>{t("Wähle deinen Server in Discord und prüfe die Rechte. Danach aktivierst du die Module im Dashboard.", "Choose your Discord server and review the requested permissions. Then enable your first modules in the dashboard.")}</p>
         {invite}
       </div>
     </main>

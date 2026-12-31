@@ -482,3 +482,55 @@
     display: none;
   }
 }
+
+/* The glass homepage has its own day and night surfaces, including while scrolling. */
+.header[data-glass-home] {
+  --nav-ink: #f5f8ff;
+  --nav-solid: #eff5ff;
+  --nav-on-solid: #102241;
+  --nav-tint: #e4ecff21;
+  --nav-frame: #ffffff30;
+  --nav-surface: #101d35f2;
+  --nav-selected: #fff;
+}
+:global(html[data-theme="light"]) .header[data-glass-home] {
+  --nav-ink: #112e50;
+  --nav-solid: #1254bc;
+  --nav-on-solid: #fff;
+  --nav-tint: #16417314;
+  --nav-frame: #244e781f;
+  --nav-surface: #fcfdffed;
+  --nav-selected: #fff;
+}
+.header[data-glass-home][data-sky] .bar {
+  max-width: 1280px;
+  color: var(--nav-ink);
+}
+.header[data-glass-home][data-sky][data-clear] .bar { background: transparent; }
+.header[data-glass-home][data-sky]:not([data-clear]) .bar {
+  background: var(--nav-surface);
+  border-color: var(--nav-frame);
+  box-shadow: 0 6px 26px #0e254418;
+}
+.header[data-glass-home][data-sky] .bar :is(.links a, .menuButton, .language > div > button, .account, .login) {
+  color: var(--nav-ink);
+  background: transparent;
+  border-color: transparent;
+}
+.header[data-glass-home][data-sky] .bar :is(.links a:hover, .links a.active, .menuButton:hover, .login:hover, .language > div > button:hover),
+.header[data-glass-home][data-sky] .bar .theme > div {
+  color: var(--nav-ink);
+  background: var(--nav-tint);
+}
+.header[data-glass-home][data-sky] .bar .theme button[aria-pressed=true] {
+  color: #112e50;
+  background: var(--nav-selected);
+  box-shadow: 0 2px 6px #12335c1f;
+}
+.header[data-glass-home][data-sky] .bar .invite {
+  color: var(--nav-on-solid);
+  background: var(--nav-solid);
+  border-color: transparent;
+}
+.header[data-glass-home] .bar :is(.account, .brand) { min-height: 44px; min-width: 44px; }
+.header[data-glass-home] .bar :is(a, button):focus-visible { outline: 3px solid var(--nav-ink); }

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "81d43d016441265fb8ab581f094fe988f0aa22ba",
+   "at": "1798685937",
+   "subject": "Vollständige Fußzeile, Bot-Daten und Einrichtungshilfen auf /homepage-glas",
+   "body": "```diff\n- Die Glasseite hatte eine verkürzte Fußzeile und einen simulierten Dashboard- und Ticketablauf.\n- Die kurze Fassung zeigte erfundene Ticketinhalte und lokale Modulzustände.\n+ Die Original-Fußzeile der Startseite zeigt dieselben Links, den Status und den CloudTIX-Schriftzug.\n+ Der Bot liefert die Zahlen und eine durchsuchbare Auswahl kopierbarer Befehle.\n+ Anleitungen führen zu Tickets, Warteraum, Moderation, Schichten und Abmeldungen.\n+ Cloudys Hüte lassen sich auf der Seite ausprobieren. Der Dashboard-Link öffnet die Serverauswahl.\n```\n\nÜber die Pfeile unter Cloudy blättern, ohne das Konto zu verändern. Im\nSupportabschnitt zwischen Tickets und Warteraum wählen. Bei den Befehlen\nnach Name oder Aufgabe suchen und über das Kopiersymbol den Befehl mit\nStandardpräfix übernehmen. Ohne Bot-Antwort bleiben Kennzahlen verborgen.\nDie Befehlssuche lässt sich nach einem Ladefehler erneut starten.\nAnleitung, englische Channel-Logs-Vorlage und Tester-Archiv ergänzt.\n\nGeprüft mit Produktionsbuild, TypeScript, Next Core Web Vitals für die\nGlasseite und Pfadhelfer sowie 16 Tests für Homepage, SEO und Bewegung.\nLokale Chromium-Prüfung mit Daten aus den öffentlichen Bot-Endpunkten:\nFußzeile mit der Startseite verglichen, Themenwechsel, Cloudy, Supportwege,\nSuche, Zwischenablage, FAQ, Tastatur und Ausfall mit erneutem Laden geprüft.\nBei 15 Breiten von 320 bis 1920 Pixeln keine seitlichen Überläufe."
+  },
+  {
    "commit": "76cc9020ea339cdc860d66d39680c037e71175c3",
    "at": "1798685188",
    "subject": "Interaktive CloudTIX-Homepage unter /homepage-glas",

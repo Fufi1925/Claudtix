@@ -166,7 +166,8 @@ export function GlobalNavigation() {
     <>
       <div className={styles.spacer} aria-hidden="true" />
       <header className={styles.header} data-clear={preview && !scrolled ? "true" : undefined}
-        data-sky={sky ? "true" : undefined} data-theme-fixed={sky && !scrolled ? "" : undefined} data-no-translate>
+        data-sky={sky ? "true" : undefined} data-glass-home={glass || undefined}
+        data-theme-fixed={glass || (sky && !scrolled) ? "" : undefined} data-no-translate>
         <nav
           className={styles.bar}
           data-dashboard={String(pathname.startsWith("/dashboard"))}

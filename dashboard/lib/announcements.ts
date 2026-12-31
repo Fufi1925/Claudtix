@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-glass-day-night",label:"Channel Log · Day and night on the homepage",
+    summary:"Switch skies and explore the revised reading layout on mobile and desktop.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Day and night on CloudTIX"},
+      {type:"text",text:"{{emoji:cloud}} Open https://cloudtix.vercel.app/homepage-glas and use the sun or moon to switch the sky, text and navigation. The lower sky fades into the website footer."},
+      {type:"text",text:"{{emoji:check}} Follow the support steps, expand the command selection and look for Cloudy near the questions and the end of the page."},
+    ],
+  },
+  {
     id:"homepage-glass-guides",label:"Channel Log · Homepage guides and commands",
     summary:"Explore support options, search commands and use the full website footer.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",

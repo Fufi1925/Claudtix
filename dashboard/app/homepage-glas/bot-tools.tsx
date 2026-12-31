@@ -72,10 +72,12 @@ export function CommandFinder() {
   const { language } = useLanguage();
   const de = language === "de";
   const { data, failed, retry } = useBotData("/api/bot/commands", readCommands);
+  const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const results = data?.filter(item => (item.command + " " + item[language]).toLowerCase().includes(query.trim().toLowerCase()));
-  const search = de ? "Befehle durchsuchen" : "Search commands";
+  const shown = expanded || query.trim() ? results : results?.slice(0, 4);
+  const search = de ? "Auswahl durchsuchen" : "Search selection";
 
   async function copy(command: string) {
     try {
@@ -89,11 +91,11 @@ export function CommandFinder() {
   return (
     <section className={s.story} id="commands" aria-labelledby="commands-title">
       <div>
-        <p className={s.kicker}>Discord</p>
-        <h2 id="commands-title">{de ? "Wie hieß der Befehl?" : "What was that command?"}</h2>
+        <p className={s.kicker}>{de ? "Befehle" : "Commands"}</p>
+        <h2 id="commands-title">{de ? "Befehle finden und kopieren" : "Find and copy commands"}</h2>
         <p className={s.description}>{de
-          ? "Durchsuche eine Auswahl aus dem Bot-Verzeichnis. Kopiere den Befehl in den Chat und passe das Präfix an, falls dein Server ein eigenes nutzt."
-          : "Search a selection from the bot directory. Copy a command into chat and adjust the prefix if your server uses a custom one."}</p>
+          ? "Suche nach Name oder Funktion. Nutzt dein Server ein eigenes Präfix? Passe es nach dem Kopieren im Chat an."
+          : "Search by name or purpose. If your server uses a custom prefix, change it after pasting into chat."}</p>
         <Link className={s.support} href={localizedPublicPath("/commands", language)}>
           {de ? "Alle Befehle ansehen" : "Browse all commands"} <ArrowRight size={18} aria-hidden />
         </Link>
@@ -107,7 +109,7 @@ export function CommandFinder() {
                 onChange={event => { setQuery(event.target.value); setNotice(""); }} />
             </label>
             <ul>
-              {results.map(item => (
+              {shown?.map(item => (
                 <li key={item.command}>
                   <span><code>{item.command}</code>{item[language]}</span>
                   <button type="button" onClick={() => copy(item.command)}
@@ -117,6 +119,11 @@ export function CommandFinder() {
                 </li>
               ))}
             </ul>
+            {results.length > 4 && !query.trim() && (
+              <button className={s.expand} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? (de ? "Weniger anzeigen" : "Show fewer") : (de ? "Mehr anzeigen" : "Show more")}
+              </button>
+            )}
             <p className={s.notice} role="status">
               {!results.length ? (de ? "Kein Treffer in dieser Auswahl." : "No match in this selection.")
                 : notice === "error" ? (de ? "Kopieren nicht möglich. Markiere den Befehl von Hand." : "Couldn’t copy. Select the command manually.")
