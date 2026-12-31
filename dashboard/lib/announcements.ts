@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-glass-preview",label:"Channel Log · Interactive homepage",
+    summary:"Try the dashboard switches and handle a sample ticket.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:new}} Try the interactive homepage"},
+      {type:"text",text:"{{emoji:cloud}} Open https://cloudtix.vercel.app/homepage-glas on desktop or mobile. Switch between day and night, tap Cloudy and try the dashboard switches."},
+      {type:"text",text:"{{emoji:check}} Choose **Try a ticket** to claim a request, send a sample reply and close it. The demo leaves your Discord server untouched."},
+    ],
+  },
+  {
     id:"homepage-sky-preview",label:"Channel Log · Homepage preview",
     summary:"Try the new homepage design in light and dark mode.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"30.12.2026",accent:"#BDBDBD",

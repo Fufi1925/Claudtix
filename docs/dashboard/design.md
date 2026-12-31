@@ -36,6 +36,12 @@ Unter [`/new-homepage-2027`](https://cloudtix.vercel.app/new-homepage-2027) steh
 
 Zum Übernehmen bindet `app/page.tsx` die Komponente `Homepage2027` ein.
 
+## Homepage mit Glas und Ticketvorschau (Test)
+
+Unter [`/homepage-glas`](https://cloudtix.vercel.app/homepage-glas) wechseln Sonne und Mond den Himmel im Einstieg und am Seitenende. Tippe auf Cloudy oder schalte die drei Module in der Dashboard-Vorschau um. Über „Ticket testen“ kannst du eine Beispielanfrage übernehmen, beantworten, schließen und erneut durchspielen. Die Vorschau sendet nichts an Discord und setzt sich beim Neuladen zurück.
+
+Die Seite liegt in `dashboard/app/homepage-glas/`. Die Adresse steht in `lib/home-sky.ts`. Die normale Startseite und die anderen Entwürfe bleiben getrennt.
+
 ## Neue Homepage mit Himmel (Test)
 
 Unter [`/neue-homepage`](https://cloudtix.vercel.app/neue-homepage) steht ein weiterer Entwurf zum Ausprobieren. Die normale Startseite bleibt unverändert. Suchmaschinen nehmen die Testseite nicht auf.

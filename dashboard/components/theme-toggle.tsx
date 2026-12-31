@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { applyTheme, changeTheme, THEME_CHANGE, THEME_BUSY, type DashboardTheme } from "@/lib/theme";
 import { HOME_2027_PATH } from "@/lib/home-2027";
-import { HOME_SKY_PATH } from "@/lib/home-sky";
+import { isSkyPreview } from "@/lib/home-sky";
 export type { DashboardTheme } from "@/lib/theme";
 
 /** Global, persistent light/dark switch. Dark is the default for new users. */
@@ -62,7 +62,7 @@ export function ThemeToggle({
     !embedded &&
     (pathname === "/" ||
       pathname === HOME_2027_PATH ||
-      pathname === HOME_SKY_PATH ||
+      isSkyPreview(pathname) ||
       pathname.startsWith("/auth/") ||
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/Tickets/Transkript/"))

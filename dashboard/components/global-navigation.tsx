@@ -11,10 +11,10 @@ import { BRAND, BRAND_LOGO } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { INVITE_URL } from "@/components/site-nav";
+import { GLASS_INVITE_URL, INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { HOME_2027_PATH } from "@/lib/home-2027";
-import { HOME_SKY_PATH } from "@/lib/home-sky";
+import { HOME_GLASS_PATH, isSkyPreview } from "@/lib/home-sky";
 import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
 
@@ -41,7 +41,8 @@ export function GlobalNavigation() {
   const pathname = usePathname();
   const [active, setActive] = useState("");
   // Test homepages keep section links on their own address.
-  const sky = pathname === HOME_SKY_PATH;
+  const glass = pathname === HOME_GLASS_PATH;
+  const sky = isSkyPreview(pathname);
   const preview = pathname === HOME_2027_PATH || sky;
   const homepage = pathname === "/" || preview;
   const home = preview ? pathname : "/";
@@ -53,8 +54,8 @@ export function GlobalNavigation() {
       ? [
           { href: dashboardHref, label: "Dashboard" },
           { href: `${home}#cloudy`, label: "Cloudy" },
-          { href: sky ? "/docs" : `${home}#setup`, label: copy("Einrichtung", "Setup") },
-          { href: `${home}#premium`, label: "Premium" },
+          { href: glass ? `${home}#tickets` : sky ? "/docs" : `${home}#setup`, label: glass ? "Tickets" : copy("Einrichtung", "Setup") },
+          { href: glass ? "/premium" : `${home}#premium`, label: "Premium" },
           { href: `${home}#faq`, label: "FAQ" },
         ]
       : !["/dashboard", "/konto", "/account"].some(prefix => pathname.startsWith(prefix)) ? [
@@ -76,10 +77,10 @@ export function GlobalNavigation() {
         ];
 
   const menuLinks = homepage ? [
-    { href: `${home}#${sky ? "tickets" : "features"}`, label: "Features" },
+    { href: `${home}#${sky ? "tickets" : "features"}`, label: glass ? "Tickets" : "Features" },
     { href: `${home}#cloudy`, label: "Cloudy" },
     ...(sky ? [] : [{ href: `${home}#setup`, label: copy("Einrichtung", "Setup") }]),
-    { href: `${home}#premium`, label: "Premium" },
+    { href: glass ? "/premium" : `${home}#premium`, label: "Premium" },
     { href: `${home}#faq`, label: "FAQ" },
     { href: "/growth", label: copy("Wachstum", "Growth") },
     { href: "/docs", label: copy("Dokumentation", "Documentation") },
@@ -214,7 +215,7 @@ export function GlobalNavigation() {
             )}
 
             <a
-              href={INVITE_URL}
+              href={glass ? GLASS_INVITE_URL : INVITE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className={`${styles.invite} theme-filter-reset`}
@@ -268,7 +269,7 @@ export function GlobalNavigation() {
                 <Link href={showLogin ? loginHref : "/dashboard/guilds"} onClick={closeMenu}>
                   {showLogin ? <LogIn size={18} /> : <UserRound size={18} />}{showLogin ? copy("Anmelden", "Sign in") : "Dashboard"}
                 </Link>
-                <a href={INVITE_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
+                <a href={glass ? GLASS_INVITE_URL : INVITE_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
                   {copy("Bot einladen", "Invite bot")}<ArrowRight size={18} />
                 </a>
               </div>

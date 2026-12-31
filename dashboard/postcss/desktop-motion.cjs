@@ -22,6 +22,8 @@ function scopeMotion(query) {
 module.exports = () => ({
   postcssPlugin: "cloudtix-desktop-motion",
   OnceExit(root) {
+    // The glass homepage's new scroll effects follow the system setting.
+    if (/[\\/]app[\\/]homepage-glas[\\/]/.test(root.source?.input.file || "")) return;
     // Legal pages follow the system setting on every device.
     if (/[\\/]components[\\/]legal[\\/]/.test(root.source?.input.file || "")) return;
     // The admin dashboard respects the system setting on every device.

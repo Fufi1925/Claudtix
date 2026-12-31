@@ -16,7 +16,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { HOME_SKY_PATH } from "@/lib/home-sky";
+import { isSkyPreview } from "@/lib/home-sky";
 import { INVITE_URL } from "@/components/site-nav";
 import styles from "./public-footer.module.css";
 import {
@@ -130,7 +130,7 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
   const copy = (de: string, en: string) => language === "en" ? en : de;
 
   // The sky homepage carries the same legal links in its own footer.
-  if (pathname === HOME_SKY_PATH) return null;
+  if (isSkyPreview(pathname)) return null;
   if (["/dashboard", "/api/", "/auth/", "/Tickets/Transkript/", "/526etrzeqwgoqfu32qzi", "/wartung"].some((path) => pathname.startsWith(path))) return null;
 
   const groups = [

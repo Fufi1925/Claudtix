@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { HOME_SKY_PATH } = require('../lib/home-sky.ts');
+const { HOME_SKY_PATH, HOME_GLASS_PATH, isSkyPreview } = require('../lib/home-sky.ts');
 const { publicPageDesign } = require('../lib/public-page-design.ts');
 const { previewByPath } = require('../lib/link-previews.ts');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
@@ -26,4 +26,27 @@ test('light and dark each have every sky in both sizes', () => {
 test('the page keeps every legal link, because the shared footer is hidden there', () => {
   const page = read('components/home/homepage-sky.tsx');
   for (const href of ['/imprint', '/privacy', '/terms', '/cookies', '/dashboard/premium/widerruf', '/legal']) assert.ok(page.includes(`"${href}"`), href);
+});
+
+test('glass preview stays separate, unlisted and shares only the sky navigation', () => {
+  assert.notEqual(HOME_GLASS_PATH, HOME_SKY_PATH);
+  for (const route of [HOME_GLASS_PATH, HOME_SKY_PATH]) {
+    assert.ok(isSkyPreview(route));
+    assert.equal(publicPageDesign(route), 'home');
+    assert.equal(previewByPath(route), undefined);
+  }
+  assert.ok(!isSkyPreview('/'));
+  assert.match(read('app/homepage-glas/page.tsx'), /robots: NO_INDEX/);
+  const page = read('app/homepage-glas/glass-home.tsx');
+  for (const href of ['/imprint', '/privacy', '/terms', '/cookies', '/dashboard/premium/widerruf', '/legal']) {
+    assert.ok(page.includes(`"${href}"`), href);
+  }
+});
+
+test('glass preview uses only the opening and closing skies at each size', () => {
+  const css = read('app/homepage-glas/glass.module.css');
+  const used = [...css.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
+  const expected = ['light', 'dark'].flatMap(mode => ['hero', 'sunset'].flatMap(sky =>
+    [1100, 2200].map(width => `/images/home-sky/${mode}-${sky}-${width}.webp`)));
+  assert.deepEqual(used.sort(), expected.sort());
 });
