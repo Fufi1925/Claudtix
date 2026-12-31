@@ -101,3 +101,18 @@ test('every registered page exists and has a permission scope', () => {
     assert.ok(fs.existsSync(path.join(folder, 'page.tsx')) || fs.existsSync(path.join(folder, 'route.ts')), `${id}: ${page}`);
   }
 });
+
+test('the outfit gallery is limited to the signed-in account and its own read and write methods', async () => {
+  const path = '/bot/account/' + U + '/companion/outfits';
+  const save = { path, method: 'PATCH', body: { op: 'create', name: 'Cloudy', look: require('../lib/cloudy-accessories.ts').CLOUDY_DEFAULT_LOOK } };
+  for (const method of ['GET', 'PATCH']) {
+    assert.equal((await write({ ...save, method, body: method === 'GET' ? undefined : save.body })).status, 200);
+    assert.equal(sent.at(-1).claim.actor, U);
+    assert.equal((await write({ path: path.replace(U, O), method })).status, 403);
+  }
+  for (const method of ['POST', 'DELETE', 'PUT']) assert.equal((await write({ path, method })).status, 405);
+  assert.equal((await write({ ...save, path: path + '/other' })).status, 404);
+  session = null;
+  assert.equal((await write(save)).status, 401);
+  assert.equal(sent.length, 2);
+});

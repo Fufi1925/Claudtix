@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "cloudy-wardrobe-gallery",
+    label: "Channel Log · Cloudy’s wardrobe",
+    summary: "Try on a look, save it to your gallery and share an outfit code.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "31.12.2026", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Cloudy’s new wardrobe" },
+      { type: "text", text: "Open https://cloudtix.vercel.app/dashboard/cloudy and step through a cloud door. Tap a hat, outfit, colour or extra to see it on Cloudy. On your phone you can swipe between sections. Use the pause button to stop the camera and clouds." },
+      { type: "text", text: "{{emoji:check}} Choose **Wear it** to change Cloudy’s look or **Save outfit** to keep a named copy. In **My outfits**, tap the heart to mark a favourite or open a look to edit or delete it." },
+      { type: "text", text: "{{emoji:cloud}} Use **Share** to copy an outfit code. A friend can try it on under **My outfits → Enter code**. The code only contains the items you picked." },
+    ],
+  },
+  {
     id:"homepage-glass-cloudy",label:"Channel Log · Meet Cloudy",
     summary:"Try Cloudy’s hats in the new sky and compare the previous homepage design.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",

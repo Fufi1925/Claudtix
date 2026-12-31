@@ -27,15 +27,18 @@ Wer möchte, blendet Cloudy unter **Einstellungen** aus.
 
 Unter **Kleidung** wählst du aus acht Wolkenfarben, 20 Hüten, 17 Outfits und vier Extras. Alles lässt sich kombinieren. Jede Kachel zeigt die fertige Figur.
 
-Größer geht es unter **Cloudys Schrank** in der Seitenleiste von „Deine Server“:
+Öffne [Cloudys Kleiderschrank](https://cloudtix.vercel.app/dashboard/cloudy) über die Seitenleiste von „Deine Server“.
 
-1. **Kopf**, **Körper** oder **Extras** anklicken. Cloudy schwebt zur Seite, der Schrank öffnet sich.
-2. Ein Teil anklicken, um es anzuprobieren. Unter **Körper** gibt es Outfits und Farben.
-3. **Anziehen** speichert den Look. **Zurück** oder `Escape` verwirft ihn.
+1. Öffne das Wolkenportal **Kopf**, **Körper** oder **Extras**. Auf dem Handy kannst du durch die Bereiche wischen. Mit der Pausentaste hältst du die Bewegung der Wolken, der Kamera und von Cloudy an.
+2. Tippe auf ein Teil. Du siehst es sofort an Cloudy. Unter **Körper** wechselst du zwischen **Kleidung** und **Farben**. Du kannst mehrere Extras kombinieren. Die Pfeile blättern durch die Regale.
+3. Mit **Anziehen** übernimmt Cloudy den Look. **Zurück** oder `Escape` beendet die Anprobe und stellt die Auswahl vor dem Öffnen des Schranks wieder her.
+4. Über **Outfit speichern** gibst du der Kombination einen Namen mit bis zu 40 Zeichen. Cloudy behält dabei seinen getragenen Look. In deinem Konto ist Platz für 50 Outfits.
 
-**Zufälliger Look** stellt dir einen kompletten Cloudy zusammen. Mit **Bei jedem Besuch ein neuer Look** passiert das automatisch einmal je Besuch; die Einstellung gilt in diesem Browser.
+Unter **Meine Outfits** markierst du Favoriten mit dem Herz. Öffne ein Outfit, um es anzuprobieren, zu bearbeiten, zu teilen oder zu löschen. Beim Bearbeiten kannst du die Teile wechseln und unter **Änderungen sichern** auch den Namen ändern. Bestätige das Löschen erst, wenn du den Eintrag wirklich entfernen möchtest.
 
-Ohne eigene Auswahl trägt Cloudy Himmelblau mit Keimling. **Zurücksetzen** führt dorthin zurück.
+**Teilen** erstellt einen Code für die gewählten Teile. Name und Konto bleiben privat. Andere können den Code unter **Meine Outfits → Code eingeben** einfügen, den Look anprobieren und eine eigene Kopie speichern. Die Kopie bleibt erhalten, wenn du das Original löschst.
+
+**Zufälliger Look** stellt dir einen kompletten Cloudy zur Anprobe zusammen. **Zurücksetzen** zeigt Himmelblau mit Keimling. Über **Anziehen** bestätigst du deine Auswahl. Die Einstellung **Bei jedem Besuch ein neuer Look** gilt einmal pro Besuch in diesem Browser.
 
 Farbe und Aussehen werden mit deinem Konto gespeichert. Kennt der Bot einen neuen Look noch nicht, bleibt er auf diesem Gerät und wird später nachgetragen.
 
@@ -164,7 +167,7 @@ Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expa
 
 ## 3D-Schrank neu rendern
 
-Der Raum und jede Schicht von Cloudy sind fertige Bilder unter `public/images/cloudy-wardrobe/`. Dadurch passt jedes Teil zu jedem anderen und der Browser muss kein 3D berechnen. Ein neuer Hut oder ein neues Outfit braucht zusätzlich ein Modell in `tools/cloudy_3d/model.py`, danach:
+Die Schichten von Cloudy und die Vorschaubilder liegen unter `dashboard/public/images/cloudy-wardrobe/`. Die Wolkenportale und das Podest entstehen im Browser. Den Himmel liefern die Tag- und Nachtmotive unter `dashboard/public/images/home-2027/`. Dadurch passt jedes Teil zu jedem anderen und der Browser muss kein 3D berechnen. Ein neuer Hut oder ein neues Outfit braucht zusätzlich ein Modell in `tools/cloudy_3d/model.py`, danach:
 
 ```bash
 uv venv --python 3.13 /tmp/cloudy3d && uv pip install --python /tmp/cloudy3d bpy pillow

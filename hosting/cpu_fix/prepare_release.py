@@ -37,6 +37,7 @@ FILES=['bot/cogs/commands/anti_unwl.py',
  'bot/utils/owner_commands.py',
  'bot/utils/owner_voice.py',
  'bot/utils/account_preferences.py',
+ 'bot/api/routes/bot.py',
  'bot/utils/advertising_banner.py',
  'bot/utils/spotify_public.py',
  'bot/api/routes/music.py',
@@ -514,6 +515,20 @@ BASES += ['76a0fc9953f2774c3ae43f7cd8a06e85c4d9f192']
 BASES += ['5504646f8710bbce835ac8a920a9e01cef16a802']
 BASES += ['b9babd06a00441aae848dc3003854c8ffc793a9d']
 BASES += ['303c468e55bbe62ff0f3eb556b431afc3d73ae73']
+# Last deployed starter, its original account router and the website's pre-gallery revision.
+BASES += ['5ff9acf3ea4f6a66e88f211922d9760a876edf24', '02e4dd4402f044df7d526eda214a7435d942fa1d',
+          'b3f8e88c1c3b065210a4308fc6ae425ad062cb59']
+
+# Actions refreshes these three generated files after checkout. Pin only the
+# exact bytes published for 5ff9acf3 (infynix-cpu-5ff9acf3, cpu-update.zip).
+# The corresponding Git trees alone lack the newly generated knowledge pack.
+PUBLISHED_5FF9ACF3 = {
+    'bot/assets/support_ai/knowledge.json.gz': '02bbade2d8de21eb1eeae0d2d62751ded2d25ef00a569d8ff84b67238f2c2417',
+    'bot/assets/support_ai/knowledge-1.json.gz': 'e6c42b91d136a00daf3cbfb80537a171724770f5a8b5d8f88ae572f3fd76ce54',
+    'bot/assets/support_ai/knowledge-2.json.gz': 'e1e054741d7986c87ba567a18713b83d4dd46034c0a3d1addd14daca82fc78e5',
+}
+
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
@@ -530,6 +545,9 @@ def prepare(output):
             for base in BASES:
                 digest=history[base].get(name)
                 if digest != after and digest not in accepted:accepted.append(digest)
+            published = PUBLISHED_5FF9ACF3.get(name)
+            if published and published != after and published not in accepted:
+                accepted.append(published)
             manifest['files'][name]={'accepted_before':accepted,'after':after}
             if name in KEEP:manifest['files'][name]['keep']=KEEP[name]
             zipped.writestr(name,data)

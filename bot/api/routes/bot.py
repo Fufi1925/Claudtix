@@ -415,6 +415,27 @@ def _companion_actor(request: Request, user_id: int) -> None:
         raise HTTPException(status_code=403, detail="Nur das eigene Cloudy-Konto ist verfügbar.")
 
 
+@router.get("/account/{user_id}/companion/outfits", summary="Eigene Cloudy-Outfits laden")
+async def get_cloudy_outfits(user_id: int, request: Request):
+    _companion_actor(request, user_id)
+    from utils import account_preferences
+    return await asyncio.to_thread(account_preferences.get_outfits, str(user_id))
+
+
+@router.patch("/account/{user_id}/companion/outfits", summary="Ein eigenes Cloudy-Outfit ändern")
+async def update_cloudy_outfits(user_id: int, data: dict, request: Request):
+    _companion_actor(request, user_id)
+    from utils import account_preferences
+    try:
+        return await asyncio.to_thread(account_preferences.update_outfits, str(user_id), data)
+    except account_preferences.OutfitConflict:
+        raise HTTPException(status_code=409, detail="Dieses Outfit hat sich geändert.") from None
+    except account_preferences.GalleryFull as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
 @router.get("/account/{user_id}/companion/chat")
 async def get_cloudy_chat(user_id: int, request: Request):
     _companion_actor(request, user_id)

@@ -40,6 +40,7 @@ CPU_FILES = {
  'bot/utils/owner_commands.py',
  'bot/utils/owner_voice.py',
  'bot/utils/account_preferences.py',
+ 'bot/api/routes/bot.py',
  'bot/utils/advertising_banner.py',
  'bot/utils/spotify_public.py',
  'bot/api/routes/music.py',

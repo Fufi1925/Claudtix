@@ -2110,6 +2110,12 @@ async function authorize(
         return { ok: false, response: deny(403, "Only your own account is available.") };
       }
       const action = rest[2] ?? "";
+      if (action === "companion" && rest[3] === "outfits" && rest.length === 4) {
+        if (request.method !== "GET" && request.method !== "PATCH") {
+          return { ok: false, response: deny(405, "Unsupported wardrobe action.") };
+        }
+        return { ok: true };
+      }
       if (action === "companion" && rest[3] === "chat" && rest.length === 4) {
         if (!["GET", "POST", "DELETE"].includes(request.method)) {
           return { ok: false, response: deny(405, "Unsupported Cloudy action.") };

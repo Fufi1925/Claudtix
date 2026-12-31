@@ -8,6 +8,8 @@ import re
 import sqlite3
 import time
 import threading
+import unicodedata
+import uuid
 from contextlib import contextmanager
 from typing import Any
 
@@ -92,11 +94,126 @@ def _initialize() -> None:
             ("cloudy_movement_ms", "INTEGER NOT NULL DEFAULT 225"),
             ("cloudy_intro_version", "INTEGER NOT NULL DEFAULT 0"),
             ("cloudy_accessories", "TEXT NOT NULL DEFAULT '{}'"),
+            ("cloudy_gallery", "TEXT NOT NULL DEFAULT '[]'"),
             ("cloudy_intro_step", "TEXT"),
             ("cloudy_intro_page", "TEXT"),
         ):
             if key not in columns:
                 conn.execute(f"ALTER TABLE account_preferences ADD COLUMN {key} {definition}")
+
+
+# The gallery shares the account's export and erasure lifecycle. It is never
+# included in the companion settings cached by every page of the website.
+GALLERY_LIMIT = 50
+
+
+class GalleryFull(Exception):
+    """All available slots are in use."""
+
+
+class OutfitConflict(Exception):
+    """This copy is out of date, e.g. after an edit on another device."""
+
+
+def _outfit_name(value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError("Ungültiger Outfitname.")
+    name = value.strip()
+    if not 1 <= len(name) <= 40 or any(
+        unicodedata.category(c) in {"Cc", "Cs", "Zl", "Zp"} or c in "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+        for c in name
+    ):
+        raise ValueError("Der Outfitname muss 1 bis 40 Zeichen lang sein.")
+    return name
+
+
+def _outfit_look(value: Any) -> dict[str, Any]:
+    # Unlike a legacy companion patch, a saved snapshot must be complete.
+    look = _cloudy_accessories(value)
+    if not isinstance(value, dict) or value != look or any(
+        type(value[key]) is not bool for key in ("bow", "glasses", "moustache", "balloon")
+    ):
+        raise ValueError("Ungültiges Outfit.")
+    return look
+
+
+def _gallery(conn, uid: str) -> list[dict[str, Any]]:
+    row = conn.execute("SELECT cloudy_gallery FROM account_preferences WHERE user_id=?", (uid,)).fetchone()
+    if not row:
+        return []
+    # Never overwrite an unreadable gallery with an empty list.
+    try:
+        entries = json.loads(row["cloudy_gallery"])
+        if not isinstance(entries, list) or len(entries) > GALLERY_LIMIT:
+            raise ValueError
+        for item in entries:
+            if (not isinstance(item, dict) or set(item) != {"id", "revision", "name", "look", "favorite"}
+                    or not re.fullmatch(r"[a-f0-9]{32}", item["id"])
+                    or type(item["revision"]) is not int or item["revision"] < 1
+                    or type(item["favorite"]) is not bool):
+                raise ValueError
+            _outfit_name(item["name"])
+            _outfit_look(item["look"])
+    except (ValueError, TypeError):
+        raise RuntimeError("Die Outfit-Galerie ist nicht lesbar.") from None
+    return entries
+
+
+def get_outfits(user_id: str) -> dict[str, Any]:
+    ensure()
+    with _connect() as conn:
+        return {"outfits": _gallery(conn, str(user_id)), "limit": GALLERY_LIMIT}
+
+
+def update_outfits(user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+    """Apply just one change under the account lock, preserving unrelated outfits."""
+    op = data.get("op")
+    fields = {
+        "create": {"name", "look"}, "edit": {"id", "revision", "name", "look"},
+        "favorite": {"id", "revision", "favorite"}, "delete": {"id", "revision"},
+    }
+    if (not isinstance(op, str) or op not in fields
+            or set(data) - {"actor", "op"} != fields[op]):
+        raise ValueError("Unbekannte Outfit-Aktion.")
+    if op != "create" and (
+        not isinstance(data["id"], str) or not re.fullmatch(r"[a-f0-9]{32}", data["id"])
+        or type(data["revision"]) is not int or data["revision"] < 1
+    ):
+        raise ValueError("Ungültige Outfit-Version.")
+    if op == "favorite" and type(data["favorite"]) is not bool:
+        raise ValueError("Ungültiger Favorit.")
+    if op in ("create", "edit"):
+        name = _outfit_name(data["name"])
+        look = _outfit_look(data["look"])
+
+    uid = str(user_id)
+    ensure()
+    with _connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        entries = _gallery(conn, uid)
+        if op == "create":
+            if len(entries) >= GALLERY_LIMIT:
+                raise GalleryFull("Die Galerie ist voll.")
+            entries.insert(0, {"id": uuid.uuid4().hex, "revision": 1, "name": name, "look": look, "favorite": False})
+            conn.execute("INSERT OR IGNORE INTO account_preferences(user_id) VALUES(?)", (uid,))
+        else:
+            item = next((e for e in entries if e["id"] == data["id"]), None)
+            if item is None or item["revision"] != data["revision"]:
+                raise OutfitConflict
+            if op == "delete":
+                entries.remove(item)
+            else:
+                if op == "edit":
+                    item.update(name=name, look=look)
+                else:
+                    item["favorite"] = data["favorite"]
+                item["revision"] += 1
+        conn.execute("UPDATE account_preferences SET cloudy_gallery=?,updated_at=? WHERE user_id=?",
+                     (json.dumps(entries, ensure_ascii=False, separators=(",", ":")), int(time.time()), uid))
+        stored = _gallery(conn, uid)
+        if stored != entries:
+            raise RuntimeError("Speichern fehlgeschlagen.")
+    return {"outfits": stored, "limit": GALLERY_LIMIT}
 
 
 def get_companion(user_id: str) -> dict[str, Any]:

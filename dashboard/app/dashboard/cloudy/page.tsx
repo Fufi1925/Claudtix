@@ -6,8 +6,8 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 export default function Page() {
   const de = useLanguage().language === "de";
   return (
-    <DashboardTabFrame title={de ? "Cloudys Kleiderschrank" : "Cloudy’s wardrobe"}
-      description={de ? "Such aus, was Cloudy trägt. Er behält den Look im ganzen Dashboard." : "Choose what Cloudy wears. He keeps the look across the dashboard."}>
+    <DashboardTabFrame eyebrow={null} title={de ? "Cloudys Kleiderschrank" : "Cloudy’s wardrobe"}
+      description={de ? "Probiere Kleidung an, speichere Outfits und teile deine Favoriten." : "Try on clothes, save outfits and share your favourites."}>
       <CloudyCloset />
     </DashboardTabFrame>
   );

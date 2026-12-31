@@ -44,11 +44,11 @@
     "title": ["Cloudys Kleiderschrank", "Cloudy's wardrobe"],
     "path": "/dashboard/cloudy",
     "text": [
-      "Unter Cloudys Schrank im Dashboard ziehst du Cloudy in einem 3D-Raum um. Wähle Kopf, Körper oder Extras. Ein Klick probiert ein Teil an, Anziehen speichert den Look, Zurück verwirft ihn. Unter Körper wechselst du zwischen Outfits und Farben. Zufälliger Look stellt etwas zusammen, Zurücksetzen bringt den Standardlook zurück.",
-      "Open Cloudy's wardrobe in the dashboard to dress Cloudy in a 3D room. Choose head, body or extras. A click tries an item on, Wear it saves the look and Back discards it. Under body you switch between outfits and colours. Random look puts something together and Reset restores the default look."
+      "In Cloudys Kleiderschrank öffnest du die Wolkenportale Kopf, Körper oder Extras. Tippe auf ein Teil oder eine Farbe, um es anzuprobieren. Auf dem Handy kannst du durch die Bereiche wischen. Mit Anziehen übernimmt Cloudy den Look. Zurück verwirft die Anprobe. Über Outfit speichern legst du bis zu 50 benannte Looks ab. Unter Meine Outfits kannst du Favoriten markieren, bearbeiten, löschen und teilen. Füge einen geteilten Outfit-Code unter Code eingeben ein und tippe auf Anprobieren.",
+      "Open a cloud portal in Cloudy’s wardrobe and choose Head, Body or Extras. Tap an item or colour to try it on. Swipe between areas on your phone. Wear it changes Cloudy’s look and Back discards the preview. Use Save outfit for up to 50 named looks. Under My outfits you can mark favourites, edit, delete and share looks. Use Enter code and Try on to preview a friend’s outfit."
     ],
     "source": "docs/dashboard/cloudy.md",
-    "keywords": ["kleiderschrank", "cloudys schrank", "cloudy anziehen", "cloudy umziehen", "wardrobe", "dress cloudy"]
+    "keywords": ["kleiderschrank", "cloudys schrank", "cloudy anziehen", "cloudy umziehen", "wardrobe", "dress cloudy", "outfit speichern", "meine outfits", "outfit-code", "save outfit", "outfit code"]
   },
   {
     "id": "overview",

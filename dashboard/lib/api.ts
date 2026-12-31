@@ -24,6 +24,7 @@ import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import type { ChangeArchive, ChangeEntry, TesterStatus, FeedbackEntry, FeedbackList } from "@/lib/tester";
 import { currentWebsiteLanguage } from "@/lib/i18n/browser-language";
 import { notifyCloudySettingsSaved, notifyCloudySettingsFailed, observeCloudySettingsState } from "@/lib/cloudy-events";
+import type { OutfitChange, OutfitGallery } from "@/lib/cloudy-gallery";
 import type { CloudySettings, CloudyPreferencesPatch } from "@/lib/cloudy";
 
 import { 
@@ -279,6 +280,12 @@ export const api = {
   getAccountSupport: (userId: string) =>
     request<any>(`/bot/account/${userId}/support`),
   getAccountPreferences: accountPreferences,
+  getCloudyOutfits: (userId: string) =>
+    request<OutfitGallery>(`/bot/account/${userId}/companion/outfits`, { cache: "no-store" }),
+  changeCloudyOutfit: (userId: string, change: OutfitChange) =>
+    request<OutfitGallery>(`/bot/account/${userId}/companion/outfits`, {
+      method: "PATCH", body: JSON.stringify(change), signal: AbortSignal.timeout(20000),
+    }),
   getCloudy: (userId: string) => request<CloudySettings>(`/bot/account/${userId}/companion`),
   saveCloudy: (userId: string, data: CloudyPreferencesPatch) => request<CloudySettings>(`/bot/account/${userId}/companion`, { method: "PATCH", body: JSON.stringify(data) }),
   saveAccountPreferences: (userId: string, data: any) => {

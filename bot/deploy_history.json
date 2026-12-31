@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b3f8e88c1c3b065210a4308fc6ae425ad062cb59",
+   "at": "1798689026",
+   "subject": "Cloudy in der Wolkenlandschaft und bisherige Homepage unter /newhomepage.back",
+   "body": "```diff\n- Auf /homepage-glas stand „Mehr Zeit für deine Leute.“ im Vordergrund. Auf dem PC stand Cloudy daneben, auf dem Handy darunter.\n- Variante D hatte keine eigene Sicherungsadresse.\n+ Variante B zeigt Cloudy auf /homepage-glas mittig über „Hi, ich bin Cloudy.“ in einer Wolkenlandschaft mit Sonne oder Mondsichel.\n+ Die bisherige Variante D bleibt unter /newhomepage.back mit ihren Texten, ihrem Layout und den bisherigen Funktionen erreichbar.\n```\n\nÖffne eine der beiden Adressen und wechsle mit Sonne und Mond das Design.\nProbiere über die beiden Pfeile unter Cloudy eine Kopfbedeckung aus.\nDie Auswahl gilt weiterhin nur für die Vorschau. Die Menüpunkte Cloudy,\nTickets und FAQ führen jeweils zu den Abschnitten der geöffneten Seite.\n\nDie Sicherung übernimmt Seiteninhalt, Bot-Komponenten und Styles des\nbisherigen Entwurfs aus 47466731. Beide Seiten nutzen die gemeinsame\nNavigation und Fußzeile, aktuelle Bot-Daten und ihre eigene kanonische\nAdresse mit noindex. Die normale Startseite bleibt unverändert.\nDie Anleitung, die englische Channel-Logs-Vorlage und das Tester-Archiv\nsind ergänzt.\n\nGeprüft mit dem Next.js-Produktionsbuild einschließlich TypeScript,\n18 Tests für Testseiten, Bewegung und SEO sowie git diff --check.\nDer ESLint-Vergleich mit dem Vorgänger ergab keine neuen Befunde.\nIn Chromium wurden beide Varianten bei sechs Breiten und zwei Farbmodi\nmit dem bisherigen Live-Stand verglichen, einschließlich aller 28 Links\nin der Fußzeile. Für den lokalen Bot-Abruf dienten zuvor abgerufene\nAntworten. Variante B wurde auf Deutsch und Englisch in 18 Fenstergrößen\nvon 320 bis 2560 Pixel Breite geprüft. Alle 21 Kopfbedeckungen, Tastatur,\nMenüs, Sprungmarken, reduzierte Bewegung, erhöhter Kontrast, vergrößerte\nSchrift, Supportwechsel, Befehlssuche, Kopieren, Ladefehler mit erneutem\nAbruf und FAQ wurden im lokalen Browser getestet."
+  },
+  {
    "commit": "474667311964e8b24aba9aad087e29d609517b40",
    "at": "1798687082",
    "subject": "Sichtbare Nachtwolken und weniger Blau auf /homepage-glas",
