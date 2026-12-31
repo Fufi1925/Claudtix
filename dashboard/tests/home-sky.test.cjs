@@ -50,8 +50,9 @@ test('glass preview uses only the opening and closing skies at each size', () =>
   const css = read('app/homepage-glas/glass.module.css');
   const used = [...css.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
   const expected = [
-    ...[1200, 2400].map(width => `/images/home-2027/day-${width}.webp`),
-    ...['dark-hero', 'dark-night', 'light-sunset'].flatMap(sky =>
+    ...['day', 'night'].flatMap(sky =>
+      [1200, 2400].map(width => `/images/home-2027/${sky}-${width}.webp`)),
+    ...['dark-hero', 'light-sunset'].flatMap(sky =>
       [1100, 2200].map(width => `/images/home-sky/${sky}-${width}.webp`)),
   ];
   assert.deepEqual(used.sort(), expected.sort());

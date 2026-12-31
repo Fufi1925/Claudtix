@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "760e48e4310956acf821a3f66143dae6d5f6a913",
+   "at": "1798686693",
+   "subject": "Tageshimmel, Nachtfarben und neues Textlayout auf /homepage-glas",
+   "body": "```diff\n- Über beiden Himmeln stand weiße Schrift, der Abschluss war in beiden Modi dunkel überlagert.\n- Der untere Himmel stieß an die getrennte Fußzeile. Die Befehle hatten einen eigenen Rollbereich.\n+ Helle Tageswolken mit blauer Schrift und ein Sternenhimmel mit heller Schrift haben eigene Farben für Navigation und Aktionen.\n+ Der Himmel geht in die jeweilige Fußzeilenfarbe über. Die 28 Links bleiben erhalten.\n+ Support, Moderation, Team und FAQ haben neue Textbreiten und eine eigene Anordnung auf kleinen Bildschirmen.\n+ Cloudy hilft bei den Fragen und winkt am Ende tagsüber oder schläft nachts.\n+ Mehr anzeigen erweitert die Befehlsauswahl. Die Suche erfasst auch eingeklappte Einträge.\n```\n\nSonne oder Mond im Menü wählen. Beim Wechsel bleiben die persönlichen\nEinstellungen erhalten. Reduzierte Bewegung deaktiviert auf dieser Seite\nauch den kreisförmigen Übergang. Eigene Farbflächen und unterschiedliche\nHimmelsbilder ersetzen die dunkle Überlagerung. Die übrigen Seiten\nverwenden weiter ihre gewohnte Darstellung.\n\nGeprüft anhand der Apple HIG zu Dark Mode, Layout, Typografie, Farbe,\nMaterialien, Motion, Barrierefreiheit, Beschriftungen und Buttons sowie\nW3C Reflow und Kontrast und GOV.UK Layout. Dokumentation, Tester-Archiv\nund englische Channel-Logs-Vorlage aktualisiert.\n\nLokaler Produktionsbuild mit TypeScript, ESLint mit Next Core Web Vitals\nfür die Glasseite und Pfadhelfer, 17 Tests für Homepage, Motion und SEO.\nChromium: Farbumschaltung, Himmel und Fußzeilenfarben, 15 Breiten von\n320 bis 1920 Pixeln, vergrößerte Schrift, Tastatur, Supportwege, Cloudy,\nBefehlssuche, Zwischenablage, FAQ und Abgleich der Fußzeilenlinks."
+  },
+  {
    "commit": "81d43d016441265fb8ab581f094fe988f0aa22ba",
    "at": "1798685937",
    "subject": "Vollständige Fußzeile, Bot-Daten und Einrichtungshilfen auf /homepage-glas",

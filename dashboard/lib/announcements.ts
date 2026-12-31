@@ -43,6 +43,15 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id:"homepage-glass-clouds",label:"Channel Log · Night clouds and reading colours",
+    summary:"A clearer night sky above the footer and quieter colours in both themes.",
+    guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",
+    blocks:[
+      {type:"text",text:"# {{emoji:cloud}} Night clouds on the homepage"},
+      {type:"text",text:"{{emoji:check}} Open https://cloudtix.vercel.app/homepage-glas and select the moon to see the clouds above the footer. The middle sections now use neutral backgrounds and softer blue accents in both themes."},
+    ],
+  },
+  {
     id:"homepage-glass-day-night",label:"Channel Log · Day and night on the homepage",
     summary:"Switch skies and explore the revised reading layout on mobile and desktop.",
     guilds:[BOT_GUILD_ID],channelLog:true,date:"31.12.2026",accent:"#BDBDBD",

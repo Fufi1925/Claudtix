@@ -1,12 +1,12 @@
 /* Each sky has its own artwork, text palette and fade into the shared footer. */
 .home {
-  --bg: #0c1323;
+  --bg: #111113;
   --ink: #f3f6ff;
-  --muted: #bac8de;
+  --muted: #c5c5ca;
   --line: #c9ddff30;
-  --accent: #9ac5ff;
-  --stripe: #121f35;
-  --field: #1b2b45;
+  --accent: #b4c9e6;
+  --stripe: #1c1c1e;
+  --field: #2c2c2e;
   --glass: #0e1a36cf;
   --rim: #e4ecff52;
   --sky-ink: #fff;
@@ -14,7 +14,7 @@
   --button: #f4f8ff;
   --on-button: #122549;
   --hero: url("/images/home-sky/dark-hero-2200.webp");
-  --finish: url("/images/home-sky/dark-night-2200.webp");
+  --finish: url("/images/home-2027/night-2400.webp");
   --footer: #060606;
   --cloudy-size: min(32vw, 400px);
   --gap: clamp(20px, 6vw, 88px);
@@ -32,11 +32,11 @@
 :global(html[data-theme="light"]) .home {
   --bg: #fff;
   --ink: #14243c;
-  --muted: #43536b;
+  --muted: #505055;
   --line: #16386124;
-  --accent: #1056b0;
-  --stripe: #f0f6fd;
-  --field: #f0f4f9;
+  --accent: #36567d;
+  --stripe: #f5f5f7;
+  --field: #ededf0;
   --glass: #ffffffc9;
   --rim: #fff;
   --sky-ink: #102b50;
@@ -47,6 +47,16 @@
   --finish: url("/images/home-sky/light-sunset-2200.webp");
   --footer: #f5f7fb;
   color-scheme: light;
+}
+/* Keep the sky controls independent of the neutral reading surfaces. */
+.home > :is(section, dl) {
+  --ink: #f5f5f7;
+  --line: #ffffff29;
+  color: var(--ink);
+}
+:global(html[data-theme="light"]) .home > :is(section, dl) {
+  --ink: #1d1d1f;
+  --line: #00000021;
 }
 .home :is(a, button, summary) {
   cursor: pointer;
@@ -266,7 +276,9 @@
   background: linear-gradient(var(--bg), var(--footer));
 }
 .end::before {
-  background: linear-gradient(#0914304d, #0b142aa8), var(--finish) center / cover;
+  background:
+    radial-gradient(ellipse at 50% 50%, #090a10a6, #090a1066 43%, #090a1014 76%),
+    var(--finish) center / cover;
   mask-image: linear-gradient(transparent, #000 29%, #000 62%, transparent 98%);
 }
 :global(html[data-theme="light"]) .end::before {
@@ -302,7 +314,7 @@
 @media (max-width: 650px) {
   .home {
     --hero: url("/images/home-sky/dark-hero-1100.webp");
-    --finish: url("/images/home-sky/dark-night-1100.webp");
+    --finish: url("/images/home-2027/night-1200.webp");
   }
   :global(html[data-theme="light"]) .home {
     --hero: url("/images/home-2027/day-1200.webp");
