@@ -525,6 +525,10 @@ BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1
           'a148eb040f02bd837531739edd5271a5a468168a', 'ece5b36ff965473ce8bc3faca8f4678a4b27aeca',
          '605d577278c45e86dc80fab362dcccdacd3cb709']
 
+# Bio des Hauptbots.
+FILES += ['bot/utils/app_bio.py']
+BASES += ['677344871ba2ce4379da7dc80860a602b879ea4e']
+
 # Entfernte Module: Der Starter sichert und loescht nur die hier bekannten Staende.
 REMOVED = ['bot/cogs/commands/emergency.py']
 BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd31bc61a6732fd906']

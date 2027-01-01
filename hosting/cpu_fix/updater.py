@@ -351,6 +351,9 @@ CPU_FILES.update(['bot/utils/moderation_notices.py'])
 CPU_FILES.update(['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
                   'bot/utils/self_test_process.py'])
 
+# Bio des Hauptbots.
+CPU_FILES.update(['bot/utils/app_bio.py'])
+
 # Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
 CPU_REMOVED = {'bot/cogs/commands/emergency.py'}
 

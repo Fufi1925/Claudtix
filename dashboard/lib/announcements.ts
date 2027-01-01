@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "bot-bio-refresh",
+    label: "Channel Log · New bot bio",
+    summary: "CloudTIX has a tidier profile bio with new emojis.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} A fresh bio for CloudTIX" },
+      { type: "text", text: "Open the CloudTIX profile in Discord to see it. It now uses the same emojis as the bot's messages." },
+      { type: "text", text: "The bio now shows how long CloudTIX has been around, and our partner has a section of its own below the website link." },
+    ],
+  },
+  {
     id: "emergency-module-removed",
     label: "Channel Log · Emergency removed",
     summary: "The Emergency module and its commands are gone.",
