@@ -128,8 +128,9 @@ Beispiel:
   `/honeypot/stats` folgen der Systemeinstellung (Kommentar `system-motion` vor der Abfrage). Nach Änderungen
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
-- Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster und Einladungs-Log
-  beachten reduzierte Systembewegung über `dashboard/lib/calm-motion.ts`.
+- Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log
+  und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
 
@@ -267,6 +268,17 @@ Beispiel:
 - Öffentlich nur Summen zeigen. Einen Verstoß nie als bestätigten Angriff bezeichnen.
 - Nach Änderungen `CHECK_ONLY=honeypot node tools/check_user_dashboard.cjs` und `node tools/check_honeypot_stats.cjs`
   ausführen.
+
+# Eigene Bots
+
+- Auf Nutzerwunsch neu gebaut. Mit aktivem Custom Bot macht dieser alles außer Musik und den Rollen nach der
+  Verifizierung, die bleiben bei CloudTIX. Anleitung: `docs/funktionen/eigene-bots.md`.
+- Zuständigkeit nur über `bot/utils/bot_duties.py` abfragen, keine eigene Prüfung in Modulen. Neue API-Bereiche mit
+  Server-ID dort einordnen. Verify-Rollen nur über `bot/utils/verification_roles.py` ändern.
+- Freigabe, Verbindung und Aktivierung bleiben getrennt. Umgeschaltet wird erst, wenn der neue Bot geladen ist.
+- Token nie in Antworten, Protokolle oder Fehlermeldungen schreiben, nur feste Fehlercodes.
+- Nach Änderungen `bot/tests/test_bot_duties.py`, `integration_tests/test_custom_bot_switch.py`,
+  `CHECK_ONLY=custom-bot node tools/check_user_dashboard.cjs` und `node tools/check_admin_dashboard.cjs custom-bots` ausführen.
 
 # Kein Nachtmodus
 

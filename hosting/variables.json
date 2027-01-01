@@ -288,7 +288,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/university_bot.py:522"
+        "bot/university_bot.py:528"
       ],
       "platforms": [
         "Infynix"
@@ -302,7 +302,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/university_bot.py:523"
+        "bot/university_bot.py:529"
       ],
       "platforms": [
         "Infynix"
@@ -408,13 +408,11 @@
         "bot/api/server.py:333",
         "bot/api/server.py:49",
         "bot/api/server.py:657",
-        "bot/core/universitybot.py:492",
+        "bot/core/universitybot.py:573",
         "bot/university_bot.py:19",
-        "bot/university_bot.py:518",
-        "bot/university_bot.py:559",
-        "bot/university_bot.py:631",
-        "bot/utils/custom_bot_runtime.py:214",
-        "bot/utils/custom_bot_runtime.py:37",
+        "bot/university_bot.py:524",
+        "bot/university_bot.py:562",
+        "bot/university_bot.py:634",
         "bot/utils/feature_flags.py:431"
       ],
       "secret": false,
@@ -471,7 +469,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/routes/guilds.py:1039",
+        "bot/api/routes/guilds.py:1028",
         "bot/database/hosting.py:21",
         "bot/database/store.py:37",
         "hosting/wispbyte/bootstrap.py"
@@ -575,7 +573,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/utils/custom_bots.py:88",
+        "bot/utils/custom_bots.py:94",
         "bot/utils/security_keys.py:23",
         "hosting/wispbyte/bootstrap.py"
       ],
@@ -592,13 +590,13 @@
       ],
       "source": [
         "bot/cogs/commands/partnership.py:23",
-        "bot/core/universitybot.py:355",
-        "bot/core/universitybot.py:361",
+        "bot/core/universitybot.py:397",
+        "bot/core/universitybot.py:403",
         "bot/custom_bot_worker.py:64",
         "bot/university_bot.py:286",
         "bot/university_bot.py:47",
-        "bot/university_bot.py:564",
-        "bot/university_bot.py:575",
+        "bot/university_bot.py:567",
+        "bot/university_bot.py:578",
         "bot/utils/custom_bots.py:22"
       ],
       "secret": false,
@@ -613,7 +611,8 @@
         "Infynix"
       ],
       "source": [
-        "bot/utils/custom_bot_runtime.py:88"
+        "bot/utils/custom_bot_runtime.py:67",
+        "bot/utils/verification_roles.py:21"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -628,7 +627,7 @@
       ],
       "source": [
         "bot/custom_bot_worker.py:65",
-        "bot/utils/custom_bot_runtime.py:82"
+        "bot/utils/custom_bot_runtime.py:47"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -644,10 +643,9 @@
       "source": [
         "bot/custom_bot_worker.py:65",
         "bot/university_bot.py:48",
-        "bot/utils/custom_bot_panels.py:176",
-        "bot/utils/custom_bot_runtime.py:84",
-        "bot/utils/custom_bot_runtime.py:92",
-        "bot/utils/custom_bots.py:314"
+        "bot/utils/custom_bot_panels.py:264",
+        "bot/utils/custom_bot_runtime.py:48",
+        "bot/utils/custom_bots.py:357"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -661,7 +659,8 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:517"
+        "bot/university_bot.py:517",
+        "bot/utils/bot_bridge.py:28"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -675,10 +674,11 @@
         "Infynix"
       ],
       "source": [
-        "bot/core/universitybot.py:355",
-        "bot/core/universitybot.py:361",
+        "bot/core/universitybot.py:397",
+        "bot/core/universitybot.py:403",
+        "bot/database/store.py:124",
         "bot/university_bot.py:37",
-        "bot/university_bot.py:594",
+        "bot/university_bot.py:597",
         "bot/utils/application_emojis.py:235"
       ],
       "secret": false,
@@ -695,15 +695,15 @@
         "Statusbot"
       ],
       "source": [
-        "bot/api/custom_bot_routing.py:125",
+        "bot/api/custom_bot_routing.py:149",
         "bot/api/dependencies.py:169",
         "bot/api/dependencies.py:78",
         "bot/api/routes/compose.py:265",
         "bot/api/routes/owner_louckup.py:15",
         "bot/cogs/events/feature_enforcement.py:75",
         "bot/utils/claudex_safety.py:55",
-        "bot/utils/custom_bot_runtime.py:375",
-        "bot/utils/custom_bots.py:95",
+        "bot/utils/custom_bot_runtime.py:457",
+        "bot/utils/custom_bots.py:101",
         "bot/utils/privacy_erasure.py:36",
         "bot/utils/security_keys.py:23",
         "bot/utils/security_keys.py:56",
@@ -812,10 +812,10 @@
         "bot/database/runtime.py:741",
         "bot/utils/account_preferences.py:73",
         "bot/utils/account_security.py:39",
-        "bot/utils/ai_dashboard.py:1014",
+        "bot/utils/ai_dashboard.py:1125",
         "bot/utils/app_bio.py:34",
         "bot/utils/application_emojis.py:98",
-        "bot/utils/custom_bot_runtime.py:233",
+        "bot/utils/custom_bot_runtime.py:286",
         "bot/utils/custom_bots.py:38",
         "bot/utils/dashboard_settings.py:39",
         "bot/utils/firewall.py:114",
@@ -847,7 +847,7 @@
       ],
       "source": [
         "bot/api/routes/servers.py:844",
-        "bot/api/routes/verify.py:1141",
+        "bot/api/routes/verify.py:1068",
         "bot/cogs/commands/honeypot.py:69",
         "bot/utils/verification_security.py:266",
         "bot/utils/verification_tokens.py:89",
@@ -869,7 +869,7 @@
         "Vercel"
       ],
       "source": [
-        "bot/api/routes/verify.py:1142",
+        "bot/api/routes/verify.py:1069",
         "bot/utils/verification_security.py:267",
         "bot/utils/verification_tokens.py:90",
         "dashboard/app/api/verify/callback/route.ts:53",
@@ -901,7 +901,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:576"
+        "bot/university_bot.py:579"
       ],
       "secret": false,
       "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",

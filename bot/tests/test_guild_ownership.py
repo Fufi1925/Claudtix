@@ -169,13 +169,13 @@ class Ownership(unittest.IsolatedAsyncioTestCase):
         from api.routes import custom_bots
         from fastapi import HTTPException
         request=NS(headers={'x-firewall-actor':str(NEW)})
-        row={'guild_id':GID,'user_id':str(OLD)}
         self.owner();await self.transfer()
-        with patch.object(custom_bots.store,'get',return_value=row):
-            self.assertIs(custom_bots._grant(GID,request),row)
-            self.assertIsNone(custom_bots._grant(GID+1,request,strict=False))
-        with patch.object(custom_bots.store,'get',return_value=None):
-            self.assertIsNone(custom_bots._grant(GID,request,strict=False))
+        bot=NS(_connection=NS(_get_guild=lambda gid:self.guild if gid==GID else None))
+        self.assertEqual(await custom_bots._manager(request,str(GID),bot),str(NEW))
+        with self.assertRaises(HTTPException):
+            await custom_bots._manager(request,str(GID+1),bot)
+        with patch.object(custom_bots.store,'get',return_value=None),self.assertRaises(HTTPException):
+            custom_bots._granted(str(GID))
         with self.assertRaises(HTTPException):
             custom_bots._admin(request)
 

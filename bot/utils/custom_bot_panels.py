@@ -6,6 +6,7 @@ import hashlib
 import json
 import io
 import os
+import re
 import time
 import sqlite3
 from contextlib import closing
@@ -24,32 +25,106 @@ def _quote(value):
     return '"' + value.replace('"', '""') + '"'
 
 
-def _locations(guild_id, wanted):
-    if not wanted:
-        return {}
-    locations = {}
-    for path in [*Path("db").glob("*.db"), Path("rr.db")]:
-        if path.name == Path(store.DB).name or not path.exists():
+# Shown permanently, also when they only contain text or a link.
+DISPLAY = re.compile(r"panel|teamlist|sticky|honeypot|mc_status|verification_config|guild_setup|discord_control")
+# discord.py invents 32 hex digits for short-lived menus. Nothing can revive them.
+TEMPORARY = re.compile(r"[a-f0-9]{32}")
+STORES = ("rr.db", "j2c_data.db")
+SKIPPED = {Path(store.DB).name, "panel_emoji_refs.db"}
+
+
+def _message_columns(columns):
+    """Message column with the channel column that belongs to it."""
+    for column in sorted(columns):
+        if column == "message_id" or column.endswith("_message_id"):
+            prefix = column[:-len("message_id")]
+            yield column, next((name for name in (prefix + "channel_id", "channel_id", "panel_channel_id", "control_channel_id") if name in columns), None)
+        elif column == "sticky_message" and "sticky_channel" in columns:
+            yield column, "sticky_channel"
+
+
+def _references(guild_id):
+    """Saved messages of one server: message -> channel, permanence and where its ID is stored."""
+    found, ticket_channels = {}, set()
+
+    def add(mid, cid, display):
+        if str(mid or "").isdigit() and str(cid or "").isdigit():
+            entry = found.setdefault(str(mid), {"channel": str(cid), "display": False, "places": []})
+            entry["display"] = entry["display"] or display
+            return entry
+
+    for path in [*sorted(Path("db").glob("*.db")), *map(Path, STORES)]:
+        if path.name in SKIPPED or not path.exists():
             continue
         with closing(sqlite3.connect(path, timeout=15)) as db:
             for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
-                columns = {r[1] for r in db.execute(f"PRAGMA table_info({_quote(table)})")}
-                for column in columns:
-                    if column != "message_id" and not column.endswith("_message_id"):
+                columns = {row[1] for row in db.execute(f"PRAGMA table_info({_quote(table)})")}
+                if "guild_id" not in columns:
+                    continue
+                # Finished giveaways stay where they are.
+                running = table == "Giveaway" and "ended" in columns
+                for column, channel in _message_columns(columns):
+                    if channel is None:
                         continue
-                    where, values = f"{_quote(column)} IS NOT NULL", []
-                    if "guild_id" in columns:
-                        where += " AND guild_id=?"
-                        values.append(str(guild_id))
-                    for (value,) in db.execute(f"SELECT DISTINCT {_quote(column)} FROM {_quote(table)} WHERE {where}", values):
-                        if str(value) in wanted:
-                            locations.setdefault(str(value), []).append((str(path), table, column))
-    return locations
+                    for mid, cid in db.execute(f"SELECT {_quote(column)},{_quote(channel)} FROM {_quote(table)} WHERE guild_id=? AND {_quote(column)} IS NOT NULL AND ({'COALESCE(ended,0)' if running else '0'})=0", (guild_id,)):
+                        entry = add(mid, cid, bool(DISPLAY.search(table)) or column == "panel_message_id")
+                        if entry:
+                            entry["places"].append((str(path), table, column))
+            if path.name == "applications.db" and {"applications", "app_panels"} <= {row[0] for row in db.execute("SELECT name FROM sqlite_master")}:
+                # Open applications are decided in the results channel.
+                for mid, cid in db.execute("""SELECT a.message_id,COALESCE(NULLIF(c.results_channel_id,0),p.results_channel_id) FROM applications a
+                        JOIN app_categories c ON c.category_id=a.category_id JOIN app_panels p ON p.panel_id=c.panel_id
+                        WHERE a.guild_id=? AND a.status='open' AND a.message_id IS NOT NULL""", (guild_id,)):
+                    entry = add(mid, cid, False)
+                    if entry:
+                        entry["places"].append((str(path), "applications", "message_id"))
+            if path.name == "ticket.db" and db.execute("SELECT 1 FROM sqlite_master WHERE name='open_tickets'").fetchone():
+                ticket_channels.update(str(row[0]) for row in db.execute("SELECT channel_id FROM open_tickets WHERE guild_id=? AND closed_at IS NULL", (guild_id,)))
+    from utils import panel_emojis
+    if ticket_channels and Path(panel_emojis.DB).exists():
+        # Buttons inside open tickets have no table of their own.
+        with closing(sqlite3.connect(panel_emojis.DB, timeout=15)) as db:
+            for channel in sorted(ticket_channels):
+                for (mid,) in db.execute("SELECT message_id FROM panel_refs WHERE channel_id=?", (channel,)):
+                    add(mid, channel, False)
+    _add_linked_rows(guild_id, found)
+    return found
+
+
+def _add_linked_rows(guild_id, found):
+    """Entries, winners and logs name a message without its channel. They move along."""
+    known = {place for entry in found.values() for place in entry["places"]}
+    for path in [*sorted(Path("db").glob("*.db")), *map(Path, STORES)]:
+        if path.name in SKIPPED or not path.exists():
+            continue
+        with closing(sqlite3.connect(path, timeout=15)) as db:
+            for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
+                columns = {row[1] for row in db.execute(f"PRAGMA table_info({_quote(table)})")}
+                for column in columns:
+                    place = (str(path), table, column)
+                    if place in known or column != "message_id" and not column.endswith("_message_id"):
+                        continue
+                    where, values = (" AND guild_id=?", (guild_id,)) if "guild_id" in columns else ("", ())
+                    for (mid,) in db.execute(f"SELECT DISTINCT {_quote(column)} FROM {_quote(table)} WHERE {_quote(column)} IS NOT NULL{where}", values):
+                        if str(mid) in found:
+                            found[str(mid)]["places"].append(place)
+
+
+def _usable_controls(components):
+    """A button or menu that the bot still answers after a restart."""
+    if isinstance(components, list):
+        return any(_usable_controls(item) for item in components)
+    if not isinstance(components, dict):
+        return False
+    custom_id = components.get("custom_id")
+    if custom_id and not components.get("disabled") and not TEMPORARY.fullmatch(str(custom_id)):
+        return True
+    return any(_usable_controls(value) for value in components.values() if isinstance(value, (list, dict)))
 
 
 def _replace_references(old_id, new_id, locations):
     """IDs are globally unique. Only replace explicit message reference fields."""
-    for path, table, column in locations.get(str(old_id), []):
+    for path, table, column in locations:
         with closing(sqlite3.connect(path, timeout=15)) as db:
             try:
                 db.execute(f"UPDATE {_quote(table)} SET {_quote(column)}=? WHERE {_quote(column)}=?", (str(new_id), str(old_id)))
@@ -145,30 +220,43 @@ def _refresh_memory(bot, mapping):
 
 
 async def migrate(bot, guild_id, previous_ids):
-    from utils import panel_emojis
     target = str(bot.user.id)
     allowed = {str(i) for i in previous_ids if i} - {target}
-    refs, _ = await asyncio.to_thread(panel_emojis.stored_refs)
-    refs = {(mid, cid) for mid, cid, gid in refs if gid == str(guild_id)}
+    found = await asyncio.to_thread(_references, int(guild_id))
     from utils import extras_store
     counting = await asyncio.to_thread(extras_store.counting_get, int(guild_id))
     counting_message = str(counting.get("rules_message") or "")
     if counting_message.isdigit() and str(counting.get("rules_channel") or "").isdigit():
-        refs.add((counting_message, str(counting["rules_channel"])))
+        found[counting_message] = {"channel": str(counting["rules_channel"]), "display": True, "places": []}
     # A previous switch may have stopped between Discord send and DB updates.
     with store.connection() as db:
-        refs.update((r[0], r[1]) for r in db.execute(
-            "SELECT old_message_id,channel_id FROM custom_bot_panel_moves WHERE guild_id=? AND target_bot_id=? AND state<>'done'",
-            (str(guild_id), target)))
-    locations = await asyncio.to_thread(_locations, guild_id, {mid for mid, _ in refs})
-    display_panels = {mid for mid, values in locations.items() if any(
-        table.startswith("teamlist") or table == "sticky_messages" for _, table, _ in values)}
-    display_panels.add(counting_message)
+        for mid, cid in db.execute("SELECT old_message_id,channel_id FROM custom_bot_panel_moves WHERE guild_id=? AND target_bot_id=? AND state<>'done'",
+                                   (str(guild_id), target)):
+            found.setdefault(str(mid), {"channel": str(cid), "display": False, "places": []})
+    # Panels first, then the newest controls.
+    order = sorted(found.items(), key=lambda item: (not item[1]["display"], -int(item[0])))
     report = {"moved": 0, "failed": 0, "skipped": 0}
     mapping = {}
     checked_channels = {}
+    try:
+        await _move(bot, guild_id, target, allowed, order, counting_message, report, mapping, checked_channels)
+    finally:
+        # Also after the time limit: moved controls have to work at once.
+        _refresh_memory(bot, mapping)
+        _write_report(guild_id, report)
+    return report
+
+
+def _write_report(guild_id, report):
+    with store.connection() as db:
+        db.execute("UPDATE custom_bots SET panel_report=? WHERE guild_id=?", (json.dumps(report), str(guild_id)))
+
+
+async def _move(bot, guild_id, target, allowed, order, counting_message, report, mapping, checked_channels):
+    from utils import extras_store
     with migration_access():
-        for mid, cid in sorted(refs):
+        for mid, entry in order:
+            cid = entry["channel"]
             try:
                 bot.custom_bot_handover_progress = time.time()
                 if store.WORKER:
@@ -192,7 +280,7 @@ async def migrate(bot, guild_id, previous_ids):
                         continue
                 if not new_id:
                     old = await bot.http.get_message(int(cid), int(mid))
-                    if old.get("author", {}).get("id") not in allowed or (not old.get("components") and mid not in display_panels):
+                    if old.get("author", {}).get("id") not in allowed or not (entry["display"] or _usable_controls(old.get("components"))):
                         report["skipped"] += 1
                         continue
                     # Journal before sending; enforce_nonce makes a short retry idempotent.
@@ -201,7 +289,7 @@ async def migrate(bot, guild_id, previous_ids):
                         db.execute("INSERT OR IGNORE INTO custom_bot_panel_moves(guild_id,old_message_id,channel_id,target_bot_id) VALUES (?,?,?,?)",
                                    (str(guild_id), mid, cid, target))
                     # Find a send made before a crash even after nonce retention expired.
-                    recent = await bot.http.logs_from(int(cid), limit=100)
+                    recent = await bot.http.logs_from(int(cid), limit=100) if journal else []
                     sent = next((m for m in recent if str(m.get("nonce", "")) == nonce
                                  and str(m.get("author", {}).get("id")) == target), None)
                     if sent is None:
@@ -218,7 +306,7 @@ async def migrate(bot, guild_id, previous_ids):
                     with store.connection() as db:
                         db.execute("UPDATE custom_bot_panel_moves SET new_message_id=?,state='sent' WHERE guild_id=? AND old_message_id=? AND target_bot_id=?",
                                    (new_id, str(guild_id), mid, target))
-                await asyncio.to_thread(_replace_references, mid, new_id, locations)
+                await asyncio.to_thread(_replace_references, mid, new_id, entry["places"])
                 if mid == counting_message:
                     await asyncio.to_thread(extras_store.counting_save, int(guild_id), {"rules_message": int(new_id)})
                 mapping[int(mid)] = int(new_id)
@@ -236,7 +324,3 @@ async def migrate(bot, guild_id, previous_ids):
             except (discord.HTTPException, sqlite3.Error, ValueError, OSError, aiohttp.ClientError, TimeoutError):
                 report["failed"] += 1
             await asyncio.sleep(.15)
-    _refresh_memory(bot, mapping)
-    with store.connection() as db:
-        db.execute("UPDATE custom_bots SET panel_report=? WHERE guild_id=?", (json.dumps(report), str(guild_id)))
-    return report

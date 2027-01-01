@@ -61,6 +61,31 @@ def listener_module(custom_id: str) -> str | None:
     return None
 
 
+async def other_bot(interaction, bot):
+    """Answer privately when this server's custom bot runs the command or panel."""
+    from utils import custom_bots, guild_locale
+    partner = custom_bots.active_bot(interaction.guild_id)
+    german = guild_locale.language(interaction.guild_id) == "de"
+    name = f"<@{partner}>" if partner else ("dem eigenen Bot" if german else "the custom bot")
+    if interaction.type is discord.InteractionType.autocomplete:
+        return
+    if interaction.type is discord.InteractionType.application_command:
+        title = "Anderer Bot zuständig" if german else "Another bot handles this"
+        text = (f"Auf diesem Server laufen Befehle über {name}. Wähle denselben Befehl im Menü unter diesem Bot."
+                if german else f"Commands on this server run through {name}. Pick the same command under that bot in the menu.")
+    else:
+        title = "Panel nicht mehr aktiv" if german else "This panel is no longer active"
+        text = (f"Diesen Server betreut jetzt {name}. Nutze das aktuelle Panel dieses Bots."
+                if german else f"This server is now handled by {name}. Use that bot's current panel.")
+    if interaction.response.is_done():
+        return
+    try:
+        await interaction.response.send_message(view=StatusCard(title, text, tone="info"), ephemeral=True,
+                                                allowed_mentions=discord.AllowedMentions.none())
+    except (discord.HTTPException, discord.InteractionResponded):
+        pass
+
+
 def install(bot) -> None:
     store = bot._connection._view_store
     if getattr(store, "_university_notices_installed", False):

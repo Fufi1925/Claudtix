@@ -555,10 +555,22 @@ FILES += ['bot/utils/honeypot.py', 'bot/utils/honeypot_service.py', 'bot/utils/a
           'bot/api/routes/honeypot.py', 'bot/utils/retired_nightmode.py', 'bot/utils/command_surface.py']
 BASES += ['3dbba47d775478cd4ed7db3f6529fa354b40a0c5', '5ce9c33c8414475b21b5ff81dea3610997b3a52e', 'fafe404b6ddf3b60affba673df98c31388a22d5e']
 
+# Eigene Bots neu: Zuständigkeit, Prüfung, Umschalten, Rollen nach der Verifizierung.
+FILES += ['bot/utils/bot_duties.py', 'bot/utils/bot_bridge.py', 'bot/utils/custom_bot_checks.py', 'bot/utils/custom_bot_panels.py', 'bot/utils/custom_bot_scope.py',
+          'bot/utils/verification_roles.py', 'bot/utils/verification_delivery.py', 'bot/utils/verification_guard.py', 'bot/utils/interaction_notices.py',
+          'bot/database/hosting.py']
+BASES += ['bb883ee996a8221f3985941c607e20d6dc3dba1a']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    'bb883ee9': {
+        'bot/assets/support_ai/knowledge.json.gz': '657f481427fc58fa227c1d218dc4810d5323c54cf16c8d3072142ee8c4e33ad4',
+        'bot/assets/support_ai/knowledge-1.json.gz': '393dbb1828274931b7a10d10f4e3ae8bdcbbd1290dca8e496de16721a4bbdfde',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'f3960886af3da73fd9184b944be144850601a35a32d6d606dd5bac391a0a1377',
+        'dashboard/public/cloudy-knowledge.json': 'cf4cd503a1f348ed59af2f59e84997d092d20da3e20f73cf8e333282265bd663',
+    },
     'fafe404b': {
         'bot/assets/support_ai/knowledge.json.gz': '393dbb1828274931b7a10d10f4e3ae8bdcbbd1290dca8e496de16721a4bbdfde',
         'bot/assets/support_ai/knowledge-1.json.gz': 'f3960886af3da73fd9184b944be144850601a35a32d6d606dd5bac391a0a1377',

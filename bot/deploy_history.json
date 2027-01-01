@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "bb883ee996a8221f3985941c607e20d6dc3dba1a",
+   "at": "1798829187",
+   "subject": "Booster und Einladungs-Log mit neuem Honeypot zusammengeführt",
+   "body": "```diff\n- Der Umbau von Booster und Einladungs-Log lag neben dem neuen Honeypot auf main.\n- Die Browserprüfung klickte den Modulschalter, bevor die Seite bereit war.\n+ Beide Umbauten liegen in einem gemeinsamen Stand, der Nachtmodus bleibt entfernt.\n+ Datenschutztext 2.7 enthält Honeypot, Server-Boosts und Einladungs-Log.\n+ Das Bot-Update erkennt auch die Auslieferung fafe404b.\n+ Die Browserprüfung wartet auf die Seite und lässt sich in Teilen ausführen.\n```\n\nBenutzung: unverändert, siehe docs/funktionen/community.md. Für den Bot die neue\nstart.py auf Infynix hochladen.\n\nPrüfungen: alle Bot-Testdateien im Vergleich mit main ohne neue Fehlschläge,\n349 Website-Tests, Sprachprüfung, Produktionsbuild, Bewegungsprüfung und die\nBrowserprüfung des Nutzer-Dashboards in vier Teilen (events, jail, honeypot,\nrest). Live auf Discord noch nicht bestätigt.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgEfjduNMhpGLAHmT4H"
+  },
+  {
    "commit": "596e439ab9b6fd82e21160cdf67fa4eef22ba725",
    "at": "1798828197",
    "subject": "Merge von main: Honeypot neu, Nachtmodus entfernt",

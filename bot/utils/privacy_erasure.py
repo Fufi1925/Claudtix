@@ -229,7 +229,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "shift_week_stats": _export_rows("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_log_events": _export_rows("db/team_operations.db", "shift_log_events", "json_extract(data,'$.member_id')=? OR json_extract(data,'$.actor_id')=? OR json_extract(data,'$.candidate_id')=?", (uid,uid,uid)),
         "custom_bot_grants": [{key: value for key, value in row.items()
-            if key in {"guild_id", "user_id", "application_id", "bot_name", "status", "updated_at", "granted_by"}}
+            if key in {"guild_id", "user_id", "application_id", "bot_name", "bot_avatar", "status", "updated_at", "granted_by"}}
             for row in _export_rows("db/custom_bots.db", "custom_bots", "user_id=?", (uid,))],
         "custom_command_panels": [{key: value for key, value in row.items()
             if key in {"guild_id", "channel_id", "message_id", "command_name", "owner_id", "context_json", "private", "updated_at"}}
@@ -537,9 +537,11 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["shift_sessions"] = _delete("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_week_stats"] = _delete("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_log_events"] = _delete("db/team_operations.db", "shift_log_events", "json_extract(data,'$.member_id')=? OR json_extract(data,'$.actor_id')=? OR json_extract(data,'$.candidate_id')=?", (uid,uid,uid))
-    # The supervisor stops a worker whose grant disappears and restores the
-    # main bot. Credential ciphertext is removed with the account's grant.
-    result["custom_bot_grants"] = _delete("db/custom_bots.db", "custom_bots", "user_id=?", (uid,))
+    # Grants belong to servers. The connection of this account goes with its
+    # token: the supervisor stops that bot and the main bot takes over.
+    result["custom_bot_connections"] = _update("db/custom_bots.db", "custom_bots",
+        "UPDATE custom_bots SET user_id='',token_encrypted=NULL,enabled=0,bot_name=NULL,bot_avatar='',revision=revision+1 WHERE user_id=?", (uid,))
+    result["custom_bot_grants_by"] = _update("db/custom_bots.db", "custom_bots", "UPDATE custom_bots SET granted_by='' WHERE granted_by=?", (uid,))
 
     result["absence_chat_logs"] = _delete("db/absences.db", "absence_chat_logs", "user_id=?", (uid,))
     result["absence_notifications"] = _delete("db/absences.db", "absence_notifications", "user_id=?", (uid,))

@@ -28,7 +28,7 @@ export function GuildTabFrame({
   // Die Übersicht bringt ihre eigene Begrüßung mit.
   if (route === "") return isMonochromeGuild(guildId) ? <>{children}</> : <div data-user-tab="">{children}</div>;
   // Diese Seiten beginnen wie die Übersicht mit einem eigenen Himmel.
-  if (!details || (["jail", "honeypot", "booster", "tracking"].includes(route) && !isMonochromeGuild(guildId))) return <div data-user-tab={route}>{children}</div>;
+  if (!details || (["jail", "honeypot", "booster", "tracking", "custom-bot"].includes(route) && !isMonochromeGuild(guildId))) return <div data-user-tab={route}>{children}</div>;
   const root = `/dashboard/guild/${guildId}`;
   const navigationAction =
     route === "templates"

@@ -1280,3 +1280,9 @@ html[data-theme="light"] header[data-dashboard-bar] [data-coin-badge]::after { b
 header[data-dashboard-bar] .ct-bar-settings .dashboard-theme-toggle button svg { width: 18px; height: 18px; }
 /* Im Admin-Bereich folgt die gescrollte Kopfzeile den Farben des Himmels. */
 .adm-workspace > header[data-dashboard-bar].adm-topbar[data-scrolled] { border-bottom-color: var(--adm-line); background: var(--adm-chrome); }
+
+/* Custom Bot: beachtet auf Nutzerwunsch die reduzierte Bewegung des Systems. */
+.adm-custom-bots .adm-status { animation: adm-state-in .25s ease; }
+@keyframes adm-state-in { from { opacity: 0; translate: 0 5px; } }
+.adm-custom-bots .adm-section .adm-search + [role="status"]:not(:empty) { padding-top: 10px; }
+.adm-custom-bots[data-calm] * { animation: none !important; transition-duration: .01ms !important; }

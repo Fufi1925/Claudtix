@@ -69,6 +69,9 @@ class universitybot(commands.AutoShardedBot):
         self._np_loaded = False
         from utils.custom_bot_scope import install_http_guard
         install_http_guard(self)
+        # Only used inside a custom bot's own process, see take_over().
+        self.custom_bot_active = asyncio.Event()
+        self._deferred_ready = []
 
     async def is_owner(self, user):
         # discord.py otherwise falls back to Discord application/team owners.
@@ -77,22 +80,22 @@ class universitybot(commands.AutoShardedBot):
     @property
     def guilds(self):
         from utils import custom_bots
-        from utils.custom_bot_scope import central_oauth
-        if central_oauth() and not custom_bots.WORKER:
+        from utils.custom_bot_scope import sees_every_server
+        if sees_every_server():
             return super().guilds
         return [guild for guild in super().guilds if custom_bots.owns(guild.id, getattr(self.user, "id", None))]
 
     def get_guild(self, guild_id):
         from utils import custom_bots
-        from utils.custom_bot_scope import central_oauth
-        if central_oauth() and not custom_bots.WORKER:
+        from utils.custom_bot_scope import sees_every_server
+        if sees_every_server():
             return super().get_guild(guild_id)
         return super().get_guild(guild_id) if custom_bots.owns(guild_id, getattr(self.user, "id", None)) else None
 
     def get_channel(self, channel_id):
         from utils import custom_bots
-        from utils.custom_bot_scope import central_oauth
-        if central_oauth() and not custom_bots.WORKER:
+        from utils.custom_bot_scope import sees_every_server
+        if sees_every_server():
             return super().get_channel(channel_id)
         channel = super().get_channel(channel_id)
         guild = getattr(channel, "guild", None)
@@ -159,15 +162,27 @@ class universitybot(commands.AutoShardedBot):
         member/message/voice/reaction listeners without requiring dozens of
         fragile copies of the same database check in individual cogs.
         """
-        from utils import guild_modules
-        from utils import custom_bots
+        from utils import bot_duties, custom_bots, guild_modules
         from utils.custom_bot_scope import event_guild
 
-        if custom_bots.WORKER and event_name == "on_guild_remove":
-            return None  # A kicked custom bot must not erase the shared server settings.
+        if custom_bots.WORKER:
+            if event_name == "on_guild_remove":
+                return None  # A kicked custom bot must not erase the shared server settings.
+            if event_name == "on_ready" and not self.custom_bot_active.is_set():
+                # Startup work belongs to the moment this bot takes over.
+                self._deferred_ready.append(coro)
+                return None
+        duty = bot_duties.for_event(coro, args)
         assigned_guild = event_guild(args)
-        if assigned_guild and not custom_bots.owns(assigned_guild, getattr(self.user, "id", None)):
-            return None
+        bot_id = getattr(self.user, "id", None)
+        if assigned_guild and not bot_duties.responsible(assigned_guild, bot_id, duty):
+            # The custom bot reads commands here. Music stays with this bot.
+            if custom_bots.WORKER or event_name not in ("on_message", "on_message_edit") or coro != getattr(self, event_name):
+                return None
+            if event_name == "on_message_edit" and args[0].content == args[1].content:
+                return None
+            coro, duty = self._on_music_message, bot_duties.MUSIC
+            args = args[-1:]
 
         if event_name == "on_interaction" and args and args[0].extras.get("university_module_blocked"):
             return None
@@ -201,7 +216,46 @@ class universitybot(commands.AutoShardedBot):
         module = guild_modules.module_for_callable(coro)
         if guild_id is not None and module and not guild_modules.is_enabled(guild_id, module):
             return None
-        return super()._schedule_event(coro, event_name, *args, **kwargs)
+        with bot_duties.scope(duty):
+            return super()._schedule_event(coro, event_name, *args, **kwargs)
+
+    async def wait_until_ready(self):
+        """Background jobs of a custom bot start when it takes over, not before."""
+        await super().wait_until_ready()
+        from utils import custom_bots
+        if custom_bots.WORKER:
+            await self.custom_bot_active.wait()
+
+    async def take_over(self):
+        """The supervisor switched this server to the custom bot."""
+        if self.custom_bot_active.is_set():
+            return
+        self.custom_bot_active.set()
+        waiting, self._deferred_ready = self._deferred_ready, []
+        for listener in waiting:
+            self._schedule_event(listener, "on_ready")
+
+    async def invoke(self, ctx, /):
+        """Run a command only on the bot that has its duty on this server."""
+        from utils import bot_duties, custom_bots
+        duty = bot_duties.for_command(ctx.command)
+        if ctx.command is not None and ctx.guild is not None and not await custom_bots.responsible_async(
+                ctx.guild.id, getattr(self.user, "id", None), duty):
+            return
+        with bot_duties.scope(duty):
+            await super().invoke(ctx)
+
+    async def _on_music_message(self, message):
+        """Music commands on a server whose regular commands another bot runs."""
+        from utils import bot_duties
+        if message.author.bot or message.guild is None:
+            return
+        music_manager = getattr(self, "music_bots", None)
+        if music_manager and music_manager.handles(message):
+            return
+        ctx = await self.get_context(message, cls=Context)
+        if ctx.command is not None and bot_duties.for_command(ctx.command) == bot_duties.MUSIC:
+            await self.invoke(ctx)
 
     async def setup_hook(self):
         setup_started = asyncio.get_running_loop().time()
@@ -214,34 +268,22 @@ class universitybot(commands.AutoShardedBot):
         from utils import bot_settings
         from utils import guild_modules
         from utils.feature_services import FeatureServices, start_deadlock_watchdog
-        from utils import custom_bots
+        from utils import bot_duties, custom_bots
         from utils.custom_bot_runtime import prepare_worker
 
         if not custom_bots.WORKER:
             from utils import gateway_health
             gateway_health.install(self)
 
+        if not custom_bots.WORKER:
+            from utils.custom_bot_runtime import CustomBotManager
+            self.custom_bots = CustomBotManager(self)
+            await self.custom_bots.reserve()
         await prepare_worker(self)
         await asyncio.to_thread(custom_bots.initialize_assignments)
         self.custom_routing_refresh = asyncio.create_task(
             custom_bots.refresh_assignments(), name="custom-bot-routing-refresh"
         )
-        original_view_dispatch = self._connection._view_store.dispatch_view
-        original_modal_dispatch = self._connection._view_store.dispatch_modal
-
-        def owns_interaction(interaction):
-            return not interaction.guild_id or custom_bots.owns(interaction.guild_id, self.user.id)
-
-        def dispatch_view(component_type, custom_id, interaction):
-            if owns_interaction(interaction):
-                return original_view_dispatch(component_type, custom_id, interaction)
-
-        def dispatch_modal(custom_id, interaction, components, *args, **kwargs):
-            if owns_interaction(interaction):
-                return original_modal_dispatch(custom_id, interaction, components, *args, **kwargs)
-
-        self._connection._view_store.dispatch_view = dispatch_view
-        self._connection._view_store.dispatch_modal = dispatch_modal
 
         # Archive each deployed revision even when nobody opens the tester tab.
         from utils import changelog
@@ -258,6 +300,7 @@ class universitybot(commands.AutoShardedBot):
         await sync_discord_branding(self)
         from utils import interaction_notices
         interaction_notices.install(self)
+        self._install_interaction_routing()
         from utils import dm_delivery
         dm_delivery.install(self)
         from utils import panel_emojis
@@ -283,10 +326,11 @@ class universitybot(commands.AutoShardedBot):
         original_interaction_check = self.tree.interaction_check
 
         async def module_interaction_check(interaction: discord.Interaction) -> bool:
-            if not owns_interaction(interaction):
-                if not interaction.response.is_done():
-                    await interaction.response.send_message("This server uses a different bot. Please use its current commands and panels.", ephemeral=True)
+            duty = bot_duties.for_command(self._command_of(interaction))
+            if interaction.guild_id and not await custom_bots.responsible_async(interaction.guild_id, self.user.id, duty):
+                await interaction_notices.other_bot(interaction, self)
                 return False
+            bot_duties.enter(duty)
             if not await original_interaction_check(interaction):
                 return False
             if interaction.guild_id is None:
@@ -318,8 +362,6 @@ class universitybot(commands.AutoShardedBot):
             self.feature_services.record_expected_extensions(extensions)
             self.feature_services.start()
             start_deadlock_watchdog()
-            from utils.custom_bot_runtime import CustomBotManager
-            self.custom_bots = CustomBotManager(self)
             self.custom_bots.start()
             from utils.music_bot_runtime import MusicBotManager
             self.music_bots = MusicBotManager(self)
@@ -366,6 +408,45 @@ class universitybot(commands.AutoShardedBot):
         self._nightmode_task = asyncio.create_task(retired_nightmode.finish(self), name="retired-nightmode")
         elapsed = asyncio.get_running_loop().time() - setup_started
         print(f"[Discord] {len(self.cogs)} Module in {elapsed:.1f} s geladen. Verbinde mit Discord …", flush=True)
+
+    def _command_of(self, interaction):
+        """discord.py resolves the command after the global check, so look it up here."""
+        data = interaction.data or {}
+        kind = discord.AppCommandType(data.get("type", 1))
+        for guild in (discord.Object(int(data["guild_id"])) if data.get("guild_id") else None, None):
+            command = self.tree.get_command(data.get("name", ""), guild=guild, type=kind)
+            if command is not None:
+                return command
+        return None
+
+    def _install_interaction_routing(self):
+        """Buttons, menus and forms run on the responsible bot only.
+
+        Discord sends a click to the bot that posted the message. Panels from
+        before a switch therefore get an answer that names the current bot.
+        """
+        from utils import bot_duties, interaction_notices
+        views = self._connection._view_store
+        view_dispatch, modal_dispatch = views.dispatch_view, views.dispatch_modal
+
+        def route(interaction, duty, dispatch):
+            if interaction.guild_id and not bot_duties.responsible(interaction.guild_id, self.user.id, duty):
+                interaction.extras["university_module_blocked"] = True
+                views.add_task(asyncio.create_task(interaction_notices.other_bot(interaction, self)))
+                return
+            with bot_duties.scope(duty):
+                dispatch()
+
+        def dispatch_view(component_type, custom_id, interaction):
+            route(interaction, bot_duties.for_component(views, component_type, custom_id, interaction),
+                  lambda: view_dispatch(component_type, custom_id, interaction))
+
+        def dispatch_modal(custom_id, interaction, *args, **kwargs):
+            modal = views._modals.get(custom_id)
+            route(interaction, bot_duties.for_callable(type(modal)) if modal is not None else bot_duties.REGULAR,
+                  lambda: modal_dispatch(custom_id, interaction, *args, **kwargs))
+
+        views.dispatch_view, views.dispatch_modal = dispatch_view, dispatch_modal
 
     def _count_failed_slash_commands(self):
         """Fehlgeschlagene Slash-Befehle in die Statistik aufnehmen.
@@ -665,9 +746,13 @@ class universitybot(commands.AutoShardedBot):
         if message.guild:
             data = await getConfig(message.guild.id)
             prefix = data["prefix"]
+            from utils import custom_bots
+            # Members may also mention the custom bot in front of a music command.
+            partner = custom_bots.active_bot(message.guild.id)
+            extra = [f"<@{partner}> ", f"<@!{partner}> "] if partner and not custom_bots.WORKER else []
             if no_prefix:
-                return commands.when_mentioned_or(prefix, '')(self, message)
-            return commands.when_mentioned_or(prefix)(self, message)
+                return extra + commands.when_mentioned_or(prefix, '')(self, message)
+            return extra + commands.when_mentioned_or(prefix)(self, message)
 
         if no_prefix:
             return commands.when_mentioned_or('?', '')(self, message)

@@ -365,6 +365,9 @@ CPU_FILES.update(['bot/utils/community_cards.py',
 CPU_FILES.update(['bot/utils/app_bio.py'])
 
 # Honeypot neu, Nachtmodus entfernt.
+CPU_FILES.update(['bot/utils/bot_duties.py', 'bot/utils/bot_bridge.py', 'bot/utils/custom_bot_checks.py', 'bot/utils/custom_bot_panels.py', 'bot/utils/custom_bot_scope.py',
+          'bot/utils/verification_roles.py', 'bot/utils/verification_delivery.py', 'bot/utils/verification_guard.py', 'bot/utils/interaction_notices.py',
+          'bot/database/hosting.py'])
 CPU_FILES.update(['bot/utils/honeypot.py', 'bot/utils/honeypot_service.py', 'bot/utils/ai_honeypot.py', 'bot/cogs/commands/honeypot.py',
                   'bot/api/routes/honeypot.py', 'bot/utils/retired_nightmode.py', 'bot/utils/command_surface.py'])
 

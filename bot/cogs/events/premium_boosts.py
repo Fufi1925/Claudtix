@@ -25,8 +25,10 @@ class PremiumBoosts(Cog):
         self._last_checked = {}
         self._live = False
         self._role_task = None
-        self.reconcile.start()
-        self.deliver.start()
+        from utils.custom_bots import WORKER
+        if not WORKER:  # Accounts and their private receipts belong to the main bot.
+            self.reconcile.start()
+            self.deliver.start()
 
     def cog_unload(self):
         self.reconcile.cancel()
@@ -132,8 +134,10 @@ class PremiumBoosts(Cog):
 
     @commands.Cog.listener()
     async def on_resumed(self):
+        from utils.custom_bots import WORKER
         self._live = False
-        await self.reconcile()
+        if not WORKER:
+            await self.reconcile()
 
     @tasks.loop(minutes=5)
     async def reconcile(self):

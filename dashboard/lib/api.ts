@@ -77,7 +77,7 @@ const pendingCloudyWrites = new Map<string, symbol>();
 let cloudyWriteRevision = 0;
 
 class ApiError extends Error {
-  constructor(public status: number, message: string, public rawDetail: string = message) {
+  constructor(public status: number, message: string, public rawDetail: string = message, public data?: unknown) {
     super(message);
     this.name = "ApiError";
   }
@@ -157,6 +157,8 @@ async function request<T>(
       }
 
       console.error(`[API HTTP Error] Status ${response.status} for ${url}:`, errorData || detail);
+      const structured: unknown = detail;
+      if (structured && typeof structured === "object") throw new ApiError(response.status, String((structured as { code?: string }).code || response.statusText), undefined, structured);
       throw new ApiError(response.status, translateWebsiteText(String(detail), currentWebsiteLanguage()), String(detail));
     }
 
@@ -254,11 +256,14 @@ export const api = {
   requestPartnership: (guildId: string, target_id: string, message: string) => request<import("./partnerships").Partnership>(`/partnerships/${guildId}/requests`, { method: "POST", body: JSON.stringify({ target_id, message }), signal: AbortSignal.timeout(15000) }),
   changePartnership: (guildId: string, requestId: string, action: import("./partnerships").PartnershipAction, channel_id?: string) => request<import("./partnerships").Partnership>(`/partnerships/${guildId}/requests/${requestId}/${action}`, { method: "POST", body: JSON.stringify({ channel_id }), signal: AbortSignal.timeout(15000) }),
   getCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { signal: AbortSignal.timeout(15000) }),
-  connectCustomBot: (guildId: string, token: string, application_id: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "POST", body: JSON.stringify({ token, application_id }), signal: AbortSignal.timeout(75000) }),
-  removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE", signal: AbortSignal.timeout(150000) }),
-  retryCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "PATCH", signal: AbortSignal.timeout(20000) }),
-  getCustomBotGrants: () => request<{ entries: import("./custom-bot").CustomBotStatus[] }>("/admin/custom-bots"),
-  grantCustomBot: (user_id: string, guild_id: string) => request<import("./custom-bot").CustomBotStatus>("/admin/custom-bots", { method: "POST", body: JSON.stringify({ user_id, guild_id }) }),
+  saveCustomBotToken: (guildId: string, token: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}/token`, { method: "POST", body: JSON.stringify({ token }), signal: AbortSignal.timeout(90000) }),
+  checkCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}/check`, { method: "POST", body: "{}", signal: AbortSignal.timeout(50000) }),
+  activateCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}/activate`, { method: "POST", body: "{}", signal: AbortSignal.timeout(50000) }),
+  deactivateCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}/deactivate`, { method: "POST", body: "{}", signal: AbortSignal.timeout(20000) }),
+  removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE", signal: AbortSignal.timeout(20000) }),
+  getCustomBotGrants: () => request<{ entries: import("./custom-bot").CustomBotStatus[]; api?: number; hosting_configured?: boolean }>("/admin/custom-bots"),
+  findCustomBotServers: (query: string, signal?: AbortSignal) => request<{ servers: import("./custom-bot").CustomBotServer[]; total: number }>(`/admin/custom-bots/servers?query=${encodeURIComponent(query)}`, { signal }),
+  grantCustomBot: (guild_id: string) => request<import("./custom-bot").CustomBotStatus>("/admin/custom-bots", { method: "POST", body: JSON.stringify({ guild_id }) }),
   revokeCustomBot: (guildId: string) => request<{ ok: boolean }>(`/admin/custom-bots/${guildId}`, { method: "DELETE" }),
   // Bot 
   getBotStatus: () => request<BotStatus>("/bot/status"),

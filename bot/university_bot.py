@@ -515,7 +515,13 @@ from utils.security_keys import api_bind_host
 def run_api():
     global _hosted_api_server
     socket = os.getenv("CUSTOM_BOT_SOCKET")
-    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+    if socket:
+        # Never the public port: that one belongs to the main bot.
+        print("[API] Starte über den lokalen Unix-Socket.")
+        _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app, proxy_headers=False, uds=socket,
+            log_level="warning", access_log=False, timeout_graceful_shutdown=5))
+        _hosted_api_server.run()
+    elif os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
         print(f"[API] Starte auf Port {API_PORT}.")
         _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app, proxy_headers=False,
             host=api_bind_host(), port=API_PORT,
@@ -523,9 +529,6 @@ def run_api():
             ssl_keyfile=os.getenv("CLOUDTIX_API_SSL_KEYFILE"),
             log_level="warning", access_log=False, timeout_graceful_shutdown=8))
         _hosted_api_server.run()
-    elif socket:
-        print("[API] Starte über den lokalen Unix-Socket.")
-        uvicorn.run(fastapi_app, proxy_headers=False, uds=socket, log_level="warning", access_log=False)
     else:
         print(f"[API] Starte auf Port {API_PORT}.")
         uvicorn.run(fastapi_app, proxy_headers=False, host=api_bind_host(), port=API_PORT, log_level="warning")

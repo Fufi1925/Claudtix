@@ -8,6 +8,7 @@ from __future__ import annotations
 from utils.async_locks import CrossLoopLock
 import os
 import asyncio
+from functools import lru_cache
 from typing import Any, Optional
 
 import aiosqlite
@@ -226,6 +227,11 @@ def module_for_callable(callback: Any) -> Optional[str]:
     owner = getattr(callback, "__self__", None)
     if owner is not None:
         module_name += "." + owner.__class__.__name__.lower()
+    return _module_named(module_name)
+
+
+@lru_cache(maxsize=2048)
+def _module_named(module_name: str) -> Optional[str]:
     for alias in sorted(RUNTIME_ALIASES, key=len, reverse=True):
         if alias in module_name:
             return RUNTIME_ALIASES[alias]

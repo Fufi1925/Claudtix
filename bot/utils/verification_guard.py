@@ -8,7 +8,7 @@ import aiohttp
 import aiosqlite
 import discord
 
-from utils import verification_tokens as tokens, verify_store as store
+from utils import verification_roles, verification_tokens as tokens, verify_store as store
 from utils.verification_cards import Receipt, audit_card, clean, icon
 
 CHECK_INTERVAL = 60
@@ -120,11 +120,11 @@ async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None
         status = reason
         try:
             if roles:
-                await member.remove_roles(*roles, reason="CloudTIX: Verifizierungs-Blacklist nachgeprüft")
+                await verification_roles.apply(member, remove=roles, reason="CloudTIX: Verifizierungs-Blacklist nachgeprüft")
             unverified_id = settings.get("unverified_role_id")
             unverified = guild.get_role(int(unverified_id)) if unverified_id else None
             if unverified and str(unverified.id) not in role_ids and unverified not in member.roles:
-                await member.add_roles(unverified, reason="CloudTIX: Erneute Verifizierung erforderlich")
+                await verification_roles.apply(member, add=[unverified], reason="CloudTIX: Erneute Verifizierung erforderlich")
         except (discord.Forbidden, discord.HTTPException):
             status = "role_error"
         await db.execute("UPDATE verification_membership_watch SET status=? WHERE guild_id=? AND user_id=?",
@@ -134,7 +134,9 @@ async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None
         if changed:
             from utils import lookup_activity
             await lookup_activity.note(user_id, "verification_review" if status == "role_error" else "verification_removed", "membership_guard", guild_id=guild.id, method="oauth", outcome="role_error" if status == "role_error" else "removed", reason=reason)
-            await log(guild, settings, user_id, reason, blocked, status)
+            from utils import verification_delivery
+            await verification_delivery.deliver(bot, guild.id, "rechecked", user_id=int(user_id), reason=reason,
+                                                blocked=[str(item) for item in blocked], status=status)
         if notify and changed and status != "role_error":
             try:
                 action = {

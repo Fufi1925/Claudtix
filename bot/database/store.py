@@ -121,6 +121,9 @@ def _get_pool(*, routing, reading=False, security=False):
             # so extra reads cannot occupy writer or routing slots.
             readers = 3 if host.endswith(".db.enzonic.com") else 1
             size = 1 if routing else readers if reading else 3
+            if os.getenv("CUSTOM_BOT_WORKER") == "true":
+                # One server needs few connections; the main bot keeps the rest.
+                readers, size = 1, 1 if routing or reading else 2
             application = "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage"
             if security:
                 application = "cloudtix-api-security"

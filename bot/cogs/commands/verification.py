@@ -18,7 +18,7 @@ from discord .ext import commands
 from discord import app_commands 
 from discord .ui import LayoutView ,TextDisplay ,Separator ,ActionRow ,MediaGallery 
 from utils .cv2 import build_container 
-from utils import verify_store, guild_locale
+from utils import verify_store, guild_locale, verification_roles
 import aiosqlite 
 import random 
 import string 
@@ -131,8 +131,9 @@ async def check_bot_permissions (guild :discord .Guild ,channel =None )->dict :
 
 def validate_role_hierarchy (guild :discord .Guild ,role :discord .Role )->bool :
     """Check if bot can manage the specified role"""
-    bot_top_role =guild .me .top_role 
-    return bot_top_role .position >role .position 
+    # The main bot gives these roles, also next to a custom bot.
+    actor =verification_roles .actor (guild )
+    return actor is not None and actor .top_role .position >role .position 
 
 async def create_verified_role (guild :discord .Guild )->discord .Role :
     """Create a verified role with proper permissions"""
@@ -534,7 +535,7 @@ async def finish_verification (bot ,interaction ,role ,method :str ):
             )
             return None 
 
-    await member .add_roles (role ,reason =f"Verifizierung ({method})")
+    await verification_roles .apply (member ,add =[role ],reason =f"Verifizierung ({method})")
 
     # Take the holding role away, if the server uses one.
     unverified_id =settings .get ("unverified_role_id")
@@ -542,7 +543,7 @@ async def finish_verification (bot ,interaction ,role ,method :str ):
         unverified =guild .get_role (int (unverified_id ))
         if unverified is not None and unverified in member .roles :
             try :
-                await member .remove_roles (unverified ,reason ="Verifiziert")
+                await verification_roles .apply (member ,remove =[unverified ],reason ="Verifiziert")
             except (discord .Forbidden ,discord .HTTPException ):
                 # Not fatal: they are verified either way.
                 pass 
@@ -1948,12 +1949,13 @@ class Verification (commands .Cog ):
                         return 
 
 
-            if not ctx .guild .me .guild_permissions .manage_roles :
+            role_actor =verification_roles .actor (ctx .guild )
+            if role_actor is None or not role_actor .guild_permissions .manage_roles :
                 await ctx .send ("Bot lacks 'Manage Roles' permission.")
                 return 
 
 
-            await user .add_roles (verified_role ,reason =f"Manual verification by {ctx.author}")
+            await verification_roles .apply (user ,add =[verified_role ],reason =f"Manual verification by {ctx.author}")
 
 
             async with aiosqlite .connect (DATABASE_PATH )as db :

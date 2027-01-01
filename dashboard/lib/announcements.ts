@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "custom-bot-rebuilt",
+    label: "Channel Log · Custom bots rebuilt",
+    summary: "Your own bot runs the server. A new setup checks everything before it switches.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_bot}} Your server, your bot" },
+      { type: "text", text: "{{emoji:mono_yes}} **One bot per task**\nWith a custom bot, your bot runs commands, modules, panels and dashboard actions under its own name. CloudTIX stays for music and for the role members get after verification. Nothing runs twice." },
+      { type: "text", text: "{{emoji:mono_shield_check}} **A setup that checks first**\nPaste the token once, confirm your bot and let CloudTIX check intents, permissions and role order. Missing points are named one by one. The switch happens only when your bot is fully loaded." },
+      { type: "text", text: "{{emoji:mono_message_edit}} **Panels move along**\nPanels and open tickets are sent again by the new bot, and their buttons keep working. If something fails, CloudTIX takes over again." },
+      { type: "text", text: "{{emoji:mono_info}} **In control**\nChange the token, check the connection or turn the bot off on the **Custom Bot** page. The CloudTIX team enables servers individually." },
+    ],
+  },
+  {
     id: "booster-invite-log-rebuilt",
     label: "Channel Log · Boosts and invite log",
     summary: "Two rebuilt pages, real boost messages and your own banner.",

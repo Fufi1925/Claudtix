@@ -4,6 +4,8 @@
 
 ## User Pull
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Übertrage nur Mitglieder auf den Zielserver, die ausdrücklich zugestimmt haben.
@@ -24,7 +26,6 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 - Kanal ansehen
 - Nachrichten senden
 - Links einbetten
-- Rollen verwalten
 - Kanäle verwalten
 
 „Administrator“ deckt alle ab. Die Rollenposition zählt trotzdem.
@@ -62,6 +63,8 @@ Dashboard → Server auswählen → Sicherheit → Mehr → Nutzer Pull
 - Sicherheit → Mehr → Nutzer Pull öffnen.
 
 ## User Pull: User Pull
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

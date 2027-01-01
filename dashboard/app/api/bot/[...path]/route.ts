@@ -241,12 +241,20 @@ async function authorize(
 
   if (scope === "custom-bot") {
     const guildId = rest[0];
-    if (!guildId || !/^[1-9][0-9]{16,19}$/.test(guildId) || rest.length !== 1)
+    const action = rest[1];
+    const valid = rest.length === 1 ? ["GET", "DELETE"].includes(request.method)
+      : rest.length === 2 && ["token", "check", "activate", "deactivate"].includes(action) && request.method === "POST";
+    if (!guildId || !/^[1-9][0-9]{16,19}$/.test(guildId) || !valid)
       return { ok: false, response: deny(404, "Not found.") };
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
     if (request.method !== "GET" && !(await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)))
       return { ok: false, response: deny(403, "Manage Server permission is required to connect or remove a custom bot.") };
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (request.method !== "DELETE" && !request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
     return { ok: true };
   }
 

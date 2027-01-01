@@ -72,9 +72,15 @@ def _initialize(db):
     if "installation_stage" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
         db.execute("ALTER TABLE custom_bots ADD COLUMN installation_stage INTEGER NOT NULL DEFAULT 0")
     for name, definition in (("error_code", "TEXT NOT NULL DEFAULT ''"), ("retry_at", "REAL NOT NULL DEFAULT 0"),
-                             ("error_origin", "TEXT NOT NULL DEFAULT ''")):
+                             ("error_origin", "TEXT NOT NULL DEFAULT ''"),
+                             ("revoked", "INTEGER NOT NULL DEFAULT 0"), ("bot_avatar", "TEXT NOT NULL DEFAULT ''"),
+                             ("granted_at", "REAL NOT NULL DEFAULT 0"), ("activated_at", "REAL NOT NULL DEFAULT 0")):
         if name not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
             db.execute(f"ALTER TABLE custom_bots ADD COLUMN {name} {definition}")
+    if "enabled" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+        db.execute("ALTER TABLE custom_bots ADD COLUMN enabled INTEGER NOT NULL DEFAULT 0")
+        # Until now a stored token meant a running bot. Keep those running.
+        db.execute("UPDATE custom_bots SET enabled=1 WHERE token_encrypted IS NOT NULL")
     db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_panel_moves (
         guild_id TEXT NOT NULL, old_message_id TEXT NOT NULL,
         channel_id TEXT NOT NULL, target_bot_id TEXT NOT NULL,
@@ -145,14 +151,30 @@ def get(guild_id):
         return dict(row) if row else None
 
 
+def phase(row):
+    """One word for every page: what the owner and the server admin see."""
+    if not row or row["revoked"]:
+        return "returning" if row and row["active_bot_id"] else "none"
+    running = bool(row["active_bot_id"]) and row["lease_until"] > time.time()
+    if row["enabled"]:
+        if row["status"] == "error":
+            return "error"
+        if running and row["status"] == "active" and row["active_bot_id"] == row["application_id"]:
+            return "active"
+        return "starting"
+    if running:
+        return "returning"
+    return "ready" if row["token_encrypted"] else "granted"
+
+
 def public(row):
-    if not row:
-        return {"allowed": False}
-    return {"allowed": True, **{key: row[key] for key in (
-        "guild_id", "user_id", "application_id", "bot_name", "status", "detail", "updated_at", "panel_report", "installation_stage", "error_code", "retry_at")},
-        "has_token": bool(row["token_encrypted"]),
-        "custom_active": bool(row["active_bot_id"] and row["active_bot_id"] != "switching"
-                              and row["lease_until"] > time.time())}
+    if not row or row["revoked"]:
+        return {"allowed": False, "phase": phase(row), "api": 2}
+    return {"allowed": True, "api": 2, "phase": phase(row), **{key: row[key] for key in (
+        "guild_id", "application_id", "bot_name", "bot_avatar", "status", "updated_at", "panel_report",
+        "installation_stage", "error_code", "retry_at", "granted_at", "activated_at")},
+        "enabled": bool(row["enabled"]), "has_token": bool(row["token_encrypted"]),
+        "custom_active": phase(row) == "active"}
 
 
 _cached = {}
@@ -167,12 +189,24 @@ _refresh = None
 _reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="custom-bot-routing")
 
 
-def invalidate():
+_unverified = set()
+_kick = threading.Event()
+
+
+def invalidate(guild_id=None):
+    """Close one server until its new assignment is read, or all of them.
+
+    Commands on every other server must not be lost while one server switches.
+    """
     global _cached_until, _cache_valid, _cache_generation
     with _cache_lock:
         _cached_until = 0
-        _cache_valid = False
+        if guild_id is None:
+            _cache_valid = False
+        else:
+            _unverified.add(str(guild_id))
         _cache_generation += 1
+    _kick.set()
 
 
 def _read_assignments(generation):
@@ -206,24 +240,26 @@ def _read_assignments(generation):
             if rows is not None:
                 _cached = rows
                 _cache_valid = True
+                _unverified.clear()
                 _cached_at = time.monotonic()
             # Preserve known assignments during transient failures. An
             # explicit handover invalidation stays closed until verified.
             _cached_until = time.monotonic() + (2 if rows is None else .25)
 
 
-def initialize_assignments():
-    """Create/preload routing before the gateway can dispatch guild events."""
+def initialize_assignments(guild_id=None):
+    """Read routing now: before the gateway starts, or right after one server switched."""
     global _refresh
-    with connection():
-        pass
-    invalidate()
+    if guild_id is None:
+        with connection():
+            pass
+    invalidate(guild_id)
     with _cache_lock:
         _refresh = _reader.submit(_read_assignments, _cache_generation)
         pending = _refresh
     pending.result()
     with _cache_lock:
-        if not _cache_valid:
+        if not _cache_valid or str(guild_id) in _unverified:
             raise RuntimeError("Custom Bot routing could not be loaded")
 
 
@@ -277,28 +313,35 @@ def _poll_assignments(stop):
         failures = 0 if fresh else min(failures + 1, 4)
         # Stay below the existing 1s ownership freshness limit on success.
         # Failures never extend that limit; active owns_async still refreshes.
-        stop.wait(.5 if not failures else min(5, .5 * 2 ** failures))
+        if _kick.wait(.5 if not failures else min(5, .5 * 2 ** failures)):
+            _kick.clear()
 
 
 async def owns_async(guild_id, bot_id=None):
     """Await a fresh assignment for actions rather than misreporting ownership."""
     global _refresh
+    from utils import bot_duties
+    if bot_duties.current() in bot_duties.MAIN_DUTIES:
+        return not WORKER
     for _ in range(3):
         assignments()
         with _cache_lock:
-            if _cache_valid and time.monotonic() - _cached_at <= 1:
+            if _cache_valid and str(guild_id) not in _unverified and time.monotonic() - _cached_at <= 1:
                 break
             if _refresh is None or _refresh.done():
                 _refresh = _reader.submit(_read_assignments, _cache_generation)
             pending = _refresh
         await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(pending)), 5)
     with _cache_lock:
-        if not _cache_valid or time.monotonic() - _cached_at > 1:
+        if not _cache_valid or str(guild_id) in _unverified or time.monotonic() - _cached_at > 1:
             raise RuntimeError("Server assignment is temporarily unavailable; please retry shortly")
     return owns(guild_id, bot_id)
 
 
 def owns(guild_id, bot_id=None):
+    from utils import bot_duties
+    if bot_duties.current() in bot_duties.MAIN_DUTIES:
+        return not WORKER  # Independent of the regular assignment and its cache.
     guild_id = str(guild_id)
     if WORKER and guild_id != str(WORKER_GUILD):
         return False
@@ -306,12 +349,29 @@ def owns(guild_id, bot_id=None):
     with _cache_lock:
         # Never route using unknown or indefinitely stale assignments. Pool
         # exhaustion closes access rather than giving both bots ownership.
-        if not _cache_valid or time.monotonic() - _cached_at > 1:
+        if not _cache_valid or guild_id in _unverified or time.monotonic() - _cached_at > 1:
             return False
         active, lease, runtime = _cached.get(guild_id, ("", 0, None))
     if lease <= time.time():
         active = ""
     return (active == str(bot_id) and runtime == os.getenv("CUSTOM_BOT_RUNTIME_ID")) if WORKER else not active
+
+
+def active_bot(guild_id):
+    """User ID of the running custom bot, from the routing cache."""
+    with _cache_lock:
+        active, lease, _ = _cached.get(str(guild_id), ("", 0, None))
+    return int(active) if active.isdigit() and lease > time.time() else None
+
+
+async def responsible_async(guild_id, bot_id, duty):
+    """Like owns_async for one duty. Unknown assignments never run a command twice."""
+    from utils import bot_duties
+    with bot_duties.scope(duty):
+        try:
+            return await owns_async(guild_id, bot_id)
+        except (RuntimeError, TimeoutError):
+            return False
 
 
 def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, revision=None, stage=None, error_code=None, retry_at=None):
@@ -328,9 +388,27 @@ def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, rev
         values.append(revision)
     with connection() as db:
         db.execute("UPDATE custom_bots SET " + ",".join(fields) + " WHERE " + where, values)
-    invalidate()
+    with _cache_lock:
+        unchanged = str(_cached.get(str(guild_id), ("",))[0]) == str(active or "")
+    if not unchanged:
+        invalidate(guild_id)
 
 
 def rotate_encrypted_token(blob):
     """Return ciphertext under the current identity; callers persist only on success."""
     return encrypt(decrypt(blob))
+
+
+def hold_running_servers():
+    """Keep servers with their custom bot reserved across a restart.
+
+    Without it the main bot would answer there until the other process is back,
+    and repost panels it cannot edit. A failed start releases the server again.
+    """
+    with connection() as db:
+        db.execute("UPDATE custom_bots SET active_bot_id='switching',runtime_id=NULL,lease_until=?,installation_stage=1,"
+                   "status=CASE WHEN enabled=1 THEN 'starting' ELSE 'switching' END WHERE active_bot_id IS NOT NULL",
+                   (time.time() + 300,))
+        db.execute("UPDATE custom_bots SET runtime_id=NULL,lease_until=0,status=CASE WHEN enabled=0 THEN 'main' "
+                   "WHEN retry_at>? THEN 'error' ELSE 'starting' END WHERE active_bot_id IS NULL", (time.time(),))
+    invalidate()

@@ -564,6 +564,9 @@ class Music(commands.Cog):
         # discord.py 2.x forbids accessing client.loop in Cog.__init__.
         # Starting background tasks here keeps the whole cogs extension from
         # failing to load, which previously broke commands such as >play.
+        from utils.custom_bots import WORKER
+        if WORKER:
+            return  # A custom bot lists the commands, the main bot plays.
         self._node_task = asyncio.create_task(self.connect_nodes())
         self._inactivity_task = asyncio.create_task(self.monitor_inactivity())
 

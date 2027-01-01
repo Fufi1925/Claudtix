@@ -44,11 +44,10 @@ from api.dependencies import get_bot, get_bot_loop, run_on_bot_loop
 from utils import dashboard_roles, feature_audit, feature_gates, guild_modules
 from utils import emoji as bot_emoji
 from utils import verify_store as store
-from utils import verification_tokens as oauth_tokens, verification_guard
+from utils import verification_tokens as oauth_tokens, verification_delivery, verification_guard, verification_roles
 from utils import verification_security as web_security
 from utils.verification_tokens import encrypt_refresh_token as _encrypt_refresh_token, decrypt_refresh_token as _decrypt_refresh_token
 from utils.panels import Panel
-from utils.verification_cards import Receipt, audit_card, clean, icon
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -135,7 +134,8 @@ def _role_info(guild, role_id):
 def _role_problem(guild, role) -> str | None:
     if role is None:
         return None
-    me = getattr(guild, "me", None)
+    # Verification roles come from the main bot, also next to a custom bot.
+    me = verification_roles.actor(guild)
     if me is None:
         return None
     if role.managed:
@@ -143,8 +143,8 @@ def _role_problem(guild, role) -> str | None:
     if role.is_default():
         return "@everyone kann nicht vergeben werden."
     if role >= me.top_role:
-        return (f"@{role.name} steht über der Bot-Rolle — er kann sie niemandem "
-                "geben. Schieb die Bot-Rolle darüber.")
+        return (f"@{role.name} steht über der Rolle von CloudTIX. CloudTIX vergibt die "
+                "Rollen nach der Verifizierung. Schieb seine Rolle darüber.")
     return None
 
 
@@ -158,8 +158,9 @@ def _warnings(guild, settings: dict) -> list[str]:
     # bot is still connecting, and a warnings helper must never be the
     # thing that takes the whole page down with a 500.
     me = getattr(guild, "me", None)
-    if me is not None and not me.guild_permissions.manage_roles:
-        problems.append("Dem Bot fehlt das Recht „Rollen verwalten“.")
+    role_actor = verification_roles.actor(guild)
+    if role_actor is not None and not role_actor.guild_permissions.manage_roles:
+        problems.append("CloudTIX fehlt das Recht „Rollen verwalten“.")
 
     channel = (
         guild.get_channel(int(settings["verification_channel_id"]))
@@ -489,51 +490,8 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
     if denial_reason:
         if matched:
             await run_on_bot_loop(verification_guard.revoke(bot, guild.id, member.id, "server_blacklist", matched_ids, notify=False))
-        blocked_names = ", ".join(clean(item["name"]) for item in matched)
-        custom = matched and settings.get("blacklist_custom_message")
-        if custom:
-            title = settings.get("blacklist_title") or "Verification declined"
-            description = store.render(
-                settings.get("blacklist_text") or "Your verification was declined.",
-                server=guild.name, user_mention=member.mention,
-                user_name=member.display_name, member_count=guild.member_count or 0,
-                blocked_server=blocked_names,
-            )
-        elif matched:
-            title = "Verification blocked"
-            description = (
-                f"**{clean(guild.name)}** restricts membership in these servers:\n"
-                f"{icon('servers')} {blocked_names[:2500]}\n\n"
-                "If you leave those servers, you can verify again. Contact the server team if this looks wrong."
-            )
-        else:
-            title = "Account age requirement"
-            description = (
-                f"**{clean(guild.name)}** requires a Discord account at least "
-                f"**{settings['min_account_age_days']} days** old. Try again when your account reaches that age."
-            )
-        denial_card = Receipt("cross", title, description)
-        if custom:
-            from utils.dm_i18n import preserve_values
-            preserve_values(denial_card, [denial_card.heading, description.strip()])
-        try:
-            await run_on_bot_loop(member.send(view=denial_card))
-        except (discord.Forbidden, discord.HTTPException):
-            pass
-
-        log_id = settings.get("blacklist_log_channel_id") or settings.get("log_channel_id")
-        log_channel = guild.get_channel(int(log_id)) if log_id else None
-        if log_channel and hasattr(log_channel, "send"):
-            reason = (f"{icon('servers')} **Gesperrte Server**\n{blocked_names}" if matched else
-                      f"{icon('clock')} **Mindestalter** · {settings['min_account_age_days']} Tage")
-            log_card = audit_card(member.id, "Verifizierung abgelehnt", reason, symbol="cross")
-            try:
-                await run_on_bot_loop(log_channel.send(
-                    view=log_card,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                ))
-            except (discord.Forbidden, discord.HTTPException):
-                pass
+        await run_on_bot_loop(verification_delivery.deliver(
+            bot, guild.id, "denied", user_id=str(member.id), blocked=matched))
         return {**base, "status": "denied", "reason": denial_reason, "blocked": matched}
 
     configured_role_ids = settings.get("verified_role_ids", [])
@@ -560,14 +518,10 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
     try:
         missing_roles = [role for role in roles if role not in member.roles]
         if missing_roles:
-            await run_on_bot_loop(
-                member.add_roles(*missing_roles, reason="One-Click-Verifizierung (Discord OAuth2)")
-            )
+            await run_on_bot_loop(verification_roles.apply(
+                member, add=missing_roles, reason="One-Click-Verifizierung (Discord OAuth2)"))
     except (discord.Forbidden, discord.HTTPException):
         return {**base, "status": "error", "reason": "role_unavailable"}
-
-    role_names = ", ".join(role.name for role in roles)
-    role_mentions = ", ".join(f"@{role.name}" for role in roles)
 
     pull_status = None
     # A stale enabled setting must never keep requesting or storing the
@@ -610,9 +564,8 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
         unverified = guild.get_role(int(unverified_id))
         if unverified in member.roles:
             try:
-                await run_on_bot_loop(
-                    member.remove_roles(unverified, reason="OAuth2-verifiziert")
-                )
+                await run_on_bot_loop(verification_roles.apply(
+                    member, remove=[unverified], reason="OAuth2-verifiziert"))
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
@@ -620,34 +573,8 @@ async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=No
         db, guild.id, member.id, "oauth",
         datetime.now(timezone.utc).isoformat(),
     )
-    log_id = settings.get("log_channel_id")
-    log_channel = guild.get_channel(int(log_id)) if log_id else None
-    if log_channel and hasattr(log_channel, "send"):
-        try:
-            await run_on_bot_loop(log_channel.send(
-                view=audit_card(member.id, "Verifizierung erfolgreich",
-                                f"{icon('custom_role')} **Zugewiesene Rollen**\n{clean(role_names)}",
-                                symbol="check"),
-                allowed_mentions=discord.AllowedMentions.none(),
-            ))
-        except (discord.Forbidden, discord.HTTPException):
-            pass
-
-    if settings.get("dm_on_success"):
-        text = store.render(
-            settings.get("dm_success_text", ""), server=guild.name,
-            user_mention=member.mention, user_name=member.display_name,
-            role=role_mentions, member_count=guild.member_count or 0,
-        )
-        try:
-            from utils.dm_i18n import verification_success
-            if settings.get("dm_success_text") == store.DEFAULTS["dm_success_text"]:
-                text = f"Welcome to **{clean(guild.name)}**. Your access is ready."
-            receipt = Receipt("check", "Verification complete", text, guild_id=guild.id,
-                              extra=f"{icon('custom_role')} **Your roles**\n{clean(role_names)}")
-            await run_on_bot_loop(member.send(view=verification_success(receipt, settings)))
-        except (discord.Forbidden, discord.HTTPException):
-            pass
+    await run_on_bot_loop(verification_delivery.deliver(
+        bot, guild.id, "succeeded", user_id=str(member.id), role_names=[role.name for role in roles]))
     return {
         **base, "status": "success", "role_name": roles[0].name,
         "role_names": [role.name for role in roles], "pull_status": pull_status,
@@ -1686,7 +1613,8 @@ async def unverify_member(
         }
 
     try:
-        await member.remove_roles(*roles, reason="Verifizierung über das Dashboard entzogen")
+        await run_on_bot_loop(verification_roles.apply(
+            member, remove=roles, reason="Verifizierung über das Dashboard entzogen"))
     except discord.Forbidden:
         raise HTTPException(
             status_code=403, detail="Der Bot darf mindestens eine Verifiziert-Rolle nicht entfernen."
@@ -1732,7 +1660,8 @@ async def verify_member(
         return {"status": "success", "result": f"{member.display_name} war schon verifiziert."}
 
     try:
-        await member.add_roles(*missing_roles, reason="Verifizierung über das Dashboard")
+        await run_on_bot_loop(verification_roles.apply(
+            member, add=missing_roles, reason="Verifizierung über das Dashboard"))
     except discord.Forbidden:
         raise HTTPException(
             status_code=403, detail="Der Bot darf mindestens eine Verifiziert-Rolle nicht vergeben."

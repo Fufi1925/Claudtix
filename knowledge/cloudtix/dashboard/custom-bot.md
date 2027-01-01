@@ -4,169 +4,344 @@
 
 ## Benutzerdefinierter Bot: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Hauptbot aktiv
-  - Main bot active
-- Startet
-  - Starting
-- Wechsel läuft
-  - Switching
-- Aktiv
-  - Active
-- Nicht erreichbar
-  - Unavailable
-- Freigaben
-  - Grants
-- Noch keine Freigabe
-  - No grant yet
-- Noch kein Bot verbunden
-  - No bot connected yet
-- Server
-- Nutzer
-  - User
-- Panels übertragen
-  - Panels moved
-- zu prüfen
-  - to check
-- Freigabe entfernen
-  - Revoke grant
-- Freigabe entfernen?
-  - Revoke grant?
+- Ich frage kurz bei Discord nach.
+  - Let me ask Discord.
+- Gleich geschafft. Ich halte solange die Stellung.
+  - Nearly there. I’ll hold the fort until then.
+- Ich übernehme wieder.
+  - I’m taking over again.
+- Ich bin eingesprungen. Dein Server läuft weiter.
+  - I stepped in. Your server keeps running.
+- Geschafft! Ab jetzt antwortet dein Bot.
+  - Done! Your bot answers from now on.
+- Ich kümmere mich um Musik und Verify-Rollen.
+  - I take care of music and verified roles.
+- Da fehlt noch etwas.
+  - Something is still missing.
+- Alles bereit.
+  - Everything is ready.
+- Ich zeige dir, wer was übernimmt.
+  - I’ll show you who does what.
+- Ausschalten
+  - Turn off
 - Entfernen
-  - Revoke
-- Freigabe entfernt.
-  - Grant revoked.
-- Freischalten
-  - Grant access
-- Der Hauptbot bleibt auf dem Server. Der Nutzer braucht dort „Server verwalten“.
-  - The main bot stays on the server. The user needs Manage Server there.
-- Nutzer und Server freigeschaltet.
-  - User and server approved.
-- Nutzer-ID
-  - User ID
-- 17 bis 20 Ziffern
-  - 17 to 20 digits
-- Server-ID
-  - Server ID
-- Verbindung fehlgeschlagen. Bitte erneut versuchen.
-  - Connection failed. Please try again.
-- Der Server hat nicht rechtzeitig geantwortet. Aktualisiere den Status, bevor du erneut entfernst.
-  - The server did not respond in time. Refresh the status before trying removal again.
-- Der Neustart wurde nicht rechtzeitig bestätigt. Aktualisiere zuerst den Status.
-  - The restart was not confirmed in time. Refresh the status first.
-- Anwendung
-  - Application
-- Verbinden
-  - Connect
-- Installation
-- Fertig
-  - Ready
-- Discord hat den Login wegen fehlender Intents abgelehnt. Aktiviere unter Developer Portal → Bot alle drei Privileged Gateway Intents (Presence, Server Members, Message Content). Starte danach erneut.
-  - Discord rejected login because privileged intents are missing. Enable all three Privileged Gateway Intents (Presence, Server Members, Message Content) under Developer Portal → Bot, then restart.
-- Discord begrenzt gerade Anmeldungen. CloudTIX wartet die vorgegebene Pause ab und versucht es anschließend automatisch erneut.
-  - Discord is limiting logins. CloudTIX waits for the required pause and then retries automatically.
-- Lade den CloudTIX-Hauptbot wieder auf diesen Server ein. Er muss während des Custom-Bot-Hostings Mitglied bleiben.
-  - Invite the CloudTIX main bot back to this server. It must remain a member while hosting a custom bot.
-- Die Bot-Funktionen konnten nicht vollständig geladen werden. Starte erneut. Bleibt der Fehler bestehen, muss der Betreiber den Fehlercode „features_unavailable“ beim Hosting prüfen.
-  - The bot features could not be fully loaded. Retry the installation. If this continues, the hosting administrator needs to investigate the “features_unavailable” error code.
-- Die Verbindung zum Custom Bot wurde unterbrochen. CloudTIX versucht automatisch, ihn wieder zu starten.
-  - The custom bot disconnected. CloudTIX automatically attempts to restart it.
-- Der Hosting-Prozess konnte nicht gestartet werden. Der Betreiber muss die verfügbaren Ressourcen und die Hosting-Konfiguration prüfen.
-  - The hosting process could not be started. The administrator needs to check available resources and the hosting configuration.
-- Der Bot-Prozess wurde beim Start beendet. Versuche es erneut. Falls das wieder passiert, muss der Betreiber den Start des Workers prüfen.
-  - The bot process exited during startup. Try again. If this happens again, the hosting administrator needs to investigate worker startup.
-- Erneut versuchen
-  - Retry
-- Freigabe wird geprüft …
-  - Checking your access …
+  - Remove
+- Verbindung entfernt.
+  - Connection removed.
 - Custom Bot
   - Custom bot
-- Ein Administrator muss dein Discord-Konto und diesen Server gemeinsam freischalten.
-  - An administrator must approve your Discord account together with this server.
-- Dein Bot. Deine Community. In fünf Schritten verbunden – mit deinen bisherigen Server-Einstellungen.
-  - Your bot. Your community. Connect in five steps, keeping your existing server settings.
-- Status aktualisieren
-  - Refresh status
-- Hosting-Konfiguration prüfen
-  - Check hosting configuration
-- Einrichtungsschritte
-  - Setup steps
-- Schritt
-  - Step
-- Erstelle deine Discord-Anwendung
-  - Create your Discord application
-- Verbinde sie mit deinem Server
-  - Connect it to your server
-- Dein Bot wird eingerichtet
-  - Setting up your bot
-- Dein Custom Bot ist bereit
-  - Your custom bot is ready
-- Verbindung wird wiederhergestellt
-  - Reconnecting your bot
-- Öffne das Discord Developer Portal und melde dich mit deinem Discord-Konto an.
-  - Open the Discord Developer Portal and sign in with your Discord account.
-- Wähle „New Application“, vergib einen Namen und erstelle die Anwendung. Name und Profilbild deines Bots kannst du dort selbst gestalten.
-  - Choose “New Application”, enter a name and create the application. Customize your bot’s name and avatar there.
-- Unter „General Information“ findest du die „Application ID“. Kopiere sie für den nächsten Schritt.
-  - Find “Application ID” under “General Information”. Copy it for the next step.
-- Developer Portal öffnen
-  - Open Developer Portal
-- Developer Portal → deine Anwendung → General Information → Application ID.
-  - Developer Portal → your application → General Information → Application ID.
-- Kurz in Discord vorbereiten
-  - Prepare your bot in Discord
-- Aktiviere unter „Bot → Privileged Gateway Intents“: Presence Intent, Server Members Intent und Message Content Intent. Lade den Bot anschließend ein und setze seine Rolle über die Rollen, die er verwalten soll.
-  - Under “Bot → Privileged Gateway Intents”, enable Presence Intent, Server Members Intent and Message Content Intent. Then invite the bot and place its role above the roles it should manage.
-- Bot auf diesen Server einladen
-  - Invite bot to this server
-- Gib zuerst eine gültige Application ID ein, um den Einladungslink zu erstellen.
-  - Enter a valid Application ID to create the invite link.
-- Der Bot ist eingeladen und die drei Intents sind aktiviert.
-  - The bot is invited and all three intents are enabled.
-- Hier siehst du den echten Installationsfortschritt. Der erste Emoji-Abgleich kann einige Minuten dauern. Du kannst diese Seite schließen und später zurückkehren.
-  - This shows the actual installation progress. The first emoji sync can take a few minutes. You can close this page and return later.
-- Installationsfortschritt
-  - Installation progress
-- Bot starten und Custom Emojis abgleichen
-  - Start bot and sync custom emojis
-- Server-Einstellungen und Bedienpanels übernehmen
-  - Apply server settings and transfer interactive panels
-- Funktionen laden und mit Discord verbinden
-  - Load features and connect to Discord
-- Betriebsbereitschaft bestätigen
-  - Confirm bot is ready
-- Bei Discord-Limits werden noch fehlende Emojis im Hintergrund erneut abgeglichen.
-  - If Discord limits uploads, missing emojis are retried in the background.
-- Die Installation konnte nicht abgeschlossen werden. Der Hauptbot übernimmt.
-  - Setup could not be completed. The main bot takes over.
-- Nächster automatischer Startversuch
-  - Next automatic attempt
-- Erneut starten
-  - Restart installation
-- Verbunden und betriebsbereit
-  - Connected and ready
-- Deine Server-Einstellungen bleiben erhalten. Mit „Einrichtung beginnen“ öffnest du das frisch geladene Dashboard und kannst die Funktionen wie gewohnt einstellen. Nach Deploys startet dein Bot automatisch wieder.
-  - Your server settings are retained. Choose “Start configuring” to open a freshly loaded dashboard and configure features as usual. Your bot restarts automatically after deploys.
-- Bedienpanels übertragen
-  - Interactive panels moved
-- Erneut zu prüfen
-  - Needs attention
-- Prüfe die Kanalrechte und sende betroffene Panels bei Bedarf in ihrem Dashboard-Tab erneut.
-  - Check channel permissions and resend affected panels from their dashboard tab if needed.
-- Die Panel-Übernahme hat ihr Zeitlimit erreicht. Dein Bot startet trotzdem. Prüfe bestehende Bedienpanels und sende fehlende Panels im jeweiligen Dashboard-Tab erneut.
-  - Panel transfer reached its time limit. Your bot still starts. Check existing interactive panels and resend missing panels from their dashboard tabs.
+- deinen Server
+  - your server
+- Dein Bot
+  - Your bot
+- Mit einem eigenen Bot antwortet CloudTIX unter deinem Namen und mit deinem Bild.
+  - With a custom bot, CloudTIX answers under your name and with your picture.
+- Der Bot antwortet gerade nicht. Du siehst den letzten bekannten Stand.
+  - The bot is not responding right now. You see the last known state.
+- Noch nicht freigegeben
+  - Not enabled yet
+- Das CloudTIX-Team schaltet eigene Bots einzeln für Server frei. Frag im Support-Server danach. Zum Einrichten brauchst du „Server verwalten“.
+  - The CloudTIX team enables custom bots for individual servers. Ask on the support server. You need Manage Server for the setup.
+- Der Bot braucht noch ein Update
+  - The bot still needs an update
+- Die neue Einrichtung ist verfügbar, sobald CloudTIX aktualisiert wurde. Ein verbundener Bot läuft bis dahin weiter.
+  - The new setup is available once CloudTIX has been updated. A connected bot keeps running until then.
+- Einrichtung
+  - Setup
 - Zurück
   - Back
+- Server prüfen
+  - Check the server
+- Bot verbinden
+  - Connect the bot
+- Ja, das ist mein Bot
+  - Yes, this is my bot
 - Weiter
   - Continue
-- Weiter · Bot installieren
-  - Continue · Install bot
-- Wartet auf Neustart
-  - Waiting to restart
-- Installation läuft …
-  - Installing …
-- Einrichtung beginnen
-  - Start configuring
+- Übersicht
+  - Overview
+- Wird gespeichert …
+  - Saving…
+- Aus
+  - Off
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Standardtext
+  - Default text
+- Platzhalter einfügen
+  - Insert a placeholder
+- Das Bild muss mindestens 300 × 60 Pixel groß sein.
+  - The picture must be at least 300 × 60 pixels.
+- Das Bild darf höchstens 16 Megapixel haben.
+  - The picture can have up to 16 megapixels.
+- Dieses Bild lässt sich nicht lesen. Wähle ein anderes.
+  - This picture cannot be read. Choose another one.
+- Bild über einen Link
+  - Picture from a link
+- Noch kein Bild
+  - No picture yet
+- CloudTIX-Banner
+  - CloudTIX banner
+- Standard
+  - Default
+- Eigener Banner
+  - Own banner
+- Kein Banner
+  - No banner
+- Nur deine Nachricht
+  - Only your message
+- Banner unter der Nachricht
+  - Banner below the message
+- Eigenen Banner hochladen
+  - Upload your own banner
+- Anderes Bild wählen
+  - Choose another picture
+- Bild hochladen
+  - Upload a picture
+- Auf Standard zurücksetzen
+  - Reset to default
+- PNG, JPEG, GIF oder WebP bis 3 MB. Breite Bilder passen am besten, zum Beispiel 1000 × 200 Pixel.
+  - PNG, JPEG, GIF or WebP up to 3 MB. Wide pictures work best, such as 1000 × 200 pixels.
+- Werbebanner sind für diesen Server unter Server-Premium ausgeschaltet. Deshalb erscheint hier keiner.
+  - Advertising banners are switched off for this server in Server Premium, so none appears here.
+- Rolle
+  - role
+- Vorschau der Discord-Nachricht
+  - Preview of the Discord message
+- Vorschau
+  - Preview
+- Banner
+- Aussehen
+  - Appearance
+- Als Karte senden
+  - Send as a card
+- Mit Titel, Farbe und Bildern. Aus sendet nur den Text.
+  - With title, colour and pictures. Off sends only the text.
+- Titel
+  - Title
+- Leer lassen, um ihn auszublenden.
+  - Leave empty to hide it.
+- Farbe am Rand
+  - Edge colour
+- Bild
+  - Picture
+- Link zu einem Bild, das groß in der Karte steht.
+  - Link to a picture shown large in the card.
+- Kleines Bild
+  - Small picture
+- Fußzeile
+  - Footer
+- Kleine Zeile am Ende der Karte.
+  - A small line at the end of the card.
+- Benachrichtigen und aufräumen
+  - Notify and tidy up
+- Mitglied benachrichtigen
+  - Notify the member
+- Rolle erwähnen
+  - Mention a role
+- Alle mit dieser Rolle bekommen eine Benachrichtigung.
+  - Everyone with this role gets a notification.
+- Keine
+  - None
+- Automatisch löschen
+  - Delete automatically
+- Nach so vielen Sekunden, höchstens 86400. 0 behält die Nachricht.
+  - After this many seconds, up to 86400. 0 keeps the message.
+- Zurück zur einfachen Ansicht
+  - Back to the simple view
+- Erweiterte Einstellungen
+  - Advanced settings
+- Nachricht
+  - Message
+- Titel, Farben, Bilder, Erwähnungen und mehr
+  - Title, colours, pictures, mentions and more
+- Testnachricht senden
+  - Send test message
+- Der Test zeigt auch ungespeicherte Änderungen und benachrichtigt niemanden.
+  - The test includes unsaved changes and notifies nobody.
+- Mitglied
+  - Member
+- Name
+- Nutzername
+  - Username
+- Mitglieds-ID
+  - Member ID
+- Konto seit
+  - Account since
+- Dabei seit
+  - Joined on
+- Höchste Rolle
+  - Top role
+- Boostet seit
+  - Boosting since
+- Server
+- Anzahl Boosts
+  - Boost count
+- Boost-Level
+  - Boost level
+- Mitgliederzahl
+  - Member count
+- Inhaber
+  - Owner
+- Eingeladen von
+  - Invited by
+- Name des Einladenden
+  - Inviter’s name
+- Einladungen netto
+  - Net invites
+- Einladungen gesamt
+  - Total invites
+- Einladungscode
+  - Invite code
+- Einladungskanal
+  - Invite channel
+- Dein eigener Bot arbeitet mit allem, was du hier schon eingestellt hast. Er antwortet unter seinem Namen und mit seinem Bild.
+  - Your own bot works with everything you have already set up here. It answers under its own name and with its own picture.
+- Führt Befehle aus, sendet Panels und Nachrichten und kümmert sich um alle Module.
+  - Runs commands, sends panels and messages and takes care of every module.
+- CloudTIX spielt weiter Musik
+  - CloudTIX keeps playing music
+- Befehle wie play und skip beantwortet weiterhin CloudTIX.
+  - CloudTIX still answers commands such as play and skip.
+- CloudTIX vergibt die Verify-Rolle
+  - CloudTIX assigns the verified role
+- Dein Bot zeigt das Panel. Nach der Verifizierung gibt CloudTIX die Rolle. CloudTIX muss deshalb auf dem Server bleiben.
+  - Your bot shows the panel. After verification CloudTIX gives the role. That is why CloudTIX has to stay on the server.
+- Du brauchst dafür nur eine eigene Anwendung bei Discord. Bis zum letzten Schritt ändert sich auf dem Server nichts.
+  - All you need is your own application on Discord. Nothing changes on the server until the last step.
+- Öffne im Developer Portal deine Anwendung oder lege mit New Application eine an.
+  - Open your application in the Developer Portal or create one with New Application.
+- Schalte unter Bot die drei Schalter Presence Intent, Server Members Intent und Message Content Intent ein.
+  - Under Bot, turn on Presence Intent, Server Members Intent and Message Content Intent.
+- Developer Portal öffnen
+  - Open the Developer Portal
+- Anderen Bot verbinden
+  - Connect another bot
+- Verbinden
+  - Connect
+- Discord wird gefragt …
+  - Asking Discord…
+- Die Prüfung hat noch nicht geklappt.
+  - The check has not worked yet.
+- Ein Punkt ist noch offen.
+  - One point is still open.
+- Erneut prüfen
+  - Check again
+- Panels und offene Tickets ziehen um. Dafür werden ihre Nachrichten neu gesendet und die alten gelöscht.
+  - Panels and open tickets move. Their messages are sent again and the old ones deleted.
+- Deine Einstellungen bleiben, wie sie sind.
+  - Your settings stay as they are.
+- Klappt etwas nicht, bleibt CloudTIX zuständig.
+  - If something fails, CloudTIX stays in charge.
+- Bot-Vorschau
+  - Bot preview
+- Auf dem Server
+  - On the server
+- Noch kein Bot
+  - No bot yet
+- Noch nicht
+  - Not yet
+- Befehle und Module
+  - Commands and modules
+- Panels und Nachrichten
+  - Panels and messages
+- Musik
+  - Music
+- Rolle nach der Verifizierung
+  - Role after verification
+- Wer macht gerade was
+  - Who does what right now
+- Auftrag angenommen
+  - Request accepted
+- Mit Discord verbinden und Emojis übernehmen
+  - Connect to Discord and copy the emojis
+- Module laden
+  - Load the modules
+- Umschalten und Panels umziehen
+  - Switch and move the panels
+- Das Umschalten dauert meist wenige Sekunden.
+  - Switching usually takes a few seconds.
+- CloudTIX arbeitet weiter, bis alles bereit ist. Du kannst die Seite schließen.
+  - CloudTIX keeps working until everything is ready. You can close this page.
 - Abbrechen
   - Cancel
+- CloudTIX übernimmt wieder
+  - CloudTIX is taking over again
+- Er beantwortet alle regulären Befehle.
+  - It answers every regular command.
+- Panels ziehen zurück. Das dauert meist wenige Sekunden.
+  - Panels are moving back. This usually takes a few seconds.
+- CloudTIX hat übernommen.
+  - CloudTIX has taken over.
+- 1 Panel ist umgezogen.
+  - 1 panel moved.
+- Verbindung prüfen
+  - Check the connection
+- Verwalten
+  - Manage
+- Nach einem Reset im Developer Portal oder für einen anderen Bot. Der bisherige läuft, bis der neue geprüft ist.
+  - After a reset in the Developer Portal or for another bot. The current one runs until the new one is checked.
+- Schließen
+  - Close
+- Prüfen und wechseln
+  - Check and change
+- Doppelte Befehle im Menü
+  - Duplicate commands in the menu
+- Discord zeigt Slash-Befehle beider Bots. In Discord unter Servereinstellungen → Integrationen → CloudTIX kannst du die Befehle von CloudTIX für @everyone ausschalten. Musik läuft weiter, sie nutzt Präfix-Befehle.
+  - Discord lists slash commands of both bots. In Discord, turn off CloudTIX’s commands for @everyone under Server Settings → Integrations → CloudTIX. Music keeps working, it uses prefix commands.
+- CloudTIX übernimmt wieder alles. Du kannst deinen Bot später wieder einschalten.
+  - CloudTIX takes over everything again. You can turn your bot back on later.
+- Verbindung entfernen
+  - Remove the connection
+- Wird geprüft …
+  - Checking…
+- In Ordnung
+  - OK
+- Hinweis
+  - Note
+- Fehlt
+  - Missing
+- Wartet
+  - Waiting
+- Nicht nötig
+  - Not needed
+- Bot einladen
+  - Invite the bot
+- Rechte über die Einladung geben
+  - Grant permissions by invite
+- In Discord: Servereinstellungen → Rollen
+  - In Discord: Server Settings → Roles
+- Modulstatus konnte nicht geladen werden.
+  - The module status could not be loaded.
+- Dieses Modul wird auf diesem Server nicht mehr ausgeführt. Deine gespeicherten Einstellungen bleiben erhalten. Du kannst es jederzeit wieder einschalten.
+  - This module will stop running on this server. Your saved settings will remain, and you can enable it again at any time.
+- Ausschalten
+  - Disable
+- Modulstatus konnte nicht gespeichert werden.
+  - The module status could not be saved.
+- Modulstatus wird geladen
+  - Loading module status
+- Modulstatus nicht verfügbar.
+  - Module status unavailable.
+- Erneut laden
+  - Retry
+- Wird gespeichert …
+  - Saving …
+- Aktiviert
+  - Enabled
+- Deaktiviert
+  - Disabled
+- aktivieren oder deaktivieren
+  - enable or disable
+- Modul deaktiviert
+  - Module disabled
+- Aktiviere Voice Stats, um Verbindungszeiten ab diesem Zeitpunkt zu erfassen.
+  - Enable Voice Stats to start collecting connection times. Statistics start from activation.
+- Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten.
+  - This function is not running on this server. Enable it above to edit its settings.

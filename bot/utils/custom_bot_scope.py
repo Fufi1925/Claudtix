@@ -48,6 +48,12 @@ def event_guild(args):
     return None
 
 
+def sees_every_server():
+    """Central OAuth work and central pages read servers of any bot."""
+    from utils import bot_duties
+    return not store.WORKER and (central_oauth() or bot_duties.fleet_view())
+
+
 def install_http_guard(bot):
     """Stop old jobs that retained Guild/Channel objects during a switch."""
     original = bot.http.request

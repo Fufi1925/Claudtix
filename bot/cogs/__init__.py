@@ -260,7 +260,10 @@ async def setup(bot: universitybot):
 
   await bot.add_cog(Help(bot))
   await bot.add_cog(General(bot))
-  await bot.add_cog(Music(bot))
+  # Players, node recovery and idle checks keep the music duty for their lifetime.
+  from utils import bot_duties
+  with bot_duties.scope(bot_duties.MUSIC):
+    await bot.add_cog(Music(bot))
   await bot.add_cog(Automod(bot))
   await bot.add_cog(Welcomer(bot))
   await bot.add_cog(Fun(bot))

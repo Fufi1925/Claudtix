@@ -66,6 +66,8 @@
 ["Willkommen", "Welcome", "Willkommen"],
 ["Welcome", "Welcome", "Willkommen"],
 ["@{0} steht über der Bot-Rolle — er kann sie niemandem geben. Schieb die Bot-Rolle darüber.", "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.", "@{0} steht über der Bot-Rolle — er kann sie niemandem geben. Schieb die Bot-Rolle darüber."],
+["@{0} steht über der Rolle von CloudTIX. CloudTIX vergibt die Rollen nach der Verifizierung. Schieb seine Rolle darüber.", "@{0} is above the CloudTIX role. CloudTIX gives the roles after verification. Move its role above it.", "@{0} steht über der Rolle von CloudTIX. CloudTIX vergibt die Rollen nach der Verifizierung. Schieb seine Rolle darüber."],
+["CloudTIX fehlt das Recht „Rollen verwalten“.", "CloudTIX is missing Manage Roles.", "CloudTIX fehlt das Recht „Rollen verwalten“."],
 ["@{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.", "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.", "@{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."],
 ["@{0} steht über der Rolle des Bots — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.", "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.", "@{0} steht über der Rolle des Bots — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."],
 ["{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.", "{0} is above the bot role — it cannot assign that role. Move the bot role above it.", "{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."],
@@ -4426,5 +4428,10 @@
 ["Ignore other bots", "Ignore other bots", "Andere Bots ignorieren"],
 ["Skip messages from other bots in automod and leveling.", "Skip messages from other bots in automod and leveling.", "Ignoriert Nachrichten anderer Bots bei AutoMod und Level-System."],
 ["Prevents bot loops and inflated XP.", "Prevents bot loops and inflated XP.", "Verhindert Bot-Schleifen und verfälschte XP."],
-["Privacy & Safety", "Privacy & safety", "Datenschutz & Sicherheit"]
+["Privacy & Safety", "Privacy & safety", "Datenschutz & Sicherheit"],
+["Custom Bot is not enabled for this server.", "Custom bots are not enabled for this server.", "Eigene Bots sind für diesen Server nicht freigegeben."],
+["Manage Server permission is required on this server.", "You need the Manage Server permission on this server.", "Du brauchst auf diesem Server die Berechtigung „Server verwalten“."],
+["Only bot owners can manage Custom Bot grants.", "Only bot owners can enable custom bots.", "Nur Inhaber des Bots können eigene Bots freigeben."],
+["The main bot cannot manage this role.", "CloudTIX cannot manage this role.", "CloudTIX kann diese Rolle nicht verwalten."],
+["The setup changed. Reload this page.", "The setup changed. Reload this page.", "Die Einrichtung hat sich geändert. Lade die Seite neu."]
 ]

@@ -71,6 +71,7 @@ Alle Seiten eines Servers liegen unter einem Himmel: nachts dunkel mit Sternen, 
 - **Jail:** aufgebaut wie die Übersicht, mit Begrüßung, Kennzahlen, Liste, Bereitschaft und Verlauf. Dateien: `components/dashboard/jail-workspace.tsx` und `lib/jail.ts`. Antwortet noch ein älterer Bot, zeigt die Seite nur, was er kann.
 - **Booster und Einladungs-Log:** Beide bringen ihren Schalter im Himmel selbst mit und bleiben auch ausgeschaltet lesbar. Booster beginnt mit der Nachricht, darunter steigt die Wolke mit den Boosts. Das Einladungs-Log beginnt mit der Übersicht, sobald ein Kanal gewählt ist. Gemeinsam sind nur Vorschau, Bannerwahl und erweiterte Einstellungen in `event-message.tsx`. Cloudys Worte stehen am Platz `data-cloudy-seat`. Prüfung: `CHECK_ONLY=events node tools/check_user_dashboard.cjs`.
 - **Honeypot:** fünf Bereiche, jeder beantwortet eine Frage. Die Seite bringt ihren eigenen Schalter mit. Dateien: `components/dashboard/honeypot/` und `lib/honeypot.ts`. Prüfung: `CHECK_ONLY=honeypot node tools/check_user_dashboard.cjs`.
+- **Eigener Bot:** ein Schritt nach dem anderen. Am Computer stehen Bot-Vorschau und Aufgabenteilung daneben, am Handy steht darüber nur, welcher Bot für welchen Server eingerichtet wird. Jeder Zustand hat ein Symbol und einen Satz. Die Seite folgt der reduzierten Bewegung des Systems. Dateien: `components/dashboard/custom-bot/` und `lib/custom-bot.ts`. Prüfung: `CHECK_ONLY=custom-bot node tools/check_user_dashboard.cjs`.
 - **Botstatus:** Ein Hinweis über den Tabs erscheint nur, wenn der Bot nicht oder langsam erreichbar ist. Status und Server-ID stehen unten auf der Übersicht.
 - **Dateien:** `components/dashboard/workspace-sky.css`, Bilder in `public/images/workspace-sky/` (dieselben Fotos wie auf der neuen Homepage mit Himmel). Studio-Server, Admin-Bereich und Website bleiben unberührt.
 
@@ -119,7 +120,7 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 ## Bewegung
 
-Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster und Einladungs-Log beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
+Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster, Einladungs-Log und beide Seiten für eigene Bots beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
 
 Ausnahme sind das Honeypot-Dashboard und `/honeypot/stats`. Sie folgen der Einstellung des Geräts. Im Stylesheet steht dafür direkt vor der Abfrage ein Kommentar mit `system-motion`.
 

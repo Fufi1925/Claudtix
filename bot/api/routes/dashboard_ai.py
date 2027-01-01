@@ -8,7 +8,7 @@ import json
 import re
 import secrets
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING
 
 import aiosqlite
@@ -248,6 +248,54 @@ def _record(d, ops, result):
 
 AUTOMATIC = {"counting", "leveling", "music", "todo"}
 _devices: dict[str, Device] = {}
+# Connections that moved to a custom bot: digest -> (server, expiry).
+_moved: dict[str, tuple[str, float]] = {}
+
+
+def device_guild(digest):
+    """The server of an AI connection, also after it moved to a custom bot."""
+    device = _devices.get(digest)
+    if device:
+        return str(device.owner[1]) if device.owner else None
+    moved = _moved.get(digest)
+    return moved[0] if moved and moved[1] > time.monotonic() else None
+
+
+def release_devices(parts, data, guild_id):
+    """Give this server's connections to the custom bot, including a new pairing."""
+    now = time.monotonic()
+    for digest in [key for key, (_, until) in _moved.items() if until <= now]:
+        _moved.pop(digest, None)
+    pairing = str(data.get("code", "")).upper() if parts[-1] == "connection" and data.get("action") == "pair" else ""
+    moving = []
+    for digest, device in list(_devices.items()):
+        if device.busy or device.expires <= now:
+            continue
+        if device.owner and str(device.owner[1]) == str(guild_id) or not device.owner and pairing and device.code == pairing:
+            _devices.pop(digest, None)
+            _moved[digest] = (str(guild_id), now + 7200)
+            moving.append((digest, asdict(device)))
+    return moving
+
+
+def adopt(digest, device):
+    """Both processes run on one host and share the monotonic clock."""
+    device = dict(device)
+    if device.get("owner"):
+        device["owner"] = (str(device["owner"][0]), int(device["owner"][1]))
+    device["restores"] = {key: tuple(value) for key, value in device.get("restores", {}).items()}
+    _devices[digest] = Device(**device)
+
+
+async def music_for_custom_bot(bot, guild_id, actor, args):
+    """Playback requested through a custom bot. Checks the member again."""
+    from utils import bot_bridge, bot_duties
+    device = Device(code="", expires=time.monotonic() + 60, owner=(str(actor), int(guild_id)))
+    with bot_duties.scope(bot_duties.MUSIC):
+        try:
+            return await _discord_action(bot, device, args)
+        except HTTPException as error:
+            raise bot_bridge.BridgeError(f"http:{error.status_code}:{error.detail}") from error
 _ended = {}
 
 
@@ -786,6 +834,14 @@ async def _discord_action(bot, d, args):
             return {"message_id": str(sent.id)}
     else:
         require(await guild_modules.get_enabled(gid, "music"))
+        from utils import bot_bridge, custom_bots
+        if custom_bots.WORKER:
+            # Players live in the main bot, whoever asks for them.
+            try:
+                return await bot_bridge.ask_main("music", timeout=60, actor=actor, args=args)
+            except bot_bridge.BridgeError as error:
+                status, _, detail = error.code.removeprefix("http:").partition(":")
+                raise HTTPException(int(status) if status.isdigit() else 503, detail or "Music unavailable") from None
         if kind in ("join_voice","play_title"):
             channel = guild.get_channel(int(args["channel_id"]))
             require(isinstance(channel, discord.VoiceChannel))

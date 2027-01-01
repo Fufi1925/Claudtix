@@ -8,7 +8,8 @@ import { useEffect, useSyncExternalStore } from "react";
 export type CloudyDutyOutfit = "beekeeper";
 export type CloudyMood = "calm" | "happy" | "curious" | "worried" | "resting";
 export type CloudyDuty = Readonly<{
-  outfit: CloudyDutyOutfit;
+  /** Without an outfit Cloudy keeps his own look and only shows the mood. */
+  outfit?: CloudyDutyOutfit;
   mood: CloudyMood;
 }>;
 

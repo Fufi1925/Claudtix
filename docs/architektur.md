@@ -57,6 +57,17 @@ Sie teilt sich mit der normalen Ticket-KI nur den Zugang zum Modell in `bot/util
 
 Ein [eigener Bot](funktionen/eigene-bots.md) läuft als getrennter Prozess auf demselben Infynix-Server. Er bedient nur seinen Server und nutzt denselben Datenstand.
 
+| Baustein | Datei |
+|---|---|
+| Wer ist zuständig | `bot/utils/bot_duties.py` |
+| Freigabe, Token, Zustand | `bot/utils/custom_bots.py`, `bot/api/routes/custom_bots.py` |
+| Fragen an Discord vor dem Umschalten | `bot/utils/custom_bot_checks.py` |
+| Starten, umschalten, zurückholen | `bot/utils/custom_bot_runtime.py` |
+| Panels umziehen | `bot/utils/custom_bot_panels.py` |
+| Dashboard-Anfragen weiterleiten | `bot/api/custom_bot_routing.py` |
+| Leitung zwischen beiden Bots | `bot/utils/bot_bridge.py` |
+| Rollen und Nachrichten der Verifizierung | `bot/utils/verification_roles.py`, `verification_delivery.py` |
+
 ## Warum manche Dateien noch alte Namen tragen
 
 Das Produkt heißt überall **CloudTIX**. Einige technische Namen stammen aus der Anfangszeit und bleiben bestehen, weil laufende Installationen sie erwarten:

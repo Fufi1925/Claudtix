@@ -78,6 +78,13 @@ class ManagedVoicePlayer(wavelink.Player):
             self._expected_voice_channel = None
 
     async def on_voice_state_update(self, data, /):
+        # Voice events arrive outside any command. They are music work all the
+        # same, also on a server whose regular bot is a custom bot.
+        from utils import bot_duties
+        with bot_duties.scope(bot_duties.MUSIC):
+            await self._voice_state_changed(data)
+
+    async def _voice_state_changed(self, data):
         if not data['channel_id']:
             self._voice_state['voice'].clear()
             self._voice_state.pop('channel_id', None)

@@ -14,7 +14,7 @@ from pathlib import Path
 from database import store
 from database.postgres import ConfigurationError, connection
 from database.migration import safe_name
-from database.runtime import materialize, materialize_database, native_connect
+from database.runtime import materialize, materialize_database
 
 
 def hydrate_existing_scope(root: Path) -> dict:
@@ -36,17 +36,6 @@ def hydrate_existing_scope(root: Path) -> dict:
         files = db.execute("SELECT path,sha256,octet_length(payload) FROM public.cloudtix_state_files WHERE scope=%s", (selected,)).fetchall()
         if sum(row[2] for row in images) + sum(row[2] for row in files) > 256 * 1024 * 1024:
             raise ConfigurationError("Daten überschreiten das bestehende 256-MiB-Sicherungsbudget; Kapazität vor einer Migration klären.")
-        # Reject a whole migration rather than silently dropping Custom Bots.
-        for row in images:
-            relative, _digest, _size, _revision = row
-            if relative == "db/custom_bots.db":
-                local = native_connect(":memory:")
-                try:
-                    local.deserialize(store.read_images(db, [row])[relative])
-                    if local.execute("SELECT 1 FROM custom_bots WHERE token_encrypted IS NOT NULL LIMIT 1").fetchone():
-                        raise ConfigurationError("Aktive Custom-Bot-Konfiguration gefunden: Wispbyte erlaubt nur einen Bot je Server. Vollständige Migration gesperrt; bestehenden Host behalten.")
-                finally:
-                    local.close()
         def target(relative):
             path = root / safe_name(relative)
             if not path.resolve().is_relative_to(root) or path.is_symlink():
