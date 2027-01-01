@@ -5197,5 +5197,8 @@
 ["Der Eintrag wurde beendet. Die Person ist nicht mehr auf dem Server.", "The entry was closed. The person is no longer on the server."],
 ["Das Mitglied ist frei. Einige Rollen stehen über der Bot-Rolle und fehlen noch.", "The member is free. Some roles are above the bot role and are still missing."],
 ["Das Mitglied ist frei und hat seine Rollen zurück.", "The member is free and has their roles back."],
-["Melde dich an, um diese Aktion auszuführen.", "Sign in to do this."]
+["Melde dich an, um diese Aktion auszuführen.", "Sign in to do this."],
+["CloudTIX bedankt sich für jeden Server-Boost und vergibt Belohnungs-Rollen.", "CloudTIX says thank you for every server boost and hands out reward roles."],
+["CloudTIX zeigt bei jedem Beitritt, wer das neue Mitglied eingeladen hat.", "CloudTIX shows who invited each new member."],
+["Neuer Server-Boost", "New server boost"]
 ]

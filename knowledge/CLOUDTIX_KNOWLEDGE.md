@@ -6,9 +6,9 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-6e3f3006` |
-| Einträge | 1800 |
-| Zeilen Markdown | 49941 |
+| Version | `2027.01.01-ed6eefae` |
+| Einträge | 1802 |
+| Zeilen Markdown | 50449 |
 | Zu prüfen | 11 |
 
 ## Inhalt
@@ -16,10 +16,10 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 | Art | Anzahl |
 |---|---:|
 | Bereiche mit vollständiger Anleitung | 72 |
-| Abschnitte aus der Dokumentation | 66 |
-| Einstellungsgruppen | 33 |
+| Abschnitte aus der Dokumentation | 70 |
+| Einstellungsgruppen | 34 |
 | Oberflächen mit Beschriftungen | 72 |
-| Fehlermeldungen | 1006 |
+| Fehlermeldungen | 1003 |
 | Befehle | 482 |
 | Allgemeine Discord-Themen | 27 |
 | Schnittstellenbereiche (nur Team) | 42 |
@@ -211,7 +211,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Meldungen: Beitritts-DM](cloudtix/troubleshooting/meldungen-beitritts-dm.md)
 - [Meldungen: Benutzerdefinierter Bot](cloudtix/troubleshooting/meldungen-benutzerdefinierter-bot.md)
 - [Meldungen: Bewerbungen](cloudtix/troubleshooting/meldungen-bewerbungen.md)
-- [Meldungen: Booster](cloudtix/troubleshooting/meldungen-booster.md)
 - [Meldungen: Bot-Design](cloudtix/troubleshooting/meldungen-bot-design.md)
 - [Meldungen: Case-Menü · Beta](cloudtix/troubleshooting/meldungen-case-menue-beta.md)
 - [Meldungen: Community-Vorlagen](cloudtix/troubleshooting/meldungen-community-vorlagen.md)
@@ -260,6 +259,8 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.01-ed6eefae`: 1802 Einträge, 0 neu, 12 geändert, 0 entfernt
+- `2027.01.01-a7a351e3`: 1802 Einträge, 10 neu, 25 geändert, 8 entfernt
 - `2027.01.01-6e3f3006`: 1800 Einträge, 0 neu, 17 geändert, 0 entfernt
 - `2027.01.01-8079268f`: 1800 Einträge, 6 neu, 25 geändert, 5 entfernt
 - `2027.01.01-72e23507`: 1799 Einträge, 3 neu, 136 geändert, 18 entfernt

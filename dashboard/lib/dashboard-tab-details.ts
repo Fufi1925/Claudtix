@@ -158,8 +158,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
   ],
   "booster": [
     "Booster",
-    "Lege fest, wie du Mitglieder für Server-Boosts belohnst.",
-    "Choose rewards for members who boost the server.",
+    "CloudTIX bedankt sich für jeden Server-Boost und vergibt Belohnungs-Rollen.",
+    "CloudTIX says thank you for every server boost and hands out reward roles.",
   ],
   "botlogs": [
     "Bot-Logs",
@@ -315,9 +315,9 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Compare templates and choose what to apply to your server.",
   ],
   "tracking": [
-    "Einladungs-Tracking",
-    "Wähle den Kanal für neue Einladungen und Beitritte.",
-    "Choose where to log new invites and joins.",
+    "Einladungs-Log",
+    "CloudTIX zeigt bei jedem Beitritt, wer das neue Mitglied eingeladen hat.",
+    "CloudTIX shows who invited each new member.",
   ],
   "vanityroles": [
     "Vanity-Rollen",

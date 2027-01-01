@@ -76,8 +76,7 @@ Dashboard → Server auswählen → Community → Level-System
 |---|---|
 | **Level** | Erfahrungspunkte, Ranglisten und Belohnungsrollen |
 | **Gewinnspiele** | Teilnahme per Knopf, Bedingungen, mehrere Gewinner |
-| **Einladungen** | Zeigt, wer wen eingeladen hat |
-| **Booster** | Dankeschön für Server-Boosts |
+| **Einladungen** | Rangliste, wer wie viele Mitglieder eingeladen hat |
 | **Join to Create** | Eigene Sprachkanäle beim Betreten eines Startkanals |
 | **Bewerbungen** | Formulare mit Prüfung im Dashboard |
 

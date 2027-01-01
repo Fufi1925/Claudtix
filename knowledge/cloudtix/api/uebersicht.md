@@ -198,9 +198,14 @@
 
 ### Funktionen
 
-- Lesen: Boost rewards and announcement
+- Lesen: Boost settings, boosters and history
 - Ändern: Change the boost settings
-- Ausführen: Preview the boost message
+- Ausführen: Send the boost message as a test
+- Lesen: The server's own boost banner
+- Lesen: Invite log settings, joins and counters
+- Ändern: Change the invite log
+- Ausführen: Send the invite log message as a test
+- Lesen: The server's own invite banner
 - Lesen: Sticky messages and effective channel permissions
 - Ausführen: Save and publish a custom Sticky
 - Ausführen: Refresh the existing Sticky copy

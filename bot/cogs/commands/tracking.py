@@ -1,245 +1,159 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   website  ──  https://cloudtix.vercel.app                              ║
-# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+"""Invites: recognise the used invite, log joins and keep the counters.
+
+The rules live in utils/invite_service.py. This cog connects them to Discord
+events and commands; the dashboard uses the same settings.
+"""
+from __future__ import annotations
 
 import asyncio
+import logging
 
 import discord
-from utils.emoji import ARROWRED
-from discord.ext import commands
-import aiosqlite
+from discord.ext import commands, tasks
+
+from utils import guild_modules, invite_service as service
 from utils.cv2 import CV2
+from utils.emoji import ARROWRED, CROSS, TICK
 
-INVITE_DB = "db/invite.db"
-EMOJI_INVITE = ARROWRED
+log = logging.getLogger(__name__)
+NO_MENTIONS = discord.AllowedMentions.none()
 
-from utils.config import BotName
 
 class Tracking(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.invites = {}
-        self._startup_loader = None
+        self.trackers: dict[int, service.Tracker] = {}
+        self._startup = None
+
+    async def cog_load(self):
+        guild_modules.on_change("tracking", self._switched)
+        self.tidy.start()
 
     def cog_unload(self):
-        if self._startup_loader is not None:
-            self._startup_loader.cancel()
+        guild_modules.off_change("tracking", self._switched)
+        self.tidy.cancel()
+        if self._startup is not None:
+            self._startup.cancel()
 
-    async def ensure_tables(self, guild_id):
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute(f'''
-                CREATE TABLE IF NOT EXISTS invites_{guild_id} (
-                    user_id INTEGER PRIMARY KEY,
-                    total INTEGER DEFAULT 0,
-                    fake INTEGER DEFAULT 0,
-                    left INTEGER DEFAULT 0,
-                    rejoin INTEGER DEFAULT 0
-                )
-            ''')
-            await db.execute('''
-                CREATE TABLE IF NOT EXISTS logging (
-                    guild_id INTEGER PRIMARY KEY,
-                    channel_id INTEGER
-                )
-            ''')
-            await db.commit()
+    @tasks.loop(hours=24)
+    async def tidy(self):
+        try:
+            await asyncio.to_thread(service.purge)
+        except Exception as error:
+            log.warning("Invite history clean-up will retry (%s)", type(error).__name__)
+
+    def tracker(self, guild_id: int) -> service.Tracker:
+        return self.trackers.setdefault(guild_id, service.Tracker())
+
+    async def refresh(self, guild_id: int):
+        """Read all counts again, for example after the module was off."""
+        guild = self.bot.get_guild(guild_id)
+        if guild is None:
+            return
+        tracker = self.tracker(guild_id)
+        async with tracker.lock:
+            current = await service.fetch(guild)
+            tracker.links, tracker.vanity = current or (None, None)
+
+    def _switched(self, guild_id: int, enabled: bool):
+        # Nobody watched while the module was off; old counts would credit the wrong person.
+        self.trackers.pop(guild_id, None)
+        if enabled:
+            asyncio.run_coroutine_threadsafe(self.refresh(guild_id), self.bot.loop)
 
     @commands.Cog.listener()
     async def on_ready(self):
-        # The old code fired guild.invites() for every guild concurrently.
-        # With 77 guilds that immediately hit Discord's GLOBAL rate limit and
-        # delayed unrelated sends — including anonymous-chat test messages.
-        # Load gently in the background and do not restart the wave on every
-        # gateway reconnect.
-        if self._startup_loader is None:
-            self._startup_loader = asyncio.create_task(self._load_invites_gently())
+        # One run per start, two servers per second: reading every server at
+        # once hits Discord's global limit and delays unrelated messages.
+        if self._startup is None:
+            self._startup = asyncio.create_task(self._load_gently(), name="invite-counts")
 
-    async def _load_invites_gently(self):
-        loaded = 0
+    async def _load_gently(self):
         for guild in list(self.bot.guilds):
-            try:
-                self.invites[guild.id] = await guild.invites()
-                loaded += 1
-            except discord.Forbidden:
-                pass
-            except discord.HTTPException as exc:
-                # discord.py already honours Retry-After. Log non-rate-limit
-                # failures, but never start another concurrent request wave.
-                if getattr(exc, "status", 0) != 429:
-                    print(f"[tracking] Einladungen {guild.id}: {exc}")
-            except Exception as exc:
-                print(f"[tracking] Einladungen {guild.id}: {exc}")
-            # Two requests per second is deliberately conservative. Invite
-            # tracking is background bookkeeping, not worth starving messages.
-            await asyncio.sleep(0.5)
-        print(f"[tracking] Invite cache loaded gently for {loaded} guilds")
+            if guild_modules.is_enabled(guild.id, "tracking") and self.tracker(guild.id).links is None:
+                try:
+                    await self.refresh(guild.id)
+                except Exception as error:
+                    log.warning("Invites of guild %s could not be read (%s)", guild.id, type(error).__name__)
+                await asyncio.sleep(0.5)
+
+    @commands.Cog.listener()
+    async def on_guild_join(self, guild):
+        await self.refresh(guild.id)
+
+    @commands.Cog.listener()
+    async def on_guild_remove(self, guild):
+        self.trackers.pop(guild.id, None)
 
     @commands.Cog.listener()
     async def on_invite_create(self, invite):
-        try:
-            self.invites[invite.guild.id] = await invite.guild.invites()
-        except discord.Forbidden:
-            pass
+        if invite.guild:
+            self.tracker(invite.guild.id).created(invite)
 
     @commands.Cog.listener()
     async def on_invite_delete(self, invite):
-        try:
-            self.invites[invite.guild.id] = await invite.guild.invites()
-        except discord.Forbidden:
-            pass
+        if invite.guild:
+            self.tracker(invite.guild.id).deleted(invite.code)
 
     @commands.Cog.listener()
     async def on_member_join(self, member):
-        guild = member.guild
-        await self.ensure_tables(guild.id)
-
-        invites_before = self.invites.get(guild.id, [])
-        try:
-            invites_after = await guild.invites()
-        except discord.Forbidden:
-            invites_after = []
-
-        inviter = None
-
-        for invite in invites_after:
-            for old_invite in invites_before:
-                if invite.code == old_invite.code and invite.uses > old_invite.uses:
-                    inviter = invite.inviter
-                    break
-            if inviter:
-                break
-
-        self.invites[guild.id] = invites_after
-
-        async with aiosqlite.connect(INVITE_DB) as db:
-            if inviter:
-                # Check if user has been in DB before (Rejoin)
-                async with db.execute(f"SELECT user_id FROM invites_{guild.id} WHERE user_id = ?", (member.id,)) as cursor:
-                    user_row = await cursor.fetchone()
-
-                if user_row:
-                    await db.execute(f"UPDATE invites_{guild.id} SET rejoin = rejoin + 1 WHERE user_id = ?", (inviter.id,))
-                else:
-                    await db.execute(f"INSERT OR IGNORE INTO invites_{guild.id} (user_id) VALUES (?)", (inviter.id,))
-                    await db.execute(f"UPDATE invites_{guild.id} SET total = total + 1 WHERE user_id = ?", (inviter.id,))
-            await db.commit()
-
-            async with db.execute("SELECT channel_id FROM logging WHERE guild_id = ?", (guild.id,)) as cursor:
-                log_row = await cursor.fetchone()
-
-        log_channel = guild.get_channel(log_row[0]) if log_row else None
-        if log_channel:
-            total = await self.get_total_invites(guild.id, inviter.id) if inviter else 0
-            msg = (
-                f"{member.mention} has joined {guild.name}, invited by "
-                f"{inviter.name if inviter else 'Unknown'}, who now has {total} invites."
-            )
-            await log_channel.send(view=CV2("📥 Member Joined", msg), allowed_mentions=discord.AllowedMentions.none())
+        await service.joined(member, self.tracker(member.guild.id))
 
     @commands.Cog.listener()
     async def on_member_remove(self, member):
-        guild = member.guild
-        await self.ensure_tables(guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute(f"UPDATE invites_{guild.id} SET left = left + 1 WHERE user_id = ?", (member.id,))
-            await db.commit()
+        await service.left(member)
 
-    async def get_total_invites(self, guild_id, user_id):
-        async with aiosqlite.connect(INVITE_DB) as db:
-            async with db.execute(f"SELECT total FROM invites_{guild_id} WHERE user_id = ?", (user_id,)) as cursor:
-                row = await cursor.fetchone()
-                return row[0] if row else 0
+    # ── commands ────────────────────────────────────────────────────
+
+    async def _say(self, ctx, title, text):
+        await ctx.send(view=CV2(title, text), allowed_mentions=NO_MENTIONS)
 
     @commands.command(aliases=["inv"])
+    @commands.guild_only()
     async def invites(self, ctx, member: discord.Member = None):
         member = member or ctx.author
-        await self.ensure_tables(ctx.guild.id)
-
-        async with aiosqlite.connect(INVITE_DB) as db:
-            async with db.execute(f"SELECT total, fake, left, rejoin FROM invites_{ctx.guild.id} WHERE user_id = ?", (member.id,)) as cursor:
-                row = await cursor.fetchone()
-
-        if row:
-            total, fake, left, rejoin = row
-            real = total - fake - left - rejoin
-        else:
-            total = fake = left = rejoin = real = 0
-
-        desc = (
-            f"{EMOJI_INVITE} **› {member.mention} has `{total}` invites**\n\n"
-            f"**Real:** `{real}`\n"
-            f"**Fake:** `{fake}`\n"
-            f"**Left:** `{left}`\n"
-            f"**Rejoins:** `{rejoin}`\n\n"
-            f"{EMOJI_INVITE} **Get {BotName} Premium Lifetime [Join Support Here](https://discord.gg/F3TedBAVZT)**"
-        )
-        await ctx.send(view=CV2(f"Invite Log - {member.name}", desc))
+        row = await asyncio.to_thread(service.counts, ctx.guild.id, member.id)
+        await self._say(ctx, f"Invite Log - {member.name}", (
+            f"{ARROWRED} **› {member.mention} has `{row['total']}` invites**\n\n**Real:** `{row['net']}`\n**Fake:** `{row['fake']}`\n"
+            f"**Left:** `{row['left']}`\n**Rejoins:** `{row['rejoin']}`"))
 
     @commands.command(aliases=["addinvs"])
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
-    async def addinvites(self, ctx, member: discord.Member, amount: int):
-        await self.ensure_tables(ctx.guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute(f"INSERT OR IGNORE INTO invites_{ctx.guild.id} (user_id) VALUES (?)", (member.id,))
-            await db.execute(f"UPDATE invites_{ctx.guild.id} SET total = total + ? WHERE user_id = ?", (amount, member.id))
-            await db.commit()
-        await ctx.send(view=CV2("✅ Success", f"Added **{amount}** invites to {member.mention}."))
+    async def addinvites(self, ctx, member: discord.Member, amount: commands.Range[int, -100000, 100000]):
+        await asyncio.to_thread(service.adjust, ctx.guild.id, member.id, add=amount)
+        await self._say(ctx, f"{TICK} Success", f"Added **{amount}** invites to {member.mention}.")
 
     @commands.command(aliases=["setinvs"])
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
-    async def setinvites(self, ctx, member: discord.Member, amount: int):
-        await self.ensure_tables(ctx.guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute(f"INSERT OR REPLACE INTO invites_{ctx.guild.id} (user_id, total) VALUES (?, ?)", (member.id, amount))
-            await db.commit()
-        await ctx.send(view=CV2("✅ Success", f"Set invites of {member.mention} to **{amount}**."))
+    async def setinvites(self, ctx, member: discord.Member, amount: commands.Range[int, 0, 1000000]):
+        await asyncio.to_thread(service.adjust, ctx.guild.id, member.id, total=amount)
+        await self._say(ctx, f"{TICK} Success", f"Set invites of {member.mention} to **{amount}**.")
 
     @commands.command(aliases=["resetinvs"])
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def resetinvites(self, ctx, member: discord.Member):
-        await self.ensure_tables(ctx.guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute(f"DELETE FROM invites_{ctx.guild.id} WHERE user_id = ?", (member.id,))
-            await db.commit()
-        await ctx.send(view=CV2("✅ Success", f"Reset invites of {member.mention}."))
+        await asyncio.to_thread(service.adjust, ctx.guild.id, member.id, reset=True)
+        await self._say(ctx, f"{TICK} Success", f"Reset invites of {member.mention}.")
 
     @commands.command(aliases=["invlb"])
+    @commands.guild_only()
     async def invitesleaderboard(self, ctx):
-        await self.ensure_tables(ctx.guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            async with db.execute(f"SELECT user_id, total FROM invites_{ctx.guild.id} ORDER BY total DESC LIMIT 10") as cursor:
-                data = await cursor.fetchall()
-
-        if not data:
-            await ctx.send(view=CV2("❌ Error", "No invites found."))
-            return
-
-        leaderboard = ""
-        for idx, (user_id, total) in enumerate(data, start=1):
-            user = ctx.guild.get_member(user_id)
-            name = user.name if user else f"Left User ({user_id})"
-            leaderboard += f"#{idx} {name} — {total} invites\n"
-
-        await ctx.send(view=CV2("📊 Invite Leaderboard", leaderboard))
+        rows = await asyncio.to_thread(service.leaderboard, ctx.guild.id)
+        if not rows:
+            return await self._say(ctx, f"{CROSS} Error", "No invites found.")
+        await self._say(ctx, "Invite Leaderboard", "\n".join(
+            f"#{place} <@{row['user_id']}> · `{row['net']}` / `{row['total']}`" for place, row in enumerate(rows, 1)))
 
     @commands.command(aliases=["invlog"])
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def invitelogging(self, ctx, channel: discord.TextChannel):
-        await self.ensure_tables(ctx.guild.id)
-        async with aiosqlite.connect(INVITE_DB) as db:
-            await db.execute("INSERT OR REPLACE INTO logging (guild_id, channel_id) VALUES (?, ?)", (ctx.guild.id, channel.id))
-            await db.commit()
-        await ctx.send(view=CV2("✅ Success", f"Invite logs will now be sent to {channel.mention}"))
+        await asyncio.to_thread(service.save, ctx.guild.id, {"channel_id": str(channel.id)})
+        await self._say(ctx, f"{TICK} Success", f"Invite logs will now be sent to {channel.mention}")
+
 
 async def setup(bot):
     await bot.add_cog(Tracking(bot))

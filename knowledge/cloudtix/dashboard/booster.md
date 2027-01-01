@@ -4,43 +4,245 @@
 
 ## Booster: Beschriftungen im Dashboard
 
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
+- Boost-Level
+  - Boost level
+- Das höchste Level ist erreicht.
+  - The highest level is reached.
+- Noch 1 Boost bis zum nächsten Level.
+  - 1 more boost to the next level.
 - Booster
   - Boosters
-- Nitro-Booster belohnen.
-  - Reward Nitro boosters.
-- Booster belohnen
-  - Reward boosters
-- Wer den Server boostet, bekommt eine Ankündigung und optional Rollen.
-  - When someone boosts the server, there is an announcement and, optionally, roles.
-- Boosts gerade
-  - Boosts right now
-- Server-Stufe
-  - Server level
-- Aktuelle Booster
-  - Current boosters
-- Ankündigung
-  - Announcement
+- CloudTIX bedankt sich bei jedem Mitglied, das deinen Server boostet, und vergibt auf Wunsch Rollen.
+  - CloudTIX thanks every member who boosts your server and can hand out roles as a reward.
+- Schalte mich ein, dann achte ich auf Boosts.
+  - Switch me on and I’ll watch for boosts.
+- Wähle unten einen Kanal, dann kann es losgehen.
+  - Choose a channel below and we’re ready to go.
+- Noch ist es ruhig. Ich passe auf.
+  - It’s quiet so far. I’m watching.
+- Dein Server
+  - Your server
+- Inhaber
+  - Owner
+- Kanal, Text und Rollen kannst du schon einstellen. Gemeldet werden Boosts nach dem nächsten Update des Bots.
+  - You can already set channel, text and roles. Boosts are announced after the next bot update.
+- Testen geht nach dem nächsten Update des Bots.
+  - Testing works after the next bot update.
+- Wähle zuerst einen Kanal.
+  - Choose a channel first.
 - Kanal
   - Channel
-- Wo die Boost-Meldung erscheint.
-  - Where the boost announcement appears.
+- Hier erscheint das Dankeschön.
+  - This is where the thank you appears.
 - Kanal wählen
-  - Select a channel
-- Nachricht
-  - Message
-- Vorschau
-  - Preview
-- Nach X Sekunden löschen
-  - Delete after X seconds
-- Nachricht löschen nach (Sekunden)
-  - Seconds before the message is deleted
-- Vorschau senden
-  - Send preview
+  - Choose a channel
+- Text
 - Belohnungs-Rollen
   - Reward roles
-- Erhält jeder Booster automatisch. Die Rollen müssen unter der Bot-Rolle stehen.
-  - Every booster receives these automatically. The roles must be below the bot's role.
+- Bekommt jeder Booster automatisch.
+  - Every booster receives them automatically.
+- Keine
+  - None
+- Der Booster bekommt eine Erwähnung mit Ton.
+  - The booster is mentioned with a notification.
+- Kanäle und Rollen
+  - Channels and roles
+- Alle Kanäle
+  - All channels
+- Die Nachricht erscheint in jedem davon, höchstens zehn.
+  - The message appears in each of them, up to ten.
+- Kanäle wählen
+  - Choose channels
+- Rollen wieder entziehen
+  - Take roles back
+- Wenn jemand aufhört zu boosten.
+  - When somebody stops boosting.
+- Text mit allen Platzhaltern
+  - Text with all placeholders
+- Aktuelle Booster
+  - Current boosters
+- 1 Mitglied unterstützt den Server.
+  - 1 member supports the server.
+- Aktualisieren
+  - Refresh
+- Gerade boostet niemand. Sobald jemand anfängt, steht die Person hier.
+  - Nobody is boosting right now. People appear here once they start.
+- Alle anzeigen
+  - Show all
+- Letzte Aktivität
+  - Latest activity
+- CloudTIX zeichnet Boosts ab jetzt auf.
+  - CloudTIX records boosts from now on.
+- boostet nicht mehr
+  - stopped boosting
+- hat geboostet
+  - boosted
+- Hier steht jeder neue Boost mit Zeitpunkt.
+  - Every new boost appears here with its time.
+- Wird gespeichert …
+  - Saving…
+- Aus
+  - Off
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Standardtext
+  - Default text
+- Platzhalter einfügen
+  - Insert a placeholder
+- Das Bild muss mindestens 300 × 60 Pixel groß sein.
+  - The picture must be at least 300 × 60 pixels.
+- Das Bild darf höchstens 16 Megapixel haben.
+  - The picture can have up to 16 megapixels.
+- Dieses Bild lässt sich nicht lesen. Wähle ein anderes.
+  - This picture cannot be read. Choose another one.
+- Bild über einen Link
+  - Picture from a link
+- Noch kein Bild
+  - No picture yet
+- CloudTIX-Banner
+  - CloudTIX banner
+- Standard
+  - Default
+- Eigener Banner
+  - Own banner
+- Kein Banner
+  - No banner
+- Nur deine Nachricht
+  - Only your message
+- Banner unter der Nachricht
+  - Banner below the message
+- Eigenen Banner hochladen
+  - Upload your own banner
+- Anderes Bild wählen
+  - Choose another picture
+- Bild hochladen
+  - Upload a picture
+- Auf Standard zurücksetzen
+  - Reset to default
+- PNG, JPEG, GIF oder WebP bis 3 MB. Breite Bilder passen am besten, zum Beispiel 1000 × 200 Pixel.
+  - PNG, JPEG, GIF or WebP up to 3 MB. Wide pictures work best, such as 1000 × 200 pixels.
+- Werbebanner sind für diesen Server unter Server-Premium ausgeschaltet. Deshalb erscheint hier keiner.
+  - Advertising banners are switched off for this server in Server Premium, so none appears here.
+- Rolle
+  - role
+- Vorschau der Discord-Nachricht
+  - Preview of the Discord message
+- Vorschau
+  - Preview
+- Banner
+- Aussehen
+  - Appearance
+- Als Karte senden
+  - Send as a card
+- Mit Titel, Farbe und Bildern. Aus sendet nur den Text.
+  - With title, colour and pictures. Off sends only the text.
+- Titel
+  - Title
+- Leer lassen, um ihn auszublenden.
+  - Leave empty to hide it.
+- Farbe am Rand
+  - Edge colour
+- Bild
+  - Picture
+- Link zu einem Bild, das groß in der Karte steht.
+  - Link to a picture shown large in the card.
+- Kleines Bild
+  - Small picture
+- Fußzeile
+  - Footer
+- Kleine Zeile am Ende der Karte.
+  - A small line at the end of the card.
+- Benachrichtigen und aufräumen
+  - Notify and tidy up
+- Mitglied benachrichtigen
+  - Notify the member
+- Rolle erwähnen
+  - Mention a role
+- Alle mit dieser Rolle bekommen eine Benachrichtigung.
+  - Everyone with this role gets a notification.
+- Automatisch löschen
+  - Delete automatically
+- Nach so vielen Sekunden, höchstens 86400. 0 behält die Nachricht.
+  - After this many seconds, up to 86400. 0 keeps the message.
+- Zurück zur einfachen Ansicht
+  - Back to the simple view
+- Erweiterte Einstellungen
+  - Advanced settings
+- Nachricht
+  - Message
+- Titel, Farben, Bilder, Erwähnungen und mehr
+  - Title, colours, pictures, mentions and more
+- Testnachricht senden
+  - Send test message
+- Der Test zeigt auch ungespeicherte Änderungen und benachrichtigt niemanden.
+  - The test includes unsaved changes and notifies nobody.
+- Mitglied
+  - Member
+- Name
+- Nutzername
+  - Username
+- Mitglieds-ID
+  - Member ID
+- Konto seit
+  - Account since
+- Dabei seit
+  - Joined on
+- Höchste Rolle
+  - Top role
+- Boostet seit
+  - Boosting since
+- Server
+- Anzahl Boosts
+  - Boost count
+- Mitgliederzahl
+  - Member count
+- Eingeladen von
+  - Invited by
+- Name des Einladenden
+  - Inviter’s name
+- Einladungen netto
+  - Net invites
+- Einladungen gesamt
+  - Total invites
+- Einladungscode
+  - Invite code
+- Einladungskanal
+  - Invite channel
+- Testnachricht gesendet.
+  - Test message sent.
+- Gespeichert.
+  - Saved.
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Modulstatus konnte nicht geladen werden.
+  - The module status could not be loaded.
+- Dieses Modul wird auf diesem Server nicht mehr ausgeführt. Deine gespeicherten Einstellungen bleiben erhalten. Du kannst es jederzeit wieder einschalten.
+  - This module will stop running on this server. Your saved settings will remain, and you can enable it again at any time.
+- Ausschalten
+  - Disable
+- Modulstatus konnte nicht gespeichert werden.
+  - The module status could not be saved.
+- Modulstatus wird geladen
+  - Loading module status
+- Modulstatus nicht verfügbar.
+  - Module status unavailable.
+- Erneut laden
+  - Retry
+- Wird gespeichert …
+  - Saving …
+- Aktiviert
+  - Enabled
+- Deaktiviert
+  - Disabled
+- aktivieren oder deaktivieren
+  - enable or disable
+- Modul deaktiviert
+  - Module disabled
+- Aktiviere Voice Stats, um Verbindungszeiten ab diesem Zeitpunkt zu erfassen.
+  - Enable Voice Stats to start collecting connection times. Statistics start from activation.
+- Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten.
+  - This function is not running on this server. Enable it above to edit its settings.

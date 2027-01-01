@@ -38,7 +38,7 @@ RUNTIME_ALIASES = {
     "reactionroles": "reactionroles", "reaction_roles": "reactionroles",
     "customrole": "customroles", "vanity": "vanityroles", "nickname": "nickname",
     "leveling": "leveling", "giveaway": "giveaways", "giveaways": "giveaways",
-    "counting": "counting", "nitro": "booster", "notify": "notify",
+    "counting": "counting", "nitro": "booster", "booster": "booster", "notify": "notify",
     "autoreact": "autoreact", "autoresponder": "autoresponder",
     "custom_command_panels": "custom-commands", "custom_commands": "custom-commands", "anonchat": "anonchat",
     "music": "music", "j2c": "j2c", "voice": "invcrole", "ticket": "tickets",
@@ -58,6 +58,19 @@ DEFAULT_OFF = frozenset({"voice-stats"})
 _opted_in: set[tuple[int, str]] = set()
 _loaded = False
 _lock = CrossLoopLock()
+
+
+# Cogs with a live picture of Discord need to know when their gate moves.
+_listeners: dict[str, list[Any]] = {}
+
+
+def on_change(module: str, callback: Any) -> None:
+    _listeners.setdefault(validate_key(module), []).append(callback)
+
+
+def off_change(module: str, callback: Any) -> None:
+    if callback in _listeners.get(module, []):
+        _listeners[module].remove(callback)
 
 
 def validate_key(module: str) -> str:
@@ -187,6 +200,8 @@ async def set_enabled(guild_id: int, module: str, enabled: bool) -> bool:
             _disabled.discard(marker)
         else:
             _disabled.add(marker)
+    for callback in list(_listeners.get(key, ())):
+        callback(int(guild_id), bool(enabled))
     return bool(enabled)
 
 

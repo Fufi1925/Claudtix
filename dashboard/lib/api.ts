@@ -745,6 +745,16 @@ export const api = {
   testBooster: (g: string, data: any) =>
     request<any>(`/extras/${g}/booster/test`, { method: "POST", body: JSON.stringify(data) }),
 
+  /** A bot before version 2 only knows the channel. */
+  getInviteLog: async (g: string) => {
+    try { return await request<any>(`/extras/${g}/invite-log`); }
+    catch (error) { if (error instanceof ApiError && error.status === 404) return request<any>(`/guilds/${g}/tracking`); throw error; }
+  },
+  updateInviteLog: (g: string, data: any) =>
+    request<any>(`/extras/${g}/invite-log`, { method: "PATCH", body: JSON.stringify(data) }),
+  testInviteLog: (g: string, data: any) =>
+    request<any>(`/extras/${g}/invite-log/test`, { method: "POST", body: JSON.stringify(data) }),
+
   getSticky: (g: string) => request<any>(`/extras/${g}/sticky`),
   setSticky: (g: string, data: any) =>
     request<any>(`/extras/${g}/sticky`, { method: "POST", body: JSON.stringify(data) }),

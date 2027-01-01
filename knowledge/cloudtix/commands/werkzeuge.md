@@ -15,7 +15,7 @@ Add bonus invites to a member.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -44,7 +44,7 @@ Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>addinvites @Mitglied 5`
+- Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>addinvites @Mitglied Text`
 
 ### Einschränkungen
 
@@ -52,7 +52,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beispiele
 
-`>addinvites @Mitglied 5`
+`>addinvites @Mitglied Text`
 
 ## Befehl anime
 
@@ -1674,7 +1674,7 @@ Configure the invite log channel.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -1725,7 +1725,7 @@ Show tracked invite statistics.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -1774,7 +1774,7 @@ Show the invite leaderboard.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -2274,7 +2274,7 @@ Reset tracked invite counts.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -2325,7 +2325,7 @@ Set a member invite total.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Einladungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -2354,7 +2354,7 @@ Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>setinvites @Mitglied 5`
+- Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>setinvites @Mitglied Text`
 
 ### Einschränkungen
 
@@ -2362,7 +2362,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beispiele
 
-`>setinvites @Mitglied 5`
+`>setinvites @Mitglied Text`
 
 ## Befehl stats
 

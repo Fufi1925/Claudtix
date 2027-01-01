@@ -290,6 +290,9 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "tester_feedback": _export_rows(
             "db/tester_feedback.db", "tester_feedback", "user_id=?", (uid,)
         ),
+        "boost_events": _export_rows("db/boost.db", "boost_events", "CAST(user_id AS TEXT)=?", (uid,)),
+        "invite_joins": [row if str(row.get("member_id")) == uid else {key: row[key] for key in ("guild_id", "inviter_id", "joined_at") if key in row}
+                         for row in _export_rows("db/invite.db", "invite_joins", "CAST(member_id AS TEXT)=? OR CAST(inviter_id AS TEXT)=?", (uid, uid))],
         "premium_keys": _export_rows(
             "db/premium.db", "premium_keys", "redeemed_by=?", (uid,)
         ),
@@ -352,6 +355,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
         {"key": "account_sessions", "label": "Geräte und Sitzungen", "count": len(datasets["account_sessions"]), "purpose": "Sicherheitswarnungen; keine IP-Adressen"},
         {"key": "cookie_confirmations", "label": "Cookie-Hinweisbestätigungen", "count": len(datasets["cookie_confirmations"]), "purpose": "Nachweis des angezeigten Hinweises"},
+        {"key": "boost_events", "label": "Server-Boosts", "count": len(datasets["boost_events"]), "purpose": "Dankesnachricht und Verlauf im Booster-Modul"},
+        {"key": "invite_joins", "label": "Beitritte und Einladungen", "count": len(datasets["invite_joins"]), "purpose": "Einladungs-Log und Zählung der Einladungen"},
         {"key": "leveling", "label": "XP, Level und Nachrichtenanzahl", "count": len(datasets["leveling"]), "purpose": "Level-System auf Discord-Servern"},
         {"key": "leveling_activity", "label": "Persönlicher Aktivitätsverlauf", "count": len(datasets["leveling_activity"]), "purpose": "7- und 30-Tage-Statistik"},
         {"key": "team_application", "label": "Team-Bewerbung", "count": len(datasets["team_application"]), "purpose": "Bearbeitung deiner Bewerbung"},
@@ -606,6 +611,10 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
         "UPDATE premium_trial_resets SET user_id=?,last_by='' WHERE user_id=?",
         (anon, uid),
     )
+    result["boost_events"] = _delete("db/boost.db", "boost_events", "CAST(user_id AS TEXT)=?", (uid,))
+    result["invite_joins"] = _delete("db/invite.db", "invite_joins", "CAST(member_id AS TEXT)=?", (uid,))
+    result["invites_sent"] = _update("db/invite.db", "invite_joins",
+        "UPDATE invite_joins SET inviter_id=NULL,credit='none' WHERE CAST(inviter_id AS TEXT)=?", (uid,))
     result["premium_notice"] = _delete("db/premium_notice.db", "premium_notice", "user_id = ?", (uid,))
     _delete("db/premium_membership.db", "coin_admin_grants", "actor_id=?", (uid,))
     _update("db/premium_membership.db", "premium_boost_orders", "UPDATE premium_boost_orders SET manual_checked_by='' WHERE manual_checked_by=?", (uid,))

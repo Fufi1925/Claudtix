@@ -354,6 +354,14 @@ CPU_FILES.update(['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/c
 CPU_FILES.update(['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
                   'bot/utils/self_test_process.py'])
 
+# Booster und Einladungs-Log neu: gemeinsame Nachricht, Banner, Verlauf.
+CPU_FILES.update(['bot/utils/community_cards.py',
+          'bot/utils/boost_service.py',
+          'bot/utils/invite_service.py',
+          'bot/utils/teamlist_media.py',
+          'bot/utils/speedrun_handover.py',
+          'bot/cogs/commands/tracking.py'])
+
 # Bio des Hauptbots.
 CPU_FILES.update(['bot/utils/app_bio.py'])
 

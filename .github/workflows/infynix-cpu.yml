@@ -10,6 +10,11 @@ on:
       - bot/utils/server_stats_store.py
       - bot/utils/message_style.py
       - bot/utils/jail_*.py
+      - bot/utils/community_cards.py
+      - bot/utils/boost_service.py
+      - bot/utils/invite_service.py
+      - bot/cogs/commands/booster.py
+      - bot/cogs/commands/tracking.py
       - bot/cogs/commands/jail.py
       - bot/api/routes/extras.py
       - bot/utils/extras_store.py

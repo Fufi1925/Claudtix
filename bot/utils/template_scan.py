@@ -140,7 +140,7 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "settings": (
         "Server-Einstellungen", "db/settings.db", ("guild_extra_settings",)
     ),
-    "invites": ("Einladungs-Logs", "db/invite.db", ("logging",)),
+    "invites": ("Einladungs-Logs", "db/invite.db", ("logging", "invite_settings")),
     "sticky": ("Sticky-Nachrichten", "db/stickymessages.db", ("sticky_messages",)),
     "activity-check": ("Aktivitäts-Check", "db/team_operations.db", ("team_tool_settings",)),
     "shifts": ("Schichtsystem", "db/team_operations.db", ("team_tool_settings", "shift_roles")),
@@ -227,6 +227,7 @@ NEVER_EXPORT = frozenset(
         "vanity_holders",
         "anon_log",
         "anon_blocked",
+        "boost_events", "invite_joins",
         "levels",
         "user_xp",
         "warns",

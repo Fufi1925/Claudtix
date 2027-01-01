@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "booster-invite-log-rebuilt",
+    label: "Channel Log · Boosts and invite log",
+    summary: "Two rebuilt pages, real boost messages and your own banner.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Booster and Invite Log, rebuilt" },
+      { type: "text", text: "{{emoji:member}} **Every boost gets a thank you**\nCloudTIX now announces each server boost once, hands out your reward roles and can take them back when a boost ends. The page shows current boosters and the latest activity." },
+      { type: "text", text: "{{emoji:check}} **Know who invited whom**\nThe invite log recognises single-use invites and the server URL, counts people who leave or return correctly, and never guesses. Statistics and the latest joins are on the page." },
+      { type: "text", text: "{{emoji:settings}} **Your message, your banner**\nEdit the text with a live Discord preview. Choose the CloudTIX banner, upload your own picture or send no banner. **Advanced settings** holds title, colour, pictures, mentions and more." },
+      { type: "text", text: "{{emoji:cloud}} **Works with connected AIs**\nThe CloudTIX connection can read statistics and change both modules. Changes follow your approval settings." },
+    ],
+  },
+  {
     id: "bot-activity-disabled",
     label: "Channel Log · Bot activity removed",
     summary: "CloudTIX no longer displays a rotating activity in its Discord profile.",

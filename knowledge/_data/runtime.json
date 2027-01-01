@@ -180,7 +180,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Add bonus invites to a member.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -192,7 +194,7 @@
      "default": "",
      "name": "amount",
      "required": true,
-     "type": "int"
+     "type": "Range[int, -100000, 100000]"
     }
    ],
    "prefix": true,
@@ -2386,7 +2388,10 @@
    "bot_permissions": [],
    "category": "Aktivität",
    "cog": "Booster",
-   "cooldown": null,
+   "cooldown": [
+    1,
+    2
+   ],
    "description": "Manage boost notification channels",
    "flags": [
     "guild_only"
@@ -2409,7 +2414,7 @@
    "cog": "Booster",
    "cooldown": [
     1,
-    3
+    2
    ],
    "description": "Add a boost notification channel",
    "flags": [
@@ -2437,7 +2442,7 @@
    "cog": "Booster",
    "cooldown": [
     1,
-    3
+    2
    ],
    "description": "Remove a boost notification channel",
    "flags": [
@@ -2463,7 +2468,10 @@
    "bot_permissions": [],
    "category": "Aktivität",
    "cog": "Booster",
-   "cooldown": null,
+   "cooldown": [
+    1,
+    2
+   ],
    "description": "View current boost configuration",
    "flags": [
     "guild_only"
@@ -2593,7 +2601,10 @@
    "bot_permissions": [],
    "category": "Aktivität",
    "cog": "Booster",
-   "cooldown": null,
+   "cooldown": [
+    1,
+    10
+   ],
    "description": "Test how the boost message will look",
    "flags": [
     "guild_only"
@@ -2688,7 +2699,7 @@
    "cog": "Booster",
    "cooldown": [
     1,
-    3
+    2
    ],
    "description": "Add a boost role",
    "flags": [
@@ -2737,7 +2748,7 @@
    "cog": "Booster",
    "cooldown": [
     1,
-    3
+    2
    ],
    "description": "Remove a boost role",
    "flags": [
@@ -2765,7 +2776,7 @@
    "cog": "Booster",
    "cooldown": [
     1,
-    3
+    2
    ],
    "description": "Reset boost role configuration",
    "flags": [
@@ -5676,7 +5687,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Configure the invite log channel.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -5703,7 +5716,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Show tracked invite statistics.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -5728,7 +5743,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Show the invite leaderboard.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -9030,7 +9047,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Reset tracked invite counts.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -9648,7 +9667,9 @@
    "cog": "Tracking",
    "cooldown": null,
    "description": "Set a member invite total.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -9660,7 +9681,7 @@
      "default": "",
      "name": "amount",
      "required": true,
-     "type": "int"
+     "type": "Range[int, 0, 1000000]"
     }
    ],
    "prefix": true,
@@ -13156,7 +13177,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "51d755f2d3b6daca",
+ "fingerprint": "1f6d28c720b46370",
  "guild_settings": [
   {
    "choices": [],
@@ -13446,6 +13467,31 @@
     20
    ]
   },
+  "booster": {
+   "autodel": [
+    0,
+    86400
+   ],
+   "banner": [
+    "cloudtix",
+    "custom",
+    "none"
+   ],
+   "banner_url": "url",
+   "channels": "channels_or_none",
+   "color": "card",
+   "embed": "bool",
+   "enabled": "bool",
+   "footer": "card",
+   "image": "card",
+   "message": "card",
+   "ping": "bool",
+   "ping_role": "role_or_null",
+   "remove_roles": "bool",
+   "roles": "roles_or_none",
+   "thumbnail": "card",
+   "title": "card"
+  },
   "counting": {
    "allow_chat": "bool",
    "channel": "channel",
@@ -13695,7 +13741,35 @@
    "ticket_welcome_title": 256
   },
   "tracking": {
-   "channel": "channel"
+   "autodel": [
+    0,
+    86400
+   ],
+   "banner": [
+    "cloudtix",
+    "custom",
+    "none"
+   ],
+   "banner_url": "url",
+   "channel": "channel",
+   "color": "card",
+   "embed": "bool",
+   "enabled": "bool",
+   "footer": "card",
+   "image": "card",
+   "leave_enabled": "bool",
+   "leave_message": "card",
+   "log_bots": "bool",
+   "log_unknown": "bool",
+   "message": "card",
+   "min_account_days": [
+    0,
+    365
+   ],
+   "ping": "bool",
+   "ping_role": "role_or_null",
+   "thumbnail": "card",
+   "title": "card"
   },
   "verification": {
    "blacklist_custom_message": "bool",

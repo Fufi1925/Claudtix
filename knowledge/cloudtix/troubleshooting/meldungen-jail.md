@@ -33,6 +33,13 @@
 - Englisch: Please select an existing text channel.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
+## Meldung: Bitte warte ein paar Sekunden bis zur nächsten Testnachricht.
+
+- Bereich: Jail
+- Bedeutung: Zu viele Anfragen in kurzer Zeit.
+- Lösung: Warte kurz und versuche es erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
 ## Meldung: Das Sticky-System ist noch nicht bereit. Bitte erneut versuchen.
 
 - Bereich: Jail
@@ -55,6 +62,13 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: The bot is missing Manage Channels, so it could not open or close anything.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
+## Meldung: Den Kanal gibt es nicht oder der Bot sieht ihn nicht.
+
+- Bereich: Jail
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Der Bot braucht in #… das Recht „Nachrichten verwalten“, um den Kanal leeren zu können.
@@ -95,6 +109,13 @@
 - Englisch: The role is invalid.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
+## Meldung: Die erwähnte Rolle gibt es nicht mehr.
+
+- Bereich: Jail
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
 ## Meldung: Dieses Abo gibt es nicht.
 
 - Bereich: Jail
@@ -119,14 +140,6 @@
 - Englisch: There was no sticky message there.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Es ist kein Ankündigungs-Kanal gesetzt.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: No announcement channel is set.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Es ist kein Kanal gesetzt.
 
 - Bereich: Jail
@@ -140,6 +153,13 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
+## Meldung: Kein Bild gespeichert.
+
+- Bereich: Jail
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Melde dich an, um diese Aktion auszuführen.
@@ -195,4 +215,12 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: First choose a counting channel.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
+## Meldung: Wähle zuerst einen Kanal.
+
+- Bereich: Jail
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Select a channel first.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail

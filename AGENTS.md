@@ -127,6 +127,8 @@ Beispiel:
   `prefers-reduced-motion` nirgends daran vorbei abfragen. Nach Änderungen
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
+- Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster und Einladungs-Log
+  beachten reduzierte Systembewegung über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
 
@@ -182,7 +184,10 @@ Beispiel:
   die gemeinsame Discord-Transportschicht. Neue Module dürfen ihn nicht umgehen.
 - Bei serverbezogenen DMs `_cloudtix_guild_id` an der Ansicht setzen. Nur eigene
   CloudTIX-Werbemedien entfernen; Benutzerbilder, Anhänge und Callback-IDs erhalten.
-- Nur aktives Server-Premium erlaubt das Abschalten. Einzelne Modulwünsche und
+- Ausnahme auf ausdrücklichen Nutzerwunsch: Booster und Einladungs-Log haben eine
+  eigene Bannerwahl (CloudTIX, eigenes Bild, kein Banner), auch ohne Premium. Der
+  globale Schalter gilt dort zusätzlich für den CloudTIX-Banner.
+- Nur aktives Server-Premium erlaubt das globale Abschalten. Einzelne Modulwünsche und
   historische Nachrichten ohne gespeicherte Referenz nicht eigenmächtig ersetzen.
 
 # Vorheriges Website-Design beibehalten

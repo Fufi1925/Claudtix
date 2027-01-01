@@ -244,22 +244,78 @@
     "channels": [],
     "reactions": [],
     "triggers": [
-      { "trigger": "hallo", "emojis": "👋" },
-      { "trigger": "test", "emojis": "🛠️" }
+      {
+        "trigger": "hallo",
+        "emojis": "👋"
+      },
+      {
+        "trigger": "test",
+        "emojis": "🛠️"
+      }
     ]
   },
   "getAutoresponders": {
     "responses": []
   },
   "getBooster": {
+    "version": 2,
+    "language": "de",
+    "member_count": 10,
+    "banner": {
+      "mode": "cloudtix",
+      "url": "",
+      "image": null
+    },
+    "stats": {
+      "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "month": 0
+    },
+    "events": [],
+    "tokens": [
+      "{user.mention}"
+    ],
+    "defaults": {
+      "title": "Titel",
+      "message": "{user.mention}",
+      "leave_title": "Titel",
+      "leave": "{user.name}"
+    },
     "boost": {
-      "enabled": true,
-      "message": "Thank you {user.mention}!",
-      "channel_id": "500"
+      "channel": []
     },
     "roles": [],
-    "rewards": [],
-    "stats": {}
+    "boosters": []
   },
   "getCounting": {
     "enabled": true,
@@ -304,8 +360,20 @@
   },
   "getInvites": {
     "data": [
-      { "user_id": "100000000000000001", "total": 120024, "left": 108, "fake": 9, "rejoin": 46 },
-      { "user_id": "100000000000000002", "total": 728, "left": 36, "fake": 2, "rejoin": 0 }
+      {
+        "user_id": "100000000000000001",
+        "total": 120024,
+        "left": 108,
+        "fake": 9,
+        "rejoin": 46
+      },
+      {
+        "user_id": "100000000000000002",
+        "total": 728,
+        "left": 36,
+        "fake": 2,
+        "rejoin": 0
+      }
     ]
   },
   "getJ2C": {
@@ -1125,7 +1193,10 @@
       "quiet_start": 22,
       "quiet_end": 8
     },
-    "pending": { "user": 0, "staff": 0 }
+    "pending": {
+      "user": 0,
+      "staff": 0
+    }
   },
   "getLevelCurve": {
     "levels": [],
@@ -1144,5 +1215,62 @@
   },
   "startPullAuthorizationCheck": {
     "status": "done"
+  },
+  "getInviteLog": {
+    "version": 2,
+    "language": "de",
+    "member_count": 10,
+    "banner": {
+      "mode": "cloudtix",
+      "url": "",
+      "image": null
+    },
+    "stats": {
+      "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "month": 0
+    },
+    "events": [],
+    "tokens": [
+      "{user.mention}"
+    ],
+    "defaults": {
+      "title": "Titel",
+      "message": "{user.mention}",
+      "leave_title": "Titel",
+      "leave": "{user.name}"
+    },
+    "channel_id": null,
+    "leaders": []
   }
 }

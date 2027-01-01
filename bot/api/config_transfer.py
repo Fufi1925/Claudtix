@@ -37,6 +37,7 @@ USER_DATA_TABLES = {
     "honeypot_daily",
 
     "vanity_holders",
+    "boost_events", "invite_joins",
 
     "anon_log",
 

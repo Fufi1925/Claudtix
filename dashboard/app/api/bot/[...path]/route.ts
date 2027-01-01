@@ -1489,7 +1489,9 @@ async function authorize(
 
     // Ein Mitglied ins Jail setzen ist Moderation, keine Einstellung.
     const moderates = rest[1] === "jail" && ["members", "release"].includes(rest[2] ?? "");
-    const required = request.method === "GET" ? "guild.view" : moderates ? "moderation.mute" : "settings.edit";
+    // Das Einladungs-Log hat eigene Rechte, auch unter der neuen Adresse.
+    const invites = rest[1] === "invite-log";
+    const required = request.method === "GET" ? invites ? "tracking.view" : "guild.view" : invites ? "tracking.edit" : moderates ? "moderation.mute" : "settings.edit";
     if (await hasTeamPermission(session.user.id, required, guildId)) return { ok: true };
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }
@@ -2572,7 +2574,9 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     // File downloads (config export, backup zips) only work if the
     // Content-Disposition survives the proxy. Without it the browser just
     // renders the JSON in a tab instead of saving it.
-    if (["teamlist", "teamupdate"].includes(segments[0])) headersOut["X-Content-Type-Options"] = "nosniff";
+    if (["teamlist", "teamupdate", "extras"].includes(segments[0])) headersOut["X-Content-Type-Options"] = "nosniff";
+    const contentPolicy = upstream.headers.get("content-security-policy");
+    if (segments[0] === "extras" && contentPolicy) headersOut["Content-Security-Policy"] = contentPolicy;
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) headersOut["Content-Disposition"] = disposition;
 

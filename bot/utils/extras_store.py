@@ -44,96 +44,12 @@ COUNTING_JSON = "db/counting.json"
 #  Booster
 # ══════════════════════════════════════════════════════════════════════
 
-BOOST_DEFAULTS: dict[str, Any] = {
-    "boost": {
-        "channel": [],
-        "message": "{user.mention} just boosted {server.name}! 🎉",
-        "embed": True,
-        "ping": False,
-        "image": "",
-        "thumbnail": "",
-        "autodel": 0,
-    },
-    "boost_roles": {"roles": []},
-}
-
-BOOST_PLACEHOLDERS = {
-    "{user.mention}": "Erwähnt den Booster",
-    "{user.name}": "Anzeigename",
-    "{user.tag}": "Name mit Tag",
-    "{server.name}": "Servername",
-    "{server.boost_count}": "Wie viele Boosts der Server hat",
-    "{server.boost_level}": "Boost-Stufe",
-    "{server.member_count}": "Mitgliederzahl",
-}
-
-
 async def boost_ensure(db: aiosqlite.Connection) -> None:
     await db.execute(
         "CREATE TABLE IF NOT EXISTS boost_config ("
         " guild_id INTEGER PRIMARY KEY, config TEXT NOT NULL)"
     )
     await db.commit()
-
-
-async def boost_get(db: aiosqlite.Connection, guild_id: int) -> dict:
-    async with db.execute(
-        "SELECT config FROM boost_config WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    if not row:
-        return json.loads(json.dumps(BOOST_DEFAULTS))  # deep copy
-
-    try:
-        stored = json.loads(row[0])
-    except (ValueError, TypeError):
-        return json.loads(json.dumps(BOOST_DEFAULTS))
-
-    # Merge over the defaults so a config written by an older version
-    # does not miss keys the dashboard expects.
-    config = json.loads(json.dumps(BOOST_DEFAULTS))
-    for section, values in stored.items():
-        if isinstance(values, dict) and section in config:
-            config[section].update(values)
-        else:
-            config[section] = values
-    return config
-
-
-async def boost_save(db: aiosqlite.Connection, guild_id: int, updates: dict) -> dict:
-    current = await boost_get(db, guild_id)
-
-    for section, values in (updates or {}).items():
-        if section not in current:
-            continue
-        if isinstance(values, dict):
-            current[section].update(values)
-        else:
-            current[section] = values
-
-    boost = current["boost"]
-    boost["message"] = str(boost.get("message") or "")[:2000]
-    boost["autodel"] = max(0, min(int(boost.get("autodel") or 0), 86400))
-    for key in ("image", "thumbnail"):
-        value = str(boost.get(key) or "").strip()
-        boost[key] = value[:400] if value.startswith(("http://", "https://")) else ""
-    boost["embed"] = bool(boost.get("embed"))
-    boost["ping"] = bool(boost.get("ping"))
-    boost["channel"] = [
-        int(c) for c in (boost.get("channel") or []) if str(c).isdigit()
-    ][:10]
-
-    current["boost_roles"]["roles"] = [
-        int(r) for r in (current["boost_roles"].get("roles") or []) if str(r).isdigit()
-    ][:25]
-
-    await db.execute(
-        "INSERT OR REPLACE INTO boost_config (guild_id, config) VALUES (?, ?)",
-        (guild_id, json.dumps(current)),
-    )
-    await db.commit()
-    return current
 
 
 # ══════════════════════════════════════════════════════════════════════

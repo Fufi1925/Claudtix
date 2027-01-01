@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +9,12 @@ import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } from "@/lib/guild-modules";
+
+type ModuleSwitch = Readonly<{ enabled: boolean; saving: boolean; toggle: () => void }>;
+const SwitchContext = createContext<ModuleSwitch | null>(null);
+/** These pages explain themselves while the module is off and bring their own switch. */
+const OWN_SWITCH = new Set(["booster", "tracking"]);
+export const useModuleSwitch = () => useContext(SwitchContext);
 
 export function GuildModuleStatus({ guildId, initialStates, children }: { guildId: string; initialStates?: Record<string, boolean>; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -137,6 +143,10 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
       <button type="button" onClick={toggle} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white">{english ? "Retry" : "Erneut laden"}</button>
     </section>;
   }
+
+  if (OWN_SWITCH.has(moduleKey)) return <SwitchContext.Provider value={{ enabled: Boolean(currentEnabled), saving, toggle: () => void toggle() }}>
+    <div className="module-content-enter min-h-[400px]">{children}</div>
+  </SwitchContext.Provider>;
 
   return (
     <>

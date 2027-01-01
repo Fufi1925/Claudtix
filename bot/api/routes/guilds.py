@@ -520,27 +520,16 @@ async def delete_guild_welcome(guild_id: int):
 
 @router.get("/{guild_id}/tracking", response_model=TrackingConfig, summary="Get Tracking config")
 async def get_guild_tracking(guild_id: int):
-    import aiosqlite
-    async with aiosqlite.connect("db/invite.db") as db:
-        async with db.execute("SELECT channel_id FROM logging WHERE guild_id = ?", (guild_id,)) as cursor:
-            row = await cursor.fetchone()
-    return TrackingConfig(
-        guild_id=guild_id,
-        channel_id=str(row[0]) if row and row[0] else None,
-    )
+    from utils import invite_service
+    return TrackingConfig(guild_id=guild_id, channel_id=(await asyncio.to_thread(invite_service.load, guild_id))["channel_id"])
 
 @router.patch("/{guild_id}/tracking", summary="Update Tracking config")
 async def patch_guild_tracking(guild_id: int, data: TrackingUpdate):
-    import aiosqlite
-    async with aiosqlite.connect("db/invite.db") as db:
-
-        channel_id = int(data.channel_id) if data.channel_id else None
-        await db.execute(
-            "CREATE TABLE IF NOT EXISTS logging "
-            "(guild_id INTEGER PRIMARY KEY, channel_id INTEGER)"
-        )
-        await db.execute("INSERT OR REPLACE INTO logging (guild_id, channel_id) VALUES (?, ?)", (guild_id, channel_id))
-        await db.commit()
+    from utils import invite_service
+    try:
+        await asyncio.to_thread(invite_service.save, guild_id, {"channel_id": data.channel_id})
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from None
     return {"status": "success"}
 
 @router.get("/{guild_id}/channels", response_model=List[DiscordChannel], summary="Get guild channels", description="Returns a list of all channels for the specific guild.")
@@ -1115,7 +1104,7 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("leveling", "Level-System", "leveling.db", "leveling_settings", "enabled = 1", "leveling"),
 
         ("giveaways", "Giveaways", "giveaways.db", "Giveaway", "", "giveaways"),
-        ("booster", "Booster", "boost.db", "boost_config", "", "booster"),
+        ("booster", "Booster", "boost.db", "boost_config", "json_array_length(config, '$.boost.channel') > 0 OR json_array_length(config, '$.boost_roles.roles') > 0", "booster"),
         ("notify", "Benachrichtigungen", "notify.db", "yt_subs", "", "notify"),
         ("autoreact", "Auto-Reaktion", "autoreact.db", "autoreact", "", "autoreact"),
         ("autoresponder", "Autoresponder", "autoresponder.db", "autoresponses", "", "autoresponder"),
@@ -1129,7 +1118,7 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("invcrole", "Sprach-Rollen", "invc.db", "vcrole_roles", "", "invcrole"),
         ("tickets", "Tickets", "ticket.db", "guild_configs", "", "tickets"),
         ("sticky", "Sticky-Nachricht", "stickymessages.db", "sticky_messages", "", "sticky"),
-        ("tracking", "Einladungs-Log", "invite.db", "logging", "", "tracking"),
+        ("tracking", "Einladungs-Log", "invite.db", "logging", "channel_id IS NOT NULL", "tracking"),
         ("noprefix", "Ohne Präfix", "np.db", "np_roles", "", "noprefix"),
 
         ("todo", "To-do", "todo.db", "todo_settings", "", "todo"),

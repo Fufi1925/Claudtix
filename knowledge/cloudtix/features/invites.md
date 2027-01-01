@@ -23,7 +23,6 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 - Kanal ansehen
 - Nachrichten senden
 - Links einbetten
-- Server verwalten
 
 „Administrator“ deckt alle ab. Die Rollenposition zählt trotzdem.
 

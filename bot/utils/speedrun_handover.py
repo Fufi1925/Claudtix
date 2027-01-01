@@ -920,8 +920,6 @@ async def _do_tracking(bot, guild, handover: dict, report: HandoverReport, log: 
     allgemeinen Log-Kanal.
     """
 
-    import aiosqlite
-
     me = guild.me
     if me is not None and not me.guild_permissions.manage_guild:
         report.add(
@@ -940,16 +938,8 @@ async def _do_tracking(bot, guild, handover: dict, report: HandoverReport, log: 
         await log("Einladungs-Log: kein Kanal", "warn")
         return
 
-    async with aiosqlite.connect("db/invite.db") as db:
-        await db.execute(
-            "CREATE TABLE IF NOT EXISTS logging ("
-            " guild_id INTEGER PRIMARY KEY, channel_id INTEGER)"
-        )
-        await db.execute(
-            "INSERT OR REPLACE INTO logging (guild_id, channel_id) VALUES (?, ?)",
-            (guild.id, channel.id),
-        )
-        await db.commit()
+    from utils import invite_service
+    await asyncio.to_thread(invite_service.save, guild.id, {"channel_id": str(channel.id)})
 
     report.add("tracking", True, f"Einladungs-Log geht nach #{channel.name}.")
     await log(f"Einladungs-Log eingerichtet — #{channel.name}", "success")

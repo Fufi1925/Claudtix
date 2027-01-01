@@ -37,7 +37,7 @@ const GUILD_CONFIG_WRITES = [
   /^\/antinuke\/\d+\/(?:modules|whitelist\/\d+)$/,
   /^\/logging\/\d+\/bot\/[^/]+$/,
   /^\/perks\/\d+\/(?:joindm|reactionroles)$/,
-  /^\/extras\/\d+\/(?:booster|nightmode|jail|counting|notify\/\d+)$/,
+  /^\/extras\/\d+\/(?:booster|invite-log|nightmode|jail|counting|notify\/\d+)$/,
   /^\/voice\/\d+\/(?:j2c|customroles)$/,
   /^\/tickets\/\d+\/(?:notify|server|ai|ai\/knowledge|ai\/memories|panels\/\d+(?:\/categories)?)$/,
   /^\/applications\/\d+\/panels\/\d+(?:\/categories)?$/,

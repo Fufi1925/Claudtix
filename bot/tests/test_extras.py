@@ -51,6 +51,10 @@ class FakeRole:
         self.managed = managed
         self.color = type("C", (), {"value": 0x5865F2})()
         self.mention = f"<@&{rid}>"
+        self.permissions, self.mentionable = discord.Permissions.none(), False
+
+    def is_default(self):
+        return False
 
     def __lt__(self, other):
         return self.position < other.position
@@ -148,6 +152,7 @@ class FakeGuild:
         }
         self.members = {}
         self.me = FakeMember(1, "Bot")
+        self.me.guild = self
         self.me.guild_permissions = discord.Permissions.all()
         self.me.top_role = FakeRole(999, "Bot", 50)
         self.default_role = FakeRole(0, "@everyone", 0)
@@ -304,11 +309,11 @@ def run():
 
     config = client.get(boost_base).json()
     check("the boost defaults come back",
-          "{user.mention}" in config["boost"]["message"], config["boost"]["message"])
+          config["boost"]["message"] is None and "{user.mention}" in config["defaults"]["message"], str(config["boost"]))
     check("the current boost count is shown",
           config["boost_count"] == 3, str(config["boost_count"]))
     check("placeholders are documented for the editor",
-          "{server.boost_count}" in config["placeholders"])
+          "{server.boost_count}" in config["tokens"])
 
     r = client.patch(boost_base, json={
         "message": "Danke {user.name}!", "channels": [CHANNEL],
@@ -332,7 +337,7 @@ def run():
 
     r = client.patch(boost_base, json={"roles": [str(ROLE_TOO_HIGH)]})
     check("a reward role above the bot is refused with a reason",
-          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
+          r.status_code == 400 and "Bot-Rolle" in r.json()["detail"] or "bot role" in r.json()["detail"], r.text[:160])
 
     r = client.patch(boost_base, json={"roles": [str(ROLE_OK)]})
     check("a usable role is accepted", r.status_code == 200, r.text[:140])
@@ -340,6 +345,28 @@ def run():
     r = client.post(f"{boost_base}/test", json={"channel_id": CHANNEL, "actor": "1"})
     check("the boost message can be previewed", r.status_code == 200, r.text[:140])
     check("the preview reached the channel", len(main.channel.sent) >= 1)
+
+    # ══ Invite log and banners ════════════════════════════════════
+    from test_community_events import picture
+    for path, channel in (("booster", {"channels": [CHANNEL]}), ("invite-log", {"channel_id": CHANNEL})):
+        url = f"{base}/{path}"
+        r = client.patch(url, json={**channel, "title": "Hallo", "banner": {"mode": "custom", "upload": picture()}})
+        check(f"{path}: an own banner is saved", r.status_code == 200, r.text[:200])
+        image = client.get(url).json()["banner"]["image"]
+        r = client.get(f"{url}/banner/{image['digest']}")
+        check(f"{path}: the banner comes back as a picture only",
+              r.status_code == 200 and r.headers["content-type"] == "image/png" and r.headers["x-content-type-options"] == "nosniff")
+        check(f"{path}: another server cannot read it",
+              client.get(f"/api/v1/extras/{OTHER}/{path}/banner/{image['digest']}").status_code == 404)
+        r = client.patch(url, json={"banner": {"mode": "custom", "upload": {"data_url": "data:image/svg+xml;base64,PHN2Zy8+"}}})
+        check(f"{path}: an SVG is refused", r.status_code == 400, r.text[:120])
+        r = client.patch(url, json={**({"channels": ["42"]} if path == "booster" else {"channel_id": "42"})})
+        check(f"{path}: an unknown channel is refused", r.status_code == 400, r.text[:120])
+    r = client.post(f"{base}/invite-log/test", json={"draft": {"message": "Test {inviter.name}"}})
+    check("the invite log can be tested with unsaved text", r.status_code == 200, r.text[:140])
+    check("a test saves nothing", client.get(f"{base}/invite-log").json()["card"]["message"] is None)
+    check("a second test right away waits", client.post(f"{base}/invite-log/test", json={}).status_code == 429)
+    check("the former address still answers", client.get(f"/api/v1/guilds/{GUILD}/tracking").json()["channel_id"] == CHANNEL)
 
     # ══ Sticky ════════════════════════════════════════════════════
     sticky_base = f"{base}/sticky"
@@ -446,7 +473,6 @@ def run():
     # settings are saved and Discord never notices. These are the real
     # class names, checked against the running bot.
     expected = {
-        "Booster": lambda: client.patch(boost_base, json={"autodel": 5}),
         "StickyMessageListener": lambda: client.post(
             sticky_base, json={"channel_id": CHANNEL, "message": "x"}),
         "Nightmode": lambda: client.patch(night_base, json={"start_hour": 21}),

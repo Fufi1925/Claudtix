@@ -4,6 +4,8 @@
 
 ## Vorlage hochladen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Prüfe vor dem Teilen, welche Kanäle, Rollen und Rechte die Vorlage enthält.

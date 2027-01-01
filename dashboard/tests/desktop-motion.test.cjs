@@ -36,6 +36,7 @@ test("no stylesheet of the website keeps a motion preference", () => {
 });
 test("no component asks the system past the shared rule", () => {
   for (const dir of ["app", "components", "lib", "public/emojis"]) for (const file of walk(path.join(__dirname, "..", dir), /\.(tsx?|js)$/))
-    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /prefers-reduced-motion/, file);
+    // Booster and invite log follow the system on the owner's request.
+    if (!file.endsWith(path.join("lib", "calm-motion.ts"))) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /prefers-reduced-motion/, file);
   assert.match(fs.readFileSync(path.join(__dirname, "../lib/website-motion.ts"), "utf8"), /WEBSITE_REDUCED_MOTION_QUERY = "\(max-width: 0px\)"/);
 });

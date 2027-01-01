@@ -12,6 +12,10 @@ MODE = ["reset", "continue"]
 LOG_TYPES = ("message_events", "join_leave_events", "member_moderation", "voice_events",
              "channel_events", "role_events", "emoji_events", "reaction_events", "system_events")
 AUDIO_FIELDS = ("audio_open", "audio_closed")
+# One message and banner for both event modules, see utils/community_cards.py.
+CARD = {**dict.fromkeys(("message","title","footer","color","image","thumbnail"),"card"), "ping_role":"role_or_null",
+        "autodel":[0,86400], "banner":["cloudtix","custom","none"], "banner_url":"url", **booleans("embed ping")}
+EVENT_MODULES = ("booster","tracking")
 FIELDS = {
     "logging": {**dict.fromkeys(LOG_TYPES, "text_channel_or_null"),
                 **{key+"_enabled": "bool" for key in LOG_TYPES}},
@@ -41,7 +45,9 @@ FIELDS = {
                  **booleans("thumbnail_enabled delete_command_message stack_roles")},
     "music": {"channel": "channel", "volume": [1, 100], "idle_seconds": [30, 3600],
               "autostart_playlist": [1, 2147483647], **booleans("progress ai_music stay_forever autostart")},
-    "tracking":{"channel":"channel"},
+    "tracking":{"enabled":"bool","channel":"channel",**CARD,**booleans("log_bots log_unknown leave_enabled"),
+                "leave_message":"card","min_account_days":[0,365]},
+    "booster":{"enabled":"bool","channels":"channels_or_none",**CARD,"roles":"roles_or_none","remove_roles":"bool"},
     "sticky":{"channel":"channel","message":1900,"layout":"sticky_layout", "delay_seconds":[1,300],"trigger_count":[1,100],
               "auto_delete_after":[0,86400],**booleans("enabled ignore_bots ignore_commands")},
     "discord-control":{"enabled":"bool","channel":"channel","team_role_ids":"roles","sticky_title":80,
@@ -102,6 +108,18 @@ def clean_layout(spec, value):
         import re
         reason = str(error)
         check(False,reason if re.fullmatch(r"[A-Za-z ]{1,80}",reason) else "Invalid design. See layout in catalog")
+
+
+CARD_HELP = {
+    "about": "Modules booster (server boosts) and tracking (invite log) send one message per event. read returns settings, stats and recent events",
+    "message": "up to 2000 characters, null restores the CloudTIX text in the server language. title up to 256, null default, empty string hides it. footer up to 500",
+    "color": "#RRGGBB, none or empty for the default grey", "image": "https link. image and thumbnail also accept {user.avatar} or {server.icon}",
+    "embed": "true sends a card, false plain text", "ping": "true notifies the member. ping_role also notifies one role, null for none",
+    "autodel": "seconds until the message is deleted, 0 keeps it",
+    "banner": "cloudtix official banner, custom own image, none no banner. Set banner_url (https) together with banner custom. Uploaded images are added in the dashboard",
+    "booster": "channels up to 10 names or IDs, roles are given to every booster, remove_roles takes them away when the boost ends. An empty list clears",
+    "tracking": "log_unknown logs joins without a recognised invite, leave_enabled logs departures with leave_message, min_account_days flags younger accounts",
+}
 
 
 STATS_HELP = {
@@ -215,12 +233,86 @@ async def apply_stats(bot, guild, member, op):
     return {"warning":"Some counters could not be moved or updated. Check bot permissions"} if result.get("warning") else {}
 
 
+def event_service(module):
+    from utils import boost_service, invite_service
+    return boost_service if module=="booster" else invite_service
+
+
+def event_tokens():
+    return {module:list(event_service(module).TOKENS) for module in EVENT_MODULES}
+
+
+def event_patch(module, data):
+    """The fields as utils/boost_service.py and utils/invite_service.py store them."""
+    patch = {k:v for k,v in data.items() if k not in ("enabled","banner","banner_url")}
+    if "banner" in data or "banner_url" in data:
+        url = data.get("banner_url","")
+        patch["banner"] = {"mode":data.get("banner","custom"),"url":url}
+    return patch
+
+
+async def event_snapshot(module, guild, member):
+    """Settings in the words of the catalog plus measured values. No names of hidden channels."""
+    info = await event_service(module).overview(guild)
+    card = info["boost"] if module=="booster" else info["card"]
+    result = {**{k:card[k] for k in CARD if k in card}, "banner":info["banner"]["mode"], "banner_url":info["banner"]["url"],
+              "banner_uploaded":bool(info["banner"]["image"]), "advertising_allowed":info["advertising"], "default_text":info["defaults"],
+              "stats":info["stats"], "events":info["events"][:10], "warnings":[]}
+    def visible(cid):
+        channel = guild.get_channel(int(cid)) if cid else None
+        return channel is None or channel.permissions_for(member).view_channel
+    if module=="booster":
+        result.update(channels=[c["id"] for c in info["channels"] if visible(c["id"])], roles=info["roles"], remove_roles=info["remove_roles"],
+                      boost_count=info["boost_count"], boost_level=info["boost_level"], boosters=info["boosters"][:20], boosters_total=info["boosters_total"])
+        result["warnings"] += [c["problem"] for c in info["channels"] if c["problem"]]+[r["problem"] for r in info["roles_info"] if r["problem"]]
+        if not info["channels"]:
+            result["warnings"].append("channel_not_set")
+    else:
+        result.update({k:info[k] for k in ("log_bots","log_unknown","leave_enabled","leave_message","min_account_days")})
+        result.update(channel_id=info["channel_id"] if visible(info["channel_id"]) else None,
+                      channel_name=info["channel"]["name"] if info["channel"] and visible(info["channel_id"]) else None, leaderboard=info["leaders"])
+        if info["channel"] and info["channel"]["problem"]:
+            result["warnings"].append(info["channel"]["problem"])
+        if not info["can_track"]:
+            result["warnings"].append("Bot needs Manage Server to recognise invites")
+    if info["ping_problem"]:
+        result["warnings"].append(info["ping_problem"])
+    result["enabled"] = result["module_enabled"] = await guild_modules.get_enabled(guild.id,module)
+    return result
+
+
+async def apply_event(module, guild, member, data):
+    import asyncio
+    from utils import community_cards as cards
+    for cid in [data["channel_id"]] if "channel_id" in data else data.get("channels",[]):
+        channel_for(guild,member,cid,send=True)
+    patch, service = event_patch(module,data), event_service(module)
+    before = await asyncio.to_thread(service.load,guild.id)
+    if data.get("ping_role") and data["ping_role"]!=before["card"]["ping_role"]:
+        role = guild.get_role(int(data["ping_role"]))
+        check(role is not None,"Unknown role",422)
+        check(role.mentionable or member.guild_permissions.mention_everyone,"Mention permission required",403)
+    added = [r for r in data.get("roles",[]) if r not in before.get("roles",[])]
+    if added:
+        check(member.guild_permissions.manage_roles and guild.me.guild_permissions.manage_roles,"Manage Roles required",403)
+    for rid in added:
+        role = guild.get_role(int(rid))
+        check(not service.reward_problem(guild,role) and not service.grant_problem(guild,member,role),"Unsafe role assignment",403)
+    if patch:
+        try:
+            await asyncio.to_thread(service.save,guild.id,patch)
+        except cards.CardError:
+            check(False,"Banner image missing. Send banner_url or upload it in the dashboard" if "banner" in patch else "Invalid message settings")
+    if added:
+        service.sync_roles(guild)
+
+
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"server_stats":STATS_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":STATS_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -245,6 +337,16 @@ def validate(module, changes):
         elif isinstance(spec,str) and spec in LAYOUTS:
             clean_layout(spec,v)
             valid = True
+        elif spec == "card":
+            from utils import community_cards
+            try:
+                community_cards.clean({"message" if key=="leave_message" else key:v})
+                # Notifications only through ping and ping_role.
+                valid = not isinstance(v,str) or "@everyone" not in v and "@here" not in v
+            except community_cards.CardError:
+                valid = False
+        elif spec in ("channels_or_none","roles_or_none"):
+            valid = isinstance(v,list) and len(v)<=(10 if spec[0]=="c" else 25) and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
         elif spec == "discord_category":
             valid = v is None or isinstance(v,str) and 0<len(v.strip())<=100
         elif spec == "counter_styles":
@@ -509,6 +611,8 @@ async def snapshot(module, guild, member, bot):
                 "counter_channels":{k:v["name"] for k,v in counted["channels"].items() if v["name"]},
                 "module_enabled":await guild_modules.get_enabled(gid,module),
                 "warnings":["Bot permissions block counter channels"] if counted["warning"] else []}
+    if module in EVENT_MODULES:
+        return await event_snapshot(module,guild,member)
     if module=="sticky":
         rows = (await extras.get_sticky(gid,bot))["entries"]
         return {"entries":[{**{k:v for k,v in row.items() if k in FIELDS[module] or k in ("channel_id","channel_name")},
@@ -528,8 +632,6 @@ async def snapshot(module, guild, member, bot):
     elif module=="autorole":
         cfg = await guilds.get_guild_autorole(gid)
         info = {"bots":cfg.bots,"humans":cfg.humans}
-    elif module=="tracking":
-        info = {"channel_id":(await guilds.get_guild_tracking(gid)).channel_id}
     elif module=="nightmode":
         info = await extras.get_nightmode(gid,bot)
         info["channels"] = [str(c.id) for c in guild.text_channels if str(c.id) in info["channels"]
@@ -642,10 +744,18 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
             op["changes"]["settings"] = merge_ticket_settings(op["changes"]["settings"],{"layout":op["changes"]["layout"]})
     if action=="create_panel":
         check("name" in changes and not changes.keys()-{"channel","name"},"Create with name and optional channel")
+    if module in EVENT_MODULES:
+        # Compare and store the same spelling, for example of colours.
+        from utils import community_cards
+        op["changes"].update(community_cards.clean({k:v for k,v in changes.items() if FIELDS[module][k]=="card" and k!="leave_message"}))
+        if isinstance(changes.get("leave_message"),str):
+            op["changes"]["leave_message"] = changes["leave_message"].strip()
     for key, names in changes.items():
         spec = FIELDS[module][key]
-        if spec in ("channels","roles"):
-            options = guild.roles if spec=="roles" else [c for c in guild.text_channels if c.permissions_for(member).view_channel]
+        if module in EVENT_MODULES and spec=="role_or_null" and names:
+            op["changes"][key] = names if names.isdecimal() and len(names)>=17 else _unique([r for r in guild.roles if not r.is_default()],names)
+        if spec in ("channels","roles","channels_or_none","roles_or_none"):
+            options = guild.roles if spec.startswith("roles") else [c for c in guild.text_channels if c.permissions_for(member).view_channel]
             op["changes"][key] = [n if n.isdecimal() and len(n)>=17 else _unique(options,n) for n in names]
     if "channel" in changes:
         visible = guild.voice_channels if module=="music" else guild.text_channels
@@ -836,9 +946,8 @@ async def apply(bot, device, op):
         if merged.get("channel_id"):
             channel_for(guild,member,merged["channel_id"],send=True)
         await discord_control.perform(bot,gid,actor,discord_control.Settings(**merged))
-    elif module=="tracking":
-        channel_for(guild,member,data["channel_id"],send=True)
-        await guilds.patch_guild_tracking(gid,guilds.TrackingUpdate(**data))
+    elif module in EVENT_MODULES:
+        await apply_event(module,guild,member,data)
     elif module=="nightmode":
         previous = await extras.get_nightmode(gid,bot)
         check(member.guild_permissions.manage_channels and guild.me.guild_permissions.manage_channels,"Manage Channels required",403)
@@ -870,7 +979,7 @@ async def apply(bot, device, op):
             await leveling.patch_leveling(gid,dict(data,actor=actor),bot)
         elif module=="music":
             await music.patch_music(gid,data,bot)
-    if module in ("leave","nightmode","joindm") and "enabled" in data:
+    if module in ("leave","nightmode","joindm",*EVENT_MODULES) and "enabled" in data:
         await guild_modules.set_enabled(gid,module,data["enabled"])
     await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,
         detail=f"{module}/{action} {','.join(data.keys())}")
@@ -912,8 +1021,10 @@ async def inspect_server(bot, device, args):
             if not cid:
                 issues.append("Channel not configured")
             else:
-                perms=guild.get_channel(int(cid)).permissions_for(guild.me)
-                for key in (("connect","speak") if module=="music" else ("send_messages",)):
+                target=guild.get_channel(int(cid))
+                perms=target.permissions_for(guild.me) if target else None
+                if target is None: issues.append("Channel missing")
+                for key in (("connect","speak") if module=="music" else ("send_messages",)) if target else ():
                     if not getattr(perms,key): issues.append("Bot lacks "+key)
         if state.get("enabled") is False or state.get("module_enabled") is False:
             issues.append("Disabled")

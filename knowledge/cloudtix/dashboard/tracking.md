@@ -6,45 +6,273 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Die Tracking-Einstellungen konnten nicht geladen werden
-  - The tracking settings could not be loaded
+- Einladung erkannt
+  - Invite recognised
+- Server-URL
+  - Server URL
+- Bot hinzugefügt
+  - Bot added
+- Nicht zugeordnet
+  - Not identified
+- Beitritte in 30 Tagen
+  - Joins in 30 days
+- vor 30 Tagen
+  - 30 days ago
+- Davon wieder weg
+  - Of these, gone again
+- war schon einmal hier
+  - was here before
+- zählt nicht, Konto zu neu oder eigener Link
+  - does not count, account too new or own link
+- eingeladen von
+  - invited by
+- hat den Server verlassen
+  - left the server
+- Einladungsprotokoll
+  - Invite Log
+- Dem Bot fehlt „Server verwalten“. Ohne dieses Recht sieht er keine Einladungen.
+  - The bot needs “Manage Server”. Without it, it cannot see invites.
+- Schalte mich ein, dann merke ich mir jede Einladung.
+  - Switch me on and I’ll remember every invite.
+- Wähle unten einen Kanal. Mehr brauche ich nicht.
+  - Choose a channel below. That’s all I need.
+- Ich warte auf das nächste neue Mitglied.
+  - I’m waiting for the next new member.
+- #willkommen
+  - #welcome
+- Dein Server
+  - Your server
+- Kanal
+  - Channel
+- Hier meldet CloudTIX jeden Beitritt.
+  - CloudTIX reports every join here.
+- Kanal wählen
+  - Choose a channel
+- CloudTIX erkennt, wer ein neues Mitglied eingeladen hat, und meldet es in deinem Kanal.
+  - CloudTIX recognises who invited a new member and reports it in your channel.
+- Den Kanal kannst du schon wählen. Eigener Text, Banner und Statistik erscheinen nach dem nächsten Update des Bots.
+  - You can already choose the channel. Own text, banner and statistics appear after the next bot update.
+- Bereiche des Einladungs-Logs
+  - Invite log sections
+- Übersicht
+  - Overview
+- Nachricht
+  - Message
+- Letzte Beitritte
+  - Latest joins
+- Aktualisieren
+  - Refresh
+- Hier steht jedes neue Mitglied zusammen mit der Person, die es eingeladen hat.
+  - Every new member appears here together with the person who invited them.
+- Die meisten Einladungen
+  - Most invites
+- Netto, also ohne Ausgetretene und Wiederholungen.
+  - Net, so without departures and repeats.
+- Die Rangliste beginnt mit der ersten erkannten Einladung.
+  - The ranking starts with the first recognised invite.
+- Ganze Rangliste
+  - Full ranking
+- Wähle zuerst einen Kanal.
+  - Choose a channel first.
+- Text
+- Ohne eigenen Text erklärt CloudTIX auch Beitritte ohne erkannte Einladung.
+  - With the default text, CloudTIX also explains joins without a recognised invite.
+- Das neue Mitglied bekommt eine Erwähnung mit Ton.
+  - The new member is mentioned with a notification.
+- Was gemeldet wird
+  - What is reported
+- Beitritte ohne erkannte Einladung
+  - Joins without a recognised invite
+- Zum Beispiel nach einem Neustart des Bots.
+  - For example after the bot restarted.
+- Neue Bots
+  - New bots
+- Bots zählen nie als Einladung.
+  - Bots never count as an invite.
+- Austritte
+  - Departures
+- Mit eigenem Text und ohne Erwähnung.
+  - With their own text and without mentions.
+- Text beim Austritt
+  - Departure text
+- Junge Konten nicht zählen
+  - Do not count young accounts
+- Mindestalter des Kontos in Tagen. 0 zählt alle.
+  - Minimum account age in days. 0 counts everyone.
+- Text mit allen Platzhaltern
+  - Text with all placeholders
+- Gezeigte Nachricht
+  - Shown message
+- Beitritt
+  - Join
+- Austritt
+  - Departure
+- Wird gespeichert …
+  - Saving…
+- Aus
+  - Off
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Standardtext
+  - Default text
+- Platzhalter einfügen
+  - Insert a placeholder
+- Das Bild muss mindestens 300 × 60 Pixel groß sein.
+  - The picture must be at least 300 × 60 pixels.
+- Das Bild darf höchstens 16 Megapixel haben.
+  - The picture can have up to 16 megapixels.
+- Dieses Bild lässt sich nicht lesen. Wähle ein anderes.
+  - This picture cannot be read. Choose another one.
+- Bild über einen Link
+  - Picture from a link
+- Noch kein Bild
+  - No picture yet
+- CloudTIX-Banner
+  - CloudTIX banner
+- Standard
+  - Default
+- Eigener Banner
+  - Own banner
+- Kein Banner
+  - No banner
+- Nur deine Nachricht
+  - Only your message
+- Banner unter der Nachricht
+  - Banner below the message
+- Eigenen Banner hochladen
+  - Upload your own banner
+- Anderes Bild wählen
+  - Choose another picture
+- Bild hochladen
+  - Upload a picture
+- Auf Standard zurücksetzen
+  - Reset to default
+- PNG, JPEG, GIF oder WebP bis 3 MB. Breite Bilder passen am besten, zum Beispiel 1000 × 200 Pixel.
+  - PNG, JPEG, GIF or WebP up to 3 MB. Wide pictures work best, such as 1000 × 200 pixels.
+- Werbebanner sind für diesen Server unter Server-Premium ausgeschaltet. Deshalb erscheint hier keiner.
+  - Advertising banners are switched off for this server in Server Premium, so none appears here.
+- Rolle
+  - role
+- Vorschau der Discord-Nachricht
+  - Preview of the Discord message
+- Vorschau
+  - Preview
+- Banner
+- Aussehen
+  - Appearance
+- Als Karte senden
+  - Send as a card
+- Mit Titel, Farbe und Bildern. Aus sendet nur den Text.
+  - With title, colour and pictures. Off sends only the text.
+- Titel
+  - Title
+- Leer lassen, um ihn auszublenden.
+  - Leave empty to hide it.
+- Farbe am Rand
+  - Edge colour
+- Bild
+  - Picture
+- Link zu einem Bild, das groß in der Karte steht.
+  - Link to a picture shown large in the card.
+- Kleines Bild
+  - Small picture
+- Fußzeile
+  - Footer
+- Kleine Zeile am Ende der Karte.
+  - A small line at the end of the card.
+- Benachrichtigen und aufräumen
+  - Notify and tidy up
+- Mitglied benachrichtigen
+  - Notify the member
+- Rolle erwähnen
+  - Mention a role
+- Alle mit dieser Rolle bekommen eine Benachrichtigung.
+  - Everyone with this role gets a notification.
+- Keine
+  - None
+- Automatisch löschen
+  - Delete automatically
+- Nach so vielen Sekunden, höchstens 86400. 0 behält die Nachricht.
+  - After this many seconds, up to 86400. 0 keeps the message.
+- Zurück zur einfachen Ansicht
+  - Back to the simple view
+- Erweiterte Einstellungen
+  - Advanced settings
+- Titel, Farben, Bilder, Erwähnungen und mehr
+  - Title, colours, pictures, mentions and more
+- Testnachricht senden
+  - Send test message
+- Der Test zeigt auch ungespeicherte Änderungen und benachrichtigt niemanden.
+  - The test includes unsaved changes and notifies nobody.
+- Mitglied
+  - Member
+- Name
+- Nutzername
+  - Username
+- Mitglieds-ID
+  - Member ID
+- Konto seit
+  - Account since
+- Dabei seit
+  - Joined on
+- Höchste Rolle
+  - Top role
+- Boostet seit
+  - Boosting since
+- Server
+- Anzahl Boosts
+  - Boost count
+- Boost-Level
+  - Boost level
+- Mitgliederzahl
+  - Member count
+- Inhaber
+  - Owner
+- Eingeladen von
+  - Invited by
+- Name des Einladenden
+  - Inviter’s name
+- Einladungen netto
+  - Net invites
+- Einladungen gesamt
+  - Total invites
+- Einladungscode
+  - Invite code
+- Einladungskanal
+  - Invite channel
+- Testnachricht gesendet.
+  - Test message sent.
 - Gespeichert.
   - Saved.
-- Einladungs-Tracking
-  - Invite tracking
-- Lege fest, wo der Bot protokolliert, über welche Einladung ein Mitglied beigetreten ist.
-  - Choose where the bot logs which invite a member used to join.
-- Protokolleinstellungen
-  - Log settings
-- Wähle einen Kanal für Meldungen über Einladungen und Beitritte.
-  - Choose a channel for notifications about invites and joins.
-- Protokollkanal
-  - Log channel
-- Kein Protokoll
-  - No log
-- Die Auswahlliste hat ein ungültiges Format.
-  - The selection list has an invalid format.
-- Die Rollen konnten nicht geladen werden.
-  - Couldn’t load roles.
-- Die Kanäle konnten nicht geladen werden.
-  - Couldn’t load channels.
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Modulstatus konnte nicht geladen werden.
+  - The module status could not be loaded.
+- Dieses Modul wird auf diesem Server nicht mehr ausgeführt. Deine gespeicherten Einstellungen bleiben erhalten. Du kannst es jederzeit wieder einschalten.
+  - This module will stop running on this server. Your saved settings will remain, and you can enable it again at any time.
+- Ausschalten
+  - Disable
+- Modulstatus konnte nicht gespeichert werden.
+  - The module status could not be saved.
+- Modulstatus wird geladen
+  - Loading module status
+- Modulstatus nicht verfügbar.
+  - Module status unavailable.
 - Erneut laden
-  - Try again
-- Rolle auswählen
-  - Choose a role
-- Kanal auswählen
-  - Choose a channel
-- Wähle zuerst einen Server
-  - Choose a server first
-- Wird geladen …
-  - Loading…
-- Auswahl löschen
-  - Clear selection
-- Entfernen ·
-  - Remove
-- Nach Name oder ID suchen
-  - Search by name or ID
-- Suchen …
-  - Search…
-- Keine Treffer.
-  - No results.
+  - Retry
+- Wird gespeichert …
+  - Saving …
+- Aktiviert
+  - Enabled
+- Deaktiviert
+  - Disabled
+- aktivieren oder deaktivieren
+  - enable or disable
+- Modul deaktiviert
+  - Module disabled
+- Aktiviere Voice Stats, um Verbindungszeiten ab diesem Zeitpunkt zu erfassen.
+  - Enable Voice Stats to start collecting connection times. Statistics start from activation.
+- Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten.
+  - This function is not running on this server. Enable it above to edit its settings.

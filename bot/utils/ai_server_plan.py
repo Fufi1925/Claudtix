@@ -115,9 +115,9 @@ async def prepare(bot,d,args):
                 for patch in value:
                     if "role" in patch:
                         reference("role",patch["role"])
-            elif spec in ("roles","channels"):
+            elif spec in ("roles","channels","roles_or_none","channels_or_none"):
                 for name in value:
-                    reference("role" if spec=="roles" else "text",name)
+                    reference("role" if spec.startswith("roles") else "text",name)
             elif spec=="ticket_categories":
                 for patch in value:
                     roles=patch.get("staff_roles",[])

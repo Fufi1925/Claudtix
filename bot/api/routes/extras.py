@@ -24,10 +24,11 @@ import time
 from typing import TYPE_CHECKING
 
 import discord
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot, run_on_bot_loop
+from utils import boost_service as boosts, community_cards as cards, invite_service as invites
 from utils import extras_store as store
 from utils import feature_audit, guild_modules, jail_service as jail, jail_store
 from utils import sticky_messages as sticky_store
@@ -98,140 +99,158 @@ def _role_info(guild, role_id):
 # ══════════════════════════════════════════════════════════════════════
 
 
-@router.get("/{guild_id}/booster", summary="Boost rewards and announcement")
-async def get_booster(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await db_manager.get_connection(store.BOOST_DB)
-    await store.boost_ensure(db)
-    guild = bot.get_guild(guild_id)
-    config = await store.boost_get(db, guild_id)
+def _actor(guild, data: dict):
+    """The signed-in person. The website's server sets this id, never the browser."""
+    value = str(data.get("actor") or "")
+    return guild.get_member(int(value)) if value.isdigit() else None
 
-    return {
-        "guild_id": str(guild_id),
-        "boost": {
-            **config["boost"],
-            "channel": [str(c) for c in config["boost"]["channel"]],
-            "channels_info": [
-                _channel_info(guild, c) for c in config["boost"]["channel"]
-            ],
-        },
-        "roles": [str(r) for r in config["boost_roles"]["roles"]],
-        "roles_info": [_role_info(guild, r) for r in config["boost_roles"]["roles"]],
-        "placeholders": store.BOOST_PLACEHOLDERS,
-        # Shows whether the feature has anything to react to at all.
-        "boost_count": guild.premium_subscription_count if guild else 0,
-        "boost_level": guild.premium_tier if guild else 0,
-        "boosters": (
-            [
-                {
-                    "user_id": str(m.id),
-                    "name": m.display_name,
-                    "avatar": m.display_avatar.url,
-                }
-                for m in guild.premium_subscribers
-            ]
-            if guild else []
-        ),
-    }
+
+def _check_targets(guild, data: dict, channels, saved) -> None:
+    """New targets must exist here. Deleted ones that were already saved may stay until replaced."""
+    for channel_id in channels:
+        if str(channel_id) not in saved and cards.channel_problem(guild, channel_id) in ("channel_missing", "channel_hidden"):
+            raise HTTPException(400, "Den Kanal gibt es nicht oder der Bot sieht ihn nicht.")
+    role = str(data.get("ping_role") or "")
+    if role.isdigit() and guild.get_role(int(role)) is None:
+        raise HTTPException(400, "Die erwähnte Rolle gibt es nicht mehr.")
+
+
+_last_test: dict[tuple[str, int], float] = {}
+
+
+def _test_allowed(kind: str, guild_id: int) -> None:
+    now = time.monotonic()
+    if now - _last_test.get((kind, guild_id), -60) < 5:
+        raise HTTPException(429, "Bitte warte ein paar Sekunden bis zur nächsten Testnachricht.")
+    _last_test[kind, guild_id] = now
+
+
+_SEND_ERRORS = {
+    "channel_missing": (404, "Den Kanal gibt es nicht mehr."),
+    "channel_hidden": (403, "Der Bot sieht diesen Kanal nicht."),
+    "channel_silent": (403, "Der Bot darf in diesem Kanal nicht schreiben."),
+    "forbidden": (403, "Der Bot darf in diesem Kanal nicht schreiben."),
+}
+
+
+def _test_result(status, error, sent) -> dict:
+    if status == "sent":
+        return {"status": "success", "result": "Testnachricht gesendet.", "url": sent.jump_url}
+    raise HTTPException(*_SEND_ERRORS.get(error, (502, "Discord hat die Nachricht abgelehnt. Prüfe Text und Bilder.")))
+
+
+def _banner_response(image, digest: str) -> Response:
+    if not image or image["digest"] != digest:
+        raise HTTPException(404, "Kein Bild gespeichert.")
+    return Response(image["data"], media_type=image["mime"], headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
+async def _preview_image(load_file, config, upload):
+    if upload:
+        return upload
+    return await asyncio.to_thread(load_file) if config["banner"]["mode"] == "custom" else None
+
+
+@router.get("/{guild_id}/booster", summary="Boost settings, boosters and history")
+async def get_booster(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    return await boosts.overview(_guild_or_404(bot, guild_id))
 
 
 @router.patch("/{guild_id}/booster", summary="Change the boost settings")
-async def patch_booster(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
+async def patch_booster(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
-    db = await db_manager.get_connection(store.BOOST_DB)
-    await store.boost_ensure(db)
-
-    updates: dict = {}
-    boost: dict = {}
-    for key in ("message", "embed", "ping", "image", "thumbnail", "autodel"):
-        if key in data:
-            boost[key] = data[key]
-    if "channels" in data:
-        boost["channel"] = data["channels"]
-    if boost:
-        updates["boost"] = boost
-
-    if "roles" in data:
+    actor, before = _actor(guild, data), await asyncio.to_thread(boosts.load, guild_id)
+    if isinstance(data.get("channels"), list):
+        _check_targets(guild, data, [c for c in data["channels"] if str(c).isdigit()], before["channels"])
+    added = [int(r) for r in data.get("roles") or [] if str(r).isdigit() and str(r) not in before["roles"]]
+    for role_id in added:
         # Refuse a role the bot could never hand out, rather than failing
         # silently every time somebody boosts.
-        for role_id in data["roles"]:
-            if not str(role_id).isdigit():
-                continue
-            problem = _role_problem(guild, guild.get_role(int(role_id)))
-            if problem:
-                raise HTTPException(status_code=400, detail=problem)
-        updates["boost_roles"] = {"roles": data["roles"]}
-
-    if not updates:
-        return {"status": "success", "result": "Nichts zu ändern."}
-
-    config = await store.boost_save(db, guild_id, updates)
-    await _reload(bot, "Booster", guild_id)
-
-    await feature_audit.log_action(
-        "booster_saved", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id, detail=", ".join(sorted(updates)),
-    )
-    return {"status": "success", "result": "Gespeichert.", "config": config}
-
-
-@router.post("/{guild_id}/booster/test", summary="Preview the boost message")
-async def test_booster(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    guild = _guild_or_404(bot, guild_id)
-    db = await db_manager.get_connection(store.BOOST_DB)
-    await store.boost_ensure(db)
-    config = await store.boost_get(db, guild_id)
-
-    channel_id = str(data.get("channel_id") or "")
-    if not channel_id.isdigit():
-        channels = config["boost"]["channel"]
-        if not channels:
-            raise HTTPException(
-                status_code=400, detail="Es ist kein Ankündigungs-Kanal gesetzt."
-            )
-        channel_id = str(channels[0])
-
-    channel = guild.get_channel(int(channel_id))
-    if channel is None or not hasattr(channel, "send"):
-        raise HTTPException(status_code=404, detail="Den Kanal gibt es nicht mehr.")
-
-    actor = str(data.get("actor", ""))
-    member = guild.get_member(int(actor)) if actor.isdigit() else None
-    member = member or guild.me
-
-    message = str(data.get("message") or config["boost"]["message"])
-    for token, value in (
-        ("{user.mention}", member.mention),
-        ("{user.name}", member.display_name),
-        ("{user.tag}", str(member)),
-        ("{server.name}", guild.name),
-        ("{server.boost_count}", str(guild.premium_subscription_count)),
-        ("{server.boost_level}", f"Level {guild.premium_tier}"),
-        ("{server.member_count}", str(guild.member_count or 0)),
-    ):
-        message = message.replace(token, value)
-
-    from utils.panels import ACCENT, Panel
-
+        role = guild.get_role(role_id)
+        problem = boosts.reward_problem(guild, role) or boosts.grant_problem(guild, actor, role)
+        if problem:
+            raise HTTPException(400, boosts.reward_text(problem, getattr(role, "name", "")))
     try:
-        posted = await channel.send(view=Panel(
-            "Server geboostet!", message,
-            accent=ACCENT["brand"],
-            image_url=config["boost"].get("image") or None,
-        ))
-    except discord.Forbidden:
-        raise HTTPException(
-            status_code=403, detail=f"Der Bot darf in #{channel.name} nicht schreiben."
-        )
+        await asyncio.to_thread(boosts.save, guild_id, data)
+    except cards.CardError as error:
+        raise HTTPException(400, str(error)) from None
+    if added and guild_modules.is_enabled(guild_id, "booster"):
+        boosts.sync_roles(guild)
+    await feature_audit.log_action("booster_saved", actor=str(data.get("actor", "dashboard")), guild_id=guild_id,
+                                   detail=", ".join(sorted(set(data) - {"actor"})))
+    return {"status": "success", "result": "Gespeichert.", "config": await boosts.overview(guild)}
 
-    return {
-        "status": "success",
-        "result": f"Vorschau in #{channel.name} gesendet.",
-        "url": posted.jump_url,
-    }
+
+@router.post("/{guild_id}/booster/test", summary="Send the boost message as a test")
+async def test_booster(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    try:
+        draft = data.get("draft") if isinstance(data.get("draft"), dict) else {}
+        config, upload, _ = boosts.merge(await asyncio.to_thread(boosts.load, guild_id), draft)
+    except cards.CardError as error:
+        raise HTTPException(400, str(error)) from None
+    channel = str(data.get("channel_id") or next(iter(config["channels"]), ""))
+    if not channel.isdigit():
+        raise HTTPException(400, "Wähle zuerst einen Kanal.")
+    _test_allowed("booster", guild_id)
+    image = await _preview_image(lambda: boosts.banner_file(guild_id), config, upload)
+    return _test_result(*await boosts.announce(guild, _actor(guild, data) or guild.me, config, image, channels=[channel], notify=False))
+
+
+@router.get("/{guild_id}/booster/banner/{digest}", summary="The server's own boost banner")
+async def booster_banner(guild_id: int, digest: str, bot: "universitybot" = Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    return _banner_response(await asyncio.to_thread(boosts.banner_file, guild_id), digest)
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  Invite log
+# ══════════════════════════════════════════════════════════════════════
+
+
+@router.get("/{guild_id}/invite-log", summary="Invite log settings, joins and counters")
+async def get_invite_log(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    return await invites.overview(_guild_or_404(bot, guild_id))
+
+
+@router.patch("/{guild_id}/invite-log", summary="Change the invite log")
+async def patch_invite_log(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    before = await asyncio.to_thread(invites.load, guild_id)
+    target = str(data.get("channel_id") or "")
+    _check_targets(guild, data, [target] if target.isdigit() else [], [before["channel_id"]])
+    try:
+        await asyncio.to_thread(invites.save, guild_id, data)
+    except cards.CardError as error:
+        raise HTTPException(400, str(error)) from None
+    await feature_audit.log_action("invite_log_saved", actor=str(data.get("actor", "dashboard")), guild_id=guild_id,
+                                   detail=", ".join(sorted(set(data) - {"actor"})))
+    return {"status": "success", "result": "Gespeichert.", "config": await invites.overview(guild)}
+
+
+@router.post("/{guild_id}/invite-log/test", summary="Send the invite log message as a test")
+async def test_invite_log(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    try:
+        draft = data.get("draft") if isinstance(data.get("draft"), dict) else {}
+        config, upload, _ = invites.merge(await asyncio.to_thread(invites.load, guild_id), draft)
+    except cards.CardError as error:
+        raise HTTPException(400, str(error)) from None
+    if not config["channel_id"]:
+        raise HTTPException(400, "Wähle zuerst einen Kanal.")
+    _test_allowed("invite-log", guild_id)
+    member = _actor(guild, data) or guild.me
+    image = await _preview_image(lambda: invites.banner_file(guild_id), config, upload)
+    return _test_result(*await invites.announce(member, await invites.example(guild, member), config, image,
+                                                leave=data.get("leave") is True, notify=False))
+
+
+@router.get("/{guild_id}/invite-log/banner/{digest}", summary="The server's own invite banner")
+async def invite_banner(guild_id: int, digest: str, bot: "universitybot" = Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    return _banner_response(await asyncio.to_thread(invites.banner_file, guild_id), digest)
 
 
 # ══════════════════════════════════════════════════════════════════════

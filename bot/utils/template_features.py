@@ -46,6 +46,10 @@ async def ensure_storage(key, guild_id):
 
         async with aiosqlite.connect(support_queue.DB_PATH) as db:
             await support_queue.ensure_schema(db)
+    elif key == "invites":
+        from utils import invite_service
+
+        await asyncio.to_thread(invite_service.load, 0)
     elif key in {"booster", "nightmode", "jail"}:
         from utils import extras_store, template_scan
 

@@ -139,15 +139,15 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
-- Der Bot reagiert nicht.
+- Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
-- Präfix prüfen und dem Bot im Kanal „Kanal ansehen“ und „Nachrichten senden“ erlauben.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-Keine eigene Wartezeit im Befehl hinterlegt.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -193,11 +193,11 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 ### Problemlösungen
 
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>boost channel add #kanal`
-- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 3 Sekunden.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -243,11 +243,11 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 ### Problemlösungen
 
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>boost channel remove #kanal`
-- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 3 Sekunden.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -287,15 +287,15 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
-- Der Bot reagiert nicht.
+- Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
-- Präfix prüfen und dem Bot im Kanal „Kanal ansehen“ und „Nachrichten senden“ erlauben.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-Keine eigene Wartezeit im Befehl hinterlegt.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -577,15 +577,15 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
-- Der Bot reagiert nicht.
+- Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
-- Präfix prüfen und dem Bot im Kanal „Kanal ansehen“ und „Nachrichten senden“ erlauben.
+- Der Befehl ist 1 Mal je 10 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-Keine eigene Wartezeit im Befehl hinterlegt.
+1 Aufruf(e) je 10 Sekunden.
 
 ### Beispiele
 
@@ -731,11 +731,11 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 ### Problemlösungen
 
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>boostrole add @Rolle`
-- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 3 Sekunden.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -829,11 +829,11 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 ### Problemlösungen
 
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>boostrole remove @Rolle`
-- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 3 Sekunden.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
@@ -877,11 +877,11 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Problemlösungen
 
-- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 2 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 3 Sekunden.
+1 Aufruf(e) je 2 Sekunden.
 
 ### Beispiele
 
