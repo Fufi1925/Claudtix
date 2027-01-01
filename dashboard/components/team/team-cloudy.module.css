@@ -1,0 +1,18 @@
+/* Cloudy on both team pages. No filters and no endless loops. */
+.seat { position: relative; width: var(--cloudy-width, 112px); animation: arrive .45s cubic-bezier(.34, 1.4, .5, 1) backwards; }
+.figure { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 28px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s cubic-bezier(.34, 1.4, .5, 1); }
+.figure:active { transform: scale(.94); }
+.figure:focus-visible { outline: 3px solid #7db8ff; outline-offset: 2px; }
+.body { display: block; transform-origin: 50% 100%; }
+.body svg { display: block; width: 100%; height: auto; overflow: visible; }
+.body :global(.cloudy-pupils) { transform: translate(calc(var(--look-x, 0) * 3px), calc(var(--look-y, 0) * 2.4px)); transition: transform .35s cubic-bezier(.32, .72, 0, 1); }
+.figure[data-waving] :global(.cloudy-hand-right) { transform-box: view-box; transform-origin: 106px 62px; animation: wave 1.5s ease-in-out both; }
+.bubble { position: absolute; z-index: 1; bottom: 34%; left: calc(100% + 6px); width: max-content; max-width: min(230px, 56vw); margin: 0; padding: 7px 13px; border-radius: 16px 16px 16px 5px; background: var(--bubble, var(--action)); color: var(--on-bubble, var(--on-action)); font-size: .9375rem; font-weight: 500; line-height: 1.3; opacity: 0; transform: scale(.9); transform-origin: 0 100%; visibility: hidden; pointer-events: none; transition: opacity .18s, transform .28s cubic-bezier(.34, 1.4, .5, 1), visibility 0s .28s; }
+.bubble[data-side="left"] { right: calc(100% + 6px); left: auto; border-radius: 16px 16px 5px 16px; transform-origin: 100% 100%; }
+.bubble[data-open] { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@keyframes wave { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-52deg); } 40%, 80% { transform: rotate(-18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .seat, .figure[data-waving] :global(.cloudy-hand-right) { animation: none; }
+  .figure, .bubble, .body :global(.cloudy-pupils) { transition: none; }
+}

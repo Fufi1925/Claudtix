@@ -590,46 +590,48 @@ def test_admin_reiter():
         check(f"{englisch} ist uebersetzt", englisch not in inhalt)
 
 
+def bewerbungsseite(name):
+    return strip_ts(read_dash("components", "team", name))
+
+
 def test_rollen_stimmen_ueberein():
     print("\nWebsite und Bot kennen dieselben Rollen")
 
-    # Roles come from the API; navigation no longer duplicates that catalog.
-    page = strip_ts(read_dash("app", "team", "apply", "page.tsx"))
-    check("uses the server role catalog", "setRollen(d?.roles || [])" in page)
-    check("selects only an existing open requested role",
-          "rollen.find((r) => r.key === wunsch && r.open)" in page)
-    check("renders the fetched roles", "rollen.map((r) =>" in page)
+    # Roles come from the API; the website keeps no second list.
+    daten = bewerbungsseite("use-application.ts")
+    check("uses the server role catalog",
+          "api.getApplyRoles()" in daten and "setRoles(data.roles" in daten)
+    seite = bewerbungsseite("apply-page.tsx")
+    check("opens only an existing open requested role",
+          "roles.find((entry) => entry.key === place.role)" in seite
+          and "target?.open && userId" in seite)
+    check("renders the fetched roles",
+          "roles.map((role, position) =>" in bewerbungsseite("apply-roles.tsx"))
 
 
 def test_seite_wertet_rolle_aus():
     print("\nDie Bewerbungsseite")
 
-    seite = strip_ts(read_dash("app", "team", "apply", "page.tsx"))
-
-    # Die Anmeldung muss wirklich aus useSession kommen. Vorher
-    # genuegte das Wort irgendwo; eine fest verdrahtete Sitzung
-    # blieb unentdeckt.
+    check("die Adresse zeigt die neue Seite",
+          "<ApplyPage />" in strip_ts(read_dash("app", "team", "apply", "page.tsx")))
+    seite = bewerbungsseite("apply-page.tsx")
     check("liest die echte Sitzung",
           re.search(r"const\s*\{\s*data:\s*session[^}]*\}\s*=\s*useSession\(\)",
                     seite) is not None)
-    check("und haengt die Anzeige daran",
-          "const angemeldet = Boolean(session?.user?.id)" in seite)
+    check("und haengt die Bewerbung daran", "useApplication(userId)" in seite)
     check("bietet den Login an", "openLoginPanel" in seite)
-    check("wertet ?rolle= aus", 'params.get("rolle")' in seite)
-    # Die Grenze muss die Seite auch wirklich umschliessen.
-    check("in einer Suspense-Grenze",
-          re.search(r"<React\.Suspense.*?>\s*<ApplyInner\s*/>\s*</React\.Suspense>",
-                    seite, re.S) is not None,
-          "useSearchParams verlangt das, sonst faellt die Seite zurueck")
-    check("zeigt den Fortschritt", "beantwortet" in seite)
-    check("zeigt die Nummer", "ticket" in seite)
-    # Der 409 muss zu einer echten Anzeige fuehren, nicht nur
-    # erwaehnt werden.
-    check("faengt den 409 ab",
-          re.search(r"if\s*\(d\?\.application\)\s*\{\s*\n\s*setMeine\(d\.application\)",
-                    seite) is not None,
-          "sonst steht dort eine rote Fehlermeldung statt der Nummer")
-    check("und zeigt die Meldung des Bots", "toast.info(d.message" in seite)
+    check("wertet ?rolle= aus", "readPlace(window.location.search)" in seite)
+    # Der 409 muss zur vorhandenen Bewerbung fuehren, nicht zu einer
+    # roten Fehlermeldung.
+    check("zeigt nach einem Fehlschlag eine schon vorhandene Bewerbung",
+          "await refreshOwn()" in seite and "if (existing)" in seite)
+    check("meldet Erfolg nur mit gespeicherter Bewerbung",
+          "if (!result?.application) throw" in seite)
+
+    stand = bewerbungsseite("apply-status.tsx")
+    check("zeigt die Nummer", "application.ticket" in stand)
+    check("fragt vor dem Zurueckziehen nach",
+          "showModal()" in stand and "withdraw-title" in stand)
     check("erlaubt Zurueckziehen", "withdrawApplication" in seite)
 
 
@@ -700,46 +702,23 @@ def test_serveruebersicht():
 
 
 def test_bewerbungsseite_neu():
-    print("\nDie Bewerbungsseite")
+    print("\nDer Fragebogen")
 
-    seite = strip_ts(read_dash("app", "team", "apply", "page.tsx"))
-
-    # Alle Fragen auf einer Seite statt eine nach der anderen.
-    check("kein Weiter-Knopf mehr", "Weiter\n" not in seite,
-          "eine Frage pro Bildschirm las sich wie ein Behoerdenformular")
-    check("alle Fragen untereinander",
-          "gewaehlt.question_list.map((frage, i)" in seite)
-
-    # Der Entwurf ueberlebt einen Reload.
-    check("der Entwurf wird gesichert",
-          "localStorage.setItem" in seite and "entwurfSchluessel" in seite,
-          "sechs Fragen sind eine halbe Stunde Arbeit")
-    check("und beim Waehlen wiederhergestellt",
-          "localStorage.getItem" in seite)
-    check("nach dem Abschicken geloescht",
-          "localStorage.removeItem" in seite,
-          "sonst steht der alte Entwurf beim naechsten Mal wieder da")
-    check("ein kaputter Eintrag bricht nichts",
-          "try {" in seite and "catch" in seite)
-
-    # Beim Abschicken zur ersten Luecke springen.
+    form = bewerbungsseite("apply-form.tsx")
+    check("zeigt den Fortschritt als Text", "Frage ${step + 1} von ${count}" in form)
+    check("alle Fragen bleiben als Uebersicht erreichbar",
+          "role.question_list.map((text, index)" in form)
     check("springt zur ersten fehlenden Antwort",
-          "antworten.findIndex" in seite and "springeZu(erste)" in seite,
+          "firstMissing(answers, limits)" in form and "refuse(index)" in form,
           "»es fehlt etwas« allein hilft bei sieben Fragen nicht")
-    check("erst nach dem Absenden rot", "gepruept" in seite)
+    check("erst nach dem Versuch rot", "refused === step" in form,
+          "sonst ist alles rot, bevor man angefangen hat")
 
-    # Und die Rollen haben Symbole statt vier farbiger Punkte.
-    check("es gibt eine Symbol-Tabelle",
-          "const ROLLEN_ICON: Record<string, any>" in seite)
-    check("und sie wird benutzt", "ROLLEN_ICON[r.key]" in seite,
-          "eine Tabelle ohne Abfrage zeichnet nichts")
-
-    # Nach dem ersten Absenden werden fehlende Antworten markiert --
-    # vorher nicht, sonst ist alles rot, bevor man angefangen hat.
-    check("es gibt den Zustand", "const [gepruept, setGepruept]" in seite)
-    check("er wird beim Absenden gesetzt", "setGepruept(true)" in seite,
-          "sonst bleibt die Luecke unmarkiert")
-    check("und er faerbt wirklich", "gepruept && !ok" in seite)
+    # Das Verhalten der Entwuerfe prueft tests/team-application.test.cjs.
+    seite = bewerbungsseite("apply-page.tsx")
+    for name in ("readDraft(", "writeDraft(", "clearDrafts("):
+        check(f"Entwurf: {name[:-1]}", name in seite,
+              "sechs Fragen sind eine halbe Stunde Arbeit")
 
 
 def test_hero_hat_dreizehn():

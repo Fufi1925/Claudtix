@@ -122,7 +122,7 @@ def test_no_open_source_claims():
     check("the footer no longer says 'Open-source'",
           "open-source" not in landing.lower(), "")
 
-    team = strip_comments(read(DASHBOARD, "app/team/page.tsx"))
+    team = strip_comments(read(DASHBOARD, "components/team/team-directory.tsx"))
     check("the team page no longer says 'quelloffen'",
           "quelloffen" not in team.lower(), "")
     check("and does not invite pull requests",
@@ -159,7 +159,7 @@ def test_team_members():
            'NEXT_PUBLIC_TEAM_JSON'),
           ()),
          ('dashboard/app/team/page.tsx',
-          ('publicTeam()', 'loadProfiles(team.map', 'team.map'),
+          ('publicTeam()', 'teamProfiles(team.map', 'openTeamRoles()', 'teamActivity()'),
           ())]
     )
 
@@ -309,70 +309,37 @@ def test_mitmachen():
     """
     print("\nDer Weg ins Team")
 
-    team = read(DASHBOARD, "app/team/page.tsx")
-    body = strip_comments(team)
+    body = strip_comments(read(DASHBOARD, "components/team/team-directory.tsx"))
+    daten = strip_comments(read(DASHBOARD, "lib/public-team.ts"))
 
-    check("die Seite verlinkt die Bewerbung",
-          "/team/apply" in body,
-          "vorher kam man von hier gar nicht ins Team")
-    check("es gibt einen Abschnitt dafür",
-          "Mitmachen" in body, "")
-
-    # Die Rollen müssen vom Bot kommen.
-    check("die offenen Rollen werden beim Bot geholt",
-          "/webapply/roles" in body,
-          "eine zweite Liste hier liefe der des Bots davon")
-    check("und die Liste stammt aus der Antwort",
-          re.search(r"offen\s*=\s*rollen\.filter", body) is not None,
-          "sonst steht hier eine erfundene Auswahl")
-
-    # Nur die offenen. Eine geschlossene Rolle zu verlinken führt zu
-    # einem Fragebogen, den der Bot ablehnt.
-    check("geschlossene Rollen werden ausgefiltert",
-          re.search(r"filter\(\s*\(\s*rolle\s*\)\s*=>\s*rolle\.open\s*\)", body)
-          is not None,
-          "sonst bewirbt sich jemand auf etwas, das zu ist")
-
-    # Der Link muss den Schlüssel der Rolle tragen, sonst landet man
-    # auf einer leeren Auswahl.
-    check("der Link trägt den Schlüssel der Rolle",
-          "/team/apply?rolle=${rolle.key}" in body,
+    check("die Seite verlinkt die Bewerbung mit dem Schlüssel der Rolle",
+          "TEAM_APPLY_PATH}?rolle=${encodeURIComponent(role.key)}" in body,
           "ohne ihn öffnet sich die Bewerbung ohne Vorauswahl")
+    check("es gibt einen Platz dafür", "Und du?" in body, "")
+    check("die Anmeldepflicht wird genannt", "Discord-Konto" in body,
+          "sonst klickt jemand und steht vor einer Anmeldemaske")
 
-    # Kein Rückfall auf eine fest verdrahtete Liste: lieber nichts
-    # zeigen als vier Rollen behaupten, die vielleicht zu sind.
-    #
-    # Nicht »kommt `return [];` irgendwo vor«: dieselbe Zeile steht
-    # auch im `!response.ok`-Zweig, und damit blieb die Prüfung grün,
-    # obwohl der catch-Block eine erfundene Rolle zurückgab. Geprüft
-    # wird deshalb der catch-Block von `loadRollen` selbst.
-    laden = re.search(
-        r"async function loadRollen\(\)[\s\S]*?\n\}", body
-    )
+    # Die Rollen müssen vom Bot kommen, nur offene, und bei einem Ausfall
+    # keine erfundenen.
+    laden = re.search(r"export async function openTeamRoles\(\)[\s\S]*?\n\}", daten)
     check("die Rollen-Funktion ist gefunden", laden is not None)
     if laden:
-        fang = re.search(r"\}\s*catch\s*\{(.*?)\n  \}", laden.group(0), re.S)
-        check("sie fängt Fehler ab", fang is not None)
-        if fang:
-            check("bei einem Ausfall gibt es keine erfundenen Rollen",
-                  fang.group(1).strip() == "return [];",
-                  f"gibt {fang.group(1).strip()[:70]!r} zurück -- ein "
-                  "Rückfall auf eine feste Liste wäre eine Behauptung")
-    check("und der Abschnitt fällt dann ganz weg",
-          re.search(r"\{offen\.length > 0 &&", body) is not None,
-          "ein leerer Kasten »Mitmachen« ohne Rollen ist schlimmer als "
-          "keiner")
-
-    # Auch dieser Aufruf darf die Seite nicht hängen lassen.
-    check("der Rollen-Abruf hat eine Zeitgrenze",
-          body.count("AbortSignal.timeout") >= 2,
-          "zwei Abrufe, zwei Grenzen -- ein unbegrenzter blockiert den "
-          "ganzen Render")
-
-    # Und der Hinweis, dass es ohne Anmeldung nicht geht.
-    check("die Anmeldepflicht wird genannt",
-          "angemeldet" in body.lower(),
-          "sonst klickt jemand und steht vor einer Anmeldemaske")
+        rumpf = laden.group(0)
+        check("die offenen Rollen werden beim Bot geholt",
+              "/webapply/roles" in rumpf,
+              "eine zweite Liste hier liefe der des Bots davon")
+        check("geschlossene Rollen werden ausgefiltert",
+              "role?.open === true" in rumpf,
+              "sonst bewirbt sich jemand auf etwas, das zu ist")
+        check("der Abruf hat eine Zeitgrenze", "AbortSignal.timeout" in rumpf)
+        fang = re.search(r"\}\s*catch\s*\{(.*?)\n  \}", rumpf, re.S)
+        check("bei einem Ausfall gibt es keine erfundenen Rollen",
+              fang is not None and fang.group(1).strip() == "return [];",
+              "ein Rückfall auf eine feste Liste wäre eine Behauptung")
+    check("ohne offene Rolle fällt der Platz ganz weg",
+          "if (!open.length) return null;" in body
+          and "if (!use(roles).length) return null;" in body,
+          "ein leerer Kasten ohne Rollen ist schlimmer als keiner")
 
 
 def test_rollen_ohne_anmeldung_lesbar():
@@ -438,15 +405,6 @@ def test_rollen_ohne_anmeldung_lesbar():
               "ohne Methodenprüfung könnte jeder anonym bewerben")
 
 
-def test_kein_alter_glasstil():
-    from dashboard_contracts import assert_contracts
-    assert_contracts(
-        [('dashboard/app/team/page.tsx',
-          ('<section', 'member.id', 'member.name', 'member.role'),
-          ())]
-    )
-
-
 def test_id_ist_ein_link():
     """
     Unter jedem Namen stand eine 19-stellige Zahl.
@@ -457,34 +415,21 @@ def test_id_ist_ein_link():
     """
     print("\nDie Discord-ID")
 
-    body = strip_comments(read(DASHBOARD, "app/team/page.tsx"))
+    body = strip_comments(read(DASHBOARD, "components/team/team-person.tsx"))
 
     check("die ID ist ein Link aufs Profil",
           "https://discord.com/users/${member.id}" in body, "")
-    # Den Rumpf des Links isolieren. "Discord-Profil" steht auch im
-    # title-Attribut -- damit blieb die Pruefung gruen, obwohl die
-    # sichtbare Beschriftung wieder auf {member.id} stand. Die Wirkung
-    # zaehlt, nicht das Vorkommen des Wortes.
     link = re.search(
         r"href=\{`https://discord\.com/users/\$\{member\.id\}`\}(.*?)</a>",
         body, re.S,
     )
     check("der Profil-Link ist gefunden", link is not None)
     if link:
-        beschriftung = link.group(1).split(">")[-1].strip()
         check("der Link heißt nach dem, was er tut",
-              "Discord-Profil" in beschriftung,
-              f"steht auf {beschriftung[:60]!r} -- »1303627964734246944« "
-              "als Beschriftung sagt niemandem etwas")
-
-    # Die Zahl darf nicht mehr als Fließtext gerendert werden. Im
-    # Tooltip ist sie weiterhin da -- deshalb nur die gerenderte Form
-    # prüfen, nicht die bloße Anwesenheit.
-    check("sie steht nicht mehr roh im Text",
-          '<span className="font-mono">{member.id}</span>' not in body,
-          "eine nackte ID im Fließtext ist keine Auskunft")
-    check("aber sie ist nicht verloren -- sie steckt im Tooltip",
-          "ID ${member.id}" in body, "")
+              '"Discord-Profil"' in link.group(1).split(">", 1)[1],
+              "eine nackte ID als Beschriftung sagt niemandem etwas")
+        check("die ID steht weiter im Tooltip",
+              "Discord-ID ${member.id}" in link.group(1).split(">", 1)[0], "")
 
 
 def main():
@@ -493,7 +438,6 @@ def main():
     test_team_members()
     test_mitmachen()
     test_rollen_ohne_anmeldung_lesbar()
-    test_kein_alter_glasstil()
     test_id_ist_ein_link()
     asyncio.run(test_profiles_endpoint())
 

@@ -43,6 +43,22 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "team-pages-2027",
+    label: "Channel Log · Team and applications",
+    summary: "Meet the team on its new page and apply one question at a time.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "01.01.2027",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:staff}} Two new pages for our team" },
+      { type: "text", text: "{{emoji:profile}} **Team.** Pick a name to see what that person does and how to reach them. **And you?** lists every role that’s open right now." },
+      { type: "text", text: "{{emoji:cloud}} **Join the team.** Each role has its own sky and shows all of its questions before you start. You answer them one at a time while Cloudy flies along with your progress. Your draft stays in your browser, and Back or a reload returns you to the same question." },
+      { type: "text", text: "{{emoji:check}} Check everything before you submit, then follow your application on the same page. Withdrawing now asks you to confirm first." },
+      { type: "buttons", buttons: [{ label: "Meet the team", url: "https://cloudtix.vercel.app/team" }, { label: "Join the team", url: "https://cloudtix.vercel.app/team/apply" }] },
+    ],
+  },
+  {
     id: "cloudy-wardrobe-gallery",
     label: "Channel Log · Cloudy’s wardrobe",
     summary: "Try on a look, save it to your gallery and share an outfit code.",

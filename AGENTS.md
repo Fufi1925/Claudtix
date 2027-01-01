@@ -239,6 +239,16 @@ Beispiel:
 - Diese Grenze gilt auch umgekehrt: Nutzer-Dashboard und öffentliche Website
   verwenden die `adm-`-Klassen nicht.
 
+# Team und Team beitreten
+
+- Auf Nutzerwunsch beide Seiten vollständig neu gebaut. Regeln und Dateien stehen
+  in `docs/dashboard/design.md` unter „Team und Team beitreten“, der Code in
+  `dashboard/components/team/`. Die Seiten behalten bewusst verschiedene Layouts.
+- Auf Nutzerwunsch gilt `prefers-reduced-motion` hier auf allen Geräten, auch am
+  Desktop. Cloudy gehört fest zur Seite, der fliegende Cloudy bleibt dort aus.
+- Nach Änderungen `node tools/check_team_pages.cjs` gegen einen Produktionsbuild
+  ausführen.
+
 # Kein saisonales Design
 
 - Das Weihnachts- und Winterdesign samt Eckschalter, Schneefall und

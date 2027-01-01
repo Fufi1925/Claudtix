@@ -134,7 +134,7 @@ module.exports = () => ({
     // Cloudy's own stylesheets define both themes through --cui-* tokens.
     // The admin dashboard defines both themes itself through --adm-* tokens.
     // The isolated monochrome workspace has a fixed palette, like the Cloudy artwork.
-    if (/theme-palette\.css$|[\\/]components[\\/]legal[\\/]|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$|admin-workspace\.css$/.test(file)) return;
+    if (/theme-palette\.css$|[\\/]components[\\/](?:legal|team)[\\/]|(?:^|[\\/])cloudy[-\w]*\.css$|monochrome-(?:workspace|studio)\.css$|admin-workspace\.css$/.test(file)) return;
     const rules = [];
     root.walkRules(rule => rules.push(rule));
     for (const rule of rules) {

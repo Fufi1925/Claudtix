@@ -26,6 +26,8 @@ module.exports = () => ({
     if (/[\\/]app[\\/](?:homepage-glas|newhomepage\.back)[\\/]/.test(root.source?.input.file || "")) return;
     // Legal pages follow the system setting on every device.
     if (/[\\/]components[\\/]legal[\\/]/.test(root.source?.input.file || "")) return;
+    // So do "Team" and "Join the team".
+    if (/[\\/]components[\\/]team[\\/]/.test(root.source?.input.file || "")) return;
     // The admin dashboard respects the system setting on every device.
     if (/admin-workspace\.css$/.test(root.source?.input.file || "")) return;
     root.walkAtRules("media", rule => {

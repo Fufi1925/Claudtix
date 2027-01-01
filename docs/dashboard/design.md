@@ -104,7 +104,7 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 Auf dem Desktop laufen die Animationen immer. Auf kleinen Touch-Geräten gilt die Systemeinstellung für reduzierte Bewegung. Die gemeinsame Regel steht in `dashboard/lib/website-motion-policy.json`. In versteckten Browser-Tabs pausiert alles. Im Admin-Bereich gilt reduzierte Bewegung auf jedem Gerät.
 
-Die [rechtlichen Seiten](rechtliches.md) sind ausgenommen: Dort gilt reduzierte Bewegung auf jedem Gerät.
+Die [rechtlichen Seiten](rechtliches.md) sowie **Team** und **Team beitreten** sind ausgenommen: Dort gilt reduzierte Bewegung auf jedem Gerät.
 
 ## Navigation
 
@@ -157,6 +157,38 @@ Prüfung aller Reiter im Browser mit erfundenen Daten, ohne Bilder:
 
 ```bash
 node tools/check_admin_dashboard.cjs
+```
+
+## Team und Team beitreten
+
+`/team` stellt die Menschen vor, `/team/apply` führt durch die Bewerbung. Beide folgen den [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) und teilen Farben, Schrift und Tasten, aber kein Layout.
+
+| Thema | Regel |
+|---|---|
+| Team am Computer | Die Namen sind das Menü, eine Person steht auf der Bühne. „Und du?“ zeigt die offenen Rollen. |
+| Team am Handy | Alle Personen untereinander, nichts muss geöffnet werden. |
+| Team beitreten | Jede Rolle hat ihren eigenen Himmel. Am Computer öffnet er sich zur Seite, am Handy nach unten. |
+| Bewerbung | Eine Frage nach der anderen. Vier Schritte stehen immer oben: Rolle, Fragen, Prüfen, Antwort. |
+| Farbe | Team bleibt Schwarz, Grau und Weiß. Nur die Himmel bringen Farbe mit. Grün, Rot und Gelb bedeuten einen Zustand und stehen nie ohne Text. |
+| Flächen | Linien statt Karten, keine Verläufe, kein Leuchten, keine Schatten. |
+| Glas | Nur die Navigation der Website. Auf diesen Seiten liegt nichts über dem Inhalt, das Glas bräuchte. |
+| Texte | Kurz und mit Verb. Keine Nummern, Großbuchstaben-Zeilen oder Sprüche als Schmuck. |
+| Bedienung | Mindestens 44 Pixel, sichtbarer Fokus, alles per Tastatur. `Strg` oder `Cmd` + `Enter` geht zur nächsten Frage. |
+| Bewegung | Einmal, als Antwort auf eine Aktion. Reduzierte Bewegung gilt hier auf jedem Gerät. |
+| Cloudy | Gehört fest zur Seite und trägt den eigenen Look. Auf Team folgt er der gewählten Person, in der Bewerbung fliegt er mit dem Fortschritt. Ist er ausgeschaltet, bleibt er weg. |
+
+- **Entwurf:** Er liegt je Konto und Rolle im Browser. Die Adresse merkt sich Rolle und Frage, zum Beispiel `?rolle=tester&frage=3`.
+- **Zeichen:** Gezählt wird wie im Bot, ein Emoji ist ein Zeichen.
+- **Zurückziehen** fragt nach und nennt die Bewerbungsnummer.
+- **Ohne Bot** zeigt Team Initialen und keine Rollen. Team beitreten bietet **Erneut versuchen** an.
+- **Neue Rolle:** Fragen stehen in `bot/utils/web_apply_store.py`, Schreibweise und Übersetzung in `lib/application-copy.json`, der Himmel in `lib/team-application.ts`.
+- **Teammitglieder** kommen aus `lib/public-team.ts` oder der Variable `NEXT_PUBLIC_TEAM_JSON`.
+- **Dateien:** `dashboard/components/team/`. Beide Farbschemata stehen in `base.module.css`.
+
+Prüfung im Browser mit erfundenen Daten, ohne Bilder:
+
+```bash
+cd dashboard && npm run build && cd .. && node tools/check_team_pages.cjs
 ```
 
 ## Statusseite

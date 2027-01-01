@@ -1,3 +1,4 @@
+import { ownApplicationView } from "@/lib/team-application";
 import { proxyPath, validProxySegments } from "@/lib/bff-path";
 import { trustedIngress } from "@/lib/trusted-ingress";
 import { boundedStream, MAX_ARCHIVE_BYTES } from "@/lib/bounded-stream";
@@ -2585,6 +2586,12 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     if (request.method === "GET" && segments[0] === "rp-assistant" && segments.length === 2 && actorId) {
       const validated = await validatePrivateJson(request, upstream, actorId, targetUrl);
       if (validated) return validated;
+    }
+
+    // Applicants read their own application without the staff account behind it.
+    if (segments[0] === "webapply" && ["me", "submit"].includes(segments[1]) && headersOut["Content-Type"].includes("json")) {
+      const own = ownApplicationView(await upstream.json());
+      return NextResponse.json(own, { status: upstream.status, headers: { "Cache-Control": "no-store" } });
     }
 
     // Pass the body straight through as a stream. Buffering it first
