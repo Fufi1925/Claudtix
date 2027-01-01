@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ece5b36ff965473ce8bc3faca8f4678a4b27aeca",
+   "at": "1798769550",
+   "subject": "Animationen laufen auf jeder Seite und jedem Gerät",
+   "body": "Alle Animationen von Website und Dashboard laufen jetzt auf Handy, Tablet und\nPC und in jedem Browser, auch wenn das Gerät „Bewegung reduzieren“ verlangt.\nDas gilt auch für Admin-Bereich, rechtliche Seiten, Team-Seiten, Kleiderschrank\nund die Glas-Homepages, die bisher ausgenommen waren. Die Regel greift beim\nBuild für alle Stylesheets und steht für Komponenten an einer Stelle.\n\nPausentasten, versteckte Browser-Tabs und Cloudys Einstellung „Animationen“\n(normal, reduziert, aus) gelten weiter. Cloudy auf den Team-Seiten beachtet\ndiese Einstellung jetzt ebenfalls.\n\nGeprüft: 353 Dashboard-Tests mit Node 24, TypeScript und Produktionsbuild.\ntools/check_motion.cjs verglich 42 Seitenaufrufe auf Handy, Tablet und PC mit\nund ohne Systemeinstellung und durchsuchte 49 gebaute Stylesheets. Die\nBrowserprüfungen für Team, Kleiderschrank, rechtliche Seiten, Status und\nCloudys Animationen bestehen. Nicht ausgeführt wurden die angepassten Prüfungen\nfür Cloudy-Assistent, Schalter, Sprachauswahl, Nutzer-Dashboard und\nArbeitsbereich. test_speedrun_ui.py bricht an einem Text im Speedrun-Panel ab,\nden diese Änderung nicht berührt.\n\n```diff\n- Am Handy schaltete „Bewegung reduzieren“ die Animationen ab.\n- Admin-Bereich, rechtliche Seiten, Team-Seiten, Kleiderschrank und Glas-Homepages richteten sich auch am PC danach.\n+ Alle Animationen laufen auf Handy, Tablet und PC, unabhängig von der Systemeinstellung.\n+ Eine gemeinsame Regel gilt für alle Seiten.\n+ Cloudys eigene Einstellung wirkt auch auf den Team-Seiten.\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgFvvxjSh5Tu7xfADZg"
+  },
+  {
    "commit": "a148eb040f02bd837531739edd5271a5a468168a",
    "at": "1798768753",
    "subject": "Stand von main übernommen und Übersetzungen der neuen Team-Seiten ergänzt",

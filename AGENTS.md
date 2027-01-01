@@ -281,7 +281,10 @@ Beispiel:
   historische Git-Objekte dürfen niemals als fehlende Datei (`None`) gelten.
   Generische Ersatzstarter behalten bestehende Sicherheitsregister, TLS, ENV
   und Datenbanken und enthalten keine persönlichen Schlüssel.
-
+- GitHub Actions erzeugt das Wissen der Support-KI beim Paketbau neu. Deshalb die
+  Prüfsummen jedes ausgelieferten Pakets in `PUBLISHED` in
+  `hosting/cpu_fix/prepare_release.py` eintragen. Vor dem Veröffentlichen die neue
+  `start.py` auf den zuletzt ausgelieferten Stand anwenden.
 
 # Verify: Domain und Besucher-IP
 

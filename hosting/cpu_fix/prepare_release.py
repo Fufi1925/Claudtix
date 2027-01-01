@@ -522,15 +522,31 @@ BASES += ['5ff9acf3ea4f6a66e88f211922d9760a876edf24', '02e4dd4402f044df7d526eda2
 # Überarbeiteter Übersetzungskatalog und deutsche Slash-Beschreibungen.
 FILES += ['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
           'bot/utils/self_test_process.py']
-BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1575201f23dd6ce8']
+BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1575201f23dd6ce8',
+          'a148eb040f02bd837531739edd5271a5a468168a']
 
-# Actions refreshes these three generated files after checkout. Pin only the
-# exact bytes published for 5ff9acf3 (infynix-cpu-5ff9acf3, cpu-update.zip).
-# The corresponding Git trees alone lack the newly generated knowledge pack.
-PUBLISHED_5FF9ACF3 = {
-    'bot/assets/support_ai/knowledge.json.gz': '02bbade2d8de21eb1eeae0d2d62751ded2d25ef00a569d8ff84b67238f2c2417',
-    'bot/assets/support_ai/knowledge-1.json.gz': 'e6c42b91d136a00daf3cbfb80537a171724770f5a8b5d8f88ae572f3fd76ce54',
-    'bot/assets/support_ai/knowledge-2.json.gz': 'e1e054741d7986c87ba567a18713b83d4dd46034c0a3d1addd14daca82fc78e5',
+# Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
+# kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
+# Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
+PUBLISHED = {
+    '5ff9acf3': {
+        'bot/assets/support_ai/knowledge.json.gz': '02bbade2d8de21eb1eeae0d2d62751ded2d25ef00a569d8ff84b67238f2c2417',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'e6c42b91d136a00daf3cbfb80537a171724770f5a8b5d8f88ae572f3fd76ce54',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'e1e054741d7986c87ba567a18713b83d4dd46034c0a3d1addd14daca82fc78e5',
+        'dashboard/public/cloudy-knowledge.json': '7bedf2365934118d51e42bdf1c9cf876c834a15137ef238570fa958930ece974',
+    },
+    '67b45566': {
+        'bot/assets/support_ai/knowledge.json.gz': '868b1287a29ae28e2d57503e26cc4560df741bb20f85df09f4ad62c72413f5f6',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'e6c42b91d136a00daf3cbfb80537a171724770f5a8b5d8f88ae572f3fd76ce54',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'e1e054741d7986c87ba567a18713b83d4dd46034c0a3d1addd14daca82fc78e5',
+        'dashboard/public/cloudy-knowledge.json': '09e5f985528a975c854a12689cd44294eb63660567977f99d78c252e2715f3e1',
+    },
+    'a148eb04': {
+        'bot/assets/support_ai/knowledge.json.gz': 'f136aaf2a1e596537feba24c9aa206657af2085957f84e0e0e9921af7917a13a',
+        'bot/assets/support_ai/knowledge-1.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
+        'bot/assets/support_ai/knowledge-2.json.gz': '9d57149161e3889ef2c0bb5c1e59dbda4f344780031eece7b0c960d105cf07b0',
+        'dashboard/public/cloudy-knowledge.json': '09e5f985528a975c854a12689cd44294eb63660567977f99d78c252e2715f3e1',
+    },
 }
 
 
@@ -550,9 +566,10 @@ def prepare(output):
             for base in BASES:
                 digest=history[base].get(name)
                 if digest != after and digest not in accepted:accepted.append(digest)
-            published = PUBLISHED_5FF9ACF3.get(name)
-            if published and published != after and published not in accepted:
-                accepted.append(published)
+            for release in PUBLISHED.values():
+                digest = release.get(name)
+                if digest and digest != after and digest not in accepted:
+                    accepted.append(digest)
             manifest['files'][name]={'accepted_before':accepted,'after':after}
             if name in KEEP:manifest['files'][name]['keep']=KEEP[name]
             zipped.writestr(name,data)

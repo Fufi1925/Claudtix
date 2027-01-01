@@ -79,6 +79,13 @@ class UpdateTests(unittest.TestCase):
             self.assertIn('bot/assets/emojis/cloudtix/'+entry['file'],m.CPU_FILES)
         with tempfile.TemporaryDirectory() as output:
             packager.prepare(output)
+            # Jede ausgelieferte Wissensdatei muss als Vorgaenger gelten, sonst
+            # bricht der Starter auf dem laufenden Server ab.
+            with zipfile.ZipFile(Path(output)/'cpu-update.zip') as built:
+                files=json.loads(built.read('manifest.json'))['files']
+            for release,published in packager.PUBLISHED.items():
+                for name,digest in published.items():
+                    self.assertIn(digest,[files[name]['after'],*files[name]['accepted_before']],release+' '+name)
             entry=(Path(output)/'start.py').read_text()
             begin=entry.index('def main():')
             patch_at=entry.index('cpu_apply_update(project)',begin)
