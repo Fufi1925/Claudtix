@@ -542,11 +542,18 @@ FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/comm
 BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd31bc61a6732fd906',
           '0d9e57f81a81f95c60c6bfdaf96b243f82a036e4', '84c4c4b2b1cca7c867ae77fd8cbf0fcb037116f0',
           '7b5ebac09c1ba9e1aaeb0ef072babfe7c25e91c9']
+BASES += ['9ea6f050108d67a5588f023fb4cc514aee4ac51a']
 
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    '9ea6f050': {
+        'bot/assets/support_ai/knowledge.json.gz': 'ab335ed60db9135a89784ffe31707b21b3ceb7cd41f5679bc365f9a32d784dbd',
+        'bot/assets/support_ai/knowledge-1.json.gz': '938983259a47274a379eb4fce896fcbb06ab20ba36d56418738e4b7f5640363c',
+        'bot/assets/support_ai/knowledge-2.json.gz': '3c28e7d411d5892a32a0ebd395fb612ea80b5e4a3c4adce41bc1f845b3ff6abe',
+        'dashboard/public/cloudy-knowledge.json': 'f81b3be19ea445fb0ff348a8a650ea4d0124742643f7fefdb8f72b4197b3f860',
+    },
     '5ff9acf3': {
         'bot/assets/support_ai/knowledge.json.gz': '02bbade2d8de21eb1eeae0d2d62751ded2d25ef00a569d8ff84b67238f2c2417',
         'bot/assets/support_ai/knowledge-1.json.gz': 'e6c42b91d136a00daf3cbfb80537a171724770f5a8b5d8f88ae572f3fd76ce54',

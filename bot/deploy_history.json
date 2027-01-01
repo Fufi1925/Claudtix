@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3dbba47d775478cd4ed7db3f6529fa354b40a0c5",
+   "at": "1798826215",
+   "subject": "Aktivitätsanzeige des Hauptbots deaktiviert",
+   "body": "Der CloudTIX-Hauptbot startet seine wechselnde Discord-Aktivität nicht mehr. Der Online-Status bleibt sichtbar; eigene Bots behalten ihre bisherige Rotation. Eine englische Channel-Log-Vorlage steht im Dashboard bereit.\n\nPrüfungen: Python-Syntaxprüfung und Prüfung des Startpfads für eigene Bots.\n\n```diff\n- Der Hauptbot zeigte wechselnde Aktivitäten wie „Spielt“ und „Hört zu“.\n+ Der Hauptbot zeigt keine wechselnde Aktivität mehr und bleibt online sichtbar.\n+ Eine Channel-Log-Vorlage beschreibt die Änderung.\n```"
+  },
+  {
    "commit": "9ea6f050108d67a5588f023fb4cc514aee4ac51a",
    "at": "1798825046",
    "subject": "Absturz beim Botstart behoben und Starttest ergänzt",
