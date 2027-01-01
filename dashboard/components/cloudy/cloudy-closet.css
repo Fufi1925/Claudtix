@@ -14,15 +14,14 @@
   --cw-accent: #99c4ff;
   --cw-accent-ink: #081b34;
   --cw-red: #ffa4a6;
-  --cw-small-sky: url("/images/cloudy-wardrobe/atlanta-1200.webp");
-  --cw-large-sky: url("/images/cloudy-wardrobe/atlanta-2304.webp");
-  --cw-bank: url("/images/cloudy-wardrobe/portal-dusk.webp");
+  --cw-small-sky: url("/images/cloudy-wardrobe/noaa-1200.webp");
+  --cw-large-sky: url("/images/cloudy-wardrobe/noaa-1804.webp");
+  --cw-sky-light: saturate(.62) brightness(.76);
+  --cw-window-light: saturate(.58) brightness(1.13);
   --cw-island: url("/images/cloudy-wardrobe/island-dusk.webp");
   --cw-sky-position: 52% 43%;
   --cw-glow: rgb(225 217 255 / .18);
   --cw-haze: #637594;
-  --cw-recess: #20233d;
-  --cw-sill: #93acae;
   --cw-shadow-ink: #080f2ea1;
   --cw-ease: cubic-bezier(.22,.85,.25,1);
   --cw-shadow: 0 2px 6px #0001, 0 12px 34px #0e14231a;
@@ -49,13 +48,12 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   --cw-red: #ae2130;
   --cw-small-sky: url("/images/cloudy-wardrobe/albury-1200.webp");
   --cw-large-sky: url("/images/cloudy-wardrobe/albury-2304.webp");
-  --cw-bank: url("/images/cloudy-wardrobe/portal-day.webp");
+  --cw-sky-light: saturate(.88);
+  --cw-window-light: saturate(.85) brightness(1.04);
   --cw-island: url("/images/cloudy-wardrobe/island-day.webp");
   --cw-sky-position: 55% 40%;
   --cw-glow: rgb(255 255 255 / .57);
   --cw-haze: #afc8e3;
-  --cw-recess: #526484;
-  --cw-sill: #f9fbff;
   --cw-shadow-ink: #1a284680;
   color-scheme: light;
 }
@@ -99,6 +97,7 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 }
 .ct-user-dashboard .cw-horizon::before {
   content: ""; position: absolute; inset: -2% -4% -148px;
+  filter: var(--cw-sky-light);
   background: var(--cw-photo) var(--cw-sky-position) / cover no-repeat;
   mask-image: linear-gradient(black 80%, transparent 100%);
 }
@@ -120,42 +119,43 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 .ct-user-dashboard .cw-tools { display: flex; }
 .ct-user-dashboard .cw-tools .cw-icon, .ct-user-dashboard .cw-pager .cw-icon { box-shadow: none; background: transparent; border: 0; }
 
-/* Cut the cloud volume into two halves. Only the chosen portal parts as
+/* Two feathered photographic banks frame each opening. Only the chosen portal parts as
    the camera passes through it. The entire shape and label are one button. */
 .ct-user-dashboard .cw-portals { position: absolute; inset: 0; transform-origin: var(--cw-x,50%) var(--cw-y,50%); }
 .ct-user-dashboard .cw-door {
   position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
   top: 31%; width: min(25cqi, calc(var(--cw-room) * .455)); transform: translateX(-50%); border-radius: 48%;
 }
-.ct-user-dashboard .cw-door[data-part="head"] { --cw-tint: #ffce8b; left: 16%; }
-.ct-user-dashboard .cw-door[data-part="body"] { --cw-tint: #a4d9fe; left: 50%; top: 1.8%; width: calc(var(--cw-room) * .32); }
-.ct-user-dashboard .cw-door[data-part="extras"] { --cw-tint: #d7b6ff; left: 84%; }
+.ct-user-dashboard .cw-door[data-part="head"] { --cw-view: 14% 42%; left: 16%; }
+.ct-user-dashboard .cw-door[data-part="body"] { --cw-view: 52% 64%; left: 50%; top: 1.8%; width: calc(var(--cw-room) * .32); }
+.ct-user-dashboard .cw-door[data-part="extras"] { --cw-view: 91% 33%; left: 84%; }
 .ct-user-dashboard .cw-portal {
   position: relative; display: block; width: 100%; aspect-ratio: 4 / 3;
   filter: drop-shadow(0 8px 10px #101e4642);
 }
 .ct-user-dashboard .cw-passage {
-  position: absolute; inset: 20% 17% 18%; border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 90%, var(--cw-sill), var(--cw-tint) 34%,
-    color-mix(in srgb, var(--cw-tint) 44%, var(--cw-recess)) 65%, var(--cw-recess) 96%);
-  box-shadow: inset 0 0 1.4cqi var(--cw-shadow-ink), 0 0 1.6cqi var(--cw-tint);
-}
-.ct-user-dashboard .cw-passage::before {
-  content: ""; position: absolute; inset: 8%; border-radius: inherit;
-  border: 1px solid #fff9; box-shadow: 0 0 5px #fff, inset 0 0 7px var(--cw-tint);
+  position: absolute; inset: 9% 18% 11%; border-radius: 50% 50% 36% 36% / 56% 56% 30% 30%;
+  background: var(--cw-small-sky) var(--cw-view) / 208% auto no-repeat;
+  filter: var(--cw-window-light);
+  box-shadow: inset 0 1px 2px #ffffff95, inset 0 -12px 24px #26314a38, 0 0 18px #e6edff44;
 }
 .ct-user-dashboard .cw-passage::after {
-  content: ""; position: absolute; inset: 10%; border-radius: inherit;
-  background: radial-gradient(circle at 15% 34%, #fff 1%, transparent 2%),
-    radial-gradient(circle at 91% 55%, #fffd 1.3%, transparent 2%),
-    radial-gradient(circle at 74% 14%, #fffe 1.2%, transparent 2%),
-    radial-gradient(circle at 19% 73%, #fffb 1.1%, transparent 2%);
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 62%, #f5f8ff70, transparent 70%);
 }
 .ct-user-dashboard .cw-bank {
-  position: absolute; inset: 0; background: var(--cw-bank) center / contain no-repeat;
+  position: absolute; inset: 0; pointer-events: none;
+  background: var(--cw-small-sky) var(--cw-view) / 174% auto no-repeat;
+  filter: var(--cw-window-light);
+  mask-image: radial-gradient(ellipse 29% 42% at 27% 62%, black 22%, transparent 93%),
+    radial-gradient(ellipse 43% 22% at 40% 79%, black 18%, transparent 95%);
 }
-.ct-user-dashboard .cw-west { clip-path: inset(0 49.8% 0 0); }
-.ct-user-dashboard .cw-east { clip-path: inset(0 0 0 50%); }
+.ct-user-dashboard .cw-west { right: 12%; background-position: 76% 38%; }
+.ct-user-dashboard .cw-east {
+  left: 12%; background-position: 20% 46%;
+  mask-image: radial-gradient(ellipse 26% 48% at 74% 53%, black 15%, transparent 95%),
+    radial-gradient(ellipse 46% 25% at 56% 80%, black 12%, transparent 94%);
+}
 .ct-user-dashboard .cw-portal img {
   position: absolute; top: 25%; left: 24%; width: 52%; height: 49%; object-fit: contain;
   filter: drop-shadow(0 5px 5px #0e143a66);

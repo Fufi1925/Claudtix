@@ -176,9 +176,9 @@ Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expa
 Cloudys Schichten, Vorschaubilder und der Himmel liegen unter `dashboard/public/images/cloudy-wardrobe/`. Die beiden Fotos sind auf 1.200 und 2.304 Pixel Breite verkleinert und als WebP gespeichert. Der Browser zeigt den passenden Ausschnitt. Die Fotos behalten ihre jeweilige Lizenz.
 
 - Im Hellmodus siehst du [Small puffy cumulus clouds](https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg) von Thennicke bei Albury, Australien ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
-- Im Dunkelmodus siehst du [Layered Puffy Clouds](https://www.flickr.com/photos/formulanone/26361755528/) von formulanone südlich von Atlanta, USA ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Layered_Puffy_Clouds_%2826361755528%29.jpg)).
+- Im Dunkelmodus siehst du [Cumulus12 - NOAA](https://commons.wikimedia.org/wiki/File:Cumulus12_-_NOAA.jpg) der NOAA (gemeinfrei). Ein dezenter Filter dämpft das Blau. Die drei Portale zeigen unterschiedliche Ausschnitte des jeweiligen Himmels.
 
-Mit `node tools/cloudy_3d/clouds.cjs` renderst du die Portalränder und die Wolke unter Cloudy für beide Lichtstimmungen neu. Die Website bewegt die fertigen Schichten beim Öffnen eines Portals. Sie benötigt dafür keine 3D-Engine.
+Mit `node tools/cloudy_3d/clouds.cjs` renderst du die Wolke unter Cloudy für beide Lichtstimmungen neu. Die Website bewegt die fertigen Schichten beim Öffnen eines Portals. Sie benötigt dafür keine 3D-Engine.
 
 Für einen neuen Hut oder ein neues Outfit ergänze das Modell in `tools/cloudy_3d/model.py` und rendere es anschließend mit diesen Befehlen.
 

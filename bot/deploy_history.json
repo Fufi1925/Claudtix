@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "86fbe93cc68220a06bc2fe721ea8bddf705a29fc",
+   "at": "1798803496",
+   "subject": "Cloudy: Outfit-Leiste und Galeriewechsel animieren",
+   "body": "```diff\n- Die Outfit-Leiste wechselte die Aktionen direkt.\n- Die Galerie ersetzte die Übersicht direkt durch die Detailansicht.\n+ Vorschau und Verwerfen schieben die Aktionen ein und aus. Speichern bestätigt den Wechsel mit einer kurzen Bewegung.\n+ Details kommen von rechts, beim Zurückgehen kehrt die Übersicht von links zurück.\n```\n\nDie ausgehende Seite ist während des Wechsels für Eingaben gesperrt.\nDie Cloudy-Bewegungseinstellungen gelten für beide Übergänge.\nDokumentation, Änderungsprotokoll und Verlauf aktualisiert.\n\nGeprüft mit 79 Tests, ESLint, TypeScript, Sprachprüfung und dem\nKleiderschrank-Browsertest über vier Breiten. Der globale Bewegungstest\nverpasste den mobilen Auftritt auf /team. Das Browserereignis bestätigte\ndie Animation mit 0,45 Sekunden Dauer."
+  },
+  {
    "commit": "11a41c3767f838674d479e9cc9c070670ddbe051",
    "at": "1798802428",
    "subject": "Cloudys Kleiderschrank bekommt echte Wolkenfotos und drei begehbare Wolkenportale",

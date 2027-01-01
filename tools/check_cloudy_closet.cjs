@@ -213,12 +213,12 @@ async function checkClouds(page, day) {
       return { file: new URL(image.src).pathname, width: image.naturalWidth, local: new URL(image.src).origin === location.origin };
     }));
   });
-  const width = await stage.evaluate(node => node.clientWidth < 760 ? 1200 : 2304);
+  const width = await stage.evaluate(node => node.clientWidth < 760) ? 1200 : day ? 2304 : 1804;
   const light = day ? 'day' : 'dusk';
-  const names = [(day ? 'albury-' : 'atlanta-') + width, 'portal-' + light, 'island-' + light];
+  const names = [(day ? 'albury-' : 'noaa-') + width, (day ? 'albury-' : 'noaa-') + 1200, 'island-' + light];
   assert.deepEqual(images.map(img => img.file), names.map(name => '/images/cloudy-wardrobe/' + name + '.webp'));
   assert(images.every(img => img.local), 'the sky and both volumes load locally');
-  assert.deepEqual(images.map(img => img.width), [width, 640, 1120]);
+  assert.deepEqual(images.map(img => img.width), [width, 1200, 1120]);
   assert.equal(await stage.locator('.cw-door .cw-passage').count(), 3);
   assert.equal(await stage.locator('.cw-door .cw-bank').count(), 6);
 }
@@ -234,11 +234,11 @@ async function checkCredits(page, en = false) {
   assert.deepEqual(await dialog.locator('a').evaluateAll(nodes => nodes.map(a => a.href)), [
     'https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg',
     'https://creativecommons.org/licenses/by-sa/4.0/',
-    'https://www.flickr.com/photos/formulanone/26361755528/',
-    'https://creativecommons.org/licenses/by-sa/2.0/',
+    'https://commons.wikimedia.org/wiki/File:Cumulus12_-_NOAA.jpg',
+    'https://commons.wikimedia.org/wiki/Template:PD-USGov-NOAA',
   ]);
   assert.match(await dialog.textContent(), /Thennicke/);
-  assert.match(await dialog.textContent(), /formulanone/);
+  assert.match(await dialog.textContent(), /NOAA/);
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
   assert(await info.evaluate(node => node === document.activeElement), 'credits restore focus');

@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "cloudy-photo-portals",
+    label: "Channel Log · Cloudy’s sky",
+    summary: "Cloudy’s wardrobe has a new night sky and three cloud windows.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} A window into the clouds" },
+      { type: "text", text: "Open https://cloudtix.vercel.app/dashboard/cloudy to see three different views of the sky. In dark mode, silver edges catch the light on clouds photographed by NOAA." },
+    ],
+  },
+  {
     id: "cloudy-wardrobe-slides",
     label: "Channel Log · Cloudy’s outfit transitions",
     summary: "Preview a random look and browse your saved outfits.",

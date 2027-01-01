@@ -39,11 +39,11 @@ function Portal({ thumb }: { thumb: string }) {
 const PHOTOS = [
   {
     theme: { de: "Hellmodus", en: "Light mode" }, title: "Small puffy cumulus clouds", author: "Thennicke",
-    source: "https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg", license: "4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg", license: "https://creativecommons.org/licenses/by-sa/4.0/", publicDomain: false,
   },
   {
-    theme: { de: "Dunkelmodus", en: "Dark mode" }, title: "Layered Puffy Clouds", author: "formulanone",
-    source: "https://www.flickr.com/photos/formulanone/26361755528/", license: "2.0",
+    theme: { de: "Dunkelmodus", en: "Dark mode" }, title: "Cumulus12 - NOAA", author: "NOAA",
+    source: "https://commons.wikimedia.org/wiki/File:Cumulus12_-_NOAA.jpg", license: "https://commons.wikimedia.org/wiki/Template:PD-USGov-NOAA", publicDomain: true,
   },
 ] as const;
 
@@ -56,15 +56,15 @@ function PhotoCredits({ language, onClose }: { language: 0 | 1; onClose: () => v
           <section key={photo.title}>
             <h3>{language ? photo.theme.en : photo.theme.de}</h3>
             <a href={photo.source} lang="en" data-no-translate target="_blank" rel="noopener noreferrer">{photo.title}</a>
-            <p data-no-translate>© {photo.author}</p>
-            <a href={"https://creativecommons.org/licenses/by-sa/" + photo.license + "/"} target="_blank" rel="noopener noreferrer">
-              CC BY-SA {photo.license}
+            <p data-no-translate>{!photo.publicDomain && "© "}{photo.author}</p>
+            <a href={photo.license} target="_blank" rel="noopener noreferrer">
+              {photo.publicDomain ? (language ? "Public domain" : "Gemeinfrei") : "CC BY-SA 4.0"}
             </a>
           </section>
         ))}
         <p>{language
-          ? "Both photos are resized, converted to WebP and cropped to fit your screen. The original licences apply."
-          : "Beide Fotos sind verkleinert und als WebP gespeichert. Der Bildausschnitt passt sich dem Bildschirm an. Es gelten die jeweiligen Originallizenzen."}</p>
+          ? "Both photos are resized, converted to WebP and cropped to fit your screen. The sky and portals use colour filters and soft masks."
+          : "Beide Fotos sind verkleinert und als WebP gespeichert. Der Bildausschnitt passt sich dem Bildschirm an. Farbfilter und weiche Masken passen Himmel und Portale an."}</p>
       </div>
     </ClosetDialog>
   );
