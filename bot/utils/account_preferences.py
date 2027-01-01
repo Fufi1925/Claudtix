@@ -191,6 +191,10 @@ def update_outfits(user_id: str, data: dict[str, Any]) -> dict[str, Any]:
     with _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         entries = _gallery(conn, uid)
+        if op in ("create", "edit") and any(
+            entry["id"] != data.get("id") and entry["look"] == look for entry in entries
+        ):
+            raise OutfitConflict
         if op == "create":
             if len(entries) >= GALLERY_LIMIT:
                 raise GalleryFull("Die Galerie ist voll.")

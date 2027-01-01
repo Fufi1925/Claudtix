@@ -36,7 +36,7 @@ Mit **Animationen → Reduziert** bleibt Cloudys Mimik erhalten. Die Wolken steh
 1. Öffne das Wolkenportal **Kopf**, **Körper** oder **Extras**. Auf dem Handy kannst du durch die Bereiche wischen. Mit der Pausentaste hältst du die Bewegung der Wolken, der Kamera und von Cloudy an.
 2. Tippe auf ein Teil. Du siehst es sofort an Cloudy. Unter **Körper** wechselst du zwischen **Kleidung** und **Farben**. Du kannst mehrere Extras kombinieren. Die Pfeile blättern durch die Regale.
 3. Mit **Anziehen** übernimmt Cloudy den Look. **Zurück** oder `Escape` beendet die Anprobe und stellt die Auswahl vor dem Öffnen des Schranks wieder her.
-4. Über **Outfit speichern** gibst du der Kombination einen Namen mit bis zu 40 Zeichen. Cloudy behält dabei seinen getragenen Look. In deinem Konto ist Platz für 50 Outfits.
+4. Über **Outfit speichern** gibst du der Kombination einen Namen mit bis zu 40 Zeichen. Cloudy behält dabei seinen getragenen Look. In deinem Konto ist Platz für 50 Outfits. Wenn Farbe, Hut, Kleidung und alle Extras zu einem gespeicherten Outfit passen, steht unten sein Name. Das gilt auch beim Import eines Codes. **Outfit speichern** bleibt gesperrt, bis du ein Teil änderst. Über **Meine Outfits → Bearbeiten** kannst du den vorhandenen Look umbenennen.
 
 Unter **Meine Outfits** schiebst du mit einem Tipp auf einen Look die Liste nach links. Über den Zurück-Pfeil kommst du wieder zur Liste. Mit der Pausentaste im Schrank wechselst du sofort zwischen den Ansichten.
 

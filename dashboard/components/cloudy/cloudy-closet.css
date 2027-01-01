@@ -18,6 +18,7 @@
   --cw-large-sky: url("/images/cloudy-wardrobe/noaa-1804.webp");
   --cw-sky-light: saturate(.62) brightness(.76);
   --cw-window-light: saturate(.58) brightness(1.13);
+  --cw-cloud-light: brightness(.79) saturate(.58) contrast(1.09) drop-shadow(0 -3px 7px #cddfff45) drop-shadow(0 10px 14px #070d2699);
   --cw-island: url("/images/cloudy-wardrobe/island-dusk.webp");
   --cw-sky-position: 52% 43%;
   --cw-glow: rgb(225 217 255 / .18);
@@ -50,6 +51,7 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   --cw-large-sky: url("/images/cloudy-wardrobe/albury-2304.webp");
   --cw-sky-light: saturate(.88);
   --cw-window-light: saturate(.85) brightness(1.04);
+  --cw-cloud-light: drop-shadow(0 10px 12px #16224c30);
   --cw-island: url("/images/cloudy-wardrobe/island-day.webp");
   --cw-sky-position: 55% 40%;
   --cw-glow: rgb(255 255 255 / .57);
@@ -192,7 +194,7 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   position: absolute; left: 50%; top: 82.6%; width: 100%; aspect-ratio: 7 / 2;
   transform: translate(-50%, -46%);
   background: var(--cw-island) center / contain no-repeat;
-  filter: drop-shadow(0 10px 12px #16224c30);
+  filter: var(--cw-cloud-light);
 }
 .ct-user-dashboard .cw-island::after {
   content: ""; position: absolute; inset: 24% 14% 30%;
@@ -318,6 +320,13 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   display: block; width: 100%; min-width: 0; min-height: 48px; font: inherit; font-size: 1rem; font-weight: 450;
   color: var(--cw-text); background: var(--cw-tile); border: 1px solid var(--cw-line); border-radius: 14px;
   padding: 10px 12px; scroll-margin-block: 90px;
+}
+html[data-theme="light"] .ct-user-dashboard .cw-stage .cw-gallery .cw-form input {
+  color-scheme: light; background: #fff !important; color: var(--cw-text) !important;
+  -webkit-text-fill-color: currentColor; caret-color: currentColor;
+}
+html[data-theme="light"] .ct-user-dashboard .cw-gallery .cw-form input::placeholder {
+  color: #576579; opacity: 1;
 }
 .ct-user-dashboard .cw-form input[aria-invalid="true"] { border-color: var(--cw-red); }
 .ct-user-dashboard .cw-form small { font-size: .875rem; color: var(--cw-muted); }

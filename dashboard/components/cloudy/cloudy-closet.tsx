@@ -5,10 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, Dices, GalleryVerticalEnd, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { CLOUDY_DEFAULT_LOOK, randomCloudyLook, sameCloudyLook, type CloudyLook } from "@/lib/cloudy-accessories";
 import { CLOSET_ITEMS, CLOSET_PAGE, closetImage, closetPage, type ClosetPart, type ClosetShelf } from "@/lib/cloudy-closet";
-import { describeLook, type SavedOutfit } from "@/lib/cloudy-gallery";
+import { describeLook, type OutfitGallery, type SavedOutfit } from "@/lib/cloudy-gallery";
 import type { CloudyMotion } from "@/lib/cloudy-session";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyClosetFigure } from "./cloudy-closet-figure";
@@ -113,6 +114,20 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
   const entry = useRef<{ id: ClosetPart; look: CloudyLook | null } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const look = draft ?? accessories;
+  const [gallery, setGallery] = useState<OutfitGallery | null>(null);
+  useEffect(() => {
+    if (!userId || !ready || modal) return;
+    let live = true;
+    const refresh = () => {
+      api.getCloudyOutfits(userId).then(result => {
+        if (live) setGallery(result);
+      }).catch(() => { /* The save dialog retries before accepting a write. */ });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { live = false; window.removeEventListener("focus", refresh); };
+  }, [userId, ready, modal]);
+  const duplicate = gallery?.outfits.find(item => item.id !== editing?.id && sameCloudyLook(item.look, look));
   const changed = !sameCloudyLook(look, accessories);
   const locked = !ready || saving;
   const items = CLOSET_ITEMS[shelf];
@@ -299,6 +314,7 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
               animate={{ opacity: 1, y: 0 }} transition={timing}>
             <strong>{!ready ? t("Cloudy lädt …", "Loading Cloudy…")
               : saving ? t("Wird angezogen …", "Changing…")
+              : duplicate ? <bdi>{duplicate.name}</bdi>
               : editing ? t("Bearbeiten · ", "Editing · ") + editing.name
               : changed ? t("Vorschau", "Preview") : t("Aktueller Look", "Current look")}</strong>
             {ready && <span>{describeLook(look, l)}</span>}
@@ -310,7 +326,7 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
           {!part && (changed || editing) && <motion.button key="cancel" {...actionMotion} type="button" className="cw-icon" aria-label={cancelLabel} title={cancelLabel}
             onClick={() => { setEditing(null); leave(null); }}><X size={19} aria-hidden /></motion.button>}
           <motion.button key="save" layout={animate ? "position" : false} transition={timing} type="button" className={editing || !changed ? "cw-button cw-primary" : "cw-button"}
-            disabled={locked || !userId} aria-haspopup="dialog" onClick={() => setModal("save")}>
+            disabled={locked || !userId || !!duplicate} aria-haspopup="dialog" onClick={() => setModal("save")}>
             <span className="cw-saved-icon"><Bookmark size={17} aria-hidden /></span>{editing ? t("Änderungen sichern", "Save changes") : t("Outfit speichern", "Save outfit")}
           </motion.button>
           {!editing && changed && <motion.button key="wear" {...actionMotion} type="button" className="cw-button cw-primary" disabled={locked} onClick={() => void wear()}>
@@ -320,7 +336,7 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
         </div>
       </motion.div>
       {modal === "photos" && <PhotoCredits language={l} onClose={() => setModal(null)} />}
-      {userId && modal && modal !== "photos" && <CloudyOutfits animate={animate} userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
+      {userId && modal && modal !== "photos" && <CloudyOutfits onGallery={setGallery} animate={animate} userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
         onClose={() => setModal(null)} onEditConflict={() => setEditing(null)}
         onSaved={() => {
           setSaved(count => count + 1);

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a5dcc42e08b7c5491a9e5ac13dfdc0a05b6a1da9",
+   "at": "1798804194",
+   "subject": "Cloudy: Fotofenster und silberne Wolken im Dunkelmodus",
+   "body": "```diff\n- Ein gerenderter Wolkenring mit farbigem Licht umgab jedes Portal.\n- Im Dunkelmodus lag das Foto aus Atlanta hinter Cloudy.\n+ Drei Fotofenster öffnen sich zwischen weich ausgeblendeten Wolken.\n+ Das NOAA-Foto mit gedämpftem Blau bildet den dunklen Himmel.\n```\n\nDie Fenster nutzen lokale Ausschnitte des jeweiligen Himmels mit eigener\nHelligkeit. Bildnachweise, Anleitung, Channel Log und Browserprüfungen\nfolgen der neuen Bildauswahl. Cloudys Standfläche bleibt erhalten.\n\n79 Tests, ESLint und Sprachprüfung bestanden. Anziehen, Neuladen und\nBewegung im Kleiderschrank im Browser geprüft."
+  },
+  {
    "commit": "86fbe93cc68220a06bc2fe721ea8bddf705a29fc",
    "at": "1798803496",
    "subject": "Cloudy: Outfit-Leiste und Galeriewechsel animieren",

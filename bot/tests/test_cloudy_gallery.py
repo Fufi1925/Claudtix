@@ -19,8 +19,8 @@ class GalleryTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.enterContext(patch.object(store, "DB_PATH", str(Path(tmp.name) / "account.db")))
 
-    def create(self, name="Wolke"):
-        return store.update_outfits("1", dict(op="create", name=name, look=LOOK))["outfits"][0]
+    def create(self, name="Wolke", look=LOOK):
+        return store.update_outfits("1", dict(op="create", name=name, look=look))["outfits"][0]
 
     def test_create_edit_favorite_delete_does_not_equip(self):
         self.assertEqual(store.get_outfits("1")["outfits"], [])
@@ -67,9 +67,24 @@ class GalleryTests(unittest.TestCase):
                 store.update_outfits("1", data)
         self.assertEqual(store.get_outfits("1")["outfits"], [])
 
+    def test_duplicates_are_account_scoped_and_atomic(self):
+        with ThreadPoolExecutor(4) as pool:
+            writes = [pool.submit(self.create, str(i)) for i in range(4)]
+        self.assertEqual(sum(isinstance(job.exception(), store.OutfitConflict) for job in writes), 3)
+        first, = store.get_outfits("1")["outfits"]
+        store.update_outfits("2", dict(op="create", name="Kopie", look=LOOK))
+        edit = dict(op="edit", id=first["id"], revision=1, name="Neu", look=LOOK)
+        store.update_outfits("1", edit)
+        other = self.create(look=dict(LOOK, bow=False))
+        with self.assertRaises(store.OutfitConflict):
+            store.update_outfits("1", dict(edit, id=other["id"]))
+        self.assertEqual(len(store.get_outfits("1")["outfits"]), 2)
+
     def test_parallel_saves_and_stale_edit(self):
         with ThreadPoolExecutor(4) as pool:
-            list(pool.map(self.create, [str(i) for i in range(10)]))
+            list(pool.map(lambda i: self.create(str(i), dict(LOOK, **{
+                key: bool(i & (1 << bit)) for bit, key in enumerate(("bow", "glasses", "moustache", "balloon"))
+            })), range(10)))
         entries = store.get_outfits("1")["outfits"]
         self.assertEqual(len({item["name"] for item in entries}), 10)
         change = dict(op="favorite", id=entries[3]["id"], revision=1, favorite=True)
@@ -85,7 +100,7 @@ class GalleryTests(unittest.TestCase):
         with patch.object(store, "GALLERY_LIMIT", 1):
             item = self.create()
             with self.assertRaises(store.GalleryFull):
-                self.create()
+                self.create(look=dict(LOOK, bow=False))
             self.assertEqual(store.get_outfits("1")["outfits"], [item])
         self.assertEqual(store.get("1")["theme"], "light")
         with sqlite3.connect(store.DB_PATH) as db:

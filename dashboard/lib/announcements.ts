@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "cloudy-known-outfits",
+    label: "Channel Log · Saved outfit names",
+    summary: "Cloudy recognises outfits already in your wardrobe.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Find a familiar outfit" },
+      { type: "text", text: "Try a look or enter a code at https://cloudtix.vercel.app/dashboard/cloudy. If the outfit is already yours, its name appears below Cloudy. Change a piece to save a new look, or rename it under **My outfits**." },
+      { type: "text", text: "The code field stays light in light mode. In dark mode, the cloud beneath Cloudy picks up the silver light of the sky." },
+    ],
+  },
+  {
     id: "cloudy-photo-portals",
     label: "Channel Log · Cloudy’s sky",
     summary: "Cloudy’s wardrobe has a new night sky and three cloud windows.",

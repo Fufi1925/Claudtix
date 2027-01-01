@@ -5,7 +5,7 @@ import { Check, ChevronRight, Copy, Heart, Import, Pencil, Share, Trash2 } from 
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import type { CloudyLook } from "@/lib/cloudy-accessories";
+import { sameCloudyLook, type CloudyLook } from "@/lib/cloudy-accessories";
 import { describeLook, outfitCode, parseOutfitCode, type OutfitChange, type OutfitGallery, type SavedOutfit } from "@/lib/cloudy-gallery";
 import { ClosetDialog } from "./cloudy-closet-dialog";
 import { OutfitLayers } from "./cloudy-closet-figure";
@@ -19,6 +19,7 @@ type Props = {
   editing: SavedOutfit | null;
   onClose: () => void;
   onEditConflict: () => void;
+  onGallery: (gallery: OutfitGallery) => void;
   onSaved: () => void;
   onPreview: (look: CloudyLook, edit?: SavedOutfit) => void;
 };
@@ -46,7 +47,7 @@ function Portrait({ look }: { look: CloudyLook }) {
 }
 
 /** Names and favourites stay in the account. Only the catalogue choices are shared. */
-export function CloudyOutfits({ animate, userId, initial, look, editing, onClose, onEditConflict, onSaved, onPreview }: Props) {
+export function CloudyOutfits({ onGallery, animate, userId, initial, look, editing, onClose, onEditConflict, onSaved, onPreview }: Props) {
   const de = useLanguage().language === "de";
   const l = de ? 0 : 1;
   const t = (german: string, english: string) => de ? german : english;
@@ -64,6 +65,8 @@ export function CloudyOutfits({ animate, userId, initial, look, editing, onClose
   const [favorites, setFavorites] = useState(false);
   const active = gallery?.outfits.find(item => item.id === selected);
   const imported = parseOutfitCode(code);
+  const duplicate = gallery?.outfits.find(item => item.id !== editing?.id && sameCloudyLook(item.look, look));
+  const knownImport = imported && gallery?.outfits.find(item => sameCloudyLook(item.look, imported));
   const title = {
     list: t("Meine Outfits", "My outfits"),
     save: editing ? t("Outfit bearbeiten", "Edit outfit") : t("Outfit speichern", "Save outfit"),
@@ -86,15 +89,14 @@ export function CloudyOutfits({ animate, userId, initial, look, editing, onClose
     (node.querySelector<HTMLElement>(".cw-page:not([inert]) [data-start]") ?? node.querySelector("h2"))?.focus({ preventScroll: true });
   }, [view]);
   useEffect(() => {
-    if (initial !== "list" && !attempt) return;
     let live = true;
     api.getCloudyOutfits(userId).then(result => {
-      if (live) { setGallery(result); setError(""); }
+      if (live) { setGallery(result); onGallery(result); setError(""); }
     }).catch(() => {
       if (live) setError(de ? "Deine Outfits konnten nicht geladen werden." : "Couldn’t load your outfits.");
     });
     return () => { live = false; };
-  }, [userId, initial, attempt, de]);
+  }, [userId, attempt, de, onGallery]);
 
   const change = async (action: OutfitChange) => {
     if (busy) return;
@@ -102,7 +104,7 @@ export function CloudyOutfits({ animate, userId, initial, look, editing, onClose
     try {
       const result = await api.changeCloudyOutfit(userId, action);
       if (!dialog.current?.open) return;
-      setGallery(result);
+      setGallery(result); onGallery(result);
       if (action.op === "create" || action.op === "edit") {
         toast.success(t("Outfit gespeichert.", "Outfit saved."));
         onSaved();
@@ -191,20 +193,21 @@ export function CloudyOutfits({ animate, userId, initial, look, editing, onClose
 
         {view === "save" && <form className="cw-form" onSubmit={event => {
           event.preventDefault();
-          if (!valid || busy || conflict) return;
+          if (!gallery || duplicate || !valid || busy || conflict) return;
           void change(editing
             ? { op: "edit", id: editing.id, revision: editing.revision, name: trimmed, look }
             : { op: "create", name: trimmed, look });
         }}>
           <Portrait look={look} />
           <p className="cw-caption">{describeLook(look, l)}</p>
+          {duplicate && <p role="status"><bdi>{duplicate.name}</bdi></p>}
           <label>{t("Outfitname", "Outfit name")}
             <input data-start required dir="auto" value={name} onChange={event => setName(event.target.value)} autoComplete="off"
               maxLength={80} aria-describedby="cw-name-help" aria-invalid={name.length > 0 && !valid} disabled={busy} />
           </label>
           <small id="cw-name-help">{t("Bis zu 40 Zeichen. Speichern ändert den getragenen Look nicht.", "Up to 40 characters. Saving won’t change what Cloudy wears.")}</small>
           {name.length > 0 && !valid && <p role="status">{t("Gib einen Namen mit 1 bis 40 Zeichen ohne Steuerzeichen ein.", "Enter 1 to 40 characters without control characters.")}</p>}
-          <button type="submit" className="cw-button cw-primary" disabled={busy || !valid || conflict}>
+          <button type="submit" className="cw-button cw-primary" disabled={!gallery || !!duplicate || busy || !valid || conflict}>
             {busy ? t("Speichert …", "Saving…") : t("Speichern", "Save")}
           </button>
         </form>}
@@ -216,7 +219,7 @@ export function CloudyOutfits({ animate, userId, initial, look, editing, onClose
           </label>
           {!code && <p>{t("Füge hier einen Code aus einem anderen Kleiderschrank ein.", "Paste a code shared from another wardrobe.")}</p>}
           {code && !imported && <p role="status">{t("Der Code ist unvollständig oder ungültig.", "The code is incomplete or invalid.")}</p>}
-          {imported && <><Portrait look={imported} /><p className="cw-caption" role="status">{describeLook(imported, l)}</p></>}
+          {imported && <><Portrait look={imported} /><p className="cw-caption" role="status">{knownImport ? <bdi>{knownImport.name}</bdi> : describeLook(imported, l)}</p></>}
           <button type="submit" className="cw-button cw-primary" disabled={!imported}>{t("Anprobieren", "Try on")}</button>
         </form>}
 
