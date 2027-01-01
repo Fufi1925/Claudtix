@@ -4,12 +4,16 @@
 
 ## Hinweis des Bots: Logging cog not found.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: Das Protokoll-Modul ist gerade nicht geladen.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Protokolle
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
@@ -19,12 +23,16 @@
 
 ## Meldung: Die Kategorie … braucht ein Objekt.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: Diesen Kanal gibt es nicht mehr.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -34,6 +42,8 @@
 
 ## Meldung: Diesen Kanal gibt es nicht.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
@@ -42,12 +52,16 @@
 
 ## Meldung: Für „…“ ist kein Kanal gesetzt.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: Höchstens 86400 Sekunden (ein Tag).
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -57,6 +71,8 @@
 
 ## Meldung: Keine gültige Kanal-ID.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
@@ -65,12 +81,16 @@
 
 ## Meldung: Unbekannte Kategorie: …
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: Unbekannte Protokollquelle.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Protokolle
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
@@ -80,6 +100,8 @@
 
 ## Meldung: „…“ hat keinen eigenen Schalter — leere stattdessen den Kanal.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
@@ -87,12 +109,16 @@
 
 ## Meldung: „…“ muss eine Liste sein.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: „…“ wurde auf diesem Server noch nie eingerichtet. Stelle es einmal auf seiner eigenen Seite ein. (…)
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.

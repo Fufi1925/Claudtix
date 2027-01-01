@@ -540,7 +540,8 @@ REMOVED = ['bot/cogs/commands/emergency.py']
 FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/commands/jail.py',
           'bot/api/routes/extras.py', 'bot/utils/extras_store.py']
 BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd31bc61a6732fd906',
-          '0d9e57f81a81f95c60c6bfdaf96b243f82a036e4']
+          '0d9e57f81a81f95c60c6bfdaf96b243f82a036e4', '84c4c4b2b1cca7c867ae77fd8cbf0fcb037116f0',
+          '7b5ebac09c1ba9e1aaeb0ef072babfe7c25e91c9']
 
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten

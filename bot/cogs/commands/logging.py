@@ -1032,7 +1032,6 @@ class ChannelSelectView(View):
                     )
                     channel_text = channel.mention if channel else "None"
 
-                    from utils.cv2 import CV2
 
                     layout_view = CV2(
                         "Channel Updated",

@@ -4,6 +4,8 @@
 
 ## Protokolle: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Wer hat was gelöscht, wer ist gegangen, wer hat eine Rolle erhalten? Der Bot schreibt es in einen Kanal deiner Wahl.

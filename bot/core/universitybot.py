@@ -325,7 +325,6 @@ class universitybot(commands.AutoShardedBot):
             self.music_bots = MusicBotManager(self)
             self.music_bots.start()
         else:
-            import os
             parent = os.getppid()
 
             async def parent_watchdog():
