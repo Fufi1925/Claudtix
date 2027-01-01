@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "bot-activity-disabled",
+    label: "Channel Log · Bot activity removed",
+    summary: "CloudTIX no longer displays a rotating activity in its Discord profile.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} A cleaner CloudTIX profile" },
+      { type: "text", text: "CloudTIX no longer displays rotating playing, listening or watching activities in its Discord profile. Its online status stays visible." },
+    ],
+  },
+  {
     id: "bio-emojis",
     label: "Channel Log · Four new emojis",
     summary: "Rocket, shield, globe and link in colour.",

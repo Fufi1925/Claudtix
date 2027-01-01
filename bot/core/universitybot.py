@@ -350,7 +350,10 @@ class universitybot(commands.AutoShardedBot):
         self._count_failed_slash_commands()
         self._install_event_error_reporter()
 
-        self.status_task.start()
+        # Der CloudTIX-Hauptbot zeigt keine Discord-Aktivität im Profil.
+        # Eigene Bots behalten ihre bisherige Statusrotation.
+        if os.getenv("CUSTOM_BOT_GUILD_ID") or os.getenv("CUSTOM_BOT_WORKER") == "true":
+            self.status_task.start()
         self.np_refresh_task.start()
         from utils import voice_restart
         self._voice_restart_task = asyncio.create_task(voice_restart.restore(self), name="voice-restart-restore")
