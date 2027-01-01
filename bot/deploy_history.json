@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b4957d1ad56cd35dceaa3eaa9788a6fb80968b19",
+   "at": "1798844614",
+   "subject": "Größere Designbilder für den CloudTIX-Inhaber erlauben",
+   "body": "Die Discord-ID 1033826242270609449 kann im Design bis zu 50 MB große Logos und Banner auswählen. Der Upload überträgt die Bilder in signiert zugeordneten Teilen; für andere Konten bleiben 8 MB. Discord prüft das Bild beim Anwenden weiterhin selbst.\n\nGeprüft: gezielter Upload-Test mit 9 und 50 MB, Ablehnung über 50 MB und manipulierter Identität; TypeScript und Übersetzungsprüfung. Der bestehende Design-Test scheitert an einem bereits auf dem Ausgangsstand fehlenden Navigationsvertrag.\n\n```diff\n- Designbilder waren für alle Konten auf 8 MB begrenzt.\n+ Der CloudTIX-Inhaber kann Logos und Banner bis 50 MB auswählen; für andere Konten bleiben 8 MB.\n+ Große Bilder werden in Teilen übertragen und an die signierte Discord-Identität gebunden.\n```"
+  },
+  {
    "commit": "8e7261eefd7e7c14f5c43cc6c5eaa2867f2164f3",
    "at": "1798837589",
    "subject": "Eigene Bots von Grund auf neu: klare Zuständigkeit, geprüftes Umschalten, neue Seiten",
