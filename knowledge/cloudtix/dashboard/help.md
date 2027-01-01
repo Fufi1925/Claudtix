@@ -18,7 +18,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Close dialog
 - Die Support-Anfrage wurde abgelehnt.
   - The support request was rejected.
-- Supportfall geschlossen. Der Support-Zugriff wurde entzogen.
+- Supportfall geschlossen. Der Supportzugriff wurde entzogen.
   - Support case closed. Support access has been revoked.
 - Nachricht gesendet.
   - Message sent.
@@ -26,8 +26,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - YOUR SERVER / HELP
 - Hilfe & Support
   - Help & support
-- Finde Antworten, richte deinen Server ein und behalte persönliche Support-Freigaben im Blick.
-  - Find answers, set up your server and track personal support authorizations.
+- Finde Antworten, richte deinen Server ein und behalte Supportfreigaben im Blick.
+  - Find answers, set up your server and keep track of support approvals.
 - Discord-Support
   - Discord support
 - Hilfe-Bereiche
@@ -48,10 +48,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Server settings
 - Grundlagen und Bot-Konfiguration verwalten.
   - Manage the basics and bot configuration.
-- Bot-Logs
+- Bot-Protokolle
   - Bot logs
-- Protokolle und Log-Kanäle konfigurieren.
-  - Configure logs and log channels.
+- Protokolle und Protokollkanäle einrichten.
+  - Set up logs and log channels.
 - Dein Einstieg in CloudTIX
   - Getting started with CloudTIX
 - Drei Schritte, die dir bei der Einrichtung helfen.
@@ -62,15 +62,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - CloudTIX needs access to the relevant channels and the Discord permissions required for its tasks.
 - Module einrichten
   - Set up modules
-- Öffne einen Tab in der Sidebar, aktiviere das Modul und passe seine Einstellungen an.
+- Öffne einen Tab in der Seitenleiste, aktiviere das Modul und passe seine Einstellungen an.
   - Open a tab in the sidebar, enable the module and adjust its settings.
 - Mit AutoMod starten
   - Get started with AutoMod
 - Speichern & nachvollziehen
   - Save & track
-- Speichere deine Änderungen. Prüfe bei Problemen die angezeigten Hinweise und die Bot-Logs.
-  - Save your changes. If you encounter problems, check the displayed hints and bot logs.
-- Noch keine Lösung gefunden?
+- Speichere deine Änderungen. Prüfe bei Problemen die Hinweise und die Bot-Protokolle.
+  - Save your changes. If something goes wrong, check the notes shown and the bot logs.
+- Keine Lösung gefunden?
   - Still need a solution?
 - Schicke uns im Discord-Support die Server-ID, das betroffene Modul und die Fehlermeldung. So können wir das Problem schneller einordnen.
   - Send your server ID, affected module and error message to Discord support. This helps us understand the issue faster.
@@ -87,7 +87,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Support öffnen
   - Open support
 - Häufige Fragen
-  - Frequently Asked Questions
+  - Frequently asked questions
 - Antworten auf typische Fragen zu Einrichtung und Zugriff.
   - Answers to common questions about setup and access.
 - Hilfe durchsuchen
@@ -126,10 +126,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Support cases could not be loaded
 - Erneut laden
   - Reload
-- Support-Freigaben sind Sache des Serverinhabers
-  - The server owner manages support authorizations
-- Du kannst die Hilfe und den Discord-Support nutzen. Supportfälle und Freigaben werden vom Serverinhaber verwaltet.
-  - You can use help and Discord support. Support cases and permissions are managed by the server owner.
+- Supportfreigaben verwaltet der Serverinhaber
+  - The server owner manages support approvals
+- Du kannst die Hilfe und den Discord-Support nutzen. Supportfälle und Freigaben verwaltet der Serverinhaber.
+  - You can use the help pages and Discord support. Support cases and approvals are managed by the server owner.
 - Ablehnen
   - Reject
 - Annehmen
@@ -159,7 +159,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Schließe den Fall, wenn die Hilfe beendet ist. Die Support-Freigabe endet sofort.
   - Close the case when support is finished. Support access ends immediately.
 - Was die Freigabe bedeutet
-  - What authorization means
+  - What approval means
 - Server-Dashboard & Diagnosen
   - Server dashboard & diagnostics
 - Der zugewiesene Supporter kann die Servereinstellungen einsehen und Probleme untersuchen.
@@ -173,12 +173,12 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Die Vergabe von Dashboard-Zugriff und Inhaber-Bereiche bleiben geschützt.
   - Dashboard access management and owner sections remain protected.
 - Eine Support-Freigabe vergibt keine Discord-Rolle.
-  - Support authorization does not assign a Discord role.
+  - Support approval does not assign a Discord role.
 - Der Supporter erhält durch diese Anfrage keinen Dashboard-Zugriff. Prüfe seine Nachricht, bevor du entscheidest.
   - This request does not grant the support agent dashboard access. Review their message before deciding.
 - Abbrechen
   - Cancel
-- Support-Zugriff freigegeben
+- Supportzugriff freigegeben
   - Support access granted
 - Zu den Supportfällen
   - Go to support cases

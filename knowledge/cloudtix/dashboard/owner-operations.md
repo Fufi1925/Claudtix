@@ -22,25 +22,25 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Change history
 - Bitte Eingaben zuerst speichern oder verwerfen.
   - Save or discard your input first.
-- Diese Konsole gehört zum offiziellen Support-Server.
+- Diese Konsole gehört zum offiziellen Supportserver.
   - This console belongs to the official support server.
-- Owner-Konsole wird geladen …
-  - Loading owner console …
-- Owner-Konsole nicht verfügbar
+- Inhaber-Konsole wird geladen …
+  - Loading owner console…
+- Inhaber-Konsole nicht verfügbar
   - Owner console unavailable
 - Erneut laden
   - Reload
 - Supportfälle aktualisieren
   - Refresh support cases
-- Owner-Konsole
+- Inhaber-Konsole
   - Owner console
-- Offizieller Support-Server
+- Offizieller Supportserver
   - Official support server
 - System prüfen. Fehler bearbeiten. Änderungen nachvollziehen.
   - Check the system. Handle errors. Track changes.
-- Bereiche der Owner-Konsole
+- Bereiche der Inhaber-Konsole
   - Owner console sections
-- Globale Änderungen sind ausschließlich für konfigurierte Owner verfügbar.
+- Globale Änderungen sind nur für eingetragene Inhaber verfügbar.
   - Global changes are only available to configured owners.
 - Systemzustand
   - System Health
@@ -50,12 +50,12 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Duration
 - Verwendete Befehle
   - Commands used
-- Letzter Heartbeat
+- Letztes Lebenszeichen
   - Last heartbeat
-- Letztes Backup
+- Letzte Sicherung
   - Last backup
 - Aktuelle Instanz und Veröffentlichungsstand
-  - Current instance and deployment status
+  - Current instance and deployment version
 - Instanz
   - Instance
 - Commit
@@ -73,7 +73,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Who changed what?
 - Privater Fehlerkanal
   - Private error channel
-- Automatische Fehlerberichte und Entwickler-Threads im Support-Server
+- Automatische Fehlerberichte und Entwickler-Threads auf dem Supportserver
   - Automatic error reports and developer threads in the support server
 - Privaten Textkanal auswählen …
   - Select a private text channel …
@@ -86,7 +86,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Ungespeicherte Änderung
   - Unsaved change
 - Fehlerzentrale
-  - Error center
+  - Error centre
 - Suchen: Fehler-ID, Funktion, Meldung oder Server
   - Search: error ID, feature, message or server
 - ERR-… oder Suchbegriff
@@ -111,7 +111,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Am häufigsten
   - Most frequent
 - Server
-- Erstmals
+- Zuerst gemeldet
   - First reported
 - Zuletzt
   - Last
@@ -149,8 +149,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Copy diagnostics
 - Keine Auffälligkeiten gemeldet
   - No issues reported
-- Incident eröffnen
-  - Open an incident
+- Vorfall eröffnen
+  - Open incident
 - Titel, Auswirkungen und Schweregrad festhalten.
   - Record the title, impact and severity.
 - Titel
@@ -165,21 +165,21 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Which features are affected? What has already been checked?
 - Entwurf verwerfen
   - Discard draft
-- Incident-Verlauf
+- Verlauf der Vorfälle
   - Incident history
-- Die letzten 25 Incidents mit Status und Zeitlinie.
+- Die letzten 25 Vorfälle mit Status und Zeitleiste.
   - The last 25 incidents with their status and timeline.
-- Incidents filtern
+- Vorfälle filtern
   - Filter incidents
 - Offene
   - Open reports
 - Behobene
   - Resolved reports
-- Keine Incidents in diesem Filter
+- Keine Vorfälle in diesem Filter
   - No incidents match this filter
 - Globale Funktionen
   - Global features
-- Aktivierung, Abhängigkeiten und Rollout vor jeder Änderung prüfen.
+- Prüfe vor jeder Änderung Aktivierung, Abhängigkeiten und Rollout.
   - Check activation, dependencies and rollout before each change.
 - Funktion suchen
   - Search features
@@ -194,7 +194,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Deaktiviert
   - Disabled
 - Aktiviert, aber blockiert
-  - Enabled but blocked
+  - Enabled, but blocked
 - Rollout ändern?
   - Change rollout?
 - Keine passenden Funktionen
@@ -210,7 +210,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Diesen Server diagnostizieren
   - Diagnose this server
 - Inhaber
-  - Owners
+  - Owner
 - Mitglieder
   - Members
 - Kanäle / Rollen
@@ -243,15 +243,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Keine Serverplätze belegt.
   - No server slots occupied.
 - Kaufanfragen
-  - Purchase Inquiries
+  - Purchase requests
 - Keine Kaufanfragen.
   - No purchase requests.
 - Supportzugriff
   - Support access
-- Aktuellen Supportfall prüfen und Zugriff bei Bedarf gezielt widerrufen.
+- Aktuellen Supportfall prüfen und Zugriff bei Bedarf widerrufen.
   - Review the current support case and revoke access if necessary.
-- Supporter-ID
-  - Supporter ID
+- ID des Supportmitglieds
+  - Support agent ID
 - Zugriff prüfen
   - Check access
 - Fall
@@ -282,9 +282,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Size
 - Bereiche
   - Sections
-- Die letzten 50 Änderungen an Fehlern, Incidents, Funktionen und Supportzugriffen.
+- Die letzten 50 Änderungen an Fehlern, Vorfällen, Funktionen und Supportzugriffen.
   - The last 50 changes to errors, incidents, features and support access.
-- Aktion, Owner-ID oder Ziel suchen
+- Aktion, Inhaber-ID oder Ziel suchen
   - Search by action, owner ID or target
 - Suchbegriff
   - Search term

@@ -519,6 +519,11 @@ BASES += ['303c468e55bbe62ff0f3eb556b431afc3d73ae73']
 BASES += ['5ff9acf3ea4f6a66e88f211922d9760a876edf24', '02e4dd4402f044df7d526eda214a7435d942fa1d',
           'b3f8e88c1c3b065210a4308fc6ae425ad062cb59']
 
+# Überarbeiteter Übersetzungskatalog und deutsche Slash-Beschreibungen.
+FILES += ['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
+          'bot/utils/self_test_process.py']
+BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b']
+
 # Actions refreshes these three generated files after checkout. Pin only the
 # exact bytes published for 5ff9acf3 (infynix-cpu-5ff9acf3, cpu-update.zip).
 # The corresponding Git trees alone lack the newly generated knowledge pack.

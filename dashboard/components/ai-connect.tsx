@@ -1,4 +1,5 @@
 "use client";
+import { websiteLocale } from "@/lib/i18n/locale";
 import { useRef, useState } from "react";
 import { ConnectTour } from "./connect-tour";
 import { Search, Film, ChevronRight, Copy, Settings2, Check } from "lucide-react";
@@ -472,7 +473,7 @@ export function AIConnect({ guilds, userId }: { userId: string; guilds: Guild[] 
                 {state.history?.length
                   ? state.history.map((item, i) => (
                       <p key={i}>
-                        {new Date(item.at * 1000).toLocaleTimeString()} ·{" "}
+                        {new Date(item.at * 1000).toLocaleTimeString(websiteLocale())} ·{" "}
                         {[item.action,item.module,item.name,item.target].filter(Boolean).join(" · ")} ·{" "}
                         {item.result==="skipped" ? t("Übersprungen","Skipped") : results[item.result] || item.result}
                         {item.verified && <strong> · {t("Überprüft","Verified")}</strong>}

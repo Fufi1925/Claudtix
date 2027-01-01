@@ -14,6 +14,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: You are missing Manage Server
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Actor left the server
@@ -21,6 +22,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The person who requested this left the server
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Actor role too low
@@ -28,6 +30,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Your role is too low
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Already connected
@@ -42,6 +45,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe ist ungültig.
 - Lösung: Prüfe die markierten Felder.
+- Englisch: Name is missing or ambiguous
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Ambiguous title
@@ -56,6 +60,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The bot's role is too low
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Channel access denied
@@ -77,6 +82,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Choose one to eight IDs to undo
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: CloudTIX owner access required for the support server
@@ -91,6 +97,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Im Bot ist ein Fehler aufgetreten.
 - Lösung: Versuche es erneut. Bleibt der Fehler, melde ihn mit Uhrzeit im Ticket.
+- Englisch: The Anti-Nuke exception list was not saved.
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Die Welcome-Einstellungen wurden nicht vollständig gespeichert.
@@ -98,6 +105,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Im Bot ist ein Fehler aufgetreten.
 - Lösung: Versuche es erneut. Bleibt der Fehler, melde ihn mit Uhrzeit im Ticket.
+- Englisch: The welcome settings were not saved completely.
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Different voice channel
@@ -119,6 +127,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe ist ungültig.
 - Lösung: Prüfe die markierten Felder.
+- Englisch: The member list is still incomplete
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Invalid Components V2 layout
@@ -154,6 +163,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Invalid action details
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Invalid banner
@@ -260,6 +270,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
+- Englisch: The previous proposal is still pending
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Proposal expired
@@ -288,6 +299,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
+- Englisch: The role or membership changed since the action
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Server nicht gefunden.
@@ -337,6 +349,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
+- Englisch: Use a ticket panel for forms or check the ticket limits
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Verify interrupted step first
@@ -344,6 +357,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
+- Englisch: Check the interrupted step first
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Voice connection failed
@@ -358,6 +372,7 @@
 - Bereich: KI-Assistent
 - Bedeutung: Zu viele Anfragen in kurzer Zeit.
 - Lösung: Warte kurz und versuche es erneut.
+- Englisch: Wait a moment before the next change
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Assistent
 
 ## Meldung: Workflow changed

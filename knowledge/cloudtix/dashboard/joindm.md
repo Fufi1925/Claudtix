@@ -10,7 +10,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Join DM
 - Die private Nachricht, die neue Mitglieder bekommen.
   - The private message new members receive.
-- Verschickt
+- Gesendet
   - Sent
 - DMs waren zu
   - DMs were closed
@@ -23,7 +23,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Willkommen!
   - Welcome!
 - Farbe
-  - color
+  - Colour
 - Text
 - Fußzeile
   - Footer
@@ -31,27 +31,28 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Optional, small text below.
 - Bild (URL)
   - Image (URL)
-- Knopf (optional)
-  - Button (optional)
+- Button (optional)
 - Beschriftung
-  - Labeling
+  - Label
 - Zu den Regeln
   - To the rules
-- Ein Knopf ohne Link wird nicht angezeigt.
+- Ein Button ohne Link wird nicht angezeigt.
   - A button without a link is not shown.
-- Wann verschickt wird
-  - When it gets sent
-- Bei einem Raid Hunderte DMs zu verschicken ist der schnellste Weg, den Bot bei Discord auffällig zu machen.
+- Wann gesendet wird
+  - When it is sent
+- Hunderte DMs bei einem Raid sind der schnellste Weg, den Bot bei Discord auffällig zu machen.
   - Sending hundreds of DMs during a raid is the fastest way to get the bot flagged by Discord.
 - Verzögerung (Sekunden)
   - Delay (seconds)
 - Verzögerung in Sekunden
   - Delay in seconds
-- Account mindestens X Tage alt
+- Konto mindestens X Tage alt
   - Account at least X days old
+- Mindestalter des Kontos in Tagen
+  - Minimum account age in days
 - Vorschau
   - Preview
 - Noch kein Text.
   - No text yet.
-- Schickt den aktuellen Stand — auch ungespeichert. Kommt nichts an, sind deine eigenen DMs zu.
-  - Sends the current state — including unsaved changes. If nothing arrives, your own DMs are closed.
+- Sendet den aktuellen Stand, auch ungespeichert. Kommt nichts an, sind deine eigenen DMs geschlossen.
+  - Sends the current version, even if it is not saved. If nothing arrives, your own DMs are closed.

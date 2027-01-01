@@ -141,7 +141,7 @@ def test_dashboard_eine_quelle():
 def test_keine_uebersetzung_des_namens():
     linie("3  Der Name wird nicht uebersetzt")
 
-    pfad = os.path.join(DASH, "lib", "i18n", "dom-translations.ts")
+    pfad = os.path.join(DASH, "lib", "i18n", "website-copy.json")
     pruefe("die Tabelle existiert", os.path.isfile(pfad))
     if not os.path.isfile(pfad):
         return
@@ -156,7 +156,7 @@ def test_keine_uebersetzung_des_namens():
     # Und die Bauanweisung fuer die Tabelle auch nicht -- sonst bringt
     # der naechste Lauf des Generators genau das zurueck.
     eintrag = 0
-    for wurzel, _, dateien in os.walk(os.path.join(WURZEL, "tools")):
+    for wurzel, _, dateien in os.walk(os.path.join(WURZEL, "locales")):
         for d in dateien:
             if d.endswith(".json"):
                 p2 = os.path.join(wurzel, d)

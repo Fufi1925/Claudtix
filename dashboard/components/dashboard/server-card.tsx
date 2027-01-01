@@ -13,6 +13,7 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
+import { websiteLocale } from "@/lib/i18n/locale";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -79,7 +80,7 @@ export const ServerCard = ({
             <div className="flex items-center gap-2 bg-slate-800/50 px-4 py-2 rounded-2xl border border-white/5 shadow-inner">
               <Users className="h-4 w-4 text-primary" />
               <span className="text-xs font-black text-slate-200 tabular-nums">
-                {memberCount.toLocaleString()}
+                {memberCount.toLocaleString(websiteLocale())}
               </span>
             </div>
             <div className="flex items-center gap-2 bg-slate-800/50 px-4 py-2 rounded-2xl border border-white/5">

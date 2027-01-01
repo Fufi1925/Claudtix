@@ -8,19 +8,19 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Jail
 - Isolation statt Bann.
-  - Isolation instead of ban.
+  - Isolation instead of a ban.
 - Einstellungen nicht verfügbar.
   - Settings unavailable.
 - Erneut laden
   - Reload
 - Isolation statt Bann
-  - Isolation instead of ban
-- Wer eingesperrt wird, verliert alle Rollen und sieht nur noch einen Kanal. Rückgängig zu machen, im Gegensatz zu einem Bann.
-  - Anyone jailed loses all roles and sees only one channel. Reversible, unlike a ban.
+  - Isolation instead of a ban
+- Wer im Jail ist, verliert alle Rollen und sieht nur noch einen Kanal. Das lässt sich rückgängig machen.
+  - Jailed members lose all roles and can only see one channel. This can be undone.
 - Noch nicht eingerichtet. Der Bot kann Rolle und Kanal anlegen und die Rolle in
-  - Not set up yet. The bot can create the role and channel and
-- Kanälen sperren — von Hand heißt das, jeden einzelnen Kanal zu bearbeiten.
-  - locking channels — by hand that means editing every single channel.
+  - Not set up yet. The bot can create the role and channel, and restrict the role in
+- Kanälen sperren. Von Hand müsstest du jeden einzelnen Kanal bearbeiten.
+  - channels. By hand, you would have to edit every single channel.
 - Jail-Rolle und Jail-Kanal erstellen? CloudTIX sperrt die Rolle in allen anderen Kanälen.
   - Create the jail role and channel? CloudTIX will restrict this role in all other channels.
 - Einrichten
@@ -33,19 +33,19 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Select a role
 - Jail-Kanal
   - Jail channel
-- Der einzige Kanal, den Eingesperrte sehen.
-  - The only channel locked members can see.
+- Der einzige Kanal, den Mitglieder im Jail sehen.
+  - The only channel jailed members can see.
 - Kanal wählen
   - Select a channel
 - Mod-Rolle
   - Mod role
-- Wer einsperren darf.
-  - Who can lock up.
-- Protokoll-Kanal
+- Wer Mitglieder ins Jail schicken darf.
+  - Who can jail members.
+- Protokollkanal
   - Log channel
 - Kein Protokoll
-  - No protocol
-- Gerade eingesperrt
-  - Just locked up
+  - No log
+- Gerade im Jail
+  - Currently in jail
 - Niemand.
   - Nobody.

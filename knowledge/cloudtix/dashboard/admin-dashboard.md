@@ -9,15 +9,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Hoch
   - High
 - Mittel
-  - Means
+  - Medium
 - Niedrig
   - Low
 - Löschen
   - Delete
 - Server-Werkzeuge
-  - Server Tools
-- Live-Analyse dieses Servers — jede Zahl kommt direkt von Discord.
-  - Live analysis of this server — every figure comes straight from Discord.
+  - Server tools
+- Live-Analyse dieses Servers. Jede Zahl kommt direkt von Discord.
+  - Live analysis of this server. Every figure comes straight from Discord.
 - Neu laden
   - Reload
 - Serververwaltung
@@ -33,8 +33,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Boosts
 - Notfall-Sperre
   - Emergency lockdown
-- Nimmt @everyone in allen Textkanälen das Schreibrecht — oder gibt es zurück. Ändert echte Kanalrechte.
-  - Takes away @everyone's write permission in all text channels — or gives it back. Changes real channel permissions.
+- Entzieht @everyone in allen Textkanälen das Schreibrecht oder gibt es zurück. Ändert echte Kanalrechte.
+  - Removes @everyone's permission to write in all text channels, or gives it back. Changes real channel permissions.
 - Alle Textkanäle sperren?
   - Lock all text channels?
 - Die Rolle @everyone verliert in allen Textkanälen das Schreibrecht.
@@ -45,8 +45,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Block
 - Entsperren
   - Unlock
-- Dem Bot fehlen Rechte
-  - The bot lacks rights
+- Dem Bot fehlen Berechtigungen
+  - The bot is missing permissions
 - Sicherheits-Score
   - Security score
 - Admin-Rollen
@@ -57,7 +57,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - letzte 7 Tage
   - last 7 days
 - Keine Auffälligkeiten gefunden.
-  - No anomalies found.
+  - No issues found.
 - Administratorrecht entziehen?
   - Remove administrator permission?
 - Die Rolle behält alle anderen Berechtigungen.
@@ -66,10 +66,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Remove permission
 - Admin entziehen
   - Remove admin
-- Auf Mittel setzen
-  - Focus on means
-- Mit Admin
-  - With Admin
+- Auf „Mittel“ setzen
+  - Set to Medium
+- Mit Adminrechten
+  - With admin
 - Ungenutzt
   - Unused
 - Über dem Bot
@@ -85,7 +85,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Keine Rollen gefunden.
   - No roles found.
 - Administrator
-  - Admin
 - Bot-Rolle
   - Bot role
 - Administrator entziehen
@@ -98,14 +97,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Text channels
 - Öffentlich
   - Public
-- Bot stumm
-  - Bot silent
+- Bot stummgeschaltet
+  - Bot muted
 - Bot darf nicht schreiben
   - Bot is not allowed to write
 - Slowmode
-  - Slow mode
 - Keine aktiven Einladungen.
-  - No active invitations.
+  - No active invites.
 - Läuft nie ab
   - Never expires
 - Einladung widerrufen?

@@ -138,8 +138,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Pending
 - Gesendet
   - Sent
-- DMs geschlossen
-  - DMs closed
+- DMs closed
+  - DMs geschlossen
 - DM gelöscht
   - DM deleted
 - Zustellung prüfen

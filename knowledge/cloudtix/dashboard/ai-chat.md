@@ -20,6 +20,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Try again
 - Ich bestätige: Wird die Slowmode fünfmal innerhalb von 60 Sekunden unter 5 Sekunden gesetzt, stoppt der KI-Chat und der ausgewählte Discord-Kanal wird dauerhaft gelöscht. Der Serverinhaber erhält eine DM, sofern seine DMs geöffnet sind.
   - I confirm: if slowmode is set below 5 seconds five times within 60 seconds, AI chat stops and the selected Discord channel is permanently deleted. The server owner receives a DM if their DMs are open.
+- CLOUDTIX · CLAUDEX-KI
+  - CLOUDTIX · CLAUDEX AI
 - Ein Kanal. Gute Gespräche.
   - One channel. Good conversations.
 - Dein KI-Chat für die Community. Klar begrenzt, einfach eingerichtet.
@@ -134,6 +136,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Approved
 - Abgelehnt
   - Declined
+- CLAUDEX-KI
+  - CLAUDEX AI
 - Premium erforderlich
   - Premium required
 - Aktiviere Premium für diesen Server und gib deiner Community einen eigenen KI-Chat — mit Wissen, Persönlichkeit und monatlichen Credits.

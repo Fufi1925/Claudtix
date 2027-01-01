@@ -39,14 +39,14 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - DEIN SERVER. DEIN STIL.
   - YOUR SERVER. YOUR STYLE.
 - Design
-- Gestalte Name, Logo, Banner und Guild-Bio von CloudTIX für deinen Server.
-  - Customize CloudTIX's name, logo, banner and server bio for your server.
+- Gestalte Name, Logo, Banner und Server-Bio von CloudTIX für deinen Server.
+  - Customise CloudTIX's name, logo, banner and server bio for your server.
 - Das Design darf hier nur der Server-Inhaber ändern.
   - Only the server owner may change the design here.
 - Der Anzeigename kann hier nicht geändert werden.
   - The display name cannot be changed here.
 - Serverdesign einstellen
-  - Customize server design
+  - Customise server design
 - Anzeigename
   - Display name
 - Ein eigener Name für deine Community.
@@ -71,12 +71,12 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - No collection logo active
 - Sammlung öffnen
   - Open collection
-- Guild-Bio
+- Server-Bio
   - Server bio
 - Die Beschreibung im Bot-Profil, nur auf diesem Server.
   - The bot profile description, only on this server.
 - Erzähle kurz, was CloudTIX für deine Community macht …
-  - Briefly describe what CloudTIX does for your community …
+  - Briefly describe what CloudTIX does for your community…
 - Schriftstil
   - Font style
 - Schriftarten, Effekte und eigene Farben für deine Profil-Vorschau.
@@ -101,7 +101,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Fett · Serif
   - Bold · Serif
 - Schreibschrift
-  - Script
+  - Cursive
 - Stil zurücksetzen
   - Reset style
 - Live-Vorschau
@@ -113,20 +113,29 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Nachricht
   - Message
 - Dein Server-Banner
+  - Your server banner
 - Vorschau
   - Preview
 - ÜBER MICH
+  - ABOUT ME
+- CloudTIX · Serverprofil
+  - CloudTIX · server profile
+- Heute um 12:00 Uhr
+  - Today at 12:00
 - Willkommen in unserer Community! Schön, dass du dabei bist.
+  - Welcome to our community! Great to have you here.
 - Dein Server. Dein Stil.
+  - Your server. Your style.
 - So erscheint CloudTIX mit deinem Profil auf diesem Server.
+  - This is how CloudTIX appears with your profile on this server.
 - Name, Logo, Banner und Bio werden nach dem Speichern übernommen. Farben und Effekte sind eine Vorschau im Dashboard.
   - Name, logo, banner and bio are applied after saving. Colours and effects are previews within the dashboard.
 - Nur mit Premium
   - Premium only
 - Dein Server. Dein Design.
   - Your server. Your design.
-- Gib CloudTIX einen eigenen Namen, ein Logo, einen Banner und eine Guild-Bio. Mit Premium kannst du dein Serverprofil hier gestalten.
-  - Give CloudTIX a custom name, logo, banner and server bio. Customize your server profile here with Premium.
+- Gib CloudTIX einen eigenen Namen, ein Logo, ein Banner und eine Server-Bio. Mit Premium kannst du dein Serverprofil hier gestalten.
+  - Give CloudTIX a custom name, logo, banner and server bio. With Premium, you can customise your server profile here.
 - Premium öffnen
   - Open Premium
 - Wähle ein CloudTIX-Logo für deinen Server.
@@ -138,4 +147,4 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Ausrüsten ersetzt das Profilbild auf diesem Server. Ein gewählter Bildentwurf wird dabei verworfen.
   - Equipping replaces the avatar on this server. Any selected image draft will be discarded.
 - Suchen …
-  - Search …
+  - Search…

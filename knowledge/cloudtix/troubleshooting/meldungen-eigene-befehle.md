@@ -112,6 +112,7 @@
 - Bereich: Eigene Befehle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The role is above the bot. Move the bot's role higher first.
 - Weg: Dashboard → Server auswählen → Befehle & KI → Eigene Befehle
 
 ## Meldung: This role is managed by an integration and cannot be deleted.

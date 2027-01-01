@@ -35,6 +35,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
+- Englisch: This application has already been decided.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Hinweis des Bots: Du darfst über diese Bewerbung nicht entscheiden.
@@ -91,6 +92,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Application not found.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Das Panel hat noch keine Kategorie — es gäbe nichts auszuwählen.
@@ -98,6 +100,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The panel has no category yet, so there is nothing to choose from.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Eine Begründung ist erforderlich.
@@ -105,6 +108,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: A reason is required.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Für diese Kategorien fehlt der Kanal, in dem die Bewerbungen ankommen sollen: ….
@@ -119,6 +123,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No channel has been selected for this panel yet.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Kategorie nicht gefunden.
@@ -126,6 +131,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Category not found.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Kein angemeldeter Nutzer.
@@ -133,6 +139,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No signed-in user.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: Keine Schreibrechte in #….
@@ -147,6 +154,7 @@
 - Bereich: Bewerbungen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Panel not found.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen
 
 ## Meldung: status muss 'accepted' oder 'denied' sein.
@@ -154,4 +162,5 @@
 - Bereich: Bewerbungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: status must be 'accepted' or 'denied'.
 - Weg: Dashboard → Server auswählen → Support → Bewerbungen

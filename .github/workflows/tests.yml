@@ -208,6 +208,11 @@ jobs:
         # between here and the image is worth failing over.
         run: npm ci
 
+      - name: Translations
+        # Missing, empty or mixed texts, placeholders and terminology for bot
+        # and website. Rules: LOCALIZATION.md.
+        run: python3 tools/localization.py check
+
       - name: Type check
         working-directory: dashboard
         # ./node_modules/.bin/tsc, not npx: npx has picked the wrong

@@ -114,7 +114,7 @@ class TimeSelect(Select):
         expiry_text = (
             "**Lifetime**"
             if selected_duration == "lifetime"
-            else f"{expiry_time.strftime('%Y-%m-%d %H:%M:%S')} UTC"
+            else f"<t:{int(expiry_time.timestamp())}:f>"
         )
         expiry_timestamp = (
             "None (Permanent)"

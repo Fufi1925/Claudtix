@@ -7,11 +7,11 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Sprach-Rolle
-  - Voice Role
+  - Voice role
 - Rollen vergeben, solange jemand im Sprachkanal ist.
   - Grant roles while someone is in the voice channel.
-- Wer in einem Sprachkanal sitzt, bekommt eine Rolle — und verliert sie beim Verlassen wieder.
-  - Anyone in a voice channel gets a role — and loses it again on leaving.
+- Wer in einem Sprachkanal ist, erhält eine Rolle und verliert sie beim Verlassen wieder.
+  - Anyone in a voice channel receives a role and loses it again when leaving.
 - Sprach-Rollen aktiv
   - Voice roles active
 - Rollen
@@ -26,8 +26,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - All voice channels
 - AFK-Kanal ausnehmen
   - Exclude the AFK channel
-- Wer im AFK-Kanal geparkt wird, bekommt keine Rolle.
-  - Anyone parked in the AFK channel gets no role.
+- Wer im AFK-Kanal ist, erhält keine Rolle.
+  - Members in the AFK channel do not receive a role.
 - Bühnen-Kanäle mitzählen
   - Count stage channels
 - Aus: nur normale Sprachkanäle lösen die Rolle aus.

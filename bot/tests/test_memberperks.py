@@ -446,7 +446,7 @@ def run():
         "emoji": "🎉", "role_id": str(ROLE_OK),
     })
     check("the same emoji twice on one message is refused",
-          r.status_code == 400 and "already taken" in r.json()["detail"], r.text[:140])
+          r.status_code == 400 and "already used" in r.json()["detail"], r.text[:140])
 
     r = client.post(rr_base, json={
         "channel_id": CHANNEL, "message_id": "9001",

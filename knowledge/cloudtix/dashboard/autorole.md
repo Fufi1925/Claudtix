@@ -6,10 +6,10 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Auto-Rolle
-  - Auto Role
+- Autorolle
+  - Autorole
 - Rollen, die jedes neue Mitglied beim Beitritt automatisch bekommt.
-  - Roles every new member automatically gets on joining.
+  - Roles every new member receives automatically on joining.
 - Höchstens 10 Rollen je Liste.
   - At most 10 roles per list.
 - Rollen beim Beitritt
@@ -34,13 +34,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Check role order and permissions on your server.
 - Reihenfolge:
   - Order:
-- Die Bot-Rolle muss in den Server-Einstellungen
+- Die Bot-Rolle muss in den Servereinstellungen
   - The bot role must, in the server settings,
 - Recht:
-  - Right:
+  - Permission:
 - Der Bot braucht „Rollen verwalten“.
   - The bot needs “Manage Roles”.
 - Verifizierung:
   - Verification:
-- Wenn dein Server eine Regel-Zustimmung verlangt, bekommt ein Mitglied Rollen erst, wenn es zugestimmt hat.
-  - If your server requires rule consent, a member only gets roles after agreeing.
+- Verlangt dein Server eine Zustimmung zu den Regeln, erhält ein Mitglied Rollen erst danach.
+  - If your server requires members to accept the rules, they only receive roles afterwards.

@@ -29,6 +29,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please enter a YouTube channel.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Bitte einen vorhandenen Textkanal auswählen.
@@ -44,7 +45,7 @@
 - Bereich: Jail
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
-- Englisch: The Sticky system is not ready yet. Please try again.
+- Englisch: The sticky message system is not ready yet. Please try again.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Das Zähl-Modul ist nicht geladen.
@@ -52,6 +53,7 @@
 - Bereich: Jail
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The counting module is not loaded.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Dem Bot fehlt „Kanäle verwalten“ — er könnte nichts schließen oder öffnen.
@@ -59,6 +61,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The bot is missing Manage Channels, so it could not open or close anything.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Dem Bot fehlt „Kanäle verwalten“.
@@ -66,6 +69,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The bot is missing Manage Channels.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Dem Bot fehlt „Rollen verwalten“.
@@ -73,6 +77,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The bot is missing Manage Roles.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Der Bot braucht in #… das Recht „Nachrichten verwalten“, um den Kanal leeren zu können.
@@ -87,6 +92,7 @@
 - Bereich: Jail
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The bot cannot create roles.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Der Stand kann nicht negativ sein.
@@ -94,6 +100,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The count cannot be negative.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Der Stand muss eine Zahl sein.
@@ -101,6 +108,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The count must be a number.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Die Rolle gibt es nicht mehr.
@@ -115,6 +123,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The role is invalid.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Dieses Abo gibt es nicht.
@@ -122,6 +131,7 @@
 - Bereich: Jail
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This subscription does not exist.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Discord konnte die Sticky-Nachricht nicht aktualisieren.
@@ -137,6 +147,7 @@
 - Bereich: Jail
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: There was no sticky message there.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Es ist kein Ankündigungs-Kanal gesetzt.
@@ -144,6 +155,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No announcement channel is set.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Es ist kein Kanal gesetzt.
@@ -151,6 +163,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No channel is set.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Höchstens … Kanäle pro Server. Entferne erst einen.
@@ -165,6 +178,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: At least one of the two must be on, otherwise nothing will ever happen.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Nichts zu ändern.
@@ -172,6 +186,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Nothing to change.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Ohne „Links einbetten“ in #… bliebe die Meldung leer.
@@ -186,6 +201,7 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: First choose the channels that should close at night.
 - Weg: Dashboard → Server auswählen → Moderation → Jail
 
 ## Meldung: Wähle zuerst einen Kanal fürs Zählen.
@@ -193,4 +209,5 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: First choose a counting channel.
 - Weg: Dashboard → Server auswählen → Moderation → Jail

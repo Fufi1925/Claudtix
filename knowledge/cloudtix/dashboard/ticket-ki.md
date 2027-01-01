@@ -66,8 +66,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Check the connection and try again.
 - Erneut versuchen
   - Try again
-- Reden
-  - Chat
+- Chat
 - Gespeichertes Wissen
   - Saved knowledge
 - Server lesen
@@ -142,7 +141,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Knowledge entry saved.
 - Titel
   - Title
-- Angaben
+- Informationen
   - Information
 - Abbrechen
   - Cancel

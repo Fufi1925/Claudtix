@@ -4,6 +4,8 @@
 
 ## Serverübersicht
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Sieh, wie sich Mitgliederzahl und Aktivität auf deinem Server entwickeln.
@@ -52,6 +54,8 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 - Dashboard öffnen und den Server auswählen.
 
 ## Serverübersicht: Export und Import
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

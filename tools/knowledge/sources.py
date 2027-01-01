@@ -90,9 +90,13 @@ def tab_details():
 def translations():
     """Deutsche Beschriftung -> englische Beschriftung, wie die Website sie zeigt."""
     pairs = {}
-    for path in ("dashboard/lib/i18n/dom-translations.ts",):
-        for de, en in re.findall(r"\[\s*" + QUOTED + r",\s*" + QUOTED + r",?\s*\]", read(path)):
-            pairs.setdefault(unquote(de), unquote(en))
+    for de, en in json.loads(read("locales/phrases.json")):
+        pairs.setdefault(de, en)
+    # Ältere Ausgangstexte im Code stehen mit ihrer englischen Fassung hier.
+    for source, en, de in json.loads(read("locales/website.json")):
+        if source != en:
+            pairs.setdefault(source, en)
+        pairs.setdefault(de, en)
     for de, _, en in re.findall(r'\["([^"]+)", "([^"]+)", "([^"]+)"\]', read("dashboard/lib/i18n/navigation.ts")):
         pairs[de] = en
     return pairs
@@ -183,7 +187,13 @@ def ui_strings(path, english, page_key=""):
             add(m.start(), m[1])
     for m in re.finditer(r"(?:toast\.(?:error|success|message)|setError|Error)\(\s*" + QUOTED, text):
         add(m.start(), m[1])
-    return [(de, en) for de, (_, en) in sorted(found.items(), key=lambda item: item[1][0])]
+    shown = displayed()
+    return list(dict.fromkeys((shown.get(de, de), en) for de, (_, en) in sorted(found.items(), key=lambda item: item[1][0])))
+
+
+def displayed():
+    """Ausgangstext im Code -> deutscher Text, den die Website daraus macht."""
+    return {source: de for source, _, de in json.loads(read("locales/website.json"))}
 
 
 SENSITIVE = re.compile(r"infynix|aiven|\btoken|secret|schlüssel|totp|assertion|signatur|louckup|firewall|API[_ ]KEY|internal|env|OWNER_IDS|sqlite|postgres|traceback", re.I)

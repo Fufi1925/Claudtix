@@ -43,6 +43,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "languages-reviewed",
+    label: "Channel Log · Clearer English and German",
+    summary: "Reviewed wording for the bot, dashboard and slash commands.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:new}} Clearer English and German" },
+      { type: "text", text: "{{emoji:check}} Messages, logs, tickets and moderation notices now use natural wording. Logs read like “Member left the server” and “The role was removed from the member”." },
+      { type: "text", text: "{{emoji:cloud}} Type **/** in Discord: commands and their options now have descriptions in the language of your Discord app, English or German." },
+      { type: "text", text: "{{emoji:settings}} Pick the server language in the dashboard settings. It applies to everything CloudTIX writes on your server. Texts you wrote yourself stay as they are." },
+    ],
+  },
+  {
     id: "cloudy-wardrobe-gallery",
     label: "Channel Log · Cloudy’s wardrobe",
     summary: "Try on a look, save it to your gallery and share an outfit code.",

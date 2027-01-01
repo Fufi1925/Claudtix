@@ -193,7 +193,7 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
   try { report = JSON.parse(data?.panel_report || "{}"); } catch { /* Older reports may be absent. */ }
 
   if (!data) return <section className={card} data-no-translate>{error ? <div className="space-y-3"><p role="alert">{error}</p><button className={button} disabled={refreshing} onClick={load}>{t("Erneut versuchen", "Retry")}</button></div> : <p className="flex items-center gap-2" role="status"><Loader2 size={18} className="animate-spin motion-reduce:animate-none" />{t("Freigabe wird geprüft …", "Checking your access …")}</p>}</section>;
-  if (!data.allowed) return <section className={`${card} space-y-3`} data-no-translate><ShieldCheck size={24} /><h2 className="text-lg font-semibold">Custom Bot</h2><p className="text-sm text-slate-400">{t("Ein Administrator muss dein Discord-Konto und diesen Server gemeinsam freischalten.", "An administrator must whitelist your Discord account together with this server.")}</p></section>;
+  if (!data.allowed) return <section className={`${card} space-y-3`} data-no-translate><ShieldCheck size={24} /><h2 className="text-lg font-semibold">Custom Bot</h2><p className="text-sm text-slate-400">{t("Ein Administrator muss dein Discord-Konto und diesen Server gemeinsam freischalten.", "An administrator must approve your Discord account together with this server.")}</p></section>;
 
   return <div className="mx-auto max-w-4xl space-y-5" data-no-translate>
     <header className="flex items-start justify-between gap-4">

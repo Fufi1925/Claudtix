@@ -273,7 +273,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Internal channel
 - Erhält Support-Karten und Zusammenfassungen. Zur Wahl stehen nur Kanäle, die @everyone nicht sieht.
   - Receives support cards and summaries. Only channels hidden from @everyone are listed.
-- Nur über den Knopf im Ticket
+- Nur über den Button im Ticket
   - Only through the ticket button
 - Abschluss
   - Closing

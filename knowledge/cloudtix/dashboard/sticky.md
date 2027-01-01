@@ -7,7 +7,7 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Sticky-Nachricht
-  - Sticky Message
+  - Sticky message
 - Eine Nachricht, die immer unten bleibt.
   - A message that always stays at the bottom.
 - Fehlende Kanalrechte:

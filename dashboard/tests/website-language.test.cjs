@@ -33,14 +33,24 @@ const dictionary = load('lib/i18n/dom-translations.ts');
 
 test('public, dashboard and dynamic labels translate in both directions', () => {
   for (const [de, en] of [
-    ['Erneut laden', 'Reload'], ['Owner-Konsole', 'Owner console'],
-    ['Discord-Nachrichten', 'Discord messages'], ['Website-Sprache', 'Website language'],
-    ['Offene Bewerbungen', 'Open applications'], ['Deutschland', 'Germany'],
+    ['Neu laden', 'Reload'], ['Regel löschen?', 'Delete rule?'],
+    ['Discord-Nachrichten', 'Discord messages'], ['Sticky-Nachricht', 'Sticky message'],
+    ['Server-Design', 'Server design'], ['Deutschland', 'Germany'],
     ['Du verwaltest 12 Server mit dem Bot.', 'You manage 12 servers with the bot.'],
     ['Frage 3 entfernen', 'Remove question 3'],
   ]) {
     assert.equal(dictionary.translateWebsiteText(de, 'en'), en);
     assert.equal(dictionary.translateWebsiteText(en, 'de'), de);
+  }
+});
+
+test('common buttons keep their own meaning', () => {
+  for (const [en, de] of [['Save', 'Speichern'], ['Cancel', 'Abbrechen'], ['Open', 'Öffnen'], ['Off', 'Aus'],
+    ['On', 'An'], ['Delete', 'Löschen'], ['Close', 'Schließen'], ['Back', 'Zurück'], ['Edit', 'Bearbeiten'], ['Remove', 'Entfernen']]) {
+    assert.equal(dictionary.translateWebsiteText(en, 'de'), de);
+    assert.equal(dictionary.translateWebsiteText(de, 'en'), en);
+    assert.equal(dictionary.translateWebsiteText(en, 'en'), en);
+    assert.equal(dictionary.translateWebsiteText(de, 'de'), de);
   }
 });
 
@@ -54,10 +64,10 @@ test('native dialogs localize their prompts without changing entered text', () =
       alert: message => seen.push(message),
     },
   });
-  assert.equal(helpers.localizedConfirm('Diesen Eintrag löschen?'), true);
-  assert.equal(helpers.localizedPrompt('Name oder Discord-ID', 'Eigenes Beispiel'), 'my server text');
+  assert.equal(helpers.localizedConfirm('Regel löschen?'), true);
+  assert.equal(helpers.localizedPrompt('Name oder ID', 'Eigenes Beispiel'), 'my server text');
   helpers.localizedAlert('Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.');
-  assert.deepEqual(seen, ['Delete this entry?', ['Name or Discord ID', 'Eigenes Beispiel'], 'Could not save. Your changes are still available.']);
+  assert.deepEqual(seen, ['Delete rule?', ['Name or ID', 'Eigenes Beispiel'], 'Could not save. Your changes are still available.']);
 });
 
 test('OAuth signs the language with its state and rejects tampering', () => {

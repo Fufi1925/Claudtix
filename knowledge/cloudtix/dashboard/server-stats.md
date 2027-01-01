@@ -19,7 +19,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Zeigt die aktuelle Anzahl der Server-Boosts.
   - Shows the current number of server boosts.
 - Online-Nutzer
-  - online users
+  - Online users
 - Zählt alle Menschen, die gerade nicht offline sind.
   - Counts everyone not currently offline.
 - Rollen
@@ -38,17 +38,17 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - All users
 - Ausgeführte Befehle
   - Commands executed
-- Zeigt alle seit Beginn erfassten Prefix- und Slash-Befehle.
-  - Shows every prefix and slash command tracked since recording began.
-- Server-Stats wurden aktualisiert.
-  - Server stats have been updated.
-- Server-Stats konnten nicht geladen werden
+- Zeigt alle seit Beginn erfassten Präfix- und Slash-Befehle.
+  - Shows every prefix and slash command recorded since tracking began.
+- Serverstatistiken wurden aktualisiert.
+  - Server statistics were updated.
+- Serverstatistiken konnten nicht geladen werden
   - Server statistics could not be loaded
 - Erneut versuchen
   - Retry
 - SERVER / STATISTIKEN
   - SERVER / STATISTICS
-- Server Stats
+- Serverstatistiken
   - Server statistics
 - Zeige aktuelle Serverzahlen als Sprachkanäle an. CloudTIX hält sie automatisch auf dem neuesten Stand.
   - Display current server figures as voice channels. CloudTIX keeps them up to date automatically.
@@ -80,22 +80,21 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - View Premium
 - Das CloudTIX-Netzwerk
   - The CloudTIX network
-- Globale Zahlen · exklusiv für den Main-Support-Server.
-  - Global figures · Exclusive to the main support server.
+- Globale Zahlen · nur für den offiziellen Supportserver.
+  - Global figures · only for the official support server.
 - So sieht es auf Discord aus
   - How it looks in Discord
 - Vorschau deiner Auswahl. Änderungen erscheinen nach dem Speichern.
   - Preview of your selection. Changes appear after saving.
 - Wähle einen Zähler, um die Kanalvorschau zu sehen.
-  - Choose a counter to see the channel preview.
 - Neue Kanäle
   - New channels
 - Kanäle entfernen
   - Remove channels
 - Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.
-  - Dashed channels will be created. Existing channels receive the selected text and emoji when you save.
+  - Channels with a dashed outline will be created. Existing channels receive the selected text and emoji when you save.
 - Automatisch aktuell
-  - Automatically kept up to date
+  - Always up to date
 - Zahlen ohne Handarbeit
   - Figures without manual work
 - CloudTIX aktualisiert die Kanalnamen automatisch mit den aktuellen Werten.
@@ -104,7 +103,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Display only
 - Die Sprachkanäle sind gesperrt, damit niemand ihnen beitritt.
   - Voice channels are locked to prevent anyone from joining.
-- Kontrolliert entfernen
+- Sicher entfernen
   - Remove safely
 - Beim Ausschalten wird ausschließlich der vom Bot verwaltete Statistikkanal entfernt.
   - Turning this off removes only the statistics channel managed by the bot.

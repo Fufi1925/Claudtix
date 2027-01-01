@@ -8,7 +8,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Server-Design
   - Server design
-- Server-Statistiken
+- Serverstatistiken
   - Server statistics
 - Ticket-KI
   - Ticket AI

@@ -128,6 +128,8 @@
 - Ändern: Persönliche Einstellungen speichern
 - Lesen: Eigene Cloudy-Einstellungen
 - Ändern: Cloudy und Einführung speichern
+- Lesen: Eigene Cloudy-Outfits laden
+- Ändern: Ein eigenes Cloudy-Outfit ändern
 - Ausführen: Alle Dashboard-Sitzungen widerrufen
 - Lesen: JWT-Widerruf prüfen
 - Lesen: Public Discord profiles by id

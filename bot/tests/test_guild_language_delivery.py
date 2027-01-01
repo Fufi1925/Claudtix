@@ -150,7 +150,7 @@ def test_slash_prefix_errors_and_deferred_webhooks_keep_each_server_scope(monkey
             assert guild_delivery._webhook_guild(webhook) == 123
             route=Route('POST','/webhooks/{webhook_id}/{webhook_token}',webhook_id=1,webhook_token='test-de')
             payload=guild_delivery.transform(route,{'json':{'content':'Ticket successfully closed and archived.'}})['json']
-            assert payload['content']=='Ticket erfolgreich geschlossen und archiviert.'
+            assert payload['content']=='Ticket wurde erfolgreich geschlossen und archiviert.'
         guild_delivery._followups['expired']=(123,0)
         assert guild_delivery._followup_guild('expired') is None
         assert 'expired' not in guild_delivery._followups

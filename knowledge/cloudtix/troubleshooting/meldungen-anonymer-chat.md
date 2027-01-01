@@ -14,6 +14,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The anonymous chat module is not loaded in the running bot.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: Den ausgewählten Kanal gibt es nicht mehr.
@@ -21,6 +22,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: The selected channel no longer exists.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: Der Bot darf in #… keine Nachrichten senden.
@@ -35,6 +37,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The test message is empty.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: Diese Person war nicht gesperrt.
@@ -42,6 +45,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This person was not blocked.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: Dieser Kanal war nicht anonym.
@@ -49,6 +53,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This channel was not anonymous.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: Discord hat die Testnachricht abgelehnt: …
@@ -63,6 +68,7 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No channel was selected for the test.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat
 
 ## Meldung: In #… fehlt dem Bot „Nachrichten verwalten“. Ohne das bliebe die Originalnachricht stehen und der Kanal wäre nicht anonym.
@@ -77,4 +83,5 @@
 - Bereich: Anonymer Chat
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: There is no record for this message. It may be older than the retention period.
 - Weg: Dashboard → Server auswählen → Community → Anonymer Chat

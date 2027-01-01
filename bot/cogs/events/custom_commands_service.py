@@ -197,6 +197,8 @@ class CustomCommandsService(Cog):
             name=name,
             description=str(entry.get("config", {}).get("description") or f"Custom Command: {name}")[:100],
             callback=callback,
+            # Texte des Servers nicht über den Katalog des Bots übersetzen.
+            auto_locale_strings=False,
         )
         for index, parameter in enumerate(valid):
             command._params[f"p{index}"].description = str(parameter.get("description") or parameter["name"])[:100]

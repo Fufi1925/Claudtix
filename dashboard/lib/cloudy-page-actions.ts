@@ -17,7 +17,7 @@ export function describeCloudyStep(step: CloudyPreparedStep, en: boolean): strin
   if (step.action === "off") return en ? "Switch off" : "Ausschalten";
   if (step.action === "choose") return `${step.before ? `${quoted(step.before)} → ` : ""}${quoted(step.value || "")}`;
   if (step.action === "fill") return step.value ? (en ? `Enter ${quoted(step.value)}` : `${quoted(step.value)} eintragen`) : en ? "Clear the field" : "Feld leeren";
-  return en ? "Press this button" : "Diesen Knopf drücken";
+  return en ? "Click this button" : "Auf diesen Button klicken";
 }
 
 export async function runCloudyPageSteps(steps: ReadonlyArray<CloudyPreparedStep>, touch: Touch, en: boolean): Promise<Outcome> {

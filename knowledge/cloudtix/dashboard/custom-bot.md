@@ -83,7 +83,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Custom Bot
   - Custom bot
 - Ein Administrator muss dein Discord-Konto und diesen Server gemeinsam freischalten.
-  - An administrator must whitelist your Discord account together with this server.
+  - An administrator must approve your Discord account together with this server.
 - Dein Bot. Deine Community. In fünf Schritten verbunden – mit deinen bisherigen Server-Einstellungen.
   - Your bot. Your community. Connect in five steps, keeping your existing server settings.
 - Status aktualisieren

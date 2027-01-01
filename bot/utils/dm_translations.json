@@ -990,7 +990,7 @@
   },
   {
     "en": "You can configure everything in the **dashboard** — the button below opens this server's settings",
-    "de": "Alles einstellen kannst du im **Dashboard** — der Knopf unten führt direkt zu diesem Server"
+    "de": "Alles einstellen kannst du im **Dashboard** — der Button unten führt direkt zu diesem Server"
   },
   {
     "en": "Questions? The **support server** can help",
@@ -1062,7 +1062,7 @@
   },
   {
     "en": "Solve the CAPTCHA and enter the code using the button.",
-    "de": "Löse das CAPTCHA und tippe den Code über den Knopf ein."
+    "de": "Löse das CAPTCHA und gib den Code über den Button ein."
   },
   {
     "en": "Pay attention to **uppercase and lowercase letters**.",
@@ -2292,7 +2292,7 @@
     "en": "Tester"
   },
   {
-    "de": "Geben Sie ein Triggerwort ein.",
+    "de": "Gib ein Auslösewort ein.",
     "en": "Enter a trigger word."
   },
   {
@@ -2392,8 +2392,8 @@
     "en": "Please select a server."
   },
   {
-    "de": "Blacklist",
-    "en": "Blacklist"
+    "de": "Sperrliste",
+    "en": "Blocklist"
   },
   {
     "de": "Configured through OWNER_IDS / ADMIN_IDS",

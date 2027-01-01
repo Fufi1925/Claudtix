@@ -6,10 +6,10 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2026.12.30-413b42eb` |
-| Einträge | 1813 |
-| Zeilen Markdown | 49602 |
-| Zu prüfen | 0 |
+| Version | `2027.01.01-d2948f1c` |
+| Einträge | 1814 |
+| Zeilen Markdown | 50358 |
+| Zu prüfen | 5 |
 
 ## Inhalt
 
@@ -19,7 +19,7 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 | Abschnitte aus der Dokumentation | 66 |
 | Einstellungsgruppen | 31 |
 | Oberflächen mit Beschriftungen | 73 |
-| Fehlermeldungen | 1006 |
+| Fehlermeldungen | 1007 |
 | Befehle | 495 |
 | Allgemeine Discord-Themen | 27 |
 | Schnittstellenbereiche (nur Team) | 42 |
@@ -263,5 +263,10 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.01-d2948f1c`: 1814 Einträge, 0 neu, 46 geändert, 0 entfernt
+- `2027.01.01-831c5ca6`: 1814 Einträge, 0 neu, 77 geändert, 0 entfernt
+- `2027.01.01-4bf1b30e`: 1814 Einträge, 0 neu, 186 geändert, 0 entfernt
+- `2027.01.01-9af344f8`: 1814 Einträge, 0 neu, 593 geändert, 0 entfernt
+- `2027.01.01-96db585a`: 1814 Einträge, 1 neu, 268 geändert, 0 entfernt
 - `2026.12.30-413b42eb`: 1813 Einträge, 0 neu, 27 geändert, 0 entfernt
 - `2026.12.30-67f9970e`: 1813 Einträge, 1813 neu, 0 geändert, 0 entfernt

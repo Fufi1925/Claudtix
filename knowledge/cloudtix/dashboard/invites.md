@@ -6,7 +6,8 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Missing leaderboard
+- Rangliste fehlt
+  - Missing leaderboard
 - Gesamt
   - Total
 - Verlassen

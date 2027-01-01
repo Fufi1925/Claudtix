@@ -4,12 +4,14 @@
 
 ## Serverübersicht: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Der Status dieses Servers ließ sich nicht laden.
   - This server's status could not be loaded.
-- Der Bot antwortet gerade nicht. Die Einstellungen sind trotzdem gespeichert — versuch es in einem Moment erneut.
-  - The bot is not responding right now. Your settings are saved anyway — try again in a moment.
+- Der Bot antwortet gerade nicht. Die Einstellungen sind trotzdem gespeichert. Versuche es gleich noch einmal.
+  - The bot is not responding right now. Your settings are saved anyway. Try again in a moment.
 - Mitglieder
   - Members
 - Kanäle
@@ -23,13 +25,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Verwalte deine Community und behalte ihre Aktivität im Blick.
   - Manage your community and keep track of its activity.
 - Deine Serverzahlen
-  - Your server figures
+  - Your server in numbers
 - Modulstatus
-  - Module Status
+  - Module status
 - Module verwalten
   - Manage modules
 - Aktive Module
-  - Active Modules
+  - Active modules
 - Schutz
   - Protection
 - Community
@@ -65,7 +67,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - There are no settings to transfer yet.
 - Bereiche ausgewählt
   - sections selected
-- Server-Konfiguration
+- Serverkonfiguration
   - Server configuration
 - Dateien konnten nicht geladen werden.
   - Couldn’t load files.
@@ -99,7 +101,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Create an export
 - Exportieren
   - Export
-- Konfiguration importieren
+- Einstellungen importieren
   - Import settings
 - Importieren
   - Import
@@ -151,7 +153,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Choose export file
 - Import-Code
   - Import code
-- Auto AI Fix
+- Automatisch mit KI korrigieren
   - Match channels with AI
 - Rolle
   - Role
@@ -171,6 +173,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Aktivität im Verlauf
   - Activity over time
 - Aktivität wird geladen
+  - Loading activity
 - Erfasste Aktionen
   - Recorded actions
 - Ein Teil der Daten ist gerade nicht verfügbar.

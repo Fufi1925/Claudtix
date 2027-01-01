@@ -229,7 +229,7 @@ class Extra(commands.Cog):
       uptime_seconds = int(round(time.time() - start_time))
       uptime_timedelta = datetime.timedelta(seconds=uptime_seconds)
 
-      uptime_string = f"Up since {datetime.datetime.utcfromtimestamp(start_time).strftime('%Y-%m-%d %H:%M:%S')} UTC"
+      uptime_string = f"Up since <t:{int(start_time)}:f>"
       uptime_duration_string = f"{uptime_timedelta.days} days, {uptime_timedelta.seconds // 3600} hours, {(uptime_timedelta.seconds // 60) % 60} minutes, {uptime_timedelta.seconds % 60} seconds"
 
       uptime_text = (
@@ -247,7 +247,7 @@ class Extra(commands.Cog):
   @ignore_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def serverinfo(self, ctx):
-        c_at = ctx.guild.created_at.strftime("%Y-%m-%d %H:%M:%S")
+        c_at = discord.utils.format_dt(ctx.guild.created_at, 'f')
         about = (
             f"**Name:** {ctx.guild.name}\n"
             f"**ID:** {ctx.guild.id}\n"
@@ -452,7 +452,7 @@ class Extra(commands.Cog):
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def roleinfo(self, ctx, role: discord.Role):
     members = role.members
-    created_at = role.created_at.strftime("%Y-%m-%d %H:%M:%S")
+    created_at = discord.utils.format_dt(role.created_at, 'f')
     total_roles = len(ctx.guild.roles)
     role_position = total_roles - role.position
     role_text = (
@@ -679,7 +679,7 @@ class Extra(commands.Cog):
                           ctx=ctx)
     await paginator.paginate()
 
-  @__list_.command(name="moderators", help= "List of All Admins of a server", aliases=["mods"], with_app_command=True)
+  @__list_.command(name="moderators", help= "List all moderators in the server", aliases=["mods"], with_app_command=True)
   @blacklist_check()
   @ignore_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
@@ -824,8 +824,8 @@ class Extra(commands.Cog):
   @ignore_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def joined_at(self, ctx):
-    joined = ctx.author.joined_at.strftime("%a, %d %b %Y %I:%M %p")
-    await ctx.send(view=CV2("joined-at", f"**`{joined}`**"))
+    joined = discord.utils.format_dt(ctx.author.joined_at, 'f')
+    await ctx.send(view=CV2("joined-at", f"**{joined}**"))
 
   @commands.command(name="github", usage="github [search]")
   @blacklist_check()
@@ -863,7 +863,7 @@ class Extra(commands.Cog):
     vc_text = (
         f"**ID:** {channel.id}\n**Members:** {len(channel.members)}\n"
         f"**Bitrate:** {channel.bitrate/1000} kbps\n"
-        f"**Created At:** {channel.created_at.strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"**Created At:** {discord.utils.format_dt(channel.created_at, 'f')}\n"
         f"**Category:** {channel.category.name if channel.category else 'None'}\n"
         f"**Region:** {channel.rtc_region}"
     )
@@ -894,7 +894,7 @@ class Extra(commands.Cog):
       channel = ctx.channel
       
     ch_text = (
-        f"**ID:** {channel.id}\n**Created At:** {channel.created_at.strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"**ID:** {channel.id}\n**Created At:** {discord.utils.format_dt(channel.created_at, 'f')}\n"
         f"**Category:** {channel.category.name if channel.category else 'None'}\n"
         f"**Topic:** {channel.topic if channel.topic else 'None'}\n"
         f"**Slowmode:** {f'{channel.slowmode_delay} seconds' if channel.slowmode_delay else 'None'}\n"

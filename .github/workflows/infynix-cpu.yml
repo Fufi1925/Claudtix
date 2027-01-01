@@ -60,6 +60,10 @@ on:
       - bot/utils/resource_guard.py
       - bot/utils/guild_locale.py
       - bot/utils/guild_delivery.py
+      - bot/utils/guild_i18n.py
+      - bot/utils/guild_translations.json
+      - bot/utils/dm_translations.json
+      - bot/utils/command_metadata.py
       - bot/utils/gemini_api.py
       - bot/utils/dm_delivery.py
       - bot/utils/moderation_notices.py
@@ -177,6 +181,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
           python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py
+          python3 tools/localization.py files
           python3 hosting/tests/test_voice_soundboard_runtime.py
           python3 hosting/tests/test_owner_bot_unmute.py
           python3 hosting/tests/test_voice_soundboard_all.py

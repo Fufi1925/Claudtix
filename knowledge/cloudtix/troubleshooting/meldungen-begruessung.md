@@ -112,6 +112,7 @@
 - Bereich: Begrüßung
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The bot is still loading its server data.
 - Weg: Dashboard → Server auswählen → Mitglieder → Begrüßung
 
 ## Meldung: Bot needs 'Manage Server' to read invites.
@@ -175,6 +176,7 @@
 - Bereich: Begrüßung
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Not on the blocklist.
 - Weg: Dashboard → Server auswählen → Mitglieder → Begrüßung
 
 ## Meldung: Only a bot owner or the owner of this server may remove the bot.
@@ -224,6 +226,7 @@
 - Bereich: Begrüßung
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: You may not manage the blocklist.
 - Weg: Dashboard → Server auswählen → Mitglieder → Begrüßung
 
 ## Meldung: You need Manage Server on this server, or the 'roles.manage' permission.

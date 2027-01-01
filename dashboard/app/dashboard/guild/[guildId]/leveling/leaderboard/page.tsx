@@ -1,4 +1,5 @@
 "use client";
+import { websiteLocale } from "@/lib/i18n/locale";
 import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -136,7 +137,7 @@ export default function LeaderboardPage(props: { params: Promise<{ guildId: stri
                
                <div className="mt-6 flex items-center gap-2 px-4 py-2 bg-black/20 rounded-2xl border border-white/5">
                   <Zap className="h-3 w-3 text-primary" />
-                  <span className="text-sm font-black text-slate-200">{user.xp.toLocaleString()} XP</span>
+                  <span className="text-sm font-black text-slate-200">{user.xp.toLocaleString(websiteLocale())} XP</span>
                </div>
             </div>
          ))}
@@ -183,7 +184,7 @@ export default function LeaderboardPage(props: { params: Promise<{ guildId: stri
                   <td className="px-8 py-6 text-right">
                     <div className="flex items-center justify-end gap-2">
                        <TrendingUp className="h-3 w-3 text-emerald-500 opacity-50" />
-                       <span className="text-sm font-black text-slate-200 tabular-nums">{entry.xp.toLocaleString()}</span>
+                       <span className="text-sm font-black text-slate-200 tabular-nums">{entry.xp.toLocaleString(websiteLocale())}</span>
                     </div>
                   </td>
                 </tr>

@@ -4,6 +4,8 @@
 
 ## Kein Präfix
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Bestimme, wer Befehle ohne Präfix verwenden darf.

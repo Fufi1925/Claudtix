@@ -8,15 +8,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Abschied
   - Goodbye
-- Gestalte die Abschiedsnachricht wie deine Begrüßung: Kanal, Text, Embed, Bilder und Platzhalter – mit direkter Vorschau.
-  - Design your departure message like your welcome: channel, text, embed, images and placeholders, with a live preview.
+- Gestalte die Abschiedsnachricht wie deine Begrüßung: Kanal, Text, Embed, Bilder und Platzhalter mit direkter Vorschau.
+  - Design your goodbye message like your welcome: channel, text, embed, images and placeholders, with a live preview.
 - Abschiedseinstellungen konnten nicht geladen werden.
-  - Departure settings could not be loaded.
+  - Goodbye settings could not be loaded.
 - Erneut laden
   - Reload
 - Erwähnt das Mitglied
   - Mentions the member
-- Benutzername
+- Nutzername
   - Username
 - Anzeigename
   - Display name
@@ -28,7 +28,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Member ID
 - Link zum Profilbild
   - Link to the avatar
-- Account erstellt am
+- Konto erstellt am
   - Account created on
 - Beigetreten am
   - Joined on
@@ -39,9 +39,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Kurz & freundlich
   - Short & friendly
 - Mit Bild
-  - With picture
+  - With image
 - Sachlich
-  - Factually
+  - Neutral
 - Bitte zuerst einen Kanal wählen.
   - Please select a channel first.
 - Kanal
@@ -60,15 +60,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Delete after X seconds
 - Platzhalter
   - Placeholder
-- Ins Textfeld klicken, dann hier auf einen Platzhalter — er wird an der Cursorstelle eingefügt.
-  - Click into the text field, then on a placeholder here — it's inserted at the cursor position.
+- Klicke ins Textfeld und dann hier auf einen Platzhalter. Er wird an der Cursorposition eingefügt.
+  - Click into the text field, then on a placeholder here. It is inserted at the cursor position.
 - Bild beim Abschied
-  - Picture when saying goodbye
+  - Goodbye image
 - Animiertes CloudTIX-Banner in der Bot-Sprache aus dem Setup.
+  - Animated CloudTIX banner in the bot language selected in Setup.
 - Eigenes Hintergrundbild
-  - Own background image
+  - Custom background image
 - Leer lassen für das animierte CloudTIX-Standardbanner.
-  - Leave empty to use the animated default CloudTIX banner.
+  - Leave empty to use the animated CloudTIX default banner.
 - Nachricht
   - Message
 - Zusatztext
@@ -78,22 +79,21 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Überschrift
   - Heading
 - Farbe
-  - color
+  - Colour
 - Beschreibung
   - Description
 - Kopfzeile
   - Header
 - Name
-  - name
 - Bild daneben
-  - Picture next to it
+  - Image beside it
 - Fußzeile
   - Footer
 - Text
 - Bilder
   - Images
 - Kleines Bild oben rechts
-  - Small picture at top right
+  - Small image at the top right
 - Großes Bild unten
   - Large image at the bottom
 - Vorschau
@@ -101,13 +101,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Noch kein Text eingetragen.
   - No text entered yet.
 - Die Platzhalter sind hier mit Beispielwerten gefüllt. Wie es wirklich aussieht, zeigt „In den Kanal senden“.
-  - The placeholders are filled with sample values here. What it really looks like is shown by “Send to channel”.
-- Sendet den aktuellen Stand — auch ungespeichert.
-  - Sends the current state — including unsaved changes.
+  - The placeholders are filled with sample values here. Use “Send to channel” to see the real result.
+- Sendet den aktuellen Stand, auch ungespeichert.
+  - Sends the current version, even if it is not saved.
 - Vorlagen
   - Templates
 - Texte leeren
-  - Empty texts
+  - Clear texts
 - Eigenes Components-V2-Design aktiv
   - Custom Components V2 design active
 - Klassisches Design nutzen

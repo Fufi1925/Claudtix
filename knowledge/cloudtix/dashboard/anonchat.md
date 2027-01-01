@@ -14,15 +14,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Refresh chat settings
 - Schreiben ohne Namen
   - Writing without a name
-- In einem anonymen Kanal wird jede Nachricht sofort gelöscht und vom Bot ohne Absender neu gepostet. Für alle im Kanal ist nicht erkennbar, wer geschrieben hat.
-  - In an anonymous channel every message is deleted immediately and reposted by the bot without a sender. Nobody in the channel can tell who wrote it.
-- Anonym heißt hier: anonym gegenüber anderen Mitgliedern. Wer das Dashboard öffnen darf, sieht im Protokoll, wer was geschrieben hat. Ohne diese Möglichkeit wäre so ein Kanal ein Freifahrtschein für Beleidigungen.
-  - Anonymous here means: anonymous to other members. Whoever may open the dashboard can see in the log who wrote what. Without that, such a channel would be a free pass for insults.
+- In einem anonymen Kanal wird jede Nachricht sofort gelöscht und vom Bot ohne Absender neu gesendet. Für alle im Kanal ist nicht erkennbar, wer geschrieben hat.
+  - In an anonymous channel, every message is deleted immediately and sent again by the bot without a sender. Nobody in the channel can tell who wrote it.
+- Anonym heißt hier: anonym gegenüber anderen Mitgliedern. Wer das Dashboard öffnen darf, sieht im Protokoll, wer was geschrieben hat. So lassen sich Beleidigungen nachverfolgen.
+  - Anonymous here means anonymous to other members. Anyone with dashboard access can see in the log who wrote what. This makes it possible to trace abuse.
 - Nachrichten
   - Messages
-- Letzte 24 Std
+- Letzte 24 Stunden
   - Last 24 hours
-- Verschiedene Leute
+- Verschiedene Personen
   - Different people
 - Protokoll
   - Log
@@ -40,10 +40,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - No anonymous channel yet.
 - Vom anonymen Chat ausgeschlossen
   - Excluded from anonymous chat
-- Diese Mitglieder können in keinem anonymen Kanal schreiben. Sie erfahren es per DM, sonst würden sie ins Leere schreiben.
-  - These members cannot write in any anonymous channel. They are told via DM, otherwise they would be writing into the void.
+- Diese Mitglieder können in keinem anonymen Kanal schreiben. Sie erfahren davon per DM.
+  - These members cannot write in any anonymous channel. They are told by DM.
 - Niemand gesperrt.
-  - Nobody banned.
+  - Nobody is blocked.
 - Freigeben
   - Approve
 - Anonymen Chat ausschalten?
@@ -54,8 +54,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Channel is anonymous
 - Aus: Nachrichten bleiben ganz normal stehen.
   - Off: messages simply stay as they are.
-- Wie wird gepostet
-  - How it gets posted
+- Wie gesendet wird
+  - How it is sent
 - Angezeigter Name
   - Displayed name
 - So heißt jeder Absender im Kanal.
@@ -63,13 +63,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Anonym
   - Anonymous
 - Profilbild (URL)
-  - Profile picture (URL)
-- Protokoll-Kanal
+  - Avatar (URL)
+- Protokollkanal
   - Log channel
 - Hier meldet der Bot jede anonyme Nachricht mit Absender. Nur für Leute sichtbar, die den Kanal sehen dürfen.
-  - Here the bot reports every anonymous message with its sender. Only visible to people who may see the channel.
+  - The bot reports every anonymous message with its sender here. Only people who can see the channel can see this.
 - Kein Protokoll
-  - No protocol
+  - No log
 - Ausprobieren
   - Try it out
 - Vorschau
@@ -78,7 +78,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Test in Discord
 - Bot
 - Wer darf hier schreiben
-  - Who may write here
+  - Who can write here
 - Rolle nötig
   - Role required
 - Keine Einschränkung
@@ -87,9 +87,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Role excluded
 - Niemand ausgeschlossen
   - Nobody excluded
-- Account mindestens X Tage alt
+- Konto mindestens X Tage alt
   - Account at least X days old
-- Hält Wegwerf-Accounts draußen.
+- Hält Wegwerfkonten fern.
   - Keeps throwaway accounts out.
 - Mindestens X Tage auf dem Server
   - At least X days on the server
@@ -102,15 +102,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Links erlauben
   - Allow links
 - Aus: Links werden durch „[Link entfernt]“ ersetzt.
-  - Off: links are replaced with “[link removed)”.
+  - Off: links are replaced with “[link removed]”.
 - Erwähnungen erlauben
   - Allow mentions
-- Aus (empfohlen): @everyone und Rollen-Pings benachrichtigen niemanden. Anonym pingen zu können wird gerne missbraucht.
-  - Off (recommended): @everyone and role pings notify nobody. Being able to ping anonymously is easily abused.
+- Aus (empfohlen): @everyone und Rollenerwähnungen benachrichtigen niemanden. Anonyme Erwähnungen werden oft missbraucht.
+  - Off (recommended): @everyone and role mentions notify nobody. Anonymous mentions are often abused.
 - Verwerfen
   - Discard
-- Hier steht, wer welche anonyme Nachricht geschrieben hat. Geh damit sorgsam um — für alle anderen im Server ist das nicht sichtbar.
-  - This shows who wrote which anonymous message. Handle it with care — it isn't visible to anyone else on the server.
+- Hier steht, wer welche anonyme Nachricht geschrieben hat. Geh damit sorgsam um. Für alle anderen auf dem Server ist das nicht sichtbar.
+  - This shows who wrote which anonymous message. Handle it with care. Nobody else on the server can see it.
 - Protokoll durchsuchen
   - Search log
 - Name, ID oder Textinhalt suchen

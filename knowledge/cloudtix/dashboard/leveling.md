@@ -7,15 +7,15 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Level-System
-  - Leveling
-- XP fürs Schreiben, Belohnungsrollen und die Bestenliste.
+  - Level system
+- XP fürs Schreiben, Belohnungsrollen und die Rangliste.
   - XP for writing, reward roles and the leaderboard.
 - Aus
   - Off
 - 1 Min
   - 1 min
 - 5 Min
-  - 5 mins
+  - 5 min
 - Das Level-System konnte nicht geladen werden.
   - The leveling system could not be loaded.
 - Neu laden
@@ -23,7 +23,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Mitglieder mit XP
   - Members with XP
 - XP insgesamt
-  - XP total
+  - Total XP
 - Nachrichten
   - Messages
 - Höchstes Level
@@ -32,18 +32,20 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Earn XP
 - XP pro Nachricht
   - XP per message
-- Zufällig zwischen den beiden Zahlen — gleiche Zahl zweimal heißt immer gleich viel.
-  - Random between the two numbers — the same number twice means always the same amount.
+- Zufällig zwischen den beiden Zahlen. Zweimal dieselbe Zahl ergibt immer denselben Wert.
+  - Random between the two numbers. Entering the same number twice always gives the same amount.
 - Minimale XP pro Nachricht
+  - Minimum XP per message
 - Maximale XP pro Nachricht
-- Abklingzeit
-  - Cooldown time
-- So lange muss zwischen zwei XP-Gewinnen liegen. Verhindert Spam.
+  - Maximum XP per message
+- Wartezeit
+  - Cooldown
+- So viel Zeit muss zwischen zwei XP-Gewinnen liegen. Verhindert Spam.
   - This much time must pass between two XP gains. Prevents spam.
 - Wartezeit in Sekunden
   - Cooldown in seconds
-- Das Minimum ist größer als das Maximum — beim Speichern werden die Werte angeglichen.
-  - The minimum is larger than the maximum — the values will be adjusted on save.
+- Das Minimum ist größer als das Maximum. Beim Speichern werden die Werte angeglichen.
+  - The minimum is higher than the maximum. The values are adjusted when you save.
 - Level-Up-Nachricht
   - Level-up message
 - Wohin melden
@@ -57,42 +59,42 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Leer lassen: die Meldung erscheint dort, wo geschrieben wurde.
   - Leave empty: the notice appears where the message was written.
 - Wo geschrieben wurde
-  - Where was written
+  - Where it was written
 - Text
 - Vorschau
   - Preview
 - Level aufgestiegen
-  - Leveled up
+  - Level up
 - Farbe
-  - color
+  - Colour
 - Bild in der Nachricht
   - Image in the message
 - Vorschau in den Kanal senden
   - Send preview to the channel
 - Automatisch aufräumen
   - Clean up automatically
-- Damit der Chat nicht mit Level-Meldungen und Rangkarten zuläuft.
-  - So the chat doesn't flood with level notices and rank cards.
+- Damit Level-Meldungen und Rangkarten den Chat nicht füllen.
+  - So level messages and rank cards don't fill the chat.
 - Level-Up-Nachricht löschen nach
   - Delete level-up message after
-- Levelmeldung löschen nach Sekunden
+- Level-up-Nachricht löschen nach (Sekunden)
   - Seconds before the level-up message is deleted
 - Antworten auf Befehle löschen nach
   - Delete command replies after
-- Befehl löschen nach Sekunden
+- Befehl löschen nach (Sekunden)
   - Seconds before the command is deleted
 - Auch den Befehl des Mitglieds löschen
   - Also delete the member's command
-- Das „!rank“ verschwindet gleich mit. Der Bot braucht dafür das Recht, Nachrichten zu verwalten.
-  - The “!rank” disappears along with it. The bot needs the Manage Messages permission for that.
+- Auch das „!rank“ verschwindet. Der Bot benötigt dafür „Nachrichten verwalten“.
+  - The “!rank” message disappears too. The bot needs Manage Messages for this.
 - Rangkarte
-  - Ranking card
+  - Rank card
 - Aussehen
   - Appearance
 - Als Bild
   - As a picture
 - Gezeichnete Karte mit Profilbild
-  - Drawn card with avatar
+  - Generated card with avatar
 - Als Text
   - As text
 - Schneller, immer lesbar
@@ -102,7 +104,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Einzelne Belohnung
   - Single reward
 - Wer dieses Level erreicht, bekommt die Rolle automatisch.
-  - Anyone reaching this level gets the role automatically.
+  - Anyone who reaches this level receives the role automatically.
 - Ab Level
   - From level
 - Rolle
@@ -121,8 +123,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Grant missing roles
 - Frühere Rollen behalten
   - Keep previous roles
-- Aus: Beim Aufstieg wird die vorige Belohnungsrolle wieder abgenommen, nur die höchste bleibt.
-  - Off: on level-up the previous reward role is removed again; only the highest one stays.
+- Aus: Beim Aufstieg wird die vorige Belohnungsrolle wieder entzogen, nur die höchste bleibt.
+  - Off: on level-up, the previous reward role is removed and only the highest one stays.
 - Noch keine Belohnungen eingerichtet.
   - No rewards set up yet.
 - Belohnung entfernen?
@@ -133,14 +135,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Select a channel
 - XP-Multiplikatoren
   - XP multipliers
-- Mehr XP für bestimmte Rollen oder Kanäle. Bei mehreren passenden Rollen zählt die höchste — sie multiplizieren sich nicht.
-  - More XP for certain roles or channels. If several roles match, the highest counts — they don't multiply.
+- Mehr XP für bestimmte Rollen oder Kanäle. Bei mehreren passenden Rollen zählt die höchste, sie multiplizieren sich nicht.
+  - More XP for certain roles or channels. If several roles match, the highest one counts. They don't multiply.
 - Für
   - For
 - Ziel
   - Target
 - Faktor
   - factor
+- XP-Multiplikator
+  - XP multiplier
 - Keine Multiplikatoren.
   - No multipliers.
 - Kein XP für
@@ -149,8 +153,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - No XP is collected in these channels, or with these roles.
 - Art
   - Type
-- Nichts ausgenommen.
-  - Nothing excepted.
+- Keine Ausnahmen.
+  - No exceptions.
 - Name oder ID suchen
   - Search by name or ID
 - Alle XP löschen?
@@ -178,23 +182,23 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - XP geben
   - Give XP
 - Anzahl
-  - number
+  - Number
 - Abbrechen
   - Cancel
 - Wie viel XP jedes Level braucht
-  - How much XP each level requires
+  - How much XP each level needs
 - XP für dieses Level
   - XP for this level
 - XP gesamt
-  - XP total
+  - Total XP
 - Nachrichten:
   - Messages:
-- „min. Zeit“ ist der schnellstmögliche Fall — jemand schreibt exakt nach jeder Abklingzeit eine Nachricht. In der Praxis dauert es deutlich länger. Multiplikatoren sind hier nicht eingerechnet.
-  - “min. time” is the fastest possible case — someone writes a message exactly after each cooldown. In practice it takes considerably longer. Multipliers aren't included here.
+- „Mindestzeit“ ist der schnellstmögliche Fall: Jemand schreibt genau nach jeder Wartezeit eine Nachricht. In der Praxis dauert es deutlich länger. Multiplikatoren sind hier nicht eingerechnet.
+  - “Min. time” is the fastest possible case: someone writes a message exactly after each cooldown. In practice, it takes considerably longer. Multipliers are not included here.
 - Level-Rollen automatisch anlegen
   - Create level roles automatically
-- Erstellt fertige Rollen mit passenden Farben, sortiert sie und trägt sie als Belohnung ein — in einem Schritt.
-  - Creates ready-made roles with matching colors, sorts them and enters them as rewards — in one step.
+- Erstellt fertige Rollen mit passenden Farben, sortiert sie und trägt sie als Belohnung ein, alles in einem Schritt.
+  - Creates ready-made roles with matching colours, sorts them and adds them as rewards, all in one step.
 - Alles davon kannst du danach einzeln ändern. Bestehende Belohnungen bleiben unangetastet.
   - You can change each of these individually afterwards. Existing rewards remain untouched.
 - Nur die Rollen
@@ -204,12 +208,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Benennung
   - Naming
 - Abstände
-  - Intervals
+  - Spacing
 - Wie viele Rollen
   - How many roles
 - Anzahl der Rollen
+  - Number of roles
 - Ab Level / Schritt
-  - From level / step
+  - From level / increment
+- Level-Abstand
+  - Level spacing
 - Rollen getrennt anzeigen
   - Show roles separately
 - Mitglieder mit der Rolle stehen in der Mitgliederliste in einer eigenen Gruppe.
@@ -217,6 +224,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Das wird angelegt
   - This will be created
 - Wird berechnet …
-  - Will be calculated...
+  - Calculating…
 - Rollen mit gleichem Namen werden wiederverwendet statt doppelt angelegt. Der Bot braucht dafür das Recht „Rollen verwalten“, und seine eigene Rolle muss über den neuen stehen.
   - Roles with the same name are reused instead of created twice. The bot needs the “Manage Roles” permission for this, and its own role must be above the new ones.

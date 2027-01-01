@@ -91,6 +91,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Active specialty roles must be mentionable, or the bot needs Mention Roles in the notification channel.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: An/Aus muss ein boolescher Wert sein.
@@ -98,6 +99,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: On/off must be true or false.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Bitte einen Raumnamen eingeben.
@@ -176,7 +178,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: The ping role must be mentionable, or the bot needs permission to mention roles in the notification channel.
+- Englisch: The notification role must be mentionable, or the bot needs permission to mention roles in the notification channel.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Dieser Import ist abgelaufen oder der Server wurde neu gestartet.
@@ -232,6 +234,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The channel or role was not found in this server.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Keine eigene Audiodatei hinterlegt.
@@ -247,6 +250,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The server assignment is temporarily unavailable. Please try again.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Unbekannte Audiospur.
@@ -254,6 +258,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Unknown audio track.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Ungültiger Raumname oder Kanalpräfix.
@@ -309,6 +314,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Die Anmeldung fehlt oder ist abgelaufen.
 - Lösung: Melde dich ab und mit Discord wieder an.
+- Englisch: Dashboard sign-in is missing.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Decision must be accepted or declined.
@@ -372,6 +378,7 @@
 - Bereich: Support-Warteraum
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Rate the support from 1 to 10 stars.
 - Weg: Dashboard → Server auswählen → Support → Support-Warteraum
 
 ## Meldung: Ranking period must be 30, 90, 365 days or all time.

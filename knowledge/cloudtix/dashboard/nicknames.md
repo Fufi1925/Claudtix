@@ -10,6 +10,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Select a channel for the panel.
 - Aktion fehlgeschlagen.
   - Action failed.
+- Nicknames
 - Ein Discord-Konto. Ein Roblox-@Name. Klar zugeordnet.
   - One Discord account. One Roblox @username. Clearly linked.
 - Kostenlos für jeden Server

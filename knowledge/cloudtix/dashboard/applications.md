@@ -23,19 +23,18 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Kategorie gelöscht.
   - Category deleted.
 - Name
-  - name
 - Moderator
 - Emoji
 - Steht im Auswahlmenü.
-  - Goes in the select menu.
+  - Shown in the select menu.
 - Kurzbeschreibung
   - Short description
 - Erscheint klein unter dem Namen im Menü.
-  - Appears small under the name in the menu.
-- Für alle, die im Chat aufpassen wollen
-  - For everyone who wants to keep an eye on chat
-- Bewerbungen landen in
-  - Applications land in
+  - Appears in small text below the name in the menu.
+- Für alle, die den Chat im Blick behalten möchten
+  - For everyone who wants to keep an eye on the chat
+- Bewerbungen gehen an
+  - Applications are sent to
 - Leer lassen für den Kanal des Panels.
   - Leave empty for the panel's channel.
 - Kanal wählen
@@ -47,7 +46,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Wer darf entscheiden
   - Who gets to decide
 - Zusätzlich zu allen, die den Server verwalten dürfen.
-  - In addition to everyone allowed to manage the server.
+  - In addition to everyone who can manage the server.
 - Rollen wählen
   - Select roles
 - Löschen
@@ -64,8 +63,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Only internally, in the dashboard.
 - Panel-Kanal
   - Panel channel
-- Dorthin kommt das Auswahlmenü.
-  - That's where the select menu goes.
+- Dort erscheint das Auswahlmenü.
+  - This is where the select menu appears.
 - Überschrift
   - Heading
 - Gilt für alle Kategorien ohne eigenen Kanal.
@@ -73,17 +72,17 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Beschreibung
   - Description
 - Wähle unten aus, wofür du dich bewerben möchtest.
-  - Choose below what you'd like to apply for.
+  - Choose below what you would like to apply for.
 - Text im Auswahlmenü
   - Text in the select menu
 - Wofür möchtest du dich bewerben?
   - What would you like to apply for?
 - Sperre nach einer Ablehnung
-  - Lock after one rejection
+  - Waiting period after a rejection
 - Wer abgelehnt wurde, kann sich für diese Kategorie eine Weile nicht erneut bewerben. Andere Kategorien bleiben frei.
   - Anyone rejected cannot apply again in this category for a while. Other categories stay open.
 - Sperre nach Ablehnung
-  - Lock after rejection
+  - Waiting period after rejection
 - Wartezeit in Tagen
   - Wait time in days
 - Tage
@@ -96,8 +95,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Add category
 - Noch keine Bewerbung eingegangen.
   - No application received yet.
-- Begründung (Pflicht) — der Bewerber bekommt sie per DM
-  - Reason (required) — the applicant receives it via DM
+- Begründung (Pflicht). Der Bewerber erhält sie per DM
+  - Reason (required). The applicant receives it by DM
 - Annehmen
   - Accept
 - Ablehnen

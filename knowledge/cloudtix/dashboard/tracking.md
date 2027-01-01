@@ -6,12 +6,22 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Die Tracking-Konfiguration konnte nicht geladen werden
-  - Failed to load tracking configuration
+- Die Tracking-Einstellungen konnten nicht geladen werden
+  - The tracking settings could not be loaded
 - Gespeichert.
   - Saved.
+- Einladungs-Tracking
+  - Invite tracking
+- Lege fest, wo der Bot protokolliert, über welche Einladung ein Mitglied beigetreten ist.
+  - Choose where the bot logs which invite a member used to join.
+- Protokolleinstellungen
+  - Log settings
+- Wähle einen Kanal für Meldungen über Einladungen und Beitritte.
+  - Choose a channel for notifications about invites and joins.
+- Protokollkanal
+  - Log channel
 - Kein Protokoll
-  - No protocol
+  - No log
 - Die Auswahlliste hat ein ungültiges Format.
   - The selection list has an invalid format.
 - Die Rollen konnten nicht geladen werden.

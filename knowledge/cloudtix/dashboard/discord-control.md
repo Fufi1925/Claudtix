@@ -10,7 +10,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Settings saved.
 - Speichern fehlgeschlagen.
   - Save failed.
-- Discord Kontrolle
+- Discord check
   - Discord Check
 - Schreib deinen Roblox-@Benutzernamen in diesen Kanal.
   - Post your Roblox @username in this channel.

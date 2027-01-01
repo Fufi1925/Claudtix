@@ -72,8 +72,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Check the connection and try again.
 - Erneut versuchen
   - Try again
-- Reden
-  - Chat
+- Chat
 - Gespeichertes Wissen
   - Saved knowledge
 - Server lesen
@@ -148,7 +147,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Knowledge entry saved.
 - Titel
   - Title
-- Angaben
+- Informationen
   - Information
 - Abbrechen
   - Cancel
@@ -297,7 +296,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - In Stunden. Mindestens eine Minute.
   - In hours. At least one minute.
 - Ab dieser Priorität nicht automatisch schließen
-  - Do not close automatically at or above this priority
+  - Do not close automatically from this priority
 - Aus
   - Off
 - Team-Erinnerung bei hoher Priorität
@@ -317,7 +316,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Schließen
   - Close
 - Name
-  - name
 - Panel-Kanal
   - Panel channel
 - Einstellungen kopieren
@@ -366,16 +364,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Basics and permissions
 - Kategorie aktiv
   - Category enabled
-- Kategorie-Name
+- Kategoriename
   - Category name
 - Symbol
   - Icon
 - Discord-Kategorie
   - Discord category
-- Team-Rollen
+- Teamrollen
   - Team roles
 - Button-Farbe
-  - Button color
+  - Button colour
 - Blau
   - Blue
 - Grau
@@ -395,17 +393,17 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Tickets im Auftrag öffnen erlauben
   - Allow opening tickets on behalf of members
 - Teammitglieder können mit /ticket create ein Ticket für andere Mitglieder eröffnen.
-  - Staff can use /ticket create to open a ticket for another member.
+  - Team members can use /ticket create to open a ticket for other members.
 - Chat nach Übernahme einschränken
   - Restrict chat after claiming
-- Team beim Öffnen markieren
+- Team beim Öffnen erwähnen
   - Mention the team when opening
 - Gleichzeitige Tickets pro Nutzer
   - Simultaneous tickets per user
 - 0 bedeutet unbegrenzt.
   - 0 means unlimited.
 - Nur das Team darf Tickets schließen
-  - Only staff can close tickets
+  - Only the team can close tickets
 - Weitere Personen hinzufügen erlauben
   - Allow adding participants
 - Aktion beim Verlassen des Servers
@@ -422,10 +420,11 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Show ticket capacity in the panel
 - Auswahl der Kategorien
   - Category selection
-- Dropdown-Menü
-  - Dropdown menu
-- Team-Rollen des Panels
-  - Panel staff roles
+- Buttons
+- Auswahlmenü
+  - Select menu
+- Teamrollen des Panels
+  - Panel team roles
 - Kategorien
   - Categories
 - Kategorien mit eigenem Anliegen und Team
@@ -450,34 +449,34 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Select the reported member before opening
 - Für alle Kategorien ohne eigene Einstellung aktivieren.
   - Enable for all categories without their own setting.
-- Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.
-  - Select a server member before opening the ticket. The selection does not grant extra access or ping that person. The team can see them in the ticket. Discord administrators still have access.
+- Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und benachrichtigt die Person nicht. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.
+  - A server member is selected before the ticket opens. The selection does not grant extra access and does not notify that person. The team can see them in the ticket. Discord administrators still have access.
 - So läuft ein Beschwerde-Ticket ab
   - How a complaint ticket works
 - Die Person öffnet die Ticket-Kategorie in Discord.
   - The user opens the ticket category in Discord.
-- Sie wählt das Mitglied aus, das sie melden möchte.
+- Die Person wählt das Mitglied aus, das sie melden möchte.
   - They select the member they want to report.
 - Danach folgt das Eröffnungsformular, sofern Fragen eingerichtet sind.
   - The opening form follows if questions have been configured.
 - Das Team sieht die gemeldete Person in der Eröffnungsnachricht.
   - The team sees the reported member in the opening message.
 - Änderungen speichern. Die Nutzerauswahl funktioniert auch ohne Premium und wirkt auf neu geöffnete Tickets.
-  - Save your changes. Member selection works without Premium and applies to newly opened tickets.
+  - Save your changes. Member selection also works without Premium and applies to newly opened tickets.
 - Nachrichten und Bilder
   - Messages and images
 - Panel-Nachricht
   - Panel message
 - Farbe
-  - color
+  - Colour
 - Eröffnungsnachricht
   - Opening message
 - Nachricht
   - Message
 - Bestätigung nach Erstellung
   - Confirmation after creation
-- Platzhalter im Dropdown
-  - Dropdown placeholder
+- Platzhalter im Auswahlmenü
+  - Select menu placeholder
 - Eigene Eröffnungstexte erfordern Premium.
   - Custom opening messages require Premium.
 - Eröffnungsformular
@@ -538,8 +537,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Log channel
 - Archiv-Kategorie
   - Archive category
-- Serverweite Team-Rollen
-  - Server-wide staff roles
+- Serverweite Teamrollen
+  - Server-wide team roles
 - Transkript immer erstellen
   - Always create a transcript
 - Benachrichtigungen

@@ -7,6 +7,7 @@
 - Bereich: Benutzerdefinierter Bot
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: A verified dashboard sign-in is required.
 - Weg: Dashboard → Server auswählen → Server → Benutzerdefinierter Bot
 
 ## Meldung: Bot handover in progress. Try again shortly.
@@ -42,6 +43,7 @@
 - Bereich: Benutzerdefinierter Bot
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Only dashboard administrators can manage custom bot access.
 - Weg: Dashboard → Server auswählen → Server → Benutzerdefinierter Bot
 
 ## Meldung: Revoke the existing grant before assigning this server to another user.
@@ -70,6 +72,7 @@
 - Bereich: Benutzerdefinierter Bot
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The main bot must be in the approved server.
 - Weg: Dashboard → Server auswählen → Server → Benutzerdefinierter Bot
 
 ## Meldung: This application is already used by a music bot.
@@ -91,4 +94,5 @@
 - Bereich: Benutzerdefinierter Bot
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Your account and this server must both be approved for a custom bot.
 - Weg: Dashboard → Server auswählen → Server → Benutzerdefinierter Bot

@@ -10,8 +10,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Upload template
 - Experimentell
   - Experimental
-- Diesen Server einlesen und als Vorlage teilen — Kanäle, Rollen, Rechte und Dashboard-Einstellungen.
-  - Scan this server and share it as a template — channels, roles, permissions and dashboard settings.
+- Diesen Server einlesen und als Vorlage teilen: Kanäle, Rollen, Rechte und Dashboard-Einstellungen.
+  - Scan this server and share it as a template: channels, roles, permissions and dashboard settings.
 - Lies zuerst deinen Server ein.
   - Scan your server first.
 - Gib deiner Vorlage einen Namen.

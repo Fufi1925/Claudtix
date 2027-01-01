@@ -6,10 +6,10 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Bot-Logs
+- Bot-Protokolle
   - Bot logs
-- Alles, was der Bot selbst protokolliert — an einer Stelle statt verteilt auf sechs Seiten.
-  - Everything the bot logs itself — in one place instead of spread across six pages.
+- Alles, was der Bot selbst protokolliert, an einer Stelle statt auf sechs Seiten.
+  - Everything the bot logs, in one place instead of six pages.
 - Gespeichert.
   - Saved.
 - Wird geladen …
@@ -38,5 +38,5 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Open module
 - Wird gespeichert …
   - Saving …
-- Nicht hier zu finden:
-  - Not to be found here:
+- Hier nicht zu finden:
+  - Not found here:

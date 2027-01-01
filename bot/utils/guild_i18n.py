@@ -30,12 +30,10 @@ PAIRS = [
     ("Your verification is complete and you received {0}. Please read the server rules before getting started.", "Deine Verifizierung ist abgeschlossen und du hast {0} erhalten. Bitte lies zuerst die Serverregeln."),
 ]
 _rows = [[en, en, de] for en, de in PAIRS]
-_overrides = Path(__file__).with_name("guild_copy_overrides.json")
-if _overrides.exists(): _rows += json.loads(_overrides.read_text())
-_rows += [[row["en"], row["en"], row["de"]] for row in json.loads(Path(__file__).with_name("dm_translations.json").read_text())]
-_pack = Path(__file__).with_name("guild_translations.json")
-if _pack.exists():
-    _rows += json.loads(_pack.read_text())
+# Erzeugt aus locales/ mit tools/localization.py. Der eigene Eintrag eines
+# Quelltexts hat Vorrang vor allgemeinen Rückübersetzungen gleicher Wörter.
+_rows += json.loads(Path(__file__).with_name("guild_translations.json").read_text(encoding="utf-8"))
+_rows += [[row["en"], row["en"], row["de"]] for row in json.loads(Path(__file__).with_name("dm_translations.json").read_text(encoding="utf-8"))]
 
 _slot = re.compile(r"\{\d+\}")
 _exact = {}
@@ -61,8 +59,11 @@ def _aligned_lines(rows):
                     yield triple
 
 
+for original, en, de in _rows:
+    if not _slot.search(original):
+        _exact.setdefault(original, (en, de))
 for original, en, de in _aligned_lines(_rows):
-    for source in set((original, en, de)):
+    for source in dict.fromkeys((original, en, de)):
         if not _slot.search(source):
             _exact.setdefault(source, (en, de))
         else:
@@ -70,7 +71,10 @@ for original, en, de in _aligned_lines(_rows):
             literal = max(literals, key=len)
             if not re.search(r"\w{2,}", literal):
                 continue
-            entry = (source, en, de, literal)
+            # Vorlagen wie "{0} for {1}" passen sonst auf fast jeden Satz. Sie
+            # gelten nur für kurze eingesetzte Werte, nie für ganze Texte.
+            weak = sum(map(len, re.findall(r"[^\W\d_]+", "".join(literals)))) < 5
+            entry = (source, en, de, literal, weak)
             if literals[0] and _first_word(literals[0]):
                 _rules[_first_word(literals[0])].append(entry)
             else:
@@ -115,11 +119,11 @@ def translate(value, language="en"):
     # leading-slot rule such as "{0} in {1}". Try all anchored candidates first.
     for leading in (False, True):
         for body, prefix, suffix in candidates:
-            for source, en, de, literal in (_leading if leading else _rules.get(_first_word(body), ())):
+            for source, en, de, literal, weak in (_leading if leading else _rules.get(_first_word(body), ())):
                 if literal not in body:
                     continue
                 found = _pattern(source).fullmatch(body)
-                if found:
+                if found and not (weak and any(len(part.split()) > 3 for part in found.groups())):
                     target = de if index else en
                     if set(_slot.findall(target)) - set(_slot.findall(source)):
                         continue

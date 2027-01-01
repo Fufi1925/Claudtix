@@ -6,7 +6,8 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Missing triggers
+- Fehlende Auslöser
+  - Missing triggers
 - Gib ein Wort und mindestens ein Emoji ein.
   - Enter a word and at least one emoji.
 - Verwende ein einzelnes Wort.

@@ -120,7 +120,7 @@ Jeder sichtbare Text braucht beide Sprachen.
 python tools/build_dom_translations.py --check
 ```
 
-Übersetzungen stehen in `tools/i18n_work/`. Beim ersten Besuch eines Servers fragt das Dashboard nach der Serversprache. Sie gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
+Übersetzungen stehen in `locales/`. Regeln, Begriffe und Prüfungen beschreibt [LOCALIZATION.md](../../LOCALIZATION.md). Beim ersten Besuch eines Servers fragt das Dashboard nach der Serversprache. Sie gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
 
 ## Admin-Bereich
 

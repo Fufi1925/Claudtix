@@ -6,13 +6,13 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- CloudTIX-Zuständigkeit übertragen?
+- CloudTIX-Server übergeben?
   - Transfer CloudTIX ownership?
 - Übertragen
   - Transfer
-- Zuständigkeit übertragen. Discord konnte die DM nicht zustellen.
+- Die Übergabe ist abgeschlossen. Discord konnte die DM nicht zustellen.
   - Ownership transferred. Discord could not deliver the DM.
-- CloudTIX-Zuständigkeit aktualisiert.
+- CloudTIX-Inhaber wurde geändert.
   - CloudTIX ownership updated.
 - Übertragung
   - Transfer

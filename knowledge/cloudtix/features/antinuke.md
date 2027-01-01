@@ -4,6 +4,8 @@
 
 ## Anti-Nuke
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Lege fest, wann CloudTIX gefährliche Änderungen auf dem Server stoppt.
@@ -71,6 +73,8 @@ Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 - „2 Aktionen in 30 Sekunden“ bei gelöschten Kanälen: Die dritte Löschung löst den Schutz aus.
 
 ## Anti-Nuke: Anti-Nuke
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

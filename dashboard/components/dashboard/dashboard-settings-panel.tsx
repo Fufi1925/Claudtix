@@ -26,7 +26,7 @@ export function DashboardSettingsPanel({ currentUserId }: { currentUserId: strin
     owner_required: t("Nur feste Owner-IDs dürfen diese Einstellungen verwalten.", "Only configured owner IDs may manage these settings."),
     not_signed_in: t("Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.", "Your session has expired. Please sign in again."),
     invalid_user_id: t("Bitte gib eine gültige Discord-Nutzer-ID ein.", "Please enter a valid Discord user ID."),
-    required_scopes: t("identify und guilds werden für die Anmeldung und Serverzugriffe benötigt.", "identify and guilds are required for sign-in and guild access."),
+    required_scopes: t("identify und guilds werden für die Anmeldung und Serverzugriffe benötigt.", "identify and guilds are required for sign-in and server access."),
     invalid_scopes: t("Diese OAuth-Berechtigung wird nicht unterstützt.", "This OAuth permission is not supported."),
     invalid_origin: t("Bitte öffne das Dashboard über seine konfigurierte Website-Adresse.", "Please open the dashboard at its configured website address."),
   }[reason] || t("Die Einstellungen konnten nicht verarbeitet werden. Bitte versuche es erneut.", "The settings could not be processed. Please try again."));
@@ -70,8 +70,8 @@ export function DashboardSettingsPanel({ currentUserId }: { currentUserId: strin
   const labels: Record<string, [string, string]> = {
     identify: [t("Discord-Profil", "Discord profile"), t("Nutzer-ID, Name und Profilbild für die Anmeldung.", "User ID, name and avatar for sign-in.")],
     connections: [t("Verknüpfte Konten", "Connected accounts"), t("Freigegebene Kontoverknüpfungen für Louckup, zum Beispiel Steam oder Twitch.", "Authorized account connections for Louckup, such as Steam or Twitch.")],
-    guilds: [t("Serverliste", "Guild list"), t("Server und Berechtigungen für Dashboard-Zugriffe und Verifizierung.", "Guilds and permissions for dashboard access and verification.")],
-    "guilds.members.read": [t("Mitgliedschaftsdaten", "Membership details"), t("Eigene Rollen, Nickname und Beitrittsdatum auf freigegebenen Servern für Louckup.", "Own roles, nickname and join date in authorized guilds for Louckup.")],
+    guilds: [t("Serverliste", "Server list"), t("Server und Berechtigungen für Dashboard-Zugriffe und Verifizierung.", "Servers and permissions for dashboard access and verification.")],
+    "guilds.members.read": [t("Mitgliedschaftsdaten", "Membership details"), t("Eigene Rollen, Nickname und Beitrittsdatum auf freigegebenen Servern für Louckup.", "Own roles, nickname and join date in authorised servers for Louckup.")],
   };
   const validUser = /^[0-9]{17,20}$/.test(userId);
   if (loading) return <Skeleton rows={4} />;

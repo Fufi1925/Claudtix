@@ -15,6 +15,7 @@
 - Bereich: Einstellungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The file or selection is invalid.
 - Weg: Dashboard → Server auswählen → Server → Einstellungen
 
 ## Meldung: Eine bestätigte Dashboard-Sitzung ist erforderlich.
@@ -22,6 +23,7 @@
 - Bereich: Einstellungen
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Verified dashboard session required.
 - Weg: Dashboard → Server auswählen → Server → Einstellungen
 
 ## Meldung: Guild not found
@@ -29,6 +31,7 @@
 - Bereich: Einstellungen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Server not found
 - Weg: Dashboard → Server auswählen → Server → Einstellungen
 
 ## Meldung: Invalid prefix. Must be 1-10 characters.
@@ -36,4 +39,5 @@
 - Bereich: Einstellungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Invalid prefix. Use 1 to 10 characters.
 - Weg: Dashboard → Server auswählen → Server → Einstellungen

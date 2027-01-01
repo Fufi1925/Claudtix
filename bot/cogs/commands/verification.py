@@ -257,7 +257,7 @@ class CaptchaCard (LayoutView ):
         instruction =(
         "Such unten den Code aus dem Bild heraus."
         if select is not None else
-        "Löse das CAPTCHA und tippe den Code über den Knopf ein."
+        "Löse das CAPTCHA und gib den Code über den Button ein."
         )
 
         items =[
@@ -456,13 +456,12 @@ class VerificationModal (discord .ui .Modal ,title ="Enter Verification Code"):
                     if result and result [0 ]:
                         log_channel =guild .get_channel (result [0 ])
                         if log_channel and log_channel .permissions_for (guild .me ).send_messages :
-                            current_time =utc_to_ist (discord .utils .utcnow ())
                             embed =VCard (
                             "Verification "+("succeeded"if success else "failed"),
                             f"**User:** {user.mention} (`{user}`)\n"
                             f"**ID:** `{user.id}`\n"
                             f"**Method:** {method}\n"
-                            f"**Time:** {current_time.strftime('%d.%m.%Y %H:%M')}",
+                            f"**Time:** {discord.utils.format_dt(discord.utils.utcnow(), 'f')}",
                             tone ="success"if success else "error",
                             )
                             await log_channel .send (view =embed , allowed_mentions=discord.AllowedMentions.none())

@@ -7,6 +7,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please choose a logo from the collection or upload one.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Dafür wird Premium benötigt.
@@ -14,6 +15,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: This requires Premium.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Das Design darf hier nur der Server-Inhaber ändern.
@@ -29,6 +31,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The logo is currently unavailable.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Der Bot ist nicht erreichbar.
@@ -36,6 +39,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The bot cannot be reached.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Der Name darf höchstens … Zeichen haben.
@@ -64,6 +68,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This server was not enabled.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Dieses Logo ist nicht verfügbar.
@@ -71,6 +76,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: This logo is not available.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: Discord hat abgelehnt. Meist fehlt dem Bot das Recht „Nickname ändern“, oder der Server hat kein Level für Banner. (…)
@@ -99,6 +105,7 @@
 - Bereich: Bot-Design
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Not a valid server ID.
 - Weg: Dashboard → Server auswählen → Server → Bot-Design
 
 ## Meldung: …: Bild ist leer.

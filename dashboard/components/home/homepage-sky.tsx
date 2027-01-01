@@ -203,7 +203,7 @@ export function HomepageSky() {
           time="08:02"
           title={copy("Mara braucht Hilfe.", "Mara needs help.")}
           text={copy(
-            "Sie drückt auf einen Knopf, und ein Ticket ist offen. Dein Team sieht sofort, wer sich kümmert.",
+            "Sie klickt auf einen Button, und ein Ticket ist offen. Dein Team sieht sofort, wer sich kümmert.",
             "She presses a button and a ticket opens. Your team sees right away who is on it.",
           )}
           pet={<Pet look={{ hat: "cap", outfit: "scarf" }} className={styles.right} label={tap} />}
@@ -242,7 +242,7 @@ export function HomepageSky() {
           time="20:30"
           title={copy("Alle sind im Sprachkanal.", "Everyone is in voice.")}
           text={copy(
-            "Lina startet ihre Playlist. Gesteuert wird mit Knöpfen, direkt in Discord.",
+            "Lina startet ihre Playlist. Gesteuert wird mit Buttons, direkt in Discord.",
             "Lina starts her playlist. The controls are buttons, right inside Discord.",
           )}
           pet={<Pet look={{ hat: "headphones" }} happy className={styles.right} label={tap} />}

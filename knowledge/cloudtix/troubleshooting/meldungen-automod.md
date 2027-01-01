@@ -84,6 +84,7 @@
 - Bereich: AutoMod
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: The channel no longer exists.
 - Weg: Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ## Meldung: Der Log braucht einen Textkanal.
@@ -91,6 +92,7 @@
 - Bereich: AutoMod
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The log needs a text channel.
 - Weg: Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ## Meldung: Die Regel … braucht ein Objekt.
@@ -105,6 +107,7 @@
 - Bereich: AutoMod
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: One of the roles no longer exists.
 - Weg: Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ## Meldung: Unbekannte Regel: …

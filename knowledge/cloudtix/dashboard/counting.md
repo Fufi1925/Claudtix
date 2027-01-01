@@ -6,12 +6,12 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Gemeinsam hochzählen — Regeln, Rekord und Aufräumen.
-  - Counting up together — rules, record and cleanup.
-- Das Spiel läuft nicht rund:
-  - The game isn't running properly:
-- Alle zählen gemeinsam hoch — eine Zahl nach der anderen.
-  - Everyone counts up together — one number at a time.
+- Gemeinsam hochzählen: Regeln, Rekord und Aufräumen.
+  - Count up together: rules, record and clean-up.
+- Im Zählspiel passt etwas nicht:
+  - Something is wrong with the counting game:
+- Alle zählen gemeinsam hoch, eine Zahl nach der anderen.
+  - Everyone counts up together, one number at a time.
 - Aktueller Stand
   - Current status
 - Als Nächstes
@@ -33,9 +33,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Immer abwechseln
   - Always alternate
 - Wer gerade gezählt hat, muss warten bis jemand anders dran war. Verhindert, dass eine Person allein durchzählt.
-  - Whoever just counted has to wait until someone else had a turn. Prevents one person from counting through alone.
+  - Whoever just counted has to wait until someone else has counted. This stops one person from counting alone.
 - Bei einem Fehler
-  - On an error
+  - On a mistake
 - Gilt für alle Regelbrüche, solange unten nichts Eigenes eingestellt ist.
   - Applies to all rule violations as long as nothing custom is set below.
 - Zurück auf 0
@@ -51,7 +51,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Falsche Zahl
   - Wrong number
 - Jemand schreibt eine Zahl, die nicht an der Reihe ist.
-  - Someone writes a number that isn't next in line.
+  - Someone writes a number that is not next.
 - Zweimal hintereinander
   - Twice in a row
 - Nur wichtig, wenn „Immer abwechseln“ an ist.
@@ -67,34 +67,34 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Was mit Nachrichten passiert, die keine gültige Zahl sind.
   - What happens to messages that aren't a valid number.
 - Normalen Text stehen lassen
-  - Leave normal text
-- An: „gg“ oder „nice“ bleiben stehen und brechen die Kette nicht. Aus: alles außer Zahlen wird gelöscht. Bot-Befehle bleiben in beiden Fällen unangetastet.
-  - On: “gg” or “nice” stay and don't break the chain. Off: everything except numbers is deleted. Bot commands remain untouched in both cases.
+  - Keep normal text
+- An: Nachrichten wie „gg“ oder „nice“ bleiben stehen und unterbrechen das Zählen nicht. Aus: Alles außer Zahlen wird gelöscht. Bot-Befehle bleiben in beiden Fällen erhalten.
+  - On: messages like “gg” or “nice” stay and don't interrupt the count. Off: everything except numbers is deleted. Bot commands stay in both cases.
 - Falsche Zahlen löschen
   - Delete wrong numbers
-- Aus: die falsche Zahl bleibt stehen, der Bot schreibt nur einen Hinweis.
-  - Off: the wrong number stays and the bot only posts a notice.
+- Aus: Die falsche Zahl bleibt stehen, der Bot schreibt nur einen Hinweis.
+  - Off: the wrong number stays and the bot only posts a note.
 - Haken bei richtiger Zahl
-  - Checkmark for correct number
+  - Tick for a correct number
 - Eigenes Emoji
   - Custom emoji
-- Leer lassen für den Standard-Haken. Eigene Emojis nur von Servern, auf denen der Bot ist — sonst nimmt er wieder den Haken.
-  - Leave empty for the standard checkmark. Custom emojis only from servers the bot is on — otherwise it uses the checkmark again.
+- Leer lassen für den Standard-Haken. Eigene Emojis funktionieren nur von Servern, auf denen der Bot ist. Sonst nutzt er wieder den Haken.
+  - Leave empty for the default tick. Custom emojis only work from servers the bot is in. Otherwise it uses the tick again.
 - Meilenstein alle
   - Milestone every
 - Der Bot meldet sich bei jedem Vielfachen. 0 schaltet die Meldungen ab.
   - The bot posts at every multiple. 0 turns the messages off.
 - Zähler verwalten
-  - Manage counter
+  - Manage counters
 - Stand von Hand setzen oder das Spiel neu starten.
   - Set the count manually or restart the game.
 - Stand setzen
-  - Set a stand
-- Nützlich, wenn ihr woanders weitergezählt habt. Die nächste erwartete Zahl ist dann eins höher.
+  - Set count
+- Nützlich, wenn ihr woanders weitergezählt habt. Die nächste erwartete Zahl ist dann um eins höher.
   - Useful if you kept counting elsewhere. The next expected number is then one higher.
 - Zählerstand
   - Current count
-- Bitte eine Zahl ab 0 eingeben.
+- Gib eine Zahl ab 0 ein.
   - Please enter a number of 0 or more.
 - Setzen
   - Set
@@ -114,7 +114,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Delete all messages in the counting channel? CloudTIX will post the rules and reset the counter to 0. Your high score will be kept.
 - Kanal leeren
   - Clear channel
-- Kanal leeren & Regeln posten
-  - Clear channel & post rules
+- Kanal leeren & Regeln senden
+  - Clear channel & send rules
 - Löscht
   - Deletes

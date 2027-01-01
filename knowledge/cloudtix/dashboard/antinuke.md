@@ -4,12 +4,14 @@
 
 ## Anti-Nuke: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Abbrechen
   - Cancel
 - Ausnahme speichern
-  - Save exemption
+  - Save exception
 - Anti-Nuke konnte nicht geladen werden
   - Anti-Nuke could not be loaded
 - Erneut laden
@@ -18,15 +20,17 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - SECURITY / ANTI-NUKE
 - Anti-Nuke
 - Überwache kritische Serveraktionen und lege gezielt fest, wem du Ausnahmen erlaubst.
-  - Monitor critical server actions and choose carefully who receives exemptions.
+  - Monitor critical server actions and choose carefully who receives exceptions.
 - Anti-Nuke aktivieren
   - Enable Anti-Nuke
 - Schutzstatus aktualisieren
   - Refresh protection status
 - Aktive Schutzbereiche
   - Active protections
-- Mitglied-Ausnahmen
-  - Member exemptions
+- Ausnahmen für Mitglieder
+  - Member exceptions
+- Berechtigungen pro Aktion
+  - Permissions for each action
 - Nicht geladene Bereiche
   - Unloaded protections
 - Anti-Nuke-Bereiche
@@ -46,9 +50,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Ein Mitglied wird nur für die ausgewählten Aktionen ausgenommen. Für alle übrigen gilt der Schutz weiter.
   - A member is exempt only from the selected actions. Protection remains active for all others.
 - Ausnahme hinzufügen
-  - Add exemption
+  - Add exception
 - Neue Mitglied-Ausnahme
-  - New member exemption
+  - New member exception
 - Wähle ein Mitglied und erlaube nur die benötigten Aktionen.
   - Select a member and allow only the actions they need.
 - Mitglied
@@ -57,10 +61,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Search name or paste ID
 - Erlaubte Aktionen
   - Allowed actions
-- Erst ein Mitglied wählen.
-  - Pick a member first.
+- Wähle zuerst ein Mitglied.
+  - Select a member first.
 - Keine Mitglied-Ausnahmen
-  - No member exemptions
+  - No member exceptions
 - Es sind keine persönlichen Sonderrechte vergeben.
   - No personal special permissions have been granted.
 - Bot
@@ -76,8 +80,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - CloudTIX can only ban members whose highest role is below its own.
 - Benötigte Rechte vergeben
   - Grant required permissions
-- „Mitglieder bannen“ und „Audit-Log einsehen“ sind nötig, um Angreifer zu erkennen und zu bannen. Für Wiederherstellungen braucht der Bot zusätzlich die entsprechenden Verwaltungsrechte.
-  - Ban Members and View Audit Log are required to detect and ban attackers. The bot also needs the relevant management permissions for recovery.
+- „Mitglieder bannen“ und „Audit-Log einsehen“ sind nötig, um Angreifer zu erkennen und zu bannen. Für Wiederherstellungen benötigt der Bot zusätzlich die entsprechenden Verwaltungsrechte.
+  - “Ban Members” and “View Audit Log” are required to detect and ban attackers. The bot also needs the relevant management permissions for recovery.
 - Discord-Grenzen beachten
   - Respect Discord's limits
 - Gegen den Serverinhaber kann kein Bot vorgehen. Aktivierte Module ersetzen keine passenden Discord-Rechte.
@@ -85,19 +89,19 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Global vertraute Bots
   - Globally trusted bots
 - Diese Ausnahmen gelten auf allen Servern und werden vom Betreiber verwaltet.
-  - These exemptions apply to all servers and are managed by the operator.
+  - These exceptions apply to all servers and are managed by the operator.
 - Keine globalen Bot-Ausnahmen vorhanden.
   - No global bot exceptions configured.
 - Nur Ansicht
   - Read only
 - Abgewehrt
-  - Averted
+  - Blocked
 - Gestoppt, kein Bann
   - Stopped, no ban
 - NICHT gestoppt
   - NOT stopped
-- Blind — keine Rechte
-  - Blind — no permissions
+- Keine Einsicht, Berechtigungen fehlen
+  - No visibility, permissions missing
 - Anti-Nuke war aus
   - Anti-Nuke was off
 - Angriffsmeldungen konnten nicht geladen werden
@@ -110,9 +114,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Choose how CloudTIX reports an attack.
 - Angriffe melden
   - Report attacks
-- Melde-Kanal
-  - Alert channel
-- Ohne Auswahl sucht CloudTIX einen geeigneten Mod-Log- oder System-Kanal.
+- Meldekanal
+  - Report channel
+- Ohne Auswahl sucht CloudTIX einen geeigneten Moderationsprotokoll- oder Systemkanal.
   - Without a selection, CloudTIX looks for a suitable moderation log or system channel.
 - Automatisch wählen
   - Select automatically
@@ -131,7 +135,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Einzelne Aktionen
   - Individual actions
 - Fehlende Rechte
-  - Lack of rights
+  - Missing permissions
 - Ohne passende Rechte kann der Bot einen Angriff nicht abwehren. Prüfe die Rechteanzeige und die Rollenposition.
   - Without the right permissions, the bot cannot stop an attack. Check permissions and role position.
 - Vorfälle

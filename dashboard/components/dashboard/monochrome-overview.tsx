@@ -1,4 +1,5 @@
 "use client";
+import { websiteLocale } from "@/lib/i18n/locale";
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -492,8 +493,8 @@ function MonochromeActivity({ guildId }: { guildId: string }) {
       </div>
       <div className="mono-chart">
         <div className="mono-chart-y">
-          <span>{data ? max.toLocaleString() : "—"}</span>
-          <span>{data ? Math.round(max / 2).toLocaleString() : "—"}</span>
+          <span>{data ? max.toLocaleString(websiteLocale()) : "—"}</span>
+          <span>{data ? Math.round(max / 2).toLocaleString(websiteLocale()) : "—"}</span>
           <span>{data ? "0" : "—"}</span>
         </div>
         <svg

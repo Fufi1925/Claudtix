@@ -8,8 +8,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Nachricht löschen
   - Delete message
-- Löscht die Nachricht ohne weitere Sanktion.
-  - Deletes the message without further sanctions.
+- Löscht die Nachricht ohne weitere Strafe.
+  - Deletes the message without any further penalty.
 - Verwarnen
   - Warn
 - Vermerkt eine Verwarnung, ohne das Mitglied zu sperren.
@@ -50,8 +50,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Ausschalten
   - Turn off
 - AutoMod
-- Fange Spam, unerwünschte Links und Massenpings ab. Du bestimmst die Grenzen und die Reaktion.
-  - Catch spam, unwanted links and mass mentions. You choose the limits and response.
+- Stoppe Spam, unerwünschte Links und Massenerwähnungen. Du bestimmst die Grenzen und die Reaktion.
+  - Stop spam, unwanted links and mass mentions. You choose the limits and the response.
 - AutoMod aktivieren
   - Enable AutoMod
 - Hauptschalter
@@ -59,7 +59,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Eingeschaltete Regeln
   - Enabled rules
 - Eigene Ausnahmen
-  - Custom exemptions
+  - Your exceptions
 - Ausgenommene Rollen und Kanäle
   - Exempt roles and channels
 - AutoMod-Bereiche
@@ -68,7 +68,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Filter messages
 - Schalte Regeln einzeln ein und öffne die Einstellungen für Grenzwerte und Aktionen.
   - Enable rules individually and open their settings for limits and actions.
-- AutoMod ist ausgeschaltet. Deine Regeln bleiben gespeichert und lassen sich vorbereiten.
+- AutoMod ist ausgeschaltet. Deine Regeln bleiben gespeichert und du kannst sie vorbereiten.
   - AutoMod is off. Your rules are saved and can be prepared in advance.
 - Regel suchen
   - Search rules
@@ -77,11 +77,11 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Regeln filtern
   - Filter rules
 - Alle Regeln
-  - All the rules
+  - All rules
 - Eingeschaltet
   - Enabled
 - Ausgeschaltet
-  - Off
+  - Turned off
 - Keine passenden Regeln
   - No matching rules
 - Ändere den Suchbegriff oder den Filter.
@@ -89,7 +89,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Wer wird ausgenommen?
   - Who is exempt?
 - Ausnahmen gelten für alle AutoMod-Regeln.
-  - Exemptions apply to all AutoMod rules.
+  - Exceptions apply to all AutoMod rules.
 - Rollen ausnehmen
   - Exclude roles
 - Mitglieder mit diesen Rollen werden nicht geprüft.
@@ -103,7 +103,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Kanäle auswählen
   - Select channels
 - Serverinhaber und Mitglieder mit „Administrator“ oder „Nachrichten verwalten“ sind automatisch ausgenommen.
-  - The server owner and members with Administrator or Manage Messages are automatically exempt.
+  - The server owner and members with “Administrator” or “Manage Messages” are automatically exempt.
 - Moderationsprotokoll
   - Moderation log
 - Nachvollziehen, welche Nachrichten gelöscht und welche Strafen vergeben wurden.
@@ -112,6 +112,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Pause AutoMod
 - Schaltet die Moderation sofort aus. Deine Regeln bleiben erhalten.
   - Turns moderation off immediately. Your rules are retained.
+- AutoMod ausschalten
+  - Turn AutoMod off
 - Live-Status konnte nicht geladen werden
   - Live status could not be loaded
 - Was läuft gerade wirklich?
@@ -119,6 +121,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Keine Regeln im Live-Status vorhanden.
   - No rules available in live status.
 - Ausgenommene Rollen
+  - Excluded roles
 - Ausgenommene Kanäle
-- Log-Kanal
-  - Log Channel
+  - Excluded channels
+- Protokollkanal
+  - Log channel

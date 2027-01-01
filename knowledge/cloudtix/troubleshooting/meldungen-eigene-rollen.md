@@ -42,6 +42,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
+- Englisch: This person is not in the server.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Hinweis des Bots: Der Bot darf … nicht vergeben. Steht die Bot-Rolle darüber?
@@ -56,6 +57,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The control panel requires a text channel.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Das J2C-Modul ist nicht geladen.
@@ -63,6 +65,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The Join to Create module is not loaded.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Das Limit muss eine Zahl sein.
@@ -70,6 +73,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The limit must be a number.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Der Name darf nicht leer sein.
@@ -77,6 +81,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The name cannot be empty.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Die Lobby muss ein Sprachkanal sein.
@@ -84,6 +89,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The lobby must be a voice channel.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Discord erlaubt 0 bis … (0 = unbegrenzt).
@@ -105,6 +111,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: No channel is set for the control panel.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Mehr als 56 Rollen-Befehle gehen nicht.
@@ -112,6 +119,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: You can have up to 56 role commands.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Prüfe in #… die Rechte „Kanal ansehen“ und „Nachrichten senden“.
@@ -126,7 +134,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Pick a role.
+- Englisch: Select a role.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Wähle einen Textkanal für das Bedienfeld.
@@ -134,6 +142,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Choose a text channel for the control panel.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: Wähle zuerst mindestens eine Rolle.
@@ -141,6 +150,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: First choose at least one role.
 - Weg: Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ## Meldung: „…“ gibt es hier nicht.

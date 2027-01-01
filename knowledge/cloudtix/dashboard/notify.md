@@ -8,14 +8,14 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Benachrichtigungen
   - Notifications
-- Rolle pingen bei neuem Video oder Stream.
-  - Ping the role on a new video or stream.
-- Das läuft so nicht rund:
-  - That doesn't add up:
+- Diese Rolle bei neuen Videos oder Streams erwähnen.
+  - Mention this role for new videos or streams.
+- Hier passt etwas nicht zusammen:
+  - Something doesn't add up here:
 - YouTube-Benachrichtigungen
   - YouTube notifications
-- Kanalname eintragen — der Bot meldet neue Videos, Shorts und Livestreams.
-  - Enter a channel name — the bot announces new videos, Shorts and livestreams.
+- Gib einen Kanalnamen ein. Der Bot meldet neue Videos, Shorts und Livestreams.
+  - Enter a channel name. The bot announces new videos, Shorts and livestreams.
 - Kanäle beobachtet
   - channels watched
 - Plätze frei
@@ -31,24 +31,24 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Where should it go?
 - Kanal wählen
   - Select a channel
-- Wer wird gepingt?
-  - Who gets pinged?
-- Leer lassen für keinen Ping.
-  - Leave empty for no ping.
-- Kein Ping
-  - No ping
+- Wer wird benachrichtigt?
+  - Who is notified?
+- Leer lassen für keine Benachrichtigung.
+  - Leave empty for no notification.
+- Keine Benachrichtigung
+  - No notification
 - Bei Videos und Shorts
   - For videos and Shorts
 - Meldet jeden neuen Upload.
-  - Reports every new upload.
+  - Announces every new upload.
 - Bei Livestreams
   - On live streams
 - Meldet, sobald der Kanal live geht.
-  - Reports as soon as the channel goes live.
+  - Announces when the channel goes live.
 - Hinzufügen
   - Add
-- Was jetzt schon online ist, wird nicht nachträglich gemeldet — nur was ab dem Hinzufügen neu kommt.
-  - What's already online isn't reported retroactively — only what's new from the moment of adding.
+- Was jetzt schon online ist, wird nicht nachträglich gemeldet. Gemeldet wird nur, was nach dem Hinzufügen neu erscheint.
+  - Anything already online is not announced. Only new content after adding is announced.
 - Noch kein Kanal beobachtet.
   - No channel watched yet.
 - Kanal öffnen
@@ -57,5 +57,5 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Test message
 - Entfernen
   - Remove
-- Die Testmeldung pingt niemanden — sie zeigt nur, ob der Bot in den Kanal schreiben darf.
-  - The test message pings nobody — it only shows whether the bot may write in the channel.
+- Die Testmeldung benachrichtigt niemanden. Sie zeigt nur, ob der Bot in den Kanal schreiben darf.
+  - The test message notifies nobody. It only shows whether the bot can write in the channel.

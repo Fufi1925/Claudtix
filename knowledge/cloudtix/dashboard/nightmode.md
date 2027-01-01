@@ -9,17 +9,17 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Nachtmodus
   - Night mode
 - Kanäle nachts automatisch schließen.
-  - channels closing automatically at night.
+  - Close channels automatically at night.
 - Einstellungen nicht verfügbar.
   - Settings unavailable.
 - Erneut laden
   - Reload
 - Nachts automatisch schließen
   - Close automatically at night
-- Zur eingestellten Zeit darf niemand mehr schreiben, morgens geht es von allein wieder auf.
-  - At the configured time nobody may write anymore; in the morning it reopens on its own.
-- Dem Bot fehlt „Kanäle verwalten“ — er könnte gar nichts schließen.
-  - The bot lacks “Manage Channels” — it couldn't lock anything.
+- Zur eingestellten Zeit kann niemand mehr schreiben. Morgens wird der Kanal automatisch wieder geöffnet.
+  - Nobody can write from the configured time. The channel reopens automatically in the morning.
+- Dem Bot fehlt „Kanäle verwalten“. Er könnte nichts sperren.
+  - The bot is missing Manage Channels. It could not lock anything.
 - Zeitplan aktiv
   - Schedule active
 - Schließen um
@@ -28,8 +28,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Opens at
 - Zeitzone
   - Time zone
-- Damit die Uhrzeiten zu eurem Tag passen.
-  - So the times match your day.
+- Damit die Uhrzeiten zu deinem Server passen.
+  - So the times match your server.
 - Kanäle
   - Channels
 - Nur diese werden geschlossen.
@@ -42,7 +42,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Manual controls
 - Jetzt schließen oder öffnen
   - Close or open now
-- Erst speichern oder verwerfen
+- Zuerst speichern oder verwerfen
   - Save or discard first
 - Jetzt schließen
   - Close now

@@ -54,8 +54,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Dashboard settings
 - Nachrichten zurückschreiben
   - Restore messages
-- Mit Premium. Beim Auffüllen nur in neu angelegten Kanälen, damit keine Nachrichten doppelt gesendet werden. Nachrichten werden mit neuem Datum neu gepostet.
-  - Premium only. Fill mode restores messages only in newly created channels to avoid duplicates. Messages are reposted with a new timestamp.
+- Mit Premium. Beim Auffüllen nur in neu angelegten Kanälen, damit keine Nachrichten doppelt gesendet werden. Nachrichten werden mit neuem Datum neu gesendet.
+  - Premium only. Fill mode restores messages only in newly created channels to avoid duplicates. Messages are sent again with a new timestamp.
 - Löschen und wiederherstellen
   - Delete and restore
 - Auffüllen starten
@@ -76,8 +76,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Could not load the backups.
 - Erneut laden
   - Reload
-- Backup-Status aktualisieren
+- Status der Sicherung aktualisieren
   - Refresh backup status
+- DATEN & SICHERHEIT
+  - DATA & SECURITY
 - Server sichern.
   - Back up server.
 - Bewahre deine Einrichtung auf und stelle einen früheren Stand wieder her.
@@ -90,7 +92,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Backed-up data
 - Letzte Sicherung
   - Last backup
-- Backup-Bereiche
+- Bereiche der Sicherungen
   - Backup sections
 - Neue Sicherung
   - New backup
@@ -129,8 +131,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Wiederherstellen
   - Restore
 - Automatisch sichern
-  - Automatically back up
-- Ein regelmäßiger Stand, ohne jedes Mal selbst daran zu denken.
+  - Back up automatically
+- Regelmäßige Sicherungen, ohne jedes Mal selbst daran zu denken.
   - Regular backups without having to remember each time.
 - Automatik aktivieren
   - Enable automatic mode
@@ -158,7 +160,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Also back up messages
 - Benötigt mehr Zeit und Speicherplatz.
   - Requires more time and storage.
-- Letzter Lauf
+- Letzter Durchlauf
   - Last run
 - Der aktuelle Stand deiner Automatik.
   - The current state of your automatic backups.
@@ -185,15 +187,15 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Your modules' saved configuration.
 - Nachrichten mit Premium
   - Messages with Premium
-- Mitglieder und ihre Rollenzuordnung sind nicht enthalten. Nachrichten werden als neue Beiträge wiederhergestellt, nicht als Originale.
+- Mitglieder und ihre Rollen sind nicht enthalten. Nachrichten werden als neue Beiträge wiederhergestellt, nicht im Original.
   - Members and their role assignments are not included. Messages are restored as new posts, not originals.
 - Gratis & Premium
   - Free & Premium
 - Der passende Umfang für deinen Server.
   - The right plan for your server.
 - Funktion
-  - Function
-- Gratis
+  - Feature
+- Kostenlos
   - Free
 - Premium
 - Premium ansehen

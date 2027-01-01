@@ -9,6 +9,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Musik
   - Music
 - Steuere die Wiedergabe und gestalte dein Discord-Panel.
+  - Control playback and design your Discord panel.
 - Gespeichert.
   - Saved.
 - Musikstatus aktualisieren
@@ -17,39 +18,41 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - No audio service connected
 - Zustand
   - System health
+- Playlists
 - Dauerbetrieb
   - Continuous operation
 - Wo der Bot Musik spielt.
   - Where the bot plays music.
 - Stammkanal
-  - Trunk channel
-- Der Bot spielt hier, statt dem Aufrufer hinterherzulaufen. Kanäle, die er nicht betreten darf, sind ausgegraut.
-  - The bot plays here instead of following the caller around. Channels it may not join are greyed out.
+  - Main channel
+- Der Bot spielt hier, statt der Person zu folgen, die ihn ruft. Kanäle, die er nicht betreten darf, sind ausgegraut.
+  - The bot plays here instead of following whoever calls it. Channels it cannot join are greyed out.
 - Sprachkanal
   - Voice channel
-- Noch kein Kanal gewählt — ohne ihn weiß der Bot nicht, wo er spielen soll.
-  - No channel selected yet — without it the bot doesn't know where to play.
+- Noch kein Kanal gewählt. Ohne ihn weiß der Bot nicht, wo er spielen soll.
+  - No channel selected yet. Without one, the bot doesn't know where to play.
 - Dauerbetrieb (24/7)
   - Continuous operation (24/7)
-- An: der Bot bleibt im Kanal, auch wenn niemand zuhört. Aus: er geht nach der eingestellten Leerlaufzeit.
+- An: Der Bot bleibt im Kanal, auch wenn niemand zuhört. Aus: Er geht nach der eingestellten Leerlaufzeit.
   - On: the bot stays in the channel even when nobody is listening. Off: it leaves after the configured idle time.
 - Leerlaufzeit
-  - idle time
+  - Idle time
 - Wartezeit in Sekunden
   - Wait time in seconds
 - Sekunden
   - seconds
 - Automatisch starten
   - Start automatically
-- Sobald jemand den Stammkanal betritt, läuft die gewählte Playlist los.
-  - As soon as someone joins the hub channel, the selected playlist starts.
+- Sobald jemand den Stammkanal betritt, startet die gewählte Playlist.
+  - As soon as someone joins the main channel, the selected playlist starts.
 - Startliste
   - Start list
 - Playlist beim Start
+  - Playlist on start
 - Neue Playlist
   - New playlist
 - Name, z. B. Chill
-  - Name, e.g. B. Chill
+  - Name, e.g. Chill
 - Link oder Suchbegriff (optional)
   - Link or search term (optional)
 - Playlist angelegt.
@@ -62,10 +65,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Deleted.
 - Playlist löschen
   - Delete playlist
-- Titel hinzufügen — Link oder Suchbegriff
-  - Add a title — link or search term
+- Titel hinzufügen: Link oder Suchbegriff
+  - Add a track: link or search term
 - Noch keine Titel.
-  - No titles yet.
+  - No tracks yet.
 - Läuft gerade
   - Currently running
 - Neu laden
@@ -73,7 +76,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Gerade läuft nichts.
   - Nothing is running right now.
 - Pausiert. Ist niemand mehr im Kanal, hält der Bot von selbst an und macht an derselben Stelle weiter, sobald wieder jemand da ist.
-  - Paused. When nobody is left in the channel the bot pauses on its own and resumes at the same spot as soon as someone is back.
+  - Paused. When nobody is left in the channel, the bot pauses on its own and continues at the same spot as soon as someone is back.
 - Weiter
   - Next
 - Warteschlange leeren und den Sprachkanal verlassen
@@ -82,8 +85,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Left
 - Lautstärke
   - Volume
-- Wirkt sofort und bleibt für das nächste Mal gespeichert. Über 100 % übersteuert hörbar.
-  - Takes effect immediately and is saved for next time. Above 100% it audibly overdrives.
+- Wirkt sofort und bleibt gespeichert. Über 100 % ist der Ton hörbar verzerrt.
+  - Takes effect immediately and stays saved. Above 100%, the sound is audibly distorted.
 - Panel auf Standard zurücksetzen?
   - Reset panel to standard?
 - Die zehn ursprünglichen Tasten werden gespeichert. Fortschrittsbalken und KI-Musikprofil werden ausgeschaltet. Deine Playlists, Likes und gespeicherten Titel bleiben erhalten.
@@ -100,7 +103,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Preview
 - Aktueller Titel
   - Current track
-- Künstler
+- Interpret
   - Artist
 - Nach links
   - Move left
@@ -122,7 +125,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Enable AI music profiles to add suggestions and AI autoplay.
 - Auf Standard zurücksetzen
   - Reset to Standard
-- Speichert …
+- Wird gespeichert …
   - Saving…
 - Panel speichern
   - Save panel

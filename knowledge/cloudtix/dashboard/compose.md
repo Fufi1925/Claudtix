@@ -7,11 +7,10 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Eigene Nachricht
-  - Custom Message
+  - Custom message
 - Eine Nachricht selbst gestalten und als Bot in einen Kanal schicken.
   - Design a message yourself and send it into a channel as the bot.
 - **Überschrift** Dein Text hier.
-  - **Heading** Your text here.
 - Bitte einen Kanal auswählen.
   - Please select a channel.
 - Bitte zuerst die Hinweise in der Vorschau beheben.
@@ -21,8 +20,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Der Code muss genau 8 Zahlen enthalten.
   - The code must contain exactly 8 digits.
 - Mehr erfahren
-  - Find out more
+  - Learn more
 - Die CloudTIX-Emojis konnten nicht geladen werden. Versuche es erneut.
+  - The CloudTIX emojis could not be loaded. Try again.
 - Import über Code
   - Import using a code
 - Gib den achtstelligen Code ein, um die Nachricht und ihre Sendeeinstellungen zu laden.
@@ -31,31 +31,34 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Message code
 - 8-stelliger Code
   - 8-digit code
-- Nur auf diesem Server sichtbar. Laden, Kanal wählen, senden — vorher lässt sich noch alles ändern.
-  - Visible only on this server. Upload, pick a channel, send — everything can still be changed beforehand.
+- Channel-Logs
+  - Channel logs
+- Nur auf diesem Server sichtbar. Laden, Kanal wählen, senden. Vorher lässt sich noch alles ändern.
+  - Only visible on this server. Load it, choose a channel and send. You can still change everything before that.
 - Art der Nachricht
   - Message type
 - Nur Text
   - Text only
 - Eine ganz normale Nachricht
-  - A perfectly normal message
+  - A regular message
 - Rahmen, Felder, Bilder
-  - Border, fields, images
+  - Frame, fields, images
+- Components V2
 - Frei aus Bausteinen
-  - Free from building blocks
+  - Freely built from blocks
 - Nachricht
   - Message
 - Was der Bot schreiben soll …
   - What the bot should write …
 - Text über dem Embed
   - Text above the embed
-- Nur hier funktionieren Erwähnungen — ein Ping im Embed benachrichtigt niemanden.
-  - Mentions only work here — a ping inside an embed notifies nobody.
+- Nur hier funktionieren Erwähnungen. Eine Erwähnung im Embed benachrichtigt niemanden.
+  - Mentions only work here. A mention inside an embed notifies nobody.
 - Optional
 - Titel
   - Title
 - Farbe
-  - color
+  - Colour
 - Beschreibung
   - Description
 - Autor (Kopfzeile)
@@ -65,26 +68,24 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Großes Bild (URL)
   - Large image (URL)
 - Kleines Bild oben rechts
-  - Small picture at top right
+  - Small image at the top right
 - Feld
   - field
 - Name
-  - name
 - Inhalt
   - Content
 - Nebeneinander anzeigen
   - Show side by side
 - Farbstreifen
-  - Color stripes
+  - Colour strip
 - Text
 - Trennlinie
-  - dividing line
+  - Divider
 - Bild
   - Image
-- Knöpfe
-  - Buttons
-- Noch kein Baustein — oben einen hinzufügen.
-  - No building block yet — add one above.
+- Buttons
+- Noch kein Baustein. Füge oben einen hinzu.
+  - No block yet. Add one above.
 - **Fett**, *kursiv*, `Code` …
   - **Bold**, *italics*, `Code`...
 - Sichtbare Linie
@@ -92,25 +93,25 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Aus: nur ein Abstand, ohne Strich.
   - Off: just spacing, without a line.
 - Beschriftung
-  - Labeling
-- Knöpfe können nur Links öffnen. Ein Knopf, der etwas im Bot auslöst, braucht Code dahinter — den gibt es bei Tickets, Gewinnspielen und der Verifizierung schon fertig.
-  - Buttons can only open links. A button that triggers something in the bot needs code behind it — tickets, giveaways and verification already come with that.
+  - Label
+- Buttons können hier nur Links öffnen. Buttons, die etwas im Bot auslösen, gibt es fertig bei Tickets, Gewinnspielen und der Verifizierung.
+  - Buttons can only open links here. Buttons that trigger something in the bot come ready-made with tickets, giveaways and verification.
 - Vorschau
   - Preview
-- Das geht so noch nicht
+- So funktioniert das noch nicht
   - That doesn't work yet
-- Als welcher Bot
-  - As which bot
+- Welcher Bot sendet
+  - Which bot sends
 - Der Status-Bot läuft getrennt und kann auch posten, wenn der Hauptbot gerade nicht erreichbar ist.
   - The status bot runs separately and can post even when the main bot is unreachable.
 - In welchen Kanal
   - Into which channel
 - Kanal wählen
   - Select a channel
-- Erwähnungen benachrichtigen
+- Bei Erwähnungen benachrichtigen
   - Notify on mentions
-- Aus (empfohlen): @everyone bleibt lesbar, pingt aber niemanden.
-  - Off (recommended): @everyone remains readable but doesn't ping anyone.
+- Aus (empfohlen): @everyone bleibt lesbar, benachrichtigt aber niemanden.
+  - Off (recommended): @everyone stays readable but notifies nobody.
 - Nachricht anpinnen
   - Pin message
 - Dein wiederverwendbarer Import-Code
@@ -120,7 +121,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Code kopieren
   - Copy code
 - Genau 8 Zahlen. Jeder mit dem Code kann das Design beliebig oft auf seinen Servern importieren.
-  - Exactly 8 digits. Anyone with this code can import the design as often as they like on their own servers.
+  - Exactly 8 digits. Anyone with this code can import the design on their own servers as often as they like.
 - Gesendet.
   - Sent.
 - In Discord ansehen
@@ -133,7 +134,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Could not load the preview.
 - Schließen
   - Close
-- Laden
+- Lädt
   - Loading
 - Die Vorschau verändert deinen Entwurf nicht und sendet keine Nachricht.
   - Previewing keeps your draft intact and does not send a message.

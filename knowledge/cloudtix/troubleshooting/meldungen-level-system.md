@@ -21,6 +21,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Number and interval must be numbers.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Bitte eine Rolle oder einen Kanal wählen.
@@ -28,6 +29,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please choose a role or a channel.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Bitte einen Kanal wählen.
@@ -35,6 +37,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please choose a channel.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Bitte xp, add_xp oder level angeben.
@@ -42,6 +45,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please specify xp, add_xp or level.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Da war kein Multiplikator.
@@ -49,6 +53,7 @@
 - Bereich: Level-System
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: There was no multiplier.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Das gibt es nicht mehr.
@@ -56,6 +61,7 @@
 - Bereich: Level-System
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This no longer exists.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Das war nicht ausgenommen.
@@ -63,6 +69,7 @@
 - Bereich: Level-System
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This was not excluded.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Dem Bot fehlt das Recht „Rollen verwalten“.
@@ -70,6 +77,7 @@
 - Bereich: Level-System
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The bot is missing Manage Roles.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Der Faktor muss eine Zahl sein.
@@ -77,6 +85,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The factor must be a number.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Der Faktor muss zwischen 0 und 100 liegen.
@@ -84,6 +93,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The factor must be between 0 and 100.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Der Server hat … Rollen. … weitere würden über das Limit von 250 gehen.
@@ -98,6 +108,7 @@
 - Bereich: Level-System
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Nothing was set for this level.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Konnte nicht senden: …
@@ -112,6 +123,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Level must be a number.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: XP muss eine Zahl sein.
@@ -119,6 +131,7 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: XP must be a number.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: target_type muss role oder channel sein.
@@ -126,4 +139,5 @@
 - Bereich: Level-System
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: target_type must be role or channel.
 - Weg: Dashboard → Server auswählen → Community → Level-System

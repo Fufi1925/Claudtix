@@ -306,3 +306,13 @@ Beispiel:
 # Voice-Dashboard
 
 - Voice-Dashboard-Ordner und den dazugehörigen Code bei allgemeinen Änderungen aussparen. Eine Ausnahme ausdrücklich mit dem Nutzer klären, bevor Dateien in diesem Bereich geändert werden.
+
+# Übersetzungen
+
+- Regeln, Begriffe und Ablauf stehen in `LOCALIZATION.md`. Übersetzungen nur in
+  `locales/` pflegen, die erzeugten Dateien nie von Hand ändern.
+- Nach jeder Textänderung `python3 tools/localization.py build` und `check`
+  ausführen. Danach `python3 tools/knowledge/build.py`, weil die Support-KI
+  dieselben Texte kennt.
+- Kein maschineller Übersetzungsdienst. Texte in beiden Sprachen selbst
+  formulieren und lesen.

@@ -6,26 +6,28 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
+- Dashboard-Zugriff
+  - Dashboard access
 - Bestimme, welche Rollen und Mitglieder dieses Server-Dashboard öffnen dürfen.
-  - Decide which roles and members may open this server dashboard.
+  - Choose which roles and members can open this server dashboard.
 - Wähle zuerst eine Rolle aus.
-  - Pick a role first.
+  - Select a role first.
 - Die Rolle hat jetzt Dashboard-Zugang.
   - The role now has dashboard access.
 - Wähle zuerst ein Mitglied aus.
-  - Pick a member first.
+  - Select a member first.
 - Das Mitglied hat jetzt Dashboard-Zugang.
   - The member now has dashboard access.
 - Rollen-Zugang entfernt.
   - Role access removed.
 - Direkten Zugang entfernt.
   - Direct access removed.
-- Nur Server-Inhaber
+- Nur Serverinhaber
   - Server owners only
-- Dashboard Access ist geschützt
+- Der Dashboard-Zugriff ist geschützt
   - Dashboard access is protected
-- Ausschließlich der tatsächliche Discord-Server-Inhaber darf Nutzer und Rollen für dieses Dashboard freischalten oder entfernen.
-  - Only the actual Discord server owner may grant or remove users and roles for this dashboard.
+- Nur der tatsächliche Discord-Serverinhaber darf Nutzer und Rollen für dieses Dashboard freischalten oder entfernen.
+  - Only the actual Discord server owner can grant or remove dashboard access for users and roles.
 - Zugang zu diesem Server-Dashboard
   - Access to this server dashboard
 - Freigaben gelten nur für diesen Server. Nutzer müssen weiterhin mit Discord angemeldet und Mitglied des Servers sein. Änderungen werden sofort geprüft.
@@ -36,8 +38,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Verify all members of a role.
 - Rolle auswählen…
   - Select a role…
-- Die Rollen stehen in derselben Reihenfolge wie auf Discord — höchste zuerst.
-  - The roles are in the same order as on Discord — highest first.
+- Die Rollen stehen in derselben Reihenfolge wie auf Discord, die höchste zuerst.
+  - The roles are in the same order as on Discord, highest first.
 - Rolle freischalten
   - Approve role
 - Noch keine Rolle freigeschaltet.
@@ -49,8 +51,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Mit Namen suchen oder eine Discord-ID einfügen.
   - Search by name or paste a Discord ID.
 - Mitglied suchen
-  - Search member
+  - Search for a member
 - Name oder Discord-ID…
   - Name or Discord ID…
 - Noch kein Nutzer direkt freigeschaltet.
-  - No user verified directly yet.
+  - No user approved directly yet.

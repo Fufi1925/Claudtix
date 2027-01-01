@@ -239,6 +239,7 @@
 - Bereich: Tickets
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The knowledge file is empty.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Dieses Panel gibt es nicht.
@@ -246,6 +247,7 @@
 - Bereich: Tickets
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: This panel does not exist.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Discord login required.
@@ -253,6 +255,7 @@
 - Bereich: Tickets
 - Bedeutung: Die Anmeldung fehlt oder ist abgelaufen.
 - Lösung: Melde dich ab und mit Discord wieder an.
+- Englisch: Sign in with Discord.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Discord rejected the message: …
@@ -274,6 +277,7 @@
 - Bereich: Tickets
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Advanced ticket settings require active Premium.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Hinterlege zuerst Serverwissen im Chat oder lade eine Wissensdatei hoch.
@@ -281,6 +285,7 @@
 - Bereich: Tickets
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: First add server knowledge in the chat or upload a knowledge file.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Host-Variable … fehlt oder enthält keinen gültigen Groq-Key.
@@ -295,6 +300,7 @@
 - Bereich: Tickets
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Only .txt files are allowed.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Panel not found.
@@ -316,6 +322,7 @@
 - Bereich: Tickets
 - Bedeutung: Die Einstellung ist gerade gesperrt, zum Beispiel weil Premium abgelaufen ist.
 - Lösung: Prüfe den Premium-Status dieses Servers.
+- Englisch: Premium has expired. The settings are frozen.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Select a valid channel.
@@ -365,6 +372,7 @@
 - Bereich: Tickets
 - Bedeutung: Die Funktion ist an Premium oder ein Kontingent gebunden.
 - Lösung: Prüfe unter Premium, ob der Server einem aktiven Platz zugewiesen ist.
+- Englisch: Ticket AI requires server Premium.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: Transcript not found.
@@ -379,6 +387,7 @@
 - Bereich: Tickets
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Invalid ticket category.
 - Weg: Dashboard → Server auswählen → Support → Tickets
 
 ## Meldung: You cannot view this transcript.

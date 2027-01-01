@@ -7,8 +7,8 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Nickname
-- Lege fest, was vor oder nach dem Namen stehen soll, wenn ein User eine bestimmte Rolle hat.
-  - Set what should come before or after the name when a user holds a certain role.
+- Lege fest, was vor oder nach dem Namen stehen soll, wenn ein Nutzer eine bestimmte Rolle hat.
+  - Set what appears before or after the name when a user has a certain role.
 - Vor dem Namen
   - Before the name
 - Nach dem Namen

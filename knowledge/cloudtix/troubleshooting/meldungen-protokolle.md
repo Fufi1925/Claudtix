@@ -14,6 +14,7 @@
 - Bereich: Protokolle
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
+- Englisch: The logging module is currently not loaded.
 - Weg: Dashboard → Server auswählen → Statistik & Logs → Protokolle
 
 ## Meldung: Die Kategorie … braucht ein Objekt.
@@ -36,6 +37,7 @@
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: This channel does not exist.
 - Weg: Dashboard → Server auswählen → Statistik & Logs → Protokolle
 
 ## Meldung: Für „…“ ist kein Kanal gesetzt.
@@ -50,6 +52,7 @@
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: At most 86400 seconds (one day).
 - Weg: Dashboard → Server auswählen → Statistik & Logs → Protokolle
 
 ## Meldung: Keine gültige Kanal-ID.
@@ -57,6 +60,7 @@
 - Bereich: Protokolle
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Not a valid channel ID.
 - Weg: Dashboard → Server auswählen → Statistik & Logs → Protokolle
 
 ## Meldung: Unbekannte Kategorie: …
@@ -71,6 +75,7 @@
 - Bereich: Protokolle
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Unknown log source.
 - Weg: Dashboard → Server auswählen → Statistik & Logs → Protokolle
 
 ## Meldung: „…“ hat keinen eigenen Schalter — leere stattdessen den Kanal.

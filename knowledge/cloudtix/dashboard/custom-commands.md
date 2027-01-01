@@ -6,23 +6,25 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Erstelle bis zu drei Befehle und bestimme selbst, ob Präfix, Slash oder Texterkennung verwendet wird.
-  - Create up to three commands and decide yourself whether prefix, slash or text matching is used.
+- Eigene Befehle
+  - Custom commands
+- Erstelle bis zu drei Befehle und bestimme selbst, ob sie auf Präfix, Slash oder Text reagieren.
+  - Create up to three commands and choose whether they respond to a prefix, slash or text.
 - Die Beschreibung braucht mindestens 10 Zeichen.
   - The description needs at least 10 characters.
-- Command veröffentlicht.
+- Befehl veröffentlicht.
   - Command published.
 - Befehl importieren.
-  - Command importiert.
+  - Import command.
 - Bitte einen gültigen Command-Namen eingeben.
   - Please enter a valid command name.
 - Wähle mindestens eine Erkennungsart.
-  - Pick at least one detection type.
-- Füge mindestens einen Flow-Schritt hinzu.
+  - Select at least one detection type.
+- Füge mindestens einen Ablaufschritt hinzu.
   - Add at least one flow step.
-- Command gespeichert.
+- Befehl gespeichert.
   - Command saved.
-- Command gelöscht.
+- Befehl gelöscht.
   - Command deleted.
 - Serverbefehle
   - Server commands
@@ -79,14 +81,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Parameter entfernen
   - Remove parameter
 - Name
-  - name
 - Was ist dieser Parameter?
   - What is this parameter?
 - Typ
   - Type
 - Text
 - Zahl
-  - number
+  - Number
 - Kanal
   - Channel
 - Rolle
@@ -94,18 +95,18 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Ja/Nein
   - Yes/No
 - Pflicht
-  - Duty
-- Command aktiviert
-  - Command activated
-- Cooldown pro User (Sekunden)
+  - Required
+- Befehl aktiviert
+  - Command enabled
+- Wartezeit pro Nutzer (Sekunden)
   - Cooldown per user (seconds)
 - Keine Rolle erlaubt
   - No role allowed
 - Rollen auswählen…
   - Select roles…
-- Erlaubte User
+- Erlaubte Nutzer
   - Allowed users
-- User auswählen…
+- Nutzer auswählen …
   - Select a user…
 - Erkennung
   - Detection
@@ -113,8 +114,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Enter a Discord message link first.
 - Discord-Nachricht oder Components V2
   - Discord message or Components V2
-- Erkennt Text, alle Embeds, Bilder/Anhänge, Links, Components V2, Buttons und Auswahlleisten. Interaktive Aktionen fremder Bots werden aus Sicherheitsgründen neu konfiguriert.
-  - Detects text, all embeds, images and attachments, links, Components V2, buttons and select menus. Interactive actions from other bots are reconfigured for security reasons.
+- Erkennt Text, alle Embeds, Bilder und Anhänge, Links, Components V2, Buttons und Auswahlmenüs. Interaktive Aktionen fremder Bots werden aus Sicherheitsgründen neu eingerichtet.
+  - Detects text, all embeds, images and attachments, links, Components V2, buttons and select menus. Interactive actions from other bots are set up again for security reasons.
 - Vorlage lösen
   - Unlink template
 - Erkannte Links
@@ -123,11 +124,11 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Add step
 - Variablen einfügen
   - Insert variables
-- Command veröffentlichen
+- Befehl veröffentlichen
   - Publish command
 - Beschreibung (10–300 Zeichen)
-  - Description (10-300 characters)
-- Wofür ist dieser Command? Was macht ihn besonders?
+  - Description (10–300 characters)
+- Wofür ist dieser Befehl? Was macht ihn besonders?
   - What is this command for? What makes it special?
 - Kategorie
   - Category
@@ -135,23 +136,31 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Screenshots (optional, up to 4 HTTPS image URLs)
 - Abbrechen
   - Cancel
-- Entdecke und importiere Commands von anderen Servern.
+- Entdecke und importiere Befehle von anderen Servern.
   - Discover and import commands from other servers.
+- Befehle suchen …
+  - Search commands…
 - Suchen
   - Search
-- Keine veröffentlichten Commands gefunden.
+- Keine veröffentlichten Befehle gefunden.
   - No published commands found.
+- Befehlsmarktplatz
+  - Command marketplace
 - Importieren
   - Import
 - Aktion hinzufügen
+  - Add action
 - Klick mich
   - Click me
 - Sprache auswählen …
   - Choose a language …
 - Deutsch
   - German
-- Ephemeral (bei Slash nur für den User sichtbar)
-  - Ephemeral (for slash only visible to the user)
+- Schritt entfernen
+  - Remove step
+- Nur für dich sichtbar (gilt für Slash-Befehle)
+  - Only visible to you (slash commands only)
+- Embed (optional)
 - Embed-Titel
 - Embed-Beschreibung
   - Embed description
@@ -159,14 +168,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Embed colour
 - Bild-URL
   - Image URL
-- Label
+- Button entfernen
+  - Remove button
+- Beschriftung
   - label
 - Emoji (optional)
 - Button-Farbe
-  - Button color
+  - Button colour
 - Private Nachricht
   - Private message
-- Aktionsflow
+- Ablauf
   - Action flow
 - Link öffnen
   - Open link
@@ -175,8 +186,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Schritt zur privaten Nachricht hinzufügen
   - Add a step to the private message
 - Menü entfernen
+  - Remove menu
 - Bezeichnung
-  - Display label
+  - Label
 - Beschreibung (optional)
   - Description (optional)
 - Schritt zur privaten Auswahl-Antwort hinzufügen

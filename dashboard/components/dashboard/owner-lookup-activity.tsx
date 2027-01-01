@@ -32,7 +32,7 @@ export function OwnerLookupActivity({ activity, snapshot, guildNames }: { activi
     verification_review: t("Rollenentzug fehlgeschlagen", "Role removal failed"),
   };
   const reasons: Record<string, string> = {
-    server_blacklist: t("Server-Blacklist", "Server blacklist"), account_too_young: t("Konto zu jung", "Account too young"), not_a_member: t("Kein Servermitglied", "Not a server member"),
+    server_blacklist: t("Server-Sperrliste", "Server blocklist"), account_too_young: t("Konto zu jung", "Account too young"), not_a_member: t("Kein Servermitglied", "Not a server member"),
     not_configured: t("Nicht eingerichtet", "Not configured"), security_changed: t("Prüfregeln geändert", "Security rules changed"), security_unavailable: t("Prüfdienst nicht erreichbar", "Security checks unavailable"),
     role_error: t("Rollenänderung fehlgeschlagen", "Role change failed"), oauth_revoked: t("Freigabe widerrufen", "Authorization revoked"), math_failed: t("Rechenaufgabe falsch", "Math check failed"),
     captcha_failed: t("CAPTCHA falsch", "CAPTCHA failed"), browser_failed: t("Browserprüfung fehlgeschlagen", "Browser check failed"), vpn_detected: t("VPN erkannt", "VPN detected"),

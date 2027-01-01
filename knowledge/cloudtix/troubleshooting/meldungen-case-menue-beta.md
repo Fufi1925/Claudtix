@@ -56,6 +56,7 @@
 - Bereich: Case-Menü · Beta
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Requires active server Premium and official server Beta approval.
 - Weg: Dashboard → Server auswählen → Roblox & RP → Case-Menü · Beta
 
 ## Meldung: Choose a case channel separate from RP queries and sources.
@@ -63,6 +64,7 @@
 - Bereich: Case-Menü · Beta
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Choose a case channel that is not used for RP queries or sources.
 - Weg: Dashboard → Server auswählen → Roblox & RP → Case-Menü · Beta
 
 ## Meldung: Configure at least one readable, trusted RP log source first.
@@ -77,6 +79,7 @@
 - Bereich: Case-Menü · Beta
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
+- Englisch: Enable the Case menu first.
 - Weg: Dashboard → Server auswählen → Roblox & RP → Case-Menü · Beta
 
 ## Meldung: Enable the RP assistant first.
@@ -98,6 +101,7 @@
 - Bereich: Case-Menü · Beta
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Select Kick, Ban or both.
 - Weg: Dashboard → Server auswählen → Roblox & RP → Case-Menü · Beta
 
 ## Meldung: Select a case channel for each enabled action type.

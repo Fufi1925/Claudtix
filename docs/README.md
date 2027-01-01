@@ -45,7 +45,8 @@ Hier findest du jede Anleitung zu CloudTIX. Such dir aus, was du vorhast.
 |---|---|
 | [Bot](../bot/README.md) · [Tests](../bot/tests/README.md) | Aufbau, Start und Prüfung |
 | [Dashboard](../dashboard/README.md) | Seiten, Proxy und Tests |
-| [Design & Sprache](dashboard/design.md) | Gestaltung, Themen, Übersetzungen |
+| [Design & Sprache](dashboard/design.md) | Gestaltung, Themen, Serversprache |
+| [Übersetzungen](../LOCALIZATION.md) | Sprachdateien, Begriffe, Stil, Prüfungen |
 | [Cloudy](dashboard/cloudy.md) | Die Begleitwolke und ihr Wissen |
 | [Rechtliche Seiten](dashboard/rechtliches.md) | Texte, Fassungen, Cookies und Prüfung |
 | [SEO & Vorschauen](dashboard/seo.md) | Suchmaschinen und Discord-Links |

@@ -4,6 +4,8 @@
 
 ## Verifizierung
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle die Prüfmethode und die Rolle für verifizierte Mitglieder.
@@ -66,11 +68,15 @@ Dashboard → Server auswählen → Sicherheit → Verifizierung
 
 ## Verifizierung: Verifizierung
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Neue Mitglieder melden sich mit Discord an und erhalten erst danach ihre Rolle.
 
 ## Verifizierung: Einrichten
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 
@@ -82,6 +88,8 @@ Neue Mitglieder melden sich mit Discord an und erhalten erst danach ihre Rolle.
 Die Rolle des Bots muss über den vergebenen Rollen stehen.
 
 ## Verifizierung: Zusatzprüfungen
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 
@@ -100,11 +108,15 @@ Moderatoren können Mitglieder weiterhin von Hand verifizieren.
 
 ## Verifizierung: User Pull
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 User Pull holt verifizierte Mitglieder später auf einen Server zurück. Das ist eine eigene Premium-Funktion mit eigener Zustimmung der Mitglieder.
 
 ## Verifizierung: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

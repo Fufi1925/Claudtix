@@ -87,12 +87,109 @@ DESCRIPTIONS = {
     'enlarge': 'Show a larger version of an emoji.',
 }
 
+# Beschreibungen für Parameter, die im Befehl selbst keine haben. Schlüssel ist
+# der Parametername, bei Bedarf mit dem Befehl davor.
+PARAMETERS = {
+    'member': 'The server member',
+    'user': 'The user',
+    'role': 'The role',
+    'channel': 'The channel',
+    'reason': 'Reason',
+    'player': 'The member you want to play against',
+    'time': 'Duration, for example 10m, 2h or 1d',
+    'poll message': 'The poll question',
+    'bug': 'Describe the error',
+    'gstart winners': 'Number of winners',
+    'gstart prize': 'The prize',
+    'message_id': 'ID of the giveaway message',
+    'times': 'Duration, for example 10m, 2h or 1d',
+    'timer title': 'Title of the timer',
+    'timer_id': 'ID of the timer',
+    'antinuke option': 'Choose an action',
+    'category_id': 'The ticket category',
+    'ticket create member': 'Open the ticket for this member',
+    'page': 'Page number',
+    'check_id': 'ID of the activity check',
+    'booking_id': 'ID of the booking',
+    'exchange_id': 'ID of the exchange request',
+    'session_id': 'ID of the shift',
+    'note': 'Note for the next shift',
+    'cases': 'Open cases to hand over',
+    'handover_id': 'ID of the handover',
+    'server_id': 'ID of the server',
+    'case_id': 'ID of the case',
+    'appeal reason': 'Why should the decision be reviewed?',
+    'text': 'Your message',
+    'enabled': 'Turn on or off',
+    'confirm_deletion': 'Confirm the deletion',
+    'prefix prefix': 'The new prefix',
+    'nick name': 'The new nickname',
+    'seconds': 'Delay in seconds, 0 turns it off',
+    'limit': 'Number of entries',
+}
+EMPTY = ('', '…', '...')
+
 
 def command_description(command):
-    return (command.help or command.description or DESCRIPTIONS.get(command.qualified_name, '')).strip()
+    for text in (command.help, command.description, DESCRIPTIONS.get(command.qualified_name)):
+        if (text or '').strip() not in EMPTY:
+            return text.strip()
+    return ''
 
 
-def refresh_command_metadata(bot):
+def _localise_descriptions(tree):
+    """Basistexte sind Englisch. Deutsch liefert ``CommandTranslator`` beim Abgleich."""
+    from discord import app_commands
+    from utils.guild_i18n import translate
+
+    def prepare(owner):
+        source = owner._locale_description.message if owner._locale_description else ""
+        if source.strip() in EMPTY:
+            source = str(owner.description or "")
+        if source.strip() not in EMPTY:
+            owner.description = translate(source, "en")[:100]
+            owner._locale_description = app_commands.locale_str(source)
+
+    for command in tree.walk_commands():
+        if isinstance(command, app_commands.ContextMenu):
+            continue
+        prepare(command)
+        for parameter in getattr(command, "_params", {}).values():
+            source = str(parameter.description or "")
+            if source.strip() in EMPTY:
+                name = command.qualified_name
+                source = PARAMETERS.get(f"{name} {parameter.name}") or PARAMETERS.get(parameter.name, "")
+            if source:
+                parameter.description = app_commands.locale_str(translate(source, "en")[:100], source=source)
+            for choice in parameter.choices or ():
+                source = choice._locale_name.message if choice._locale_name else choice.name
+                choice.name = translate(source, "en")[:100]
+                choice._locale_name = app_commands.locale_str(source)
+
+
+def command_translator():
+    """Discord zeigt Beschreibungen in der Sprache des jeweiligen Nutzers an."""
+    from discord import Locale, app_commands
+    from utils.guild_i18n import translate
+    described = {
+        app_commands.TranslationContextLocation.command_description,
+        app_commands.TranslationContextLocation.group_description,
+        app_commands.TranslationContextLocation.parameter_description,
+        app_commands.TranslationContextLocation.choice_name,
+    }
+
+    class CommandTranslator(app_commands.Translator):
+        async def translate(self, string, locale, context):
+            if locale is not Locale.german or context.location not in described:
+                return None
+            source = string.extras.get("source") or string.message
+            german = translate(source, "de")[:100]
+            return german if german.strip() and german != translate(source, "en")[:100] else None
+
+    return CommandTranslator()
+
+
+async def refresh_command_metadata(bot):
     """Populate Discord help and missing slash descriptions before tree sync."""
     from discord import app_commands
     for command in bot.walk_commands():
@@ -100,5 +197,8 @@ def refresh_command_metadata(bot):
         if not command.help and description:
             command.help = description
         application = getattr(command, 'app_command', None)
-        if isinstance(application, (app_commands.Command, app_commands.Group)) and application.description in ('…', '...', '') and description:
+        if isinstance(application, (app_commands.Command, app_commands.Group)) and application.description in EMPTY and description:
             application.description = description.splitlines()[0][:100]
+    _localise_descriptions(bot.tree)
+    if bot.tree.translator is None:
+        await bot.tree.set_translator(command_translator())

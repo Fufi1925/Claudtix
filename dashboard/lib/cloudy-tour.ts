@@ -241,7 +241,7 @@ function saveStep(): CloudyTourStep | undefined {
         target,
         title: ["Änderungen bewusst übernehmen", "Apply your changes"],
         text: [
-          "Nutze den Speichern-Knopf dieses Bereichs, um deinen Entwurf zu übernehmen. Falls Pflichtfelder fehlen, korrigiere zuerst die markierten Angaben. Nach erfolgreichem Speichern freue ich mich mit dir.",
+          "Nutze den Speichern-Button dieses Bereichs, um deinen Entwurf zu übernehmen. Falls Pflichtfelder fehlen, korrigiere zuerst die markierten Angaben. Nach erfolgreichem Speichern freue ich mich mit dir.",
           "Use this area's Save button to apply your draft. If required fields are missing, fix the marked entries first. I'll celebrate with you after a successful save.",
         ],
       }
@@ -362,7 +362,7 @@ export function buildCloudyTour(): CloudyTourStep[] {
       ? {
           ...CLOUDY_HANDLING,
           text: [
-            "Meine Augen folgen deinem Finger, wenn du die Seite berührst. Tippe mich an, um mich kennenzulernen oder mit Herzen zu streicheln. Zweimal tippen zeigt einen Trick. In meiner Sprechblase findest du auch einen Knopf für den Rückwärtssalto. Unter Konto → Einstellungen → Cloudy kannst du mich ausblenden.",
+            "Meine Augen folgen deinem Finger, wenn du die Seite berührst. Tippe mich an, um mich kennenzulernen oder mit Herzen zu streicheln. Zweimal tippen zeigt einen Trick. In meiner Sprechblase findest du auch einen Button für den Rückwärtssalto. Unter Konto → Einstellungen → Cloudy kannst du mich ausblenden.",
             "My eyes follow your finger when you touch the page. Tap me to say hello or give me a pat with hearts. Double-tap for a trick. My speech bubble also has a backflip button. You can hide me under Account → Preferences → Cloudy.",
           ],
         }

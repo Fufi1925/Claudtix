@@ -387,7 +387,7 @@ def run():
         "kind": "text", "content": "x", "channel_id": CHANNEL, "message_id": "6000",
     })
     check("a message from somebody else is refused with a reason",
-          r.status_code == 400 and "does not come from the bot" in r.json()["detail"],
+          r.status_code == 400 and "is not from the bot" in r.json()["detail"],
           r.text[:160])
 
     r = client.post(f"{base}/edit", json={

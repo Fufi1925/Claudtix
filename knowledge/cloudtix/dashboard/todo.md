@@ -49,7 +49,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Eigenes Embed verwenden
   - Use custom embed
 - Gestalte eine eigene Aufgabenkarte als Embed oder Components-V2-Layout.
-  - Design a custom task card as an embed or Components v2 layout.
+  - Design a custom task card as an embed or Components V2 layout.
 - Auf Standard zurücksetzen
   - Reset to default
 - Rollen-Zuordnung
@@ -57,6 +57,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Lege fest, welche Ersteller-Rolle Aufgaben für welche Abteilungen erstellen darf. Nur Mitglieder einer zugeordneten Ersteller-Rolle können
   - Choose which creator roles may create tasks for which departments. Only members of an assigned creator role can
 - ERSTELLER-ROLLE
+  - CREATOR ROLE
 - Ersteller-Rolle auswählen
   - Select creator role
 - ZUWEISBARE ABTEILUNGEN
@@ -71,14 +72,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Add assignment
 - So sieht deine Aufgabe aus
   - How your task looks
-- Erledigen können die Abteilung, der Ersteller oder Mitglieder mit „Server verwalten“. Die Vorschau sendet keine Nachricht.
-  - The department, creator or members with Manage Server can complete tasks. The preview does not send a message.
+- Erledigen können die Aufgabe die Abteilung, der Ersteller oder Mitglieder mit „Server verwalten“. Die Vorschau sendet keine Nachricht.
+  - The department, the creator or members with “Manage Server” can complete the task. The preview does not send a message.
 - Aufgabe in den Kanal senden
   - Send task to channel
 - Veröffentliche eine echte Aufgabe mit der gespeicherten Aufgabenkarte im ausgewählten To-do-Kanal.
   - Post a real task with the saved task card in the selected to-do channel.
 - Titel
   - Title
+- Aufgabe
+  - Task
 - Was soll erledigt werden?
   - What needs to be done?
 - Abteilung
@@ -106,13 +109,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Done
 - Text
 - Gestalte ein Embed oder Components-V2-Layout. Die Vorschau zeigt Beispielwerte.
-  - Design an embed or Components v2 layout. The preview shows sample values.
+  - Design an embed or Components V2 layout. The preview shows sample values.
 - Abbrechen
   - Cancel
 - Übernehmen
   - Apply
 - Gestalten
-  - Customize
+  - Customise
 - Vorlagen
   - Templates
 - Aufgaben-Vorlagen
@@ -121,6 +124,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - A template only replaces the draft in this editor. Apply and save it to keep it.
 - Nachrichtenformat
   - Message format
+- Akzentfarbe
+  - Accent colour
 - Ein Formatwechsel startet mit der passenden Standardkarte.
   - Changing format starts with the matching default card.
 - Variablen
@@ -139,8 +144,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - field
 - Feld hinzufügen
   - Add field
-- Status, Abteilung und Erledigt-Knopf werden ergänzt.
+- Status, Abteilung und Erledigt-Button werden ergänzt.
   - Status, department and the Done button are added.
+- Komponenten-Editor (V2)
+  - Component editor (V2)
 - Baustein entfernen
   - Remove block
 - Pflichtbestandteil: verschiebbar, nicht entfernbar.
@@ -151,5 +158,5 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Open link
 - Tipps
   - Tips
-- Markdown ist in Texten möglich. Beim Senden setzt CloudTIX die echten Werte ein. Status und Erledigt-Knopf bleiben Teil jeder Karte.
+- Markdown ist in Texten möglich. Beim Senden setzt CloudTIX die echten Werte ein. Status und Erledigt-Button bleiben Teil jeder Karte.
   - Text supports Markdown. CloudTIX inserts the actual values when sending. Status and the Done button remain part of every card.

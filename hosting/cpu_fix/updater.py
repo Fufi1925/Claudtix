@@ -349,6 +349,8 @@ CPU_FILES.update(['bot/utils/cloudy_chat.py', 'bot/utils/cloudy_navigation.py', 
     'bot/utils/cloudy_intents.py', 'bot/utils/cloudy_dialogue.py', 'bot/utils/cloudy_audit.py', 'bot/utils/ticket_ai_matching.py', 'dashboard/public/cloudy-knowledge.json'])
 
 CPU_FILES.update(['bot/utils/moderation_notices.py'])
+CPU_FILES.update(['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
+                  'bot/utils/self_test_process.py'])
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

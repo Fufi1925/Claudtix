@@ -4,9 +4,12 @@
 
 ## Verifizierung: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Blacklist
+- Sperrliste
+  - Blocklist
 - Discord-Nachrichten
   - Discord messages
 - Sicherheit
@@ -14,7 +17,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Verlauf
   - History
 - Pflicht
-  - Duty
+  - Required
 - Ansehen →
   - View →
 - Verifizierung konnte nicht geladen werden
@@ -30,7 +33,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Verifizierung
   - Verification
 - Neue Mitglieder sicher freischalten. Wähle Kanal und Rollen, passe die Nachricht an und veröffentliche dein Panel.
-  - Verify new members securely. Choose a channel and roles, customize the message and publish your panel.
+  - Verify new members securely. Choose a channel and roles, customise the message and publish your panel.
 - Einrichtung
   - Setup
 - Verifizierte Mitglieder
@@ -41,8 +44,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Verification sections
 - 1. Kanal und Rollen
   - 1. Channel and roles
-- Kanal und Rolle auswählen – den Rest übernimmt CloudTIX.
-  - Select channel and role – CloudTIX takes care of the rest.
+- Wähle Kanal und Rolle. Den Rest übernimmt CloudTIX.
+  - Select a channel and role. CloudTIX takes care of the rest.
 - Kanal für die Verifizierung
   - Verification channel
 - Hier sehen Mitglieder den Button zur Verifizierung.
@@ -58,21 +61,22 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - CloudTIX entfernt diese Rolle nach erfolgreicher Verifizierung. Die Auswahl ist optional.
   - CloudTIX removes this role after verification. This is optional.
 - Keine Rolle
+  - No role
 - Nach erfolgreicher Verifizierung entfernen
   - Remove after successful verification
 - Premium
 - User Pull an- oder ausschalten
-  - Switch user pull on or off
+  - Turn User Pull on or off
 - Öffnen
   - Open
 - Premium holen
   - Get Premium
-- Server-Blacklist
-  - Server blacklist
-- Blacklist-Mitgliedschaften verhindern die Verifizierung und entfernen später erneut die Rollen.
-  - Membership in restricted servers prevents verification and removes roles if you join one later.
-- Server-Blacklist aktivieren
-  - Enable server blacklist
+- Server-Sperrliste
+  - Server blocklist
+- Mitgliedschaften auf gesperrten Servern verhindern die Verifizierung und führen später wieder zum Verlust der Rollen.
+  - Membership in blocked servers prevents verification and removes the roles again later.
+- Server-Sperrliste aktivieren
+  - Enable server blocklist
 - Diese Liste gilt nur für diesen Discord-Server.
   - This list only applies to this Discord server.
 - Discord-Server hinzufügen
@@ -80,7 +84,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Aktiviere in Discord den Entwicklermodus, rechtsklicke den Server und kopiere seine ID.
   - In Discord, enable developer mode, right-click the server and copy its ID.
 - Server-ID einfügen
-  - Insert server ID
+  - Paste server ID
 - Hinzufügen
   - Add
 - Gesperrte Server
@@ -88,25 +92,25 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Die Liste ist noch leer
   - The list is still empty
 - Füge oben die erste Discord-Server-ID ein.
-  - Paste the first Discord server ID above.
+  - Enter the first Discord server ID above.
 - Gesperrter Server
   - Blocked server
-- Log-Kanal bei Ablehnung
-  - Log channel in case of rejection
-- Blacklist-Ablehnungen werden auf der Website, per DM und in diesem Kanal gemeldet.
-  - Blacklist denials are reported on the website, via DM, and in this channel.
-- Log-Kanal auswählen
+- Protokollkanal für Ablehnungen
+  - Log channel for rejections
+- Ablehnungen wegen der Sperrliste werden auf der Website, per DM und in diesem Kanal gemeldet.
+  - Blocklist rejections are reported on the website, by DM and in this channel.
+- Protokollkanal auswählen
   - Select log channel
 - Eigene Ablehnungs-DM verwenden
   - Use your own rejection DM
 - Ohne eigene Nachricht verwendet CloudTIX einen klaren Standardtext.
-  - Without its own message, CloudTIX uses plain, standard text.
+  - Without a message of your own, CloudTIX uses a clear default text.
 - Überschrift
   - Heading
 - Ablehnungstext
   - Rejection text
-- Die Server-Blacklist ist ausgeschaltet. OAuth2 bleibt aktiv.
-  - The server blacklist is turned off. OAuth2 remains active.
+- Die Server-Sperrliste ist ausgeschaltet. OAuth2 bleibt aktiv.
+  - The server blocklist is turned off. OAuth2 stays active.
 - Nachricht im Discord-Kanal
   - Message in the Discord channel
 - Diese Nachricht sehen neue Mitglieder im Discord-Kanal.
@@ -115,12 +119,12 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Description
 - Fußzeile
   - Footer
-- Beschriftung des OAuth-Knopfs
+- Beschriftung des OAuth-Buttons
   - Label of the OAuth button
 - Höchstens 80 Zeichen.
   - At most 80 characters.
-- Die Knopfbeschriftung darf höchstens 80 Zeichen haben.
-  - The button label can have a maximum of 80 characters.
+- Die Buttonbeschriftung darf höchstens 80 Zeichen lang sein.
+  - The button label can be at most 80 characters long.
 - Private Nachrichten
   - Private messages
 - Optionale Nachricht nach einer erfolgreichen Verifizierung.
@@ -133,41 +137,41 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Security after Discord OAuth2
 - Wähle die Prüfungen für diesen Server. Rollen gibt es erst nach bestandenen Aufgaben und Prüfungen.
   - Choose checks for this server. Roles are assigned only after all enabled tasks and checks pass.
-- Discord autorisieren → Sicherheitsseite → Rollen erhalten. Mathe und CAPTCHA werden direkt im Browser gelöst. Die Sitzung gilt 10 Minuten mit höchstens 5 Versuchen.
-  - Authorize Discord → Security page → Receive roles. Math and CAPTCHA challenges are solved in your browser. The session lasts 10 minutes with up to 5 attempts.
+- Discord autorisieren → Sicherheitsseite → Rollen erhalten. Matheaufgabe und CAPTCHA löst du direkt im Browser. Die Sitzung gilt 10 Minuten mit höchstens 5 Versuchen.
+  - Authorise Discord → security page → receive roles. Maths and CAPTCHA challenges are solved in your browser. The session lasts 10 minutes with up to 5 attempts.
 - Matheaufgabe
-  - Math challenge
+  - Maths challenge
 - Eine zufällige Aufgabe nach OAuth lösen. Die Antwort wird auf dem Server geprüft.
   - Solve a random question after OAuth. The answer is checked on the server.
 - Bild-CAPTCHA
   - Image CAPTCHA
 - Einen zufälligen Bildcode im Web eingeben. Zusätzlich zur Matheaufgabe aktivierbar.
-  - Enter a random image code on the web. Can be enabled alongside the math challenge.
+  - Enter a random image code on the web. Can be enabled in addition to the maths challenge.
 - Browser-Prüfung
   - Browser check
 - Anti-VPN und Anti-Proxy
   - Block VPNs and proxies
-- Anti-Alt: neue Discord-Konten begrenzen
+- Anti-Alt: neue Discord-Konten einschränken
   - Anti-alt: restrict new Discord accounts
 - Prüft das echte Erstellungsdatum des Discord-Kontos. Ein Zweitaccount lässt sich damit nicht sicher erkennen.
   - Checks the Discord account's actual creation date. This cannot reliably identify an alternate account.
 - Mindestalter des Discord-Kontos
   - Minimum Discord account age
 - Jüngere Konten erhalten keine Verifiziert-Rollen. Maximal 365 Tage.
-  - Younger accounts do not receive verified roles. Maximum 365 days.
+  - Younger accounts do not receive the verified roles. Maximum 365 days.
 - Tage
   - days
 - Kanal sauber halten
   - Keep the channel clean
-- Verhindert Unterhaltungen zwischen dem Verifizierungs-Panel.
-  - Prevents conversations between the verification panel.
+- Verhindert Unterhaltungen zwischen den Verifizierungs-Panels.
+  - Prevents conversations between verification panels.
 - Mitgliedernachrichten automatisch löschen
   - Automatically delete member messages
 - Administratoren und Moderatoren bleiben ausgenommen.
-  - Administrators and moderators are excluded.
+  - Administrators and moderators are exempt.
 - Person per DM darüber informieren
   - Inform the person via DM
-- Verifizierungs-Logs
+- Verifizierungsprotokolle
   - Verification logs
 - Die zentrale Bot-Logs-Seite verwaltet erfolgreiche Verifizierungen.
   - The central bot logs page manages successful verifications.
@@ -177,13 +181,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Turn off
 - Verifizierung vollständig ausschalten
   - Turn off verification completely
-- Verifizierungs-Verlauf
-  - Verification History
+- Verifizierungsverlauf
+  - Verification history
 - Die letzten zehn erfolgreichen Freischaltungen.
   - The last ten successful activations.
 - Noch keine Verifizierungen
   - No verifications yet
-- Sobald jemand den OAuth-Flow abschließt, erscheint die Person hier.
+- Sobald jemand den OAuth-Ablauf abschließt, erscheint die Person hier.
   - Once someone completes the OAuth flow, the person will appear here.
 - OAuth
 - Discord-Name
@@ -195,20 +199,20 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Methode
   - Method
 - Zeitpunkt
-  - time
+  - Time
 - Status
 - Rolle entfernen
   - Remove role
-- Rolle wieder abnehmen
-  - Take the role away again
+- Rolle wieder entziehen
+  - Remove the role again
 - Discord-Vorschau
   - Discord preview
 - Discord
 - OAuth2
 - Panel veröffentlichen
   - Publish panel
-- Vor dem Posten erst speichern.
-  - Save before posting.
+- Speichere vor dem Senden.
+  - Save before sending.
 - Test-Vorschau senden
   - Send test preview
 - Daten neu laden

@@ -7,10 +7,10 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Speedrun
-- Server in einem Durchlauf aufsetzen — beide Bots arbeiten zusammen.
-  - Set up a server in one pass — both bots work together.
+- Server in einem Durchgang einrichten. Beide Bots arbeiten zusammen.
+  - Set up a server in one go. Both bots work together.
 - Live-Ausgabe
-  - Live edition
+  - Live output
 - Suchen
   - Search
 - Einrichtung beenden?
@@ -20,11 +20,11 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Einrichtung beenden
   - Stop setup
 - Abgebrochen.
-  - Aborted.
+  - Cancelled.
 - Der Speedrun ist für diesen Server gesperrt
-  - Speedrun is locked for this server
+  - The speedrun is blocked for this server
 - Ein Administrator hat den Zugang entzogen. Das lässt sich nicht mit dem Code aufheben.
-  - An administrator revoked the access. The code cannot undo that.
+  - An administrator revoked access. The code cannot undo that.
 - Begründung
   - Reason
 - Premium erforderlich
@@ -32,13 +32,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - BETA
 - Premium
 - Beta-Antrag stellen
-  - Submit a beta application
+  - Submit a beta request
 - Was Premium kann
-  - What premium can do
-- Der Template-Bot baut Rollen und Kanäle, danach richtet der CloudTIX Verify, Logs, Anti-Nuke und Tickets ein. Du siehst unten mit, was gerade passiert.
-  - The Template Bot builds roles and channels, then the CloudTIX sets up verify, logs, Anti-Nuke and tickets. You can watch below what is happening.
-- Ein Speedrun legt Dutzende Rollen und Kanäle an und lässt sich nicht per Knopfdruck rückgängig machen. Vorhandene Kanäle bleiben stehen — gelöscht wird nichts.
-  - A speedrun creates dozens of roles and channels and cannot be undone with a button. Existing channels remain — nothing gets deleted.
+  - What Premium can do
+- Der Template-Bot baut Rollen und Kanäle. Danach richtet CloudTIX Verifizierung, Protokolle, Anti-Nuke und Tickets ein. Unten siehst du, was gerade passiert.
+  - The template bot builds roles and channels. CloudTIX then sets up verification, logs, Anti-Nuke and tickets. You can see what is happening below.
+- Ein Speedrun legt Dutzende Rollen und Kanäle an und lässt sich nicht per Klick rückgängig machen. Vorhandene Kanäle bleiben bestehen, es wird nichts gelöscht.
+  - A speedrun creates dozens of roles and channels and cannot be undone with one click. Existing channels stay, and nothing is deleted.
 - Voraussetzungen
   - Requirements
 - Die Prüfung selbst ist fehlgeschlagen.
@@ -48,7 +48,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - CloudTIX darf Rollen und Kanäle verwalten
   - CloudTIX may manage roles and channels
 - Template-Bot ist auf dem Server
-  - Template Bot is on the server
+  - Template bot is on the server
 - Einladen
   - Invite
 - Neu prüfen
@@ -57,13 +57,13 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Next
 - Vorlage
   - Template
-- Die Vorlagen kommen vom Template-Bot — er antwortet nicht.
-  - The templates come from the Template Bot — it is not responding.
+- Die Vorlagen kommen vom Template-Bot. Er antwortet gerade nicht.
+  - The templates come from the template bot. It is not responding right now.
 - Häufigste Ursache:
   - Most common cause:
 - TEMPLATE_BOT_URL
 - Premium frei
-  - Premium free
+  - Premium available
 - Rollen
   - Roles
 - Kategorien
@@ -76,47 +76,47 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Back
 - Umfang
   - Scope
-- Standard richtet alles Übliche ein. Aufklappen, wenn du einzelne Sachen weglassen willst.
-  - Default sets up everything usual. Expand if you want to leave some things out.
-- Das entsteht
-  - This is what is created
+- „Standard“ richtet alles Übliche ein. Klappe die Liste auf, wenn du einzelne Teile weglassen willst.
+  - “Default” sets up the usual things. Expand the list to leave out individual parts.
+- Das wird erstellt
+  - This will be created
 - Alle bestehenden Kanäle und Rollen werden vorher gelöscht.
   - All existing channels and roles will be deleted beforehand.
-- Erweitert — einzeln einstellen
-  - Advanced — set individually
+- Erweitert: einzeln einstellen
+  - Advanced: set individually
 - Template-Bot
 - Startnachrichten in die Kanäle
-  - Start messages into the channels
-- Eine angeheftete Erklärung pro Kanal. Aus, wenn die Kanäle leer bleiben sollen.
-  - One pinned explanation per channel. Off if the channels should stay empty.
+  - Welcome posts in the channels
+- Eine angepinnte Erklärung pro Kanal. Ausschalten, wenn die Kanäle leer bleiben sollen.
+  - One pinned explanation per channel. Turn it off if the channels should stay empty.
 - Vorher alles löschen
   - Delete everything first
-- Alle Kanäle und Rollen weg, dann neu aufbauen. Ohne diesen Haken kommt das Template zum Bestehenden dazu.
-  - Remove all channels and roles, then rebuild. Without this checkbox the template is added to what exists.
+- Alle Kanäle und Rollen entfernen und dann neu aufbauen. Ohne diesen Haken wird die Vorlage zum Bestehenden hinzugefügt.
+  - Remove all channels and roles, then rebuild. Without this option, the template is added to what already exists.
 - Das löscht
   - This deletes
-- Was über der Bot-Rolle steht, bleibt stehen — daran kommt der Bot nicht heran.
-  - Whatever sits above the bot's role stays — the bot can't reach it.
+- Was über der Bot-Rolle steht, bleibt bestehen. Der Bot kann es nicht bearbeiten.
+  - Anything above the bot role stays. The bot cannot edit it.
 - Zum Bestätigen den Servernamen tippen
   - Type the server name to confirm
 - CloudTIX
-- Diese Vorlage legt dafür keinen Kanal an — deshalb nicht wählbar.
-  - This template doesn't create a channel for this — that's why it can't be selected.
-- Hier lief schon ein Speedrun — du siehst den laufenden Stand.
-  - A speedrun already ran here — you see the current state.
-- Du kannst diese Seite jederzeit schließen — der Bot macht allein weiter und richtet danach selbst ein. Beim nächsten Öffnen siehst du, wie weit er ist.
-  - You can close this page at any time — the bot continues on its own and finishes setting up afterwards. When you open it next you'll see how far it got.
+- Diese Vorlage legt dafür keinen Kanal an und ist deshalb nicht wählbar.
+  - This template doesn't create a channel for this, so it can't be selected.
+- Hier lief schon ein Speedrun. Du siehst den letzten Stand.
+  - A speedrun has already run here. You can see the latest state.
+- Du kannst diese Seite jederzeit schließen. Der Bot macht allein weiter und schließt die Einrichtung ab. Beim nächsten Öffnen siehst du, wie weit er ist.
+  - You can close this page at any time. The bot continues on its own and finishes the setup. Next time you open the page, you will see how far it got.
 - Abbrechen
   - Cancel
-- Einzelne Schritte sind nicht durchgelaufen — welche, steht oben. Der Rest ist eingerichtet. Meist fehlt dem Bot ein Recht, oder eine Rolle steht über seiner.
-  - Some steps didn't complete — which ones is listed above. The rest is set up. Usually the bot is missing a permission, or a role sits above its own.
+- Einzelne Schritte wurden nicht abgeschlossen. Welche das sind, steht oben. Der Rest ist eingerichtet. Meist fehlt dem Bot ein Recht oder eine Rolle steht über seiner.
+  - Some steps were not completed. They are listed above. The rest is set up. Usually the bot is missing a permission, or a role sits above its own.
 - Was du noch tun solltest
   - What you should still do
 - Von vorne
-  - From the front
-- Log kopiert.
+  - Start again
+- Protokoll kopiert.
   - Log copied.
-- Kopieren ging nicht.
-  - Copying didn't work.
-- Log kopieren
+- Das Kopieren ist fehlgeschlagen.
+  - Copying failed.
+- Protokoll kopieren
   - Copy log

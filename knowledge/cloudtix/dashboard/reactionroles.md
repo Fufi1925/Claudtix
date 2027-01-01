@@ -7,8 +7,8 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Reaktions-Rollen
-  - Reaction Roles
-- Auf ein Emoji klicken, Rolle bekommen.
+  - Reaction roles
+- Auf ein Emoji klicken und eine Rolle erhalten.
   - Click an emoji, get a role.
 - Rolle per Reaktion
   - Role by reaction
@@ -18,8 +18,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Refresh
 - Mitglied per DM benachrichtigen
   - Notify member via DM
-- Aus: die Rolle wird still vergeben.
-  - Off: the role is granted silently.
+- Aus: Die Rolle wird ohne Nachricht vergeben.
+  - Off: the role is given without a message.
 - Neue Reaktions-Rolle
   - New reaction role
 - Rechtsklick auf die Nachricht in Discord → „ID kopieren“. Dafür muss in deinen Discord-Einstellungen der Entwicklermodus an sein.
@@ -41,16 +41,18 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Must be below the bot's role.
 - Rolle wählen
   - Select a role
-- Der Bot setzt die Reaktion selbst auf die Nachricht — du musst nichts von Hand anklicken. Klappt das nicht, sagt er warum, statt einen Eintrag anzulegen, der nie funktioniert.
-  - The bot adds the reaction to the message itself — you don't have to click anything. If that fails, it tells you why instead of creating an entry that never works.
+- Der Bot setzt die Reaktion selbst auf die Nachricht. Klappt das nicht, nennt er den Grund, statt einen Eintrag anzulegen, der nie funktioniert.
+  - The bot adds the reaction to the message itself. If that fails, it tells you why instead of creating an entry that never works.
 - Alles überprüfen
   - Check everything
-- Nachrichten werden gelöscht, Rollen verschwinden, Reaktionen werden abgeräumt — alles drei sieht hier weiter richtig aus und tut in Discord nichts. Die Prüfung trägt fehlende Reaktionen gleich nach.
-  - Messages get deleted, roles disappear, reactions are cleared — all three still look correct here but do nothing in Discord. The check re-adds missing reactions right away.
+- Nachrichten, Rollen oder Reaktionen können in Discord fehlen, obwohl hier alles richtig aussieht. Die Prüfung findet das und setzt fehlende Reaktionen gleich neu.
+  - Messages, roles or reactions can be missing in Discord even though everything looks right here. The check finds this and adds missing reactions again.
 - Noch keine Reaktions-Rolle eingerichtet.
   - No reaction role set up yet.
 - Nachricht
   - Message
+- Reaktionsrolle entfernen
+  - Remove reaction role
 - Reaktionsrolle entfernen?
   - Remove reaction role?
 - Entfernen

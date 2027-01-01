@@ -14,6 +14,7 @@
 - Bereich: Server-Werkzeuge
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: Server not found.
 - Weg: Dashboard → Server auswählen → Werkzeuge → Server-Werkzeuge
 
 ## Meldung: Warning not found.

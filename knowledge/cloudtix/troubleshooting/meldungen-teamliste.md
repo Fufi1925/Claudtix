@@ -23,5 +23,5 @@
 - Bereich: Teamliste
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
-- Englisch: The team directory module is disabled.
+- Englisch: The team list module is disabled.
 - Weg: Dashboard → Server auswählen → Team → Teamliste

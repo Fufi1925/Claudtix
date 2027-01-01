@@ -10,8 +10,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Community templates
 - Experimentell
   - Experimental
-- Fertige Server-Aufbauten von anderen — ansehen, auswählen, übernehmen.
-  - Ready-made server setups from others — view, choose, adopt.
+- Fertige Serveraufbauten von anderen ansehen, auswählen und übernehmen.
+  - View, choose and use ready-made server setups from others.
 - Bewertungen
   - Ratings
 - Gefällt mir
@@ -186,7 +186,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Notes & errors
 - Abbruch angefordert …
   - Stop requested …
-- Übernahme stoppen
+- Anwenden stoppen
   - Stop applying
 - Bericht herunterladen
   - Download report

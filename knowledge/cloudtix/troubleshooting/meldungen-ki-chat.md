@@ -35,6 +35,7 @@
 - Bereich: KI-Chat
 - Bedeutung: Zu viele Anfragen in kurzer Zeit.
 - Lösung: Warte kurz und versuche es erneut.
+- Englisch: Wait a moment before importing another source.
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Chat
 
 ## Meldung: Verified dashboard session required.
@@ -72,7 +73,7 @@
 - Bereich: KI-Chat
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Missing actor.
+- Englisch: The user ID is missing.
 - Weg: Dashboard → Server auswählen → Befehle & KI → KI-Chat
 
 ## Meldung: Settings changed after review. Refresh the package.

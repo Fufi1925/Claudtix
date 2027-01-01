@@ -7,15 +7,19 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Autoresponder
-- Geben Sie ein Triggerwort ein.
+- Gib ein Auslösewort ein.
   - Enter a trigger word.
-- Geben Sie die Antwort ein.
+- Gib die Antwort ein.
   - Enter the reply.
 - Gespeichert.
   - Saved.
 - Gelöscht.
   - Deleted.
+- Neue automatische Antwort
+  - New auto-response
 - Aktualisieren
   - Refresh
-- Trigger
+- Auslöser
   - Triggers
+- Noch keine automatischen Antworten.
+  - No auto-responses yet.

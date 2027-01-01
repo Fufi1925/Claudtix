@@ -7,10 +7,11 @@
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Vanity-Rollen
-  - Vanity Roles
-- Eine Rolle für alle, die den Server in ihrem Status bewerben.
-  - One role for everyone advertising the server in their status.
+  - Vanity roles
+- Eine Rolle für alle, die in ihrem Status für den Server werben.
+  - A role for everyone who promotes the server in their status.
 - Mitglieder mit dieser Rolle
+  - Members with this role
 - Schließen
   - Close
 - Gerade niemand.
@@ -19,8 +20,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Reward advertising in status
 - Wer
   - Who
-- Der Presence-Intent ist aus. Ohne ihn sieht der Bot keine Status-Texte und hier passiert gar nichts. Im Discord Developer Portal unter „Bot → Privileged Gateway Intents“ einschalten.
-  - The presence intent is off. Without it the bot can't see status texts and nothing happens here at all. Turn it on in the Discord Developer Portal under “Bot → Privileged Gateway Intents”.
+- Der Presence-Intent ist aus. Ohne ihn sieht der Bot keine Statustexte und diese Funktion bleibt wirkungslos. Schalte ihn im Discord Developer Portal unter „Bot → Privileged Gateway Intents“ ein.
+  - The presence intent is off. Without it, the bot cannot see status texts and this feature does nothing. Turn it on in the Discord Developer Portal under “Bot → Privileged Gateway Intents”.
 - Auslöser
   - Triggers
 - Haben die Rolle
@@ -39,16 +40,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Must be below the bot's role.
 - Rolle wählen
   - Select a role
-- Protokoll-Kanal
+- Protokollkanal
   - Log channel
-- Optional. Meldet jedes Vergeben und Entfernen.
+- Optional. Meldet jedes Vergeben und Entziehen.
   - Optional. Reports every grant and removal.
 - Kein Protokoll
-  - No protocol
+  - No log
 - Sofort aktiv
   - Active immediately
-- Aus: erst anlegen, später scharf schalten.
-  - Off: create first, arm later.
+- Aus: erst anlegen, später einschalten.
+  - Off: create it now, turn it on later.
 - Noch kein Auslöser eingerichtet.
   - No trigger set up yet.
 - Text ausprobieren
@@ -71,5 +72,5 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Would this status count?
 - Status-Text eingeben
   - Enter status text
-- Der Bot merkt eine Status-Änderung sofort. „Abgleichen“ ist nur nötig, wenn jemand den Text schon vor dem Anlegen im Status hatte — solange er ihn nicht ändert, sieht der Bot ihn sonst nicht. Rollen, die jemand von Hand bekommen hat, werden nie automatisch entfernt.
-  - The bot notices a status change immediately. “Sync” is only needed if someone already had the text in their status before setup — as long as they don't change it, the bot can't see it otherwise. Roles someone was given manually are never removed automatically.
+- Der Bot bemerkt eine Änderung im Status sofort. „Abgleichen“ ist nur nötig, wenn jemand den Text schon vor dem Anlegen im Status hatte. Solange der Status unverändert bleibt, sieht der Bot ihn sonst nicht. Von Hand vergebene Rollen werden nie automatisch entzogen.
+  - The bot notices a status change immediately. “Sync” is only needed if someone already had the text in their status before the setup. As long as the status stays unchanged, the bot cannot see it otherwise. Roles given by hand are never removed automatically.

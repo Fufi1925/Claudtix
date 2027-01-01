@@ -455,5 +455,5 @@ async def setup(bot: universitybot):
   for cog in cogs_to_load:
     print(Fore.RED + Style.BRIGHT + f"Loaded cog: {cog.__name__}")
   from utils.command_metadata import refresh_command_metadata
-  refresh_command_metadata(bot)
+  await refresh_command_metadata(bot)
   print(Fore.RED + Style.BRIGHT + f"All {BotName} Cogs loaded successfully.")
