@@ -55,7 +55,6 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       { name: "Honeypot", href: `${root}/honeypot`, icon: ShieldAlert, keywords: "falle bots" },
     ] },
     { name: "Moderation", icon: ShieldAlert, items: [
-      { name: "Notfall", href: `${root}/emergency`, icon: ShieldAlert, keywords: "lockdown sperren" },
       { name: "Einsprüche", href: `${root}/appeals`, icon: FileText, keywords: "appeal beschwerde moderation" },
       { name: "Jail", href: `${root}/jail`, icon: Lock, keywords: "gefangnis strafe" },
       { name: "Nachtmodus", href: `${root}/nightmode`, icon: Moon, keywords: "nacht zeitplan" },

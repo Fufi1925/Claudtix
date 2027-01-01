@@ -277,10 +277,6 @@ const FUNKTIONS_GRUPPEN = [
         "Mitglieder über ein konfigurierbares Verifizierungsverfahren freischalten.",
       ],
       [
-        "Notfallmodus",
-        "Voreingestellte Schutzmaßnahmen in einer akuten Situation auslösen.",
-      ],
-      [
         "Jail",
         "Mitglieder kontrolliert einschränken und später wieder freigeben.",
       ],

@@ -3679,7 +3679,6 @@ def test_every_dashboard_tab_is_covered():
         "backup",            # eigener Speicher, keine Feature-Tabelle
         "admin-dashboard",   # Berichte
         "compose",           # einmal senden
-        "emergency",         # Knoepfe, die sofort handeln
         "invites",           # Statistik
         "tracking",          # Statistik
         "speedrun",          # eigener Ablauf

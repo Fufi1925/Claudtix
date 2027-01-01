@@ -64,7 +64,6 @@ NO_DRAFT = {
     "invites",       # read-only statistics
     "giveaways",     # a dialog per giveaway, saved on confirm
     "compose",       # one-shot send
-    "emergency",     # buttons that act immediately
     "admin-dashboard",
     "noprefix",      # add/remove entries, each its own request
     "reactionroles", # add/remove entries, each its own request

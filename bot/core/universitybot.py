@@ -355,6 +355,10 @@ class universitybot(commands.AutoShardedBot):
         self.np_refresh_task.start()
         from utils import voice_restart
         self._voice_restart_task = asyncio.create_task(voice_restart.restore(self), name="voice-restart-restore")
+        # Nur der Hauptbot trägt die CloudTIX-Bio, eigene Bots behalten ihre.
+        if not os.getenv("CUSTOM_BOT_GUILD_ID") and os.getenv("CUSTOM_BOT_WORKER") != "true":
+            from utils import app_bio
+            self._bio_task = asyncio.create_task(app_bio.update_from_bot(self), name="cloudtix-bio")
         elapsed = asyncio.get_running_loop().time() - setup_started
         print(f"[Discord] {len(self.cogs)} Module in {elapsed:.1f} s geladen. Verbinde mit Discord …", flush=True)
 

@@ -32,6 +32,10 @@ for base_index, base in enumerate(bases):
             data=old.stdout
             target=project/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
             if hashlib.sha256(data).hexdigest()!=entry['after']:originals[name]=data
+        removed={name:subprocess.run(['git','show',base+':'+name],cwd=ROOT,capture_output=True,check=True).stdout
+                 for name in manifest['removed'] if name in known}
+        for name,data in removed.items():
+            target=project/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
         marker='SYNTHETIC_DO_NOT_LOG_987654'
         (project/'.env').write_text(marker)
         (project/'data').mkdir();(project/'data/retained.db').write_bytes(b'retained fixture')
@@ -48,7 +52,8 @@ for base_index, base in enumerate(bases):
             m.cpu_apply_update(project)
         for name in metadata['files']:
             if name.endswith('.py'):compile((project/name).read_text(),name,'exec')
-        for name,data in originals.items():
+        for name in removed:assert not (project/name).exists()
+        for name,data in {**originals,**removed}.items():
             assert (project/'.cpu-source-backups'/manifest['commit']/name).read_bytes()==data
         if base_index in boot_indexes:
             (project/'bot/university_bot.py').write_text(

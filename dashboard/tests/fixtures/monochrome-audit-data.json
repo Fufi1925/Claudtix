@@ -282,24 +282,6 @@
     "channels": [],
     "commands": []
   },
-  "getEmergency": {
-    "active": false,
-    "enabled": true,
-    "channels": [],
-    "snapshots": [],
-    "state": "normal",
-    "settings": {},
-    "locked_channels": [],
-    "open_channels": [],
-    "active_locks": [],
-    "history": [],
-    "permissions": {
-      "ok": true,
-      "detail": ""
-    },
-    "authorised_users": [],
-    "locked_roles": []
-  },
   "getGiveaways": {
     "giveaways": []
   },

@@ -27,8 +27,6 @@
 - Lesen: Autoresponder triggers
 - Ausführen: Add or update an autoresponder
 - Löschen: Delete an autoresponder
-- Lesen: Emergency lockdown state
-- Ausführen: Start or stop emergency lockdown
 
 ## Schnittstelle: anonchat
 

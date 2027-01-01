@@ -218,7 +218,7 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
               <Card>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="font-black text-white">Notfall-Sperre</p>
+                    <p className="font-black text-white">Textkanäle sperren</p>
                     <p className="text-sm text-slate-400 mt-1">
                       Nimmt @everyone in allen Textkanälen das Schreibrecht — oder
                       gibt es zurück. Ändert echte Kanalrechte.

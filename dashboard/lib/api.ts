@@ -1424,14 +1424,6 @@ export const api = {
   inspectSupportTemplate: (guildId: string, templateId: number | string) =>
     request<any>(`/support-operations/${guildId}/templates/${templateId}`),
 
-  // Emergency lockdown
-  getEmergency: (guildId: string) => request<any>(`/actions/${guildId}/emergency`),
-  setEmergency: (guildId: string, enable: boolean) =>
-    request<any>(`/actions/${guildId}/emergency`, {
-      method: "POST",
-      body: JSON.stringify({ enable }),
-    }),
-
   // Command usage
   getCommandStats: (days = 30) => request<any>(`/admin/command-stats?days=${days}`),
 

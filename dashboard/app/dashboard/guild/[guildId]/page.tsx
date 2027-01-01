@@ -177,7 +177,6 @@ export default function GuildOverviewPage(
                       "honeypot",
                       "verification",
                       "userpull",
-                      "emergency",
                       "jail",
                       "nightmode",
                     ],

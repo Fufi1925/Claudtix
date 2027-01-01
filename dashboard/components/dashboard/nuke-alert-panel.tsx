@@ -150,7 +150,7 @@ export function NukeAlertPanel({ guildId }: { guildId: string }) {
   const settings = [
     [
       "create_channel",
-      "Notfall-Kanal anlegen",
+      "Alarmkanal anlegen",
       "Wenn kein Kanal mehr übrig ist, legt CloudTIX einen Kanal für den Bot und das Team an.",
     ],
     [

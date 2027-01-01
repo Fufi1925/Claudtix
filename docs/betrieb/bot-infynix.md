@@ -57,6 +57,15 @@ Eine Vorlage liegt in [`hosting/wispbyte/.env.example`](../../hosting/wispbyte/.
 | `NEXTAUTH_URL` | Adresse der Website |
 | `PORT` | Der von Infynix zugewiesene Port |
 
+## Bio des Bots
+
+Der Hauptbot setzt seine Bio nach dem Start selbst. Text und Zahlen stehen in `bot/utils/app_bio.py`, die Emojis kommen aus dem Paket „mono“.
+
+- Discord erlaubt 400 Zeichen. Jedes Emoji zählt dabei mit seinem ganzen Code, also rund 30 Zeichen.
+- Jede Fassung wird nur einmal gesetzt. Änderungen im Discord Developer Portal bleiben bis zur nächsten Fassung stehen.
+- Die vorherige Bio liegt im Datenverzeichnis unter `jsondb/cloudtix-bio.json`.
+- Eigene Bots und Installationen ohne `cloudtix.vercel.app` in der Bio bleiben unverändert.
+
 ## Wenn etwas ausfällt
 
 - **Enzonic nicht erreichbar:** Der Bot schließt defekte Verbindungen und versucht es mit wachsenden Pausen erneut. Er schreibt in der Zeit nicht heimlich lokal weiter.

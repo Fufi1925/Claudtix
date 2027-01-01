@@ -1,33 +1,23 @@
 [
  {
-  "version": "2027.01.01-d5271547",
-  "digest": "d52715477946835cdc9fffdda020518989cf91f8576cb430fb168c19e8d3c8c6",
+  "version": "2027.01.01-8079268f",
+  "digest": "8079268f45e7f72c1e2d1cd2ae59ac4b134bcc612143fc6e659eafc8713fb4f3",
   "date": "2027-01-01",
-  "entries": 1817,
-  "added": 0,
-  "removed": 0,
-  "changed": 28,
+  "entries": 1800,
+  "added": 6,
+  "removed": 5,
+  "changed": 25,
   "stale": 10
  },
  {
-  "version": "2027.01.01-22a54c2f",
-  "digest": "22a54c2fc3b9043baaa508801358a622b81cd6411749c110ba9b8a45787583c9",
+  "version": "2027.01.01-72e23507",
+  "digest": "72e235072fb845dd9af30a664e96114e8e86fe505c4d9dfe1ee371876d5e3940",
   "date": "2027-01-01",
-  "entries": 1817,
-  "added": 2,
-  "removed": 0,
-  "changed": 71,
-  "stale": 11
- },
- {
-  "version": "2027.01.01-6f497401",
-  "digest": "6f4974013d556c93c9381bc602c192dd55027189b1df79d1fa2ebe6b5fd2b48a",
-  "date": "2027-01-01",
-  "entries": 1815,
-  "added": 6,
-  "removed": 5,
-  "changed": 46,
-  "stale": 11
+  "entries": 1799,
+  "added": 3,
+  "removed": 18,
+  "changed": 136,
+  "stale": 6
  },
  {
   "version": "2027.01.01-5a8ff982",

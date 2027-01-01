@@ -21,7 +21,7 @@ import { Youtube } from "@/components/ui/youtube-icon";
  *
  * It used to be 32 tabs in one flat scrolling row, in no order anybody
  * could name: Anti-Nuke next to Tickets next to Invites, Logging near
- * the end, Emergency between Birthdays and the Admin Dashboard. Finding
+ * the end, the Admin Dashboard last. Finding
  * anything meant dragging sideways and reading every label.
  *
  * Now they are grouped by what they are for, the group you are in is
@@ -148,7 +148,6 @@ function buildGroups(t: TranslateFn): Group[] {
         { name: t("automod"), slug: "automod", icon: ShieldCheck, also: ["spam", "caps", "links", "automod"] },
         { name: "Honeypot", slug: "honeypot", icon: ShieldAlert, also: ["honeypot", "koeder", "köder", "spambot", "falle"] },
         { name: "Verifizierung", slug: "verification", icon: Shield, also: ["verify", "captcha"] },
-        { name: "Notfall", slug: "emergency", icon: ShieldAlert, also: ["lockdown", "emergency", "panik"] },
         { name: "Jail", slug: "jail", icon: Lock, also: ["isolation", "knast"] },
         { name: "Nachtmodus", slug: "nightmode", icon: Moon, also: ["nightmode", "schliessen"] },
       ],

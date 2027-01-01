@@ -25,7 +25,6 @@ KATEGORIEN: dict[str, tuple[str, int]] = {
     "Automod": ("Schutz", 2),
     "Whitelist": ("Schutz", 2),
     "Unwhitelist": ("Schutz", 2),
-    "Emergency": ("Schutz", 2),
     "Verification": ("Schutz", 2),
     "Music": ("Musik", 3),
     "Leveling": ("Level", 3),

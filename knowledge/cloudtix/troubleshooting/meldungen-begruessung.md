@@ -221,6 +221,13 @@
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
 - Weg: Dashboard → Server auswählen → Community → Begrüßung
 
+## Meldung: The bot is not in this server.
+
+- Bereich: Begrüßung
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Community → Begrüßung
+
 ## Meldung: You may not manage the blacklist.
 
 - Bereich: Begrüßung
