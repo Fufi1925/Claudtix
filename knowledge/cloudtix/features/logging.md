@@ -74,3 +74,26 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 ### Anleitung
 
 Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.
+
+## Protokolle: Felder und Grenzwerte
+
+### Felder
+
+- `channel_events`: eigener Aufbau, im Dashboard bearbeiten
+- `channel_events_enabled`: Schalter an oder aus
+- `emoji_events`: eigener Aufbau, im Dashboard bearbeiten
+- `emoji_events_enabled`: Schalter an oder aus
+- `join_leave_events`: eigener Aufbau, im Dashboard bearbeiten
+- `join_leave_events_enabled`: Schalter an oder aus
+- `member_moderation`: eigener Aufbau, im Dashboard bearbeiten
+- `member_moderation_enabled`: Schalter an oder aus
+- `message_events`: eigener Aufbau, im Dashboard bearbeiten
+- `message_events_enabled`: Schalter an oder aus
+- `reaction_events`: eigener Aufbau, im Dashboard bearbeiten
+- `reaction_events_enabled`: Schalter an oder aus
+- `role_events`: eigener Aufbau, im Dashboard bearbeiten
+- `role_events_enabled`: Schalter an oder aus
+- `system_events`: eigener Aufbau, im Dashboard bearbeiten
+- `system_events_enabled`: Schalter an oder aus
+- `voice_events`: eigener Aufbau, im Dashboard bearbeiten
+- `voice_events_enabled`: Schalter an oder aus

@@ -21,7 +21,7 @@ class BackgroundStorageTests(unittest.IsolatedAsyncioTestCase):
         from cogs.commands.backup_auto import BackupAuto
         from cogs.commands.premium import Premium
         from cogs.commands.jail import Jail
-        from utils import guild_backup, premium_trial
+        from utils import guild_backup, jail_store, premium_trial
         owner_thread = threading.get_ident()
         storage_threads, messages = [], []
         def slow(result):
@@ -36,8 +36,7 @@ class BackgroundStorageTests(unittest.IsolatedAsyncioTestCase):
             return True
         backup = BackupAuto.__new__(BackupAuto)
         premium = Premium.__new__(Premium)
-        jail = Jail.__new__(Jail)
-        jail.bot = SimpleNamespace(get_guild=lambda _: None)
+        jail = Jail(SimpleNamespace(get_guild=lambda _: None))
         ticks = []
         async def ticker():
             while True:
@@ -48,11 +47,12 @@ class BackgroundStorageTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(privacy, '_dm', side_effect=dm), \
                 patch.object(guild_backup, 'auto_faellige', side_effect=slow([])), \
                 patch.object(premium_trial, 'due_for_expiry_dm', side_effect=slow([])), \
-                patch.object(jail, '_read', side_effect=slow([])):
+                patch.object(jail_store, 'snapshot', side_effect=slow(({}, {}))), \
+                patch.object(jail_store, 'purge_history', side_effect=slow(0)):
             tick_task = asyncio.create_task(ticker())
             try:
                 results = await asyncio.gather(privacy.notify_pending(object()), BackupAuto.durchlauf.coro(backup),
-                    premium._notify_expired_trials(), Jail.jail_check_loop.coro(jail))
+                    premium._notify_expired_trials(), jail.check())
             finally:
                 tick_task.cancel()
                 await asyncio.gather(tick_task, return_exceptions=True)
@@ -81,23 +81,14 @@ class BackgroundStorageTests(unittest.IsolatedAsyncioTestCase):
             await premium._notify_expired_trials()
         self.assertEqual(marked, ['123'])
 
-    async def test_jail_worker_transactions_are_serialized_and_rollback_on_error(self):
-        from cogs.commands.jail import Jail
-        jail = Jail.__new__(Jail)
-        jail._db_lock = threading.RLock()
-        jail.conn = sqlite3.connect(':memory:', check_same_thread=False)
-        jail.conn.execute('CREATE TABLE jail_settings(guild_id TEXT PRIMARY KEY,jail_role TEXT)')
-        try:
-            await asyncio.gather(*(asyncio.to_thread(jail.set_setting, gid, 'jail_role', gid+100) for gid in range(10)))
-            self.assertEqual(len(await asyncio.to_thread(jail._read, 'SELECT * FROM jail_settings')), 10)
-            with self.assertRaises(sqlite3.OperationalError):
-                await asyncio.to_thread(jail._write, [
-                    ("UPDATE jail_settings SET jail_role='changed' WHERE guild_id='1'", ()),
-                    ('INSERT INTO nonexistent VALUES(1)', ()),
-                ])
-            self.assertEqual(await asyncio.to_thread(jail.get_setting, 1, 'jail_role'), '101')
-        finally:
-            jail.conn.close()
+    async def test_parallel_jail_saves_keep_every_server_and_field(self):
+        from utils import jail_store
+        with tempfile.TemporaryDirectory() as folder, patch.object(jail_store, 'DB_PATH', os.path.join(folder, 'jail.db')):
+            await asyncio.gather(*(asyncio.to_thread(jail_store.save_settings, gid, {field: gid + 100})
+                                   for gid in range(1, 8) for field in ('jail_role', 'log_channel')))
+            settings, _ = await asyncio.to_thread(jail_store.snapshot)
+            self.assertEqual({gid: (row['jail_role'], row['log_channel']) for gid, row in settings.items()},
+                             {gid: (gid + 100, gid + 100) for gid in range(1, 8)})
 
 
 class SchemaTests(unittest.TestCase):

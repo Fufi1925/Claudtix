@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "jail-rebuilt",
+    label: "Channel Log · Jail rebuilt",
+    summary: "A new jail page, and every role comes back on release.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:moderator}} Jail, rebuilt from the ground up" },
+      { type: "text", text: "{{emoji:check}} **Roles really come back**\nCloudTIX saves every role first and keeps the copy until Discord confirms that the member has them again. This also works when the time runs out or someone removes the jail role in Discord." },
+      { type: "text", text: "{{emoji:moderator}} **No way around it**\nLeaving and rejoining does not end the jail. New channels are locked right away, and boosters no longer see channels opened by their booster role." },
+      { type: "text", text: "{{emoji:cloud}} **New page under the sky**\nOpen **Jail** in the dashboard to set everything up with one click, jail members with a time and reason, release them, and look back at past entries. **Readiness** shows what is still missing." },
+      { type: "text", text: "{{emoji:settings}} **Commands**\n`jail @member 2h reason`, `unjail @member` and `jailhistory @member`. Combine times such as `1d12h`. Your chosen moderator role can use them too." },
+    ],
+  },
+  {
     id: "cloudy-known-outfits",
     label: "Channel Log · Saved outfit names",
     summary: "Cloudy recognises outfits already in your wardrobe.",

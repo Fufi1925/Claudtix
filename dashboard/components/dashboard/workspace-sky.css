@@ -249,3 +249,38 @@ html[data-theme="light"] .ct-sky-workspace.ct-user-dashboard input[data-dashboar
 /* Schalter ohne sichtbaren Text brauchen keinen Platz für ihn. Der Name steht im aria-label. */
 .ct-sky-workspace.ct-user-dashboard :is(.cloudtix-security-rule-heading,.cloudtix-security-master) label { align-items:center; gap:0; min-height:44px; margin:0; padding:0; }
 .ct-sky-workspace.ct-user-dashboard :is(.cloudtix-security-rule-heading,.cloudtix-security-master) label > span.min-w-0 { display:none; }
+
+/* Jail: aufgebaut wie die Übersicht, mit Liste, Bereitschaft und Verlauf. */
+.ct-jail-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); align-items:start; gap:18px; }
+.ct-sky-workspace.ct-user-dashboard .ct-jail .ct-card-heading { flex-wrap:nowrap; align-items:flex-start; } .ct-jail-form h2:focus { outline:none; }
+.ct-jail .ct-metric-foot > * + small { display:block; margin-top:8px; }
+.ct-jail-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:12px; color:var(--user-secondary); } .ct-jail-icon:hover { background:var(--user-raised); color:var(--user-text); }
+.ct-hero-button:disabled { opacity:.5; cursor:not-allowed; }
+.ct-jail-list, .ct-jail-checks, .ct-jail-history { display:grid; margin:0; padding:0; list-style:none; }
+.ct-jail-list > li, .ct-jail-checks > li, .ct-jail-history > li { border-top:1px solid var(--user-line); } .ct-jail :is(.ct-jail-list,.ct-jail-checks,.ct-jail-history) > li:first-child { border-top:0; padding-top:0; }
+.ct-jail-face { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:50%; object-fit:cover; background:var(--user-raised); color:var(--user-text); font-weight:600; }
+.ct-jail-inmate { display:flex; gap:14px; padding:18px 0; } .ct-jail-copy { display:grid; gap:6px; flex:1; min-width:0; }
+.ct-jail-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 14px; } .ct-jail-line b { min-width:0; overflow-wrap:anywhere; font-size:1rem; font-weight:600; color:var(--user-text); }
+.ct-jail-line span { display:inline-flex; align-items:center; gap:6px; font-size:.875rem; font-weight:520; color:var(--user-text); font-variant-numeric:tabular-nums; } .ct-jail-line span svg { color:var(--tone-violet); }
+.ct-jail-copy p, .ct-jail-checks p, .ct-jail-history p, .ct-jail-hint, .ct-jail-empty p { font-size:.9375rem; line-height:1.45; color:var(--user-secondary); overflow-wrap:anywhere; } .ct-jail-copy > small { font-size:.8125rem; color:var(--user-secondary); }
+.ct-jail-copy .ct-metric-limit { --tone:var(--tone-violet); margin:3px 0; }
+.ct-jail-roles { display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; } .ct-jail-roles > span { display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:4px 10px; border-radius:9px; background:var(--user-raised); color:var(--user-text); font-size:.8125rem; overflow-wrap:anywhere; }
+.ct-jail-roles i { flex:none; width:8px; height:8px; border-radius:50%; background:var(--tone-rest); } .ct-jail-roles [data-missing] { text-decoration:line-through; color:var(--user-secondary); }
+.ct-jail-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; } .ct-jail-actions button, .ct-jail-choices button, .ct-jail-more { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--user-control-line); border-radius:12px; color:var(--user-text); font-size:.9375rem; font-weight:520; }
+:is(.ct-jail-actions,.ct-jail-choices) button:hover:not(:disabled), .ct-jail-more:hover { background:var(--user-raised); } .ct-jail-actions button:disabled { opacity:.5; }
+.ct-jail-choices { display:flex; flex-wrap:wrap; gap:8px; } .ct-jail-choices button[aria-pressed="true"] { border-color:var(--user-text); background:var(--user-selected); }
+.ct-jail-checks > li { display:flex; gap:12px; padding:14px 0; } .ct-jail-checks > li > svg { flex:none; margin-top:2px; color:var(--tone-yellow); } .ct-jail-checks > li[data-ok="true"] > svg { color:var(--tone-green); } .ct-jail-checks > li > div { min-width:0; } .ct-jail-checks b, .ct-jail-history b { font-size:.9375rem; font-weight:600; color:var(--user-text); overflow-wrap:anywhere; } .ct-jail-checks .ct-jail-roles { margin-top:8px; }
+.ct-jail-empty { display:grid; justify-items:center; gap:8px; padding:36px 12px; text-align:center; color:var(--user-secondary); } .ct-jail-empty b { color:var(--user-text); font-size:1.0625rem; font-weight:600; } .ct-jail-empty .ct-hero-button { margin-top:12px; }
+.ct-jail-history > li { display:grid; grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr) auto; align-items:center; gap:14px; padding:14px 0; } .ct-jail-history time { font-size:.875rem; color:var(--user-secondary); font-variant-numeric:tabular-nums; }
+.ct-jail-more { margin-top:10px; }
+.ct-jail-settings > header { margin-bottom:2px; } .ct-jail-settings > header h2 { font-size:1.125rem; font-weight:620; color:var(--user-text); } .ct-jail-settings .ct-settings-control:not(:has([data-dashboard-toggle])) { width:min(320px,48%); max-width:none; }
+.ct-jail-fields { display:grid; gap:20px; max-width:760px; } .ct-jail-fields fieldset { min-width:0; margin:0; padding:0; border:0; } .ct-jail-fields :is(legend,label) { display:block; margin-bottom:8px; padding:0; font-size:.9375rem; font-weight:560; color:var(--user-text); } .ct-jail-fields p { margin-top:6px; font-size:.875rem; color:var(--user-secondary); } .ct-jail-fields [role="alert"] { width:100%; color:var(--user-text); }
+.ct-sky-workspace .ct-jail-fields .ct-settings-text.ct-settings-text { width:100%; } .ct-jail-own { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
+.ct-jail-person { display:flex; align-items:center; gap:12px; color:var(--user-text); } .ct-jail-submit { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+@media (max-width:1100px) { .ct-jail-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:760px) {
+  .ct-jail-setting.ct-jail-setting:not(:has([data-dashboard-toggle])) { flex-direction:column; align-items:stretch; gap:10px; } .ct-jail-settings .ct-settings-control:not(:has([data-dashboard-toggle])) { width:100%; }
+  .ct-jail-history > li { grid-template-columns:auto minmax(0,1fr); } .ct-jail-history > li > :nth-child(n+3) { grid-column:2; }
+  .ct-jail-actions button, .ct-jail-submit .ct-hero-button { flex:1 1 auto; }
+  .ct-sky-workspace.ct-user-dashboard.ct-user-dashboard .ct-jail .ct-metric.ct-metric > strong { font-size:1.75rem; }
+}

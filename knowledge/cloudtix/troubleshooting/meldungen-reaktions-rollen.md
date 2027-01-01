@@ -80,6 +80,14 @@
 - Englisch: The bot is missing Add Reactions in this channel.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
 
+## Meldung: Dem Bot fehlt „Rollen verwalten“.
+
+- Bereich: Reaktions-Rollen
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: The bot is missing Manage Roles.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
+
 ## Meldung: Der Bot darf diesen Kanal nicht lesen.
 
 - Bereich: Reaktions-Rollen

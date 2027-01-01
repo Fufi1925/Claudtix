@@ -68,6 +68,7 @@ Alle Seiten eines Servers liegen unter einem Himmel: nachts dunkel mit Sternen, 
 - **Übersicht:** Begrüßung, offene Tickets, Kennzahlen und Aktivität. Cloudy landet auf dem Platz mit `data-cloudy-seat`. Der Bot erfasst Aktivität je Tag, Art und Befehl, nicht je Modul oder Uhrzeit. Solche Diagramme erst ergänzen, wenn es die Daten gibt.
 - **Tabs:** oben Titel, ein Satz und Speichern, darunter die Unterbereiche, dann ruhige Gruppen. Links steht, was eine Einstellung tut, rechts stellst du sie ein.
 - **Tickets:** immer ein Bereich offen, Eingaben bleiben beim Wechsel erhalten. Rechts siehst du das Panel wie in Discord.
+- **Jail:** aufgebaut wie die Übersicht, mit Begrüßung, Kennzahlen, Liste, Bereitschaft und Verlauf. Dateien: `components/dashboard/jail-workspace.tsx` und `lib/jail.ts`. Antwortet noch ein älterer Bot, zeigt die Seite nur, was er kann.
 - **Botstatus:** Ein Hinweis über den Tabs erscheint nur, wenn der Bot nicht oder langsam erreichbar ist. Status und Server-ID stehen unten auf der Übersicht.
 - **Dateien:** `components/dashboard/workspace-sky.css`, Bilder in `public/images/workspace-sky/` (dieselben Fotos wie auf der neuen Homepage mit Himmel). Studio-Server, Admin-Bereich und Website bleiben unberührt.
 

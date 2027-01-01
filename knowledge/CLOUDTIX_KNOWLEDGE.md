@@ -6,18 +6,18 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-5a8ff982` |
-| Einträge | 1814 |
-| Zeilen Markdown | 50470 |
-| Zu prüfen | 6 |
+| Version | `2027.01.01-d5271547` |
+| Einträge | 1817 |
+| Zeilen Markdown | 50727 |
+| Zu prüfen | 10 |
 
 ## Inhalt
 
 | Art | Anzahl |
 |---|---:|
 | Bereiche mit vollständiger Anleitung | 73 |
-| Abschnitte aus der Dokumentation | 66 |
-| Einstellungsgruppen | 31 |
+| Abschnitte aus der Dokumentation | 67 |
+| Einstellungsgruppen | 33 |
 | Oberflächen mit Beschriftungen | 73 |
 | Fehlermeldungen | 1007 |
 | Befehle | 495 |
@@ -263,6 +263,9 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.01-d5271547`: 1817 Einträge, 0 neu, 28 geändert, 0 entfernt
+- `2027.01.01-22a54c2f`: 1817 Einträge, 2 neu, 71 geändert, 0 entfernt
+- `2027.01.01-6f497401`: 1815 Einträge, 6 neu, 46 geändert, 5 entfernt
 - `2027.01.01-5a8ff982`: 1814 Einträge, 0 neu, 1136 geändert, 0 entfernt
 - `2027.01.01-692833e8`: 1814 Einträge, 0 neu, 94 geändert, 0 entfernt
 - `2027.01.01-1302f58d`: 1814 Einträge, 0 neu, 45 geändert, 0 entfernt

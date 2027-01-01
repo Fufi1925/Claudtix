@@ -21,6 +21,7 @@ export const privacy: LegalDocument = {
   about: ["Welche Daten wir verarbeiten, wie lange und welche Rechte du hast.", "Which data we process, for how long and what rights you have."],
   cloudy: ["Hier erfährst du, wie wir mit deinen Daten umgehen.", "Here you can find out how we handle your data."],
   revisions: [
+    { version: "2.5", date: "2027-01-01", summary: ["Ergänzt: Was CloudTIX speichert, wenn ein Serverteam jemanden ins Jail setzt.", "Added: what CloudTIX stores when a server team puts someone in jail."] },
     { version: "2.4", date: "2026-12-31", summary: ["Erklärt, wie du Cloudys Outfits speicherst und welche Daten ein Outfit-Code enthält.", "Explains how you save Cloudy’s outfits and what information an outfit code contains."] },
     { version: "2.3", date: "2026-12-30", summary: ["Ergänzt: Was Cloudy beim Bedienen des Dashboards übermittelt und protokolliert.", "Added: what Cloudy transmits and records when using the dashboard."] },
     { version: "2.2", date: "2026-12-30", summary: ["Ergänzt: Beta Ticket-KI und Support-Informationen in Tickets auf unserem Support-Server.", "Added: beta ticket AI and support information in tickets on our support server."] },
@@ -92,6 +93,7 @@ export const privacy: LegalDocument = {
             [["Tickets", "Tickets"], ["Ersteller, Bearbeiter, Kategorie, Status, Bewertung", "Creator, assignee, category, status, rating"], ["Bis zur Löschung", "Until deleted"]],
             [["Ticket-Transkript", "Ticket transcript"], ["Alle Nachrichten des Tickets mit Namen, Zeitpunkt und Links zu Anhängen", "All ticket messages with names, times and links to attachments"], ["90 Tage", "90 days"]],
             [["Moderation", "Moderation"], ["Verwarnungen und Fälle mit Grund, Zeitpunkt und ausführender Person", "Warnings and cases with reason, time and acting person"], ["Bis zur Löschung durch das Serverteam", "Until deleted by the server team"]],
+            [["Jail", "Jail"], ["Entzogene Rollen, Grund, Beginn, Ende und beteiligte Teammitglieder", "Roles taken away, reason, start, end and the team members involved"], ["Rollen bis zur Freilassung, beendete Einträge 180 Tage", "Roles until release, finished entries for 180 days"]],
             [["Level", "Levels"], ["Erfahrungspunkte, Level, Anzahl der Nachrichten", "Experience points, level, number of messages"], ["Bis zur Löschung", "Until deleted"]],
             [["Voice Stats", "Voice Stats"], ["Kanal und Verbindungszeiten, kein Ton", "Channel and connection times, no audio"], ["Bis zu 366 Tage", "Up to 366 days"]],
             [["Anonymer Chat", "Anonymous chat"], ["Wer welche Nachricht geschrieben hat, sichtbar für das Serverteam", "Who wrote which message, visible to the server team"], ["30 Tage, vom Serverteam änderbar", "30 days, adjustable by the server team"]],

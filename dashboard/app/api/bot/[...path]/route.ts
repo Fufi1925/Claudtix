@@ -1488,7 +1488,9 @@ async function authorize(
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
 
-    const required = request.method === "GET" ? "guild.view" : "settings.edit";
+    // Ein Mitglied ins Jail setzen ist Moderation, keine Einstellung.
+    const moderates = rest[1] === "jail" && ["members", "release"].includes(rest[2] ?? "");
+    const required = request.method === "GET" ? "guild.view" : moderates ? "moderation.mute" : "settings.edit";
     if (await hasTeamPermission(session.user.id, required, guildId)) return { ok: true };
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }

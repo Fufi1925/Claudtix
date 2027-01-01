@@ -2734,8 +2734,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `team-rolle` (Pflicht): Pflicht: Teamrolle für diese Statistik
-- `kanal` (Pflicht): Textkanal für das öffentliche Statistikpanel
+- `team-rolle` (Pflicht): Required: team role for these statistics
+- `kanal` (Pflicht): Text channel for the public statistics panel
 
 ### Dashboard-Navigationspfad
 
@@ -2788,8 +2788,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `times` (Pflicht)
-- `title` (freiwillig)
+- `times` (Pflicht): Duration, for example 10m, 2h or 1d
+- `title` (freiwillig): Title of the timer
 
 ### Dashboard-Navigationspfad
 
@@ -2892,7 +2892,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `timer_id` (Pflicht)
+- `timer_id` (Pflicht): ID of the timer
 
 ### Dashboard-Navigationspfad
 

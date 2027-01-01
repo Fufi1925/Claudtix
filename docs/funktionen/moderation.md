@@ -49,9 +49,40 @@ Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten,
 ## Notfall, Jail und mehr
 
 - **Notfall** sperrt den Server in einem Schritt und nimmt die Sperre später zurück.
-- **Jail** isoliert ein Mitglied, statt es zu entfernen.
+- **Jail** isoliert ein Mitglied, statt es zu entfernen, siehe unten.
 - **Nachtmodus** schließt Kanäle zu festen Zeiten.
 - **Einsprüche** nimmt Beschwerden gegen Strafen entgegen.
+
+## Jail
+
+Wer im Jail ist, hat nur noch die Jail-Rolle und sieht nur noch den Jail-Kanal. CloudTIX sichert alle Rollen und gibt sie bei der Freilassung zurück.
+
+1. **Dashboard → Jail** öffnen und **Automatisch einrichten** wählen. CloudTIX legt Rolle und Kanal an und sperrt alle anderen Kanäle.
+2. Unter **Bereitschaft** prüfen, ob alles grün ist.
+3. **Mitglied ins Jail** wählen, Dauer und Grund angeben.
+
+| Befehl | Wirkung |
+|---|---|
+| `jail @Mitglied 2h Spam` | Zwei Stunden Jail. Möglich sind `m`, `h`, `d`, `w` und Kombinationen wie `1d12h`. Ohne Dauer gilt Jail bis zur Freilassung. |
+| `unjail @Mitglied` | Lässt frei und gibt alle Rollen zurück |
+| `jailhistory @Mitglied` | Zeigt frühere Einträge |
+
+Erlaubt ist das mit „Rollen verwalten“ oder der gewählten Mod-Rolle.
+
+**Freilassung:** Sie passiert nach Ablauf der Zeit, mit **Freilassen** im Dashboard oder unter der Discord-Nachricht, mit `unjail` oder wenn jemand die Jail-Rolle in Discord entfernt. Lehnt Discord die Rückgabe ab, bleiben die gesicherten Rollen gespeichert und CloudTIX versucht es erneut.
+
+**Gut zu wissen**
+
+- Ein zweites `jail` ändert nur Dauer und Grund.
+- Wer den Server verlässt und zurückkommt, ist wieder im Jail.
+- Rollen, die jemand währenddessen vergibt, kommen erst bei der Freilassung an.
+- Rollen von Integrationen wie Server Booster kann kein Bot entfernen. CloudTIX sperrt dem Mitglied dann die Kanäle, die diese Rolle öffnet.
+- Kanäle, in die ein Mitglied persönlich eingeladen ist, zum Beispiel sein Ticket, bleiben offen.
+- Wird jemand im Jail gebannt, vergibt CloudTIX die gesicherten Rollen nicht mehr.
+- Beendete Einträge löscht CloudTIX nach 180 Tagen.
+
+> [!IMPORTANT]
+> Die Bot-Rolle muss über der Jail-Rolle und über allen Rollen der Mitglieder stehen.
 
 ## Benötigte Rechte
 

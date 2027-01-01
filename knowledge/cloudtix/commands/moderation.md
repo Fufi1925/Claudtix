@@ -28,7 +28,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `limit` (Pflicht)
+- `limit` (Pflicht): Number of entries
 
 ### Dashboard-Navigationspfad
 
@@ -85,8 +85,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
-- `reason` (freiwillig)
+- `user` (Pflicht): The user
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 
@@ -665,7 +665,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
+- `user` (Pflicht): The user
 
 ### Dashboard-Navigationspfad
 
@@ -719,7 +719,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (Pflicht)
+- `channel` (Pflicht): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -923,8 +923,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (Pflicht)
-- `role` (Pflicht)
+- `member` (Pflicht): The server member
+- `role` (Pflicht): The role
 
 ### Dashboard-Navigationspfad
 
@@ -981,7 +981,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -1067,7 +1067,7 @@ Restrict a member using the configured jail system.
 
 ### Funktionsweise
 
-- Präfix: `>jail <member> [duration] [reason=No reason provided]`
+- Präfix: `>jail <member> [30m|2h|7d] [reason]`
 
 ### Voraussetzungen
 
@@ -1076,7 +1076,7 @@ Restrict a member using the configured jail system.
 
 ### Benötigte Berechtigungen
 
-- Du: Rollen verwalten
+- Du: keine besondere Discord-Berechtigung im Befehl hinterlegt
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -1095,12 +1095,10 @@ Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 
-- Der Bot meldet fehlende Berechtigungen.
 - Der Bot bittet darum, die Angaben zu prüfen.
 
 ### Problemlösungen
 
-- Du brauchst auf dem Server: Rollen verwalten.
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>jail @Mitglied`
 
 ### Einschränkungen
@@ -1186,8 +1184,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (Pflicht)
-- `reason` (freiwillig)
+- `member` (Pflicht): The server member
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 
@@ -1242,7 +1240,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -1347,9 +1345,9 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
-- `time` (freiwillig)
-- `reason` (freiwillig)
+- `user` (Pflicht): The user
+- `time` (freiwillig): Duration, for example 10m, 2h or 1d
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 
@@ -1406,8 +1404,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (Pflicht)
-- `name` (freiwillig)
+- `member` (Pflicht): The server member
+- `name` (freiwillig): The new nickname
 
 ### Dashboard-Navigationspfad
 
@@ -1514,7 +1512,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `prefix` (Pflicht)
+- `prefix` (Pflicht): The new prefix
 
 ### Dashboard-Navigationspfad
 
@@ -2460,7 +2458,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `seconds` (freiwillig)
+- `seconds` (freiwillig): Delay in seconds, 0 turns it off
 
 ### Dashboard-Navigationspfad
 
@@ -2560,8 +2558,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
-- `reason` (freiwillig)
+- `user` (Pflicht): The user
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 
@@ -2671,7 +2669,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -2766,7 +2764,7 @@ Release a member from jail.
 
 ### Benötigte Berechtigungen
 
-- Du: Rollen verwalten
+- Du: keine besondere Discord-Berechtigung im Befehl hinterlegt
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -2783,12 +2781,10 @@ Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 
-- Der Bot meldet fehlende Berechtigungen.
 - Der Bot bittet darum, die Angaben zu prüfen.
 
 ### Problemlösungen
 
-- Du brauchst auf dem Server: Rollen verwalten.
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>unjail @Mitglied`
 
 ### Einschränkungen
@@ -2826,7 +2822,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -2931,7 +2927,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
+- `user` (Pflicht): The user
 
 ### Dashboard-Navigationspfad
 
@@ -3043,8 +3039,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `user` (Pflicht)
-- `reason` (freiwillig)
+- `user` (Pflicht): The user
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 

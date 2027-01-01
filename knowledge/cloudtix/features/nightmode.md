@@ -4,6 +4,8 @@
 
 ## Nachtmodus
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle die Kanäle und Zeiten für die nächtliche Sperre.
@@ -61,6 +63,8 @@ Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus
 - Schließen um 22 Uhr, öffnen um 7 Uhr.
 
 ## Nachtmodus: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

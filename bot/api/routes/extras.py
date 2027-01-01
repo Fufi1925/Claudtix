@@ -18,15 +18,18 @@ from __future__ import annotations
 
 from utils.discord_choices import ordered_channels
 
+import asyncio
+import re
+import time
 from typing import TYPE_CHECKING
 
 import discord
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot, run_on_bot_loop
 from utils import extras_store as store
-from utils import feature_audit, guild_modules
+from utils import feature_audit, guild_modules, jail_service as jail, jail_store
 from utils import sticky_messages as sticky_store
 from utils.panels import from_embed
 
@@ -444,149 +447,155 @@ async def toggle_nightmode(
 # ══════════════════════════════════════════════════════════════════════
 
 
-@router.get("/{guild_id}/jail", summary="Jail settings and who is in there")
+async def _jail(work):
+    """Discord objects belong to the bot's own event loop, also when reading errors."""
+    try:
+        return await run_on_bot_loop(work)
+    except jail.JailError as problem:
+        raise HTTPException(status_code=400, detail=problem.de) from problem
+
+
+def _jail_person(guild, user_id):
+    member = guild.get_member(user_id) if guild and user_id else None
+    return {
+        "id": str(user_id),
+        "name": member.display_name if member else None,
+        "avatar": member.display_avatar.url if member else None,
+    } if user_id else None
+
+
+def _jail_actor(request: Request, guild, data: dict):
+    claim = getattr(request.state, "trusted_actor", None) or {}
+    actor_id = str(claim.get("actor") or data.get("actor") or "")
+    if not actor_id.isdigit():
+        raise HTTPException(status_code=403, detail="Melde dich an, um diese Aktion auszuführen.")
+    # Someone who manages the server without being a member has no rank on it.
+    return guild.get_member(int(actor_id)) or discord.Object(int(actor_id))
+
+
+@router.get("/{guild_id}/jail", summary="Jail settings, members inside and history")
 async def get_jail(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await db_manager.get_connection(store.JAIL_DB)
-    await store.jail_ensure(db)
     guild = bot.get_guild(guild_id)
-    settings = await store.jail_settings(db, guild_id)
+    now = int(time.time())
+    month = now - 30 * 86400
+    settings, entries, past, starts = await asyncio.gather(
+        asyncio.to_thread(jail_store.settings, guild_id),
+        asyncio.to_thread(jail_store.inmates, guild_id),
+        asyncio.to_thread(jail_store.history, guild_id),
+        asyncio.to_thread(jail_store.starts_since, guild_id, month),
+    )
+
+    def role(role_id):
+        found = guild.get_role(role_id) if guild else None
+        return {"id": str(role_id), "name": found.name if found else None, "missing": found is None,
+                "colour": found.color.value if found else 0}
 
     inmates = []
-    for entry in await store.jail_inmates(db, guild_id):
-        member = guild.get_member(entry["user_id"]) if guild else None
-        moderator = guild.get_member(entry["mod_id"]) if guild else None
+    for entry in entries:
+        person = _jail_person(guild, entry["user_id"])
         inmates.append({
-            **entry,
-            "user_id": str(entry["user_id"]),
-            "mod_id": str(entry["mod_id"]),
-            "name": member.display_name if member else f"Unbekannt ({entry['user_id']})",
-            "avatar": member.display_avatar.url if member else None,
-            "left": member is None,
-            "mod_name": moderator.display_name if moderator else None,
+            "user_id": person["id"], "name": person["name"], "avatar": person["avatar"], "left": person["name"] is None,
+            "moderator": _jail_person(guild, entry["mod_id"]), "reason": entry["reason"],
+            "started_at": entry["started_at"], "ends_at": entry["ends_at"],
+            "roles": [role(role_id) for role_id in entry["roles"]],
         })
+
+    health = {"role": "not_configured", "channel": "not_configured", "manage_roles": False, "manage_channels": False}
+    opened, protected = [], 0
+    if guild and guild.me:
+        permissions = guild.me.guild_permissions
+        health = {"role": jail.role_problem(guild, settings["jail_role"]),
+                  "channel": jail.channel_problem(guild, settings["jail_channel"]),
+                  "manage_roles": permissions.manage_roles, "manage_channels": permissions.manage_channels}
+        if settings["jail_role"] and guild.get_role(settings["jail_role"]):
+            opened = jail.open_channels(guild, settings)
+            protected = sum(not isinstance(channel, discord.CategoryChannel) and channel.id != settings["jail_channel"]
+                            for channel in guild.channels) - len(opened)
 
     return {
         "guild_id": str(guild_id),
+        # Older websites and bots exchange this answer, so the page checks the number.
+        "version": 2,
+        "server_time": now,
         "jail_role": _role_info(guild, settings["jail_role"]),
         "jail_channel": _channel_info(guild, settings["jail_channel"]),
         "mod_role": _role_info(guild, settings["mod_role"]),
         "log_channel": _channel_info(guild, settings["log_channel"]),
+        "notify_member": settings["notify_member"],
+        "notify_channel": settings["notify_channel"],
         "inmates": inmates,
-        "configured": bool(settings["jail_role"]),
-        "problem": (
-            _role_problem(guild, guild.get_role(settings["jail_role"]))
-            if guild and settings["jail_role"] else None
-        ),
+        "history": [{**row, "user_id": str(row["user_id"]), "mod_id": None, "released_by": None,
+                     "person": _jail_person(guild, row["user_id"]), "moderator": _jail_person(guild, row["mod_id"]),
+                     "releaser": _jail_person(guild, row["released_by"])} for row in past],
+        "history_days": jail_store.HISTORY_DAYS,
+        "stats": {"month": len(starts), "week": [
+            sum(now - (day + 1) * 86400 < start <= now - day * 86400 for start in starts) for day in range(6, -1, -1)]},
+        "health": health,
+        "channels": {"open": [{"id": str(channel.id), "name": channel.name} for channel in opened[:50]],
+                     "open_total": len(opened), "protected": protected},
+        "job": jail.jobs.get(guild_id),
+        "configured": health["role"] is None and health["channel"] is None,
     }
 
 
 @router.patch("/{guild_id}/jail", summary="Change the jail settings")
-async def patch_jail(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
+async def patch_jail(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
+    updates = {key: data[key] for key in jail_store.ROLE_KEYS + jail_store.CHANNEL_KEYS + jail_store.SWITCHES if key in data}
 
-    if str(data.get("jail_role") or "").isdigit():
-        problem = _role_problem(guild, guild.get_role(int(data["jail_role"])))
+    if str(updates.get("jail_role") or "").isdigit():
+        problem = jail.role_problem(guild, int(updates["jail_role"]))
         if problem:
-            raise HTTPException(status_code=400, detail=problem)
+            raise HTTPException(status_code=400, detail=jail.JailError(problem).de)
+    if str(updates.get("jail_channel") or "").isdigit() and guild.get_channel(int(updates["jail_channel"])) is None:
+        raise HTTPException(status_code=400, detail=jail.JailError("channel_missing").de)
 
-    db = await db_manager.get_connection(store.JAIL_DB)
-    await store.jail_ensure(db)
-    settings = await store.jail_save(db, guild_id, data)
-    await _reload(bot, "Jail", guild_id)
-
-    return {"status": "success", "result": "Gespeichert.", "settings": settings}
+    await asyncio.to_thread(jail_store.save_settings, guild_id, updates)
+    await _jail(jail.load_settings(guild_id))
+    return {"status": "success", "result": "Gespeichert."}
 
 
-@router.post("/{guild_id}/jail/setup", summary="Create the jail role and channel")
-async def setup_jail(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    """
-    Create a jail role and a channel only that role can see.
+@router.post("/{guild_id}/jail/setup", summary="Create the jail role and channel, hide all others")
+async def setup_jail(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    job = await _jail(jail.setup(_guild_or_404(bot, guild_id)))
+    if job["running"]:
+        result = "CloudTIX sperrt die Kanäle. Das dauert einen Moment."
+    elif job["failed"]:
+        result = "Jail ist eingerichtet. Einige Kanäle konnte der Bot nicht sperren."
+    else:
+        result = "Jail ist eingerichtet."
+    return {"status": "success", "result": result, "job": job}
 
-    Doing this by hand means creating the role, then editing the
-    permission overwrite on every single channel. On a server with fifty
-    channels nobody does that correctly.
-    """
+
+@router.post("/{guild_id}/jail/members", summary="Put a member in jail")
+async def jail_member(guild_id: int, data: dict, request: Request, bot: "universitybot" = Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
-    me = guild.me
-    if me is None or not me.guild_permissions.manage_roles:
-        raise HTTPException(status_code=400, detail="Dem Bot fehlt „Rollen verwalten“.")
-    if not me.guild_permissions.manage_channels:
-        raise HTTPException(status_code=400, detail="Dem Bot fehlt „Kanäle verwalten“.")
+    user_id, minutes = str(data.get("user_id") or ""), data.get("minutes")
+    if not re.fullmatch(r"[1-9][0-9]{14,20}", user_id):
+        raise HTTPException(status_code=400, detail="Wähle ein Mitglied aus.")
+    if minutes is not None and (isinstance(minutes, bool) or not isinstance(minutes, int)):
+        raise HTTPException(status_code=400, detail=jail.JailError("duration").de)
+    result = await _jail(jail.imprison(
+        guild, int(user_id), actor=_jail_actor(request, guild, data), reason=str(data.get("reason") or ""),
+        seconds=minutes * 60 if minutes is not None else None))
+    return {"status": "success", "open_channels": len(result["open_channels"]),
+            "result": "Die Jail-Zeit wurde geändert." if result["changed"] else "Das Mitglied ist im Jail."}
 
-    db = await db_manager.get_connection(store.JAIL_DB)
-    await store.jail_ensure(db)
-    settings = await store.jail_settings(db, guild_id)
 
-    role = guild.get_role(settings["jail_role"]) if settings["jail_role"] else None
-    created_role = False
-    if role is None:
-        try:
-            role = await guild.create_role(
-                name="Jailed",
-                colour=discord.Colour(0x555555),
-                reason="Jail eingerichtet",
-            )
-            created_role = True
-        except discord.Forbidden:
-            raise HTTPException(status_code=403, detail="Der Bot darf keine Rollen anlegen.")
-
-    # Take the role's access away everywhere.
-    blocked = 0
-    skipped = 0
-    for channel in guild.channels:
-        try:
-            overwrite = channel.overwrites_for(role)
-            overwrite.view_channel = False
-            overwrite.send_messages = False
-            await channel.set_permissions(role, overwrite=overwrite, reason="Jail")
-            blocked += 1
-        except Exception:
-            skipped += 1
-
-    channel = (
-        guild.get_channel(settings["jail_channel"])
-        if settings["jail_channel"] else None
-    )
-    created_channel = False
-    if channel is None:
-        try:
-            channel = await guild.create_text_channel(
-                "jail",
-                overwrites={
-                    guild.default_role: discord.PermissionOverwrite(view_channel=False),
-                    role: discord.PermissionOverwrite(
-                        view_channel=True, send_messages=True
-                    ),
-                    me: discord.PermissionOverwrite(
-                        view_channel=True, send_messages=True
-                    ),
-                },
-                reason="Jail eingerichtet",
-            )
-            created_channel = True
-        except Exception:
-            channel = None
-
-    await store.jail_save(db, guild_id, {
-        "jail_role": role.id,
-        "jail_channel": channel.id if channel else settings["jail_channel"],
-    })
-    await _reload(bot, "Jail", guild_id)
-
-    parts = []
-    if created_role:
-        parts.append("Rolle angelegt")
-    if created_channel:
-        parts.append("Kanal angelegt")
-    parts.append(f"{blocked} Kanäle gesperrt")
-    if skipped:
-        parts.append(f"{skipped} übersprungen")
-
-    return {"status": "success", "result": ", ".join(parts) + "."}
+@router.post("/{guild_id}/jail/release", summary="Release a member and give the roles back")
+async def release_member(guild_id: int, data: dict, request: Request, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    user_id = str(data.get("user_id") or "")
+    if not re.fullmatch(r"[1-9][0-9]{14,20}", user_id):
+        raise HTTPException(status_code=400, detail="Wähle ein Mitglied aus.")
+    result = await _jail(jail.release(guild, int(user_id), actor=_jail_actor(request, guild, data)))
+    if not result["present"]:
+        message = "Der Eintrag wurde beendet. Die Person ist nicht mehr auf dem Server."
+    elif result["blocked"]:
+        message = "Das Mitglied ist frei. Einige Rollen stehen über der Bot-Rolle und fehlen noch."
+    else:
+        message = "Das Mitglied ist frei und hat seine Rollen zurück."
+    return {"status": "success", "result": message, "restored": len(result["restored"]), "blocked": len(result["blocked"])}
 
 
 # ══════════════════════════════════════════════════════════════════════

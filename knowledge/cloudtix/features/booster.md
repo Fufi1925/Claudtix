@@ -4,6 +4,8 @@
 
 ## Booster
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Lege fest, wie du Mitglieder für Server-Boosts belohnst.

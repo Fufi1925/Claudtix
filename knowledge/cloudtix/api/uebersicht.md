@@ -210,9 +210,11 @@
 - Lesen: Nightmode schedule
 - Ändern: Change the nightmode schedule
 - Ausführen: Open or close right now
-- Lesen: Jail settings and who is in there
+- Lesen: Jail settings, members inside and history
 - Ändern: Change the jail settings
-- Ausführen: Create the jail role and channel
+- Ausführen: Create the jail role and channel, hide all others
+- Ausführen: Put a member in jail
+- Ausführen: Release a member and give the roles back
 - Lesen: Counting game
 - Ändern: Change the counting game
 - Ausführen: Back to zero

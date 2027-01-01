@@ -766,6 +766,10 @@ export const api = {
     request<any>(`/extras/${g}/jail`, { method: "PATCH", body: JSON.stringify(data) }),
   setupJail: (g: string) =>
     request<any>(`/extras/${g}/jail/setup`, { method: "POST", body: "{}" }),
+  jailMember: (g: string, data: { user_id: string; minutes: number | null; reason: string }) =>
+    request<any>(`/extras/${g}/jail/members`, { method: "POST", body: JSON.stringify(data) }),
+  releaseJail: (g: string, userId: string) =>
+    request<any>(`/extras/${g}/jail/release`, { method: "POST", body: JSON.stringify({ user_id: userId }) }),
 
   getCounting: (g: string) => request<any>(`/extras/${g}/counting`),
   updateCounting: (g: string, data: any) =>

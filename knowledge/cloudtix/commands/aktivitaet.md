@@ -1306,7 +1306,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Bedienung
 
-- `message_id` (freiwillig)
+- `message_id` (freiwillig): ID of the giveaway message
 
 ### Dashboard-Navigationspfad
 
@@ -1421,7 +1421,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Bedienung
 
-- `message_id` (freiwillig)
+- `message_id` (freiwillig): ID of the giveaway message
 
 ### Dashboard-Navigationspfad
 
@@ -1474,9 +1474,9 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Bedienung
 
-- `time` (Pflicht)
-- `winners` (Pflicht)
-- `prize` (Pflicht)
+- `time` (Pflicht): Duration, for example 10m, 2h or 1d
+- `winners` (Pflicht): Number of winners
+- `prize` (Pflicht): The prize
 
 ### Dashboard-Navigationspfad
 

@@ -65,6 +65,6 @@ Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 ### Anleitung
 
 - **Notfall** sperrt den Server in einem Schritt und nimmt die Sperre später zurück.
-- **Jail** isoliert ein Mitglied, statt es zu entfernen.
+- **Jail** isoliert ein Mitglied, statt es zu entfernen, siehe unten.
 - **Nachtmodus** schließt Kanäle zu festen Zeiten.
 - **Einsprüche** nimmt Beschwerden gegen Strafen entgegen.

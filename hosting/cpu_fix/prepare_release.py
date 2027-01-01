@@ -526,6 +526,11 @@ BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1
           'a148eb040f02bd837531739edd5271a5a468168a', 'ece5b36ff965473ce8bc3faca8f4678a4b27aeca',
          '605d577278c45e86dc80fab362dcccdacd3cb709']
 
+# Jail neu: eigener Speicher, eigene Regeln, Dashboard-Aktionen.
+FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/commands/jail.py',
+          'bot/api/routes/extras.py', 'bot/utils/extras_store.py']
+BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd31bc61a6732fd906']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
@@ -559,6 +564,18 @@ PUBLISHED = {
         'bot/assets/support_ai/knowledge-1.json.gz': 'f136aaf2a1e596537feba24c9aa206657af2085957f84e0e0e9921af7917a13a',
         'bot/assets/support_ai/knowledge-2.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
         'dashboard/public/cloudy-knowledge.json': '6c2453190dec03f16129b91bd6f6c52444f5ce8d53c6a25f43165a7f812fb8bc',
+    },
+    '81bce8c4': {
+        'bot/assets/support_ai/knowledge.json.gz': '278922145aa24e541fdfb832ef3e1190b6202d1d293448f42a333efceb6c9ed4',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'f32e4d15adba9f244abda44768a31be4fb47564e6b20a48cdd070eaaee2c81dd',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'd734dcee5f25eace0fbab496fbdff0e392670f9d9ca37096db74cd75a48632ad',
+        'dashboard/public/cloudy-knowledge.json': 'be1d53e99738db583ed9522f83c623e5a38d481062b5d5731065559922230189',
+    },
+    '6a0dd0bb': {
+        'bot/assets/support_ai/knowledge.json.gz': '278922145aa24e541fdfb832ef3e1190b6202d1d293448f42a333efceb6c9ed4',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'f32e4d15adba9f244abda44768a31be4fb47564e6b20a48cdd070eaaee2c81dd',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'd734dcee5f25eace0fbab496fbdff0e392670f9d9ca37096db74cd75a48632ad',
+        'dashboard/public/cloudy-knowledge.json': 'be1d53e99738db583ed9522f83c623e5a38d481062b5d5731065559922230189',
     },
 }
 

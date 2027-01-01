@@ -77,7 +77,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `player` (Pflicht)
+- `player` (Pflicht): The member you want to play against
 
 ### Dashboard-Navigationspfad
 
@@ -177,7 +177,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `player` (Pflicht)
+- `player` (Pflicht): The member you want to play against
 
 ### Dashboard-Navigationspfad
 
@@ -230,7 +230,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `player` (Pflicht)
+- `player` (Pflicht): The member you want to play against
 
 ### Dashboard-Navigationspfad
 
@@ -527,7 +527,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `player` (freiwillig)
+- `player` (freiwillig): The member you want to play against
 
 ### Dashboard-Navigationspfad
 
@@ -626,7 +626,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `player` (Pflicht)
+- `player` (Pflicht): The member you want to play against
 
 ### Dashboard-Navigationspfad
 

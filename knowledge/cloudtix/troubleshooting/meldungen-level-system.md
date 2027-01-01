@@ -80,6 +80,14 @@
 - Englisch: The bot is missing Manage Roles.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
+## Meldung: Der Bot darf keine Rollen anlegen.
+
+- Bereich: Level-System
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The bot cannot create roles.
+- Weg: Dashboard → Server auswählen → Community → Level-System
+
 ## Meldung: Der Faktor muss eine Zahl sein.
 
 - Bereich: Level-System

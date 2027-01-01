@@ -168,6 +168,9 @@ class FakeGuild:
     def get_member(self, uid):
         return self.members.get(int(uid))
 
+    async def fetch_member(self, uid):
+        raise discord.NotFound(response(404), "gone")
+
     def add(self, member):
         self.members[member.id] = member
         return member
@@ -419,6 +422,23 @@ def run():
     check("it is configured afterwards", state["configured"] is True, str(state))
     check("role ids stay strings",
           isinstance(state["jail_role"]["id"], str), str(state["jail_role"]))
+    check("everything the page shows is there",
+          state["version"] == 2 and state["inmates"] == [] and state["history"] == []
+          and state["stats"] == {"month": 0, "week": [0] * 7}
+          and state["channels"] == {"open": [], "open_total": 0, "protected": 1}
+          and state["job"]["running"] is False, str(state))
+
+    stranger = {"user_id": "200000000000000002", "minutes": 10}
+    for path in ("members", "release"):
+        r = client.post(f"{jail_base}/{path}", json={**stranger, "actor": "200000000000000001"})
+        check(f"jail/{path} explains an unknown member",
+              r.status_code in (400, 503) and isinstance(r.json()["detail"], str), r.text[:160])
+        r = client.post(f"{jail_base}/{path}", json={"user_id": "1", "actor": "200000000000000001"})
+        check(f"jail/{path} refuses an invalid ID", r.status_code == 400, r.text[:160])
+    r = client.patch(jail_base, json={"notify_member": False})
+    state = client.get(jail_base).json()
+    check("a partial jail save keeps role and channel",
+          state["notify_member"] is False and state["notify_channel"] is True and state["configured"] is True, str(state))
 
     # ══ Every write reaches the cog ═══════════════════════════════
     #
@@ -430,7 +450,6 @@ def run():
         "StickyMessageListener": lambda: client.post(
             sticky_base, json={"channel_id": CHANNEL, "message": "x"}),
         "Nightmode": lambda: client.patch(night_base, json={"start_hour": 21}),
-        "Jail": lambda: client.patch(jail_base, json={"log_channel": CHANNEL}),
         "Counting": lambda: client.patch(counting_base, json={"mode": "reset"}),
         # Birthdays used to be in this list. The feature was removed.
     }

@@ -9,6 +9,10 @@ on:
       - bot/database/store.py
       - bot/utils/server_stats_store.py
       - bot/utils/message_style.py
+      - bot/utils/jail_*.py
+      - bot/cogs/commands/jail.py
+      - bot/api/routes/extras.py
+      - bot/utils/extras_store.py
       - bot/utils/message_layouts.py
       - bot/utils/message_colors.py
       - bot/utils/message_builder.py

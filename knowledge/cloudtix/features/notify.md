@@ -4,6 +4,8 @@
 
 ## Benachrichtigungen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle, wo der Bot neue Videos und Livestreams ankündigt und wen er erwähnt.

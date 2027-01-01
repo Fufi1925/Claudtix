@@ -42,7 +42,7 @@
 - Bereich: Eigene Rollen
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
-- Englisch: This person is not in the server.
+- Englisch: This person is not on the server.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ## Hinweis des Bots: Der Bot darf … nicht vergeben. Steht die Bot-Rolle darüber?

@@ -1,229 +1,177 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   website  ──  https://cloudtix.vercel.app                              ║
-# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+"""Jail: put a member away for a while and give every role back afterwards.
+
+The rules live in utils/jail_service.py. This cog connects them to commands,
+Discord events and the clock.
+"""
+from __future__ import annotations
+
+import asyncio
+import functools
+import logging
+import time
 
 import discord
-from utils.dm_i18n import bot_reason
-from utils.emoji import LOCK, MESSAGE, INFO
 from discord.ext import commands, tasks
-import sqlite3
-import asyncio
-import threading
-from datetime import datetime, timedelta
-import re
-from utils.cv2 import CV2
 
-DB_FILE = "db/jail.db"
+from utils import guild_locale, guild_modules, jail_service as service, jail_store as store
+
+LOG = logging.getLogger(__name__)
+STORAGE_EVERY = 60
+RETRY_AFTER = 600
+
+
+def _allowed():
+    async def predicate(ctx):
+        if ctx.guild is None:
+            raise commands.NoPrivateMessage()
+        if service.may_use(ctx.author, await service.load_settings(ctx.guild.id)):
+            return True
+        raise commands.MissingPermissions(["manage_roles"])
+    return commands.check(predicate)
+
 
 class Jail(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self._db_lock = threading.RLock()
-        self.conn = sqlite3.connect(DB_FILE, check_same_thread=False)
-        self.conn.execute("""
-            CREATE TABLE IF NOT EXISTS jailed (
-                guild_id TEXT,
-                user_id TEXT,
-                mod_id TEXT,
-                reason TEXT,
-                jailed_at TEXT,
-                duration INTEGER,
-                roles TEXT,
-                PRIMARY KEY (guild_id, user_id)
-            );
-        """)
-        self.conn.execute("""
-            CREATE TABLE IF NOT EXISTS jail_settings (
-                guild_id TEXT PRIMARY KEY,
-                jail_role TEXT,
-                jail_channel TEXT,
-                mod_role TEXT,
-                log_channel TEXT
-            );
-        """)
-        # Ensure roles column exists (safe migration)
-        try:
-            self.conn.execute("SELECT roles FROM jailed LIMIT 1;")
-        except sqlite3.OperationalError:
-            self.conn.execute("ALTER TABLE jailed ADD COLUMN roles TEXT;")
-        self.conn.commit()
+        self._loaded_at = None
+        self._purged_at = 0.0
+        self._retry: dict[tuple[int, int], float] = {}
 
-        self.jail_check_loop.start()
+    async def cog_load(self):
+        self.bot.add_dynamic_items(service.ReleaseButton)
+        self.watch.start()
 
     def cog_unload(self):
-        self.jail_check_loop.cancel()
-        with self._db_lock:
-            self.conn.close()
+        self.watch.cancel()
+        self.bot.remove_dynamic_items(service.ReleaseButton)
 
-    def _read(self, query, parameters=(), *, one=False):
-        with self._db_lock:
-            cursor = self.conn.execute(query, parameters)
-            return cursor.fetchone() if one else cursor.fetchall()
+    async def refresh(self, guild_id: int):
+        """The dashboard calls this after saving."""
+        await service.load_settings(guild_id)
 
-    def _write(self, statements):
-        with self._db_lock, self.conn:
-            for query, parameters in statements:
-                self.conn.execute(query, parameters)
+    # ── clock ───────────────────────────────────────────────────────
 
-    def get_setting(self, guild_id, field):
-        row = self._read(f"SELECT {field} FROM jail_settings WHERE guild_id = ?", (str(guild_id),), one=True)
-        return row[0] if row else None
+    @tasks.loop(seconds=15)
+    async def watch(self):
+        try:
+            await self.check()
+        except Exception as error:
+            LOG.warning("Jail check will retry (%s)", type(error).__name__)
 
-    def set_setting(self, guild_id, field, value):
-        self._write([(f"""
-            INSERT INTO jail_settings (guild_id, {field})
-            VALUES (?, ?)
-            ON CONFLICT(guild_id) DO UPDATE SET {field} = excluded.{field}
-        """, (str(guild_id), str(value)))])
+    @watch.before_loop
+    async def _before_watch(self):
+        await self.bot.wait_until_ready()
 
-    def parse_duration(self, duration_str: str):
-        pattern = re.compile(r'((?P<hours>\d+)h)?((?P<minutes>\d+)m)?')
-        match = pattern.fullmatch(duration_str.lower())
-        if not match:
-            return None
-        hours = int(match.group('hours') or 0)
-        minutes = int(match.group('minutes') or 0)
-        return (hours * 60 + minutes) * 60 if (hours or minutes) else None
-
-    @tasks.loop(minutes=1)
-    async def jail_check_loop(self):
-        now = datetime.utcnow()
-        rows = await asyncio.to_thread(self._read, "SELECT guild_id, user_id, duration, jailed_at, roles FROM jailed")
-        from utils import guild_modules
-        for guild_id, user_id, duration, jailed_at, roles in rows:
-            if not guild_modules.is_enabled(int(guild_id), "jail"):
+    async def check(self):
+        now = time.monotonic()
+        if self._loaded_at is None or now - self._loaded_at >= STORAGE_EVERY:
+            await service.refresh()
+            self._loaded_at = now
+        if now - self._purged_at >= 86400 or not self._purged_at:
+            await asyncio.to_thread(store.purge_history)
+            self._purged_at = now
+        for key, entry in list(service.active.items()):
+            guild = self.bot.get_guild(key[0])
+            if guild is None or not guild_modules.is_enabled(key[0], "jail") or not service.settled(key):
                 continue
-            if not duration:
+            if self._retry.get(key, 0) > now:
                 continue
-            jailed_time = datetime.fromisoformat(jailed_at)
-            if (now - jailed_time).total_seconds() >= duration:
-                guild = self.bot.get_guild(int(guild_id))
-                if guild:
-                    member = guild.get_member(int(user_id))
-                    if member:
-                        await self.unjail_member(guild, member)
+            try:
+                await self._check_one(guild, entry)
+                self._retry.pop(key, None)
+            except service.JailError as problem:
+                if problem.code != "not_jailed":
+                    self._retry[key] = now + RETRY_AFTER
+                    LOG.info("Jail entry waits (guild=%s, user=%s, problem=%s)", *key, problem.code)
 
-    async def unjail_member(self, guild, member):
-        jail_role_id = await asyncio.to_thread(self.get_setting, guild.id, "jail_role")
-        if jail_role_id:
-            jail_role = guild.get_role(int(jail_role_id))
-            if jail_role in member.roles:
-                await member.remove_roles(jail_role, reason="Unjailed")
+    async def _check_one(self, guild, entry):
+        member = guild.get_member(entry["user_id"])
+        if entry["state"] != "active" and member is not None:
+            return await service.adopt(guild, member, entry)
+        if entry["ends_at"] and entry["ends_at"] <= time.time():
+            await service.release(guild, entry["user_id"], outcome="expired")
+        elif member is not None:
+            await service.enforce(guild, member)
 
-        # Restore old roles
-        row = await asyncio.to_thread(self._read, "SELECT roles FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)), one=True)
-        if row and row[0]:
-            role_ids = map(int, row[0].split(","))
-            roles = [guild.get_role(rid) for rid in role_ids if guild.get_role(rid)]
-            await member.add_roles(*roles, reason="Restored previous roles after jail")
+    # ── Discord events ──────────────────────────────────────────────
 
-        await asyncio.to_thread(self._write, [("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)))])
-
+    async def _quietly(self, work):
         try:
-            await member.send(f"🔓 You have been unjailed in **{guild.name}**.")
-        except:
-            pass
+            await work
+        except service.JailError as problem:
+            LOG.info("Jail event without effect (%s)", problem.code)
 
-        log_channel_id = await asyncio.to_thread(self.get_setting, guild.id, "log_channel")
-        if log_channel_id:
-            log_channel = guild.get_channel(int(log_channel_id))
-            if log_channel:
-                desc = (
-                    f"**User:** {member.mention}\n"
-                    f"**Time:** <t:{int(datetime.utcnow().timestamp())}:f>"
-                )
-                await log_channel.send(view=CV2("🔓 Member Unjailed", desc), allowed_mentions=discord.AllowedMentions.none())
+    @commands.Cog.listener()
+    async def on_member_update(self, before, after):
+        if (after.guild.id, after.id) in service.active and before.roles != after.roles:
+            await self._quietly(service.enforce(after.guild, after))
 
-    @commands.command(name="jail")
-    @commands.has_permissions(manage_roles=True)
-    async def jail(self, ctx, member: discord.Member, duration: str = None, *, reason="No reason provided"):
-        jail_role_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "jail_role")
-        jail_channel_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "jail_channel")
-        log_channel_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "log_channel")
+    @commands.Cog.listener()
+    async def on_member_join(self, member):
+        if (member.guild.id, member.id) in service.active:
+            await self._quietly(service.rejoin(member.guild, member))
 
-        if not jail_role_id or not jail_channel_id:
-            return await ctx.send(view=CV2("⚠️ Configuration Error", "Jail system not fully configured."))
+    @commands.Cog.listener()
+    async def on_member_ban(self, guild, user):
+        # A later unban must not bring former team roles back by itself.
+        if (guild.id, user.id) in service.active:
+            await self._quietly(service.release(guild, user.id, outcome="banned"))
 
-        jail_role = ctx.guild.get_role(int(jail_role_id))
-        if not jail_role:
-            return await ctx.send(view=CV2("⚠️ Configuration Error", "Jail role does not exist."))
+    @commands.Cog.listener()
+    async def on_guild_channel_create(self, channel):
+        await service.new_channel(channel)
 
-        duration_secs = self.parse_duration(duration) if duration else None
-        jailed_at = datetime.utcnow().isoformat()
-        roles_str = ",".join(str(r.id) for r in member.roles if r != ctx.guild.default_role)
+    # ── commands ────────────────────────────────────────────────────
 
-        await asyncio.to_thread(self._write, [
-            ("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(ctx.guild.id), str(member.id))),
-            ("""
-            INSERT INTO jailed (guild_id, user_id, mod_id, reason, jailed_at, duration, roles)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (str(ctx.guild.id), str(member.id), str(ctx.author.id), reason, jailed_at, duration_secs, roles_str))])
+    async def _problem(self, ctx, problem):
+        await ctx.send(view=service.problem_card(problem, guild_locale.language(ctx.guild.id)),
+                       allowed_mentions=discord.AllowedMentions.none())
 
+    @commands.command(name="jail", usage="<member> [30m|2h|7d] [reason]")
+    @_allowed()
+    async def jail(self, ctx, member: discord.Member, duration: str = None, *, reason: str = ""):
         try:
-            await member.edit(roles=[jail_role], reason="Jailed")
-        except discord.Forbidden:
-            return await ctx.send(view=CV2("❌ Permission Error", "I don't have permission to change roles."))
+            seconds = service.parse_duration(duration)
+            if duration and seconds is None:
+                reason = f"{duration} {reason}"  # No duration given, the word belongs to the reason.
+            result = await service.imprison(ctx.guild, member.id, actor=ctx.author, reason=reason, seconds=seconds)
+        except service.JailError as problem:
+            return await self._problem(ctx, problem)
+        await ctx.send(view=service.jailed_card(result["entry"], guild_locale.language(ctx.guild.id), changed=result["changed"],
+                                                still_open=result["open_channels"]), allowed_mentions=discord.AllowedMentions.none())
 
-        jail_channel = ctx.guild.get_channel(int(jail_channel_id))
-        if jail_channel:
-            await jail_channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
-
+    @commands.command(name="unjail", usage="<member>")
+    @_allowed()
+    async def unjail(self, ctx, member: discord.User):
         try:
-            await member.send(f"{LOCK} You were jailed in **{ctx.guild.name}**.\n{MESSAGE} Reason: {bot_reason(None if reason == 'No reason provided' else reason, member.id)}\n{INFO} Duration: {duration or 'Permanent'}")
-        except:
-            pass
+            result = await service.release(ctx.guild, member.id, actor=ctx.author)
+        except service.JailError as problem:
+            return await self._problem(ctx, problem)
+        await ctx.send(view=service.released_card(result, guild_locale.language(ctx.guild.id)),
+                       allowed_mentions=discord.AllowedMentions.none())
 
-        await ctx.send(view=CV2("✅ Success", f"🔒 {member.mention} has been jailed {'for ' + duration if duration else 'permanently'}."))
+    @commands.command(name="jailhistory", usage="<member>")
+    @_allowed()
+    async def jailhistory(self, ctx, member: discord.User):
+        language = guild_locale.language(ctx.guild.id)
+        tr = functools.partial(service.tr, language)
+        entry, past = await asyncio.gather(asyncio.to_thread(store.get, ctx.guild.id, member.id),
+                                           asyncio.to_thread(store.history, ctx.guild.id, member.id, limit=10))
+        sections = [f"{service.icon('member')} <@{member.id}>"]
+        if entry:
+            sections.append(f"**{tr('Gerade im Jail', 'In jail now')}**\n{service.facts(entry, language)}")
+        if past:
+            none = tr("Kein Grund angegeben", "No reason given")
+            sections.append("\n".join(f"{service.icon('clock')} <t:{row['started_at']}:d> · "
+                                      f"{service.duration_text(row['released_at'] - row['started_at'], language)} · "
+                                      f"{service.plain(row['reason'], 120) or none}" for row in past))
+        if len(sections) == 1:
+            sections.append(tr("Für dieses Mitglied gibt es keinen Eintrag.", "There is no record for this member."))
+        days = store.HISTORY_DAYS
+        sections.append("-# " + tr(f"Beendete Einträge löscht CloudTIX nach {days} Tagen.", f"CloudTIX deletes finished records after {days} days."))
+        await ctx.send(view=service.card("member_list", tr("Jail-Verlauf", "Jail history"), *sections),
+                       allowed_mentions=discord.AllowedMentions.none())
 
-        if log_channel_id:
-            log_channel = ctx.guild.get_channel(int(log_channel_id))
-            if log_channel:
-                desc = (
-                    f"**User:** {member.mention}\n"
-                    f"**Moderator:** {ctx.author.mention}\n"
-                    f"**Reason:** {reason}\n"
-                    f"**Duration:** {duration or 'Permanent'}\n"
-                    f"**Time:** <t:{int(datetime.utcnow().timestamp())}:f>"
-                )
-                await log_channel.send(view=CV2("🔒 Member Jailed", desc), allowed_mentions=discord.AllowedMentions.none())
-
-    @commands.command(name="unjail")
-    @commands.has_permissions(manage_roles=True)
-    async def unjail(self, ctx, member: discord.Member):
-        await self.unjail_member(ctx.guild, member)
-        await ctx.send(view=CV2("✅ Success", f"{member.mention} has been unjailed."))
-
-    @commands.command(name="jailhistory")
-    async def jailhistory(self, ctx, member: discord.Member):
-        row = await asyncio.to_thread(self._read, """
-            SELECT reason, jailed_at, duration, mod_id FROM jailed
-            WHERE guild_id = ? AND user_id = ?
-        """, (str(ctx.guild.id), str(member.id)), one=True)
-        if row:
-            reason, jailed_at, duration, mod_id = row
-            mod = ctx.guild.get_member(int(mod_id))
-            jailed_time = datetime.fromisoformat(jailed_at)
-            
-            desc = (
-                f"**User:** {member.mention}\n"
-                f"**Reason:** {reason}\n"
-                f"**Jailed At:** <t:{int(jailed_time.timestamp())}:f>\n"
-                f"**Duration:** {f'{duration // 60} minutes' if duration else 'Permanent'}\n"
-                f"**Jailed By:** {mod.mention if mod else 'Unknown'}"
-            )
-            await ctx.send(view=CV2("📄 Jail Record", desc))
-        else:
-            await ctx.send(view=CV2("❌ Error", f"No jail record found for {member.mention}"))
 
 async def setup(bot):
     await bot.add_cog(Jail(bot))

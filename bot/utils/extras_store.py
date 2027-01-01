@@ -24,6 +24,7 @@ implementation.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 
@@ -335,92 +336,11 @@ async def nightmode_all(db: aiosqlite.Connection) -> list[dict]:
 # ══════════════════════════════════════════════════════════════════════
 
 
-async def jail_ensure(db: aiosqlite.Connection) -> None:
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS jail_settings (
-            guild_id TEXT PRIMARY KEY,
-            jail_role TEXT,
-            jail_channel TEXT,
-            mod_role TEXT,
-            log_channel TEXT
-        )
-        """
-    )
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS jailed (
-            guild_id TEXT,
-            user_id TEXT,
-            mod_id TEXT,
-            reason TEXT,
-            jailed_at TEXT,
-            duration INTEGER,
-            roles TEXT,
-            PRIMARY KEY (guild_id, user_id)
-        )
-        """
-    )
-    await db.commit()
+async def jail_ensure(db: aiosqlite.Connection | None = None) -> None:
+    """Jail keeps its own storage in utils/jail_store.py; templates only need the tables."""
+    from utils import jail_store
 
-
-async def jail_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
-    async with db.execute(
-        "SELECT jail_role, jail_channel, mod_role, log_channel FROM jail_settings"
-        " WHERE guild_id = ?",
-        (str(guild_id),),
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    keys = ("jail_role", "jail_channel", "mod_role", "log_channel")
-    if row is None:
-        return {key: None for key in keys}
-    return {
-        key: int(value) if str(value or "").isdigit() else None
-        for key, value in zip(keys, row)
-    }
-
-
-async def jail_save(db: aiosqlite.Connection, guild_id: int, updates: dict) -> dict:
-    current = await jail_settings(db, guild_id)
-    merged = {**current, **{
-        k: v for k, v in updates.items() if k in current
-    }}
-    for key, value in merged.items():
-        merged[key] = int(value) if str(value or "").isdigit() else None
-
-    await db.execute(
-        "INSERT OR REPLACE INTO jail_settings"
-        " (guild_id, jail_role, jail_channel, mod_role, log_channel)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (str(guild_id),
-         str(merged["jail_role"]) if merged["jail_role"] else None,
-         str(merged["jail_channel"]) if merged["jail_channel"] else None,
-         str(merged["mod_role"]) if merged["mod_role"] else None,
-         str(merged["log_channel"]) if merged["log_channel"] else None),
-    )
-    await db.commit()
-    return merged
-
-
-async def jail_inmates(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
-    async with db.execute(
-        "SELECT user_id, mod_id, reason, jailed_at, duration FROM jailed"
-        " WHERE guild_id = ?",
-        (str(guild_id),),
-    ) as cursor:
-        rows = await cursor.fetchall()
-
-    out = []
-    for user_id, mod_id, reason, jailed_at, duration in rows:
-        out.append({
-            "user_id": int(user_id),
-            "mod_id": int(mod_id) if str(mod_id or "").isdigit() else 0,
-            "reason": reason or "",
-            "jailed_at": jailed_at or "",
-            "duration": int(duration or 0),
-        })
-    return out
+    await asyncio.to_thread(jail_store.ensure)
 
 
 # ══════════════════════════════════════════════════════════════════════

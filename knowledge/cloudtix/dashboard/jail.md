@@ -6,46 +6,198 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Jail
-- Isolation statt Bann.
-  - Isolation instead of a ban.
-- Einstellungen nicht verfügbar.
-  - Settings unavailable.
-- Erneut laden
-  - Reload
-- Isolation statt Bann
-  - Isolation instead of a ban
-- Wer im Jail ist, verliert alle Rollen und sieht nur noch einen Kanal. Das lässt sich rückgängig machen.
-  - Jailed members lose all roles and can only see one channel. This can be undone.
-- Noch nicht eingerichtet. Der Bot kann Rolle und Kanal anlegen und die Rolle in
-  - Not set up yet. The bot can create the role and channel, and restrict the role in
-- Kanälen sperren. Von Hand müsstest du jeden einzelnen Kanal bearbeiten.
-  - channels. By hand, you would have to edit every single channel.
-- Jail-Rolle und Jail-Kanal erstellen? CloudTIX sperrt die Rolle in allen anderen Kanälen.
-  - Create the jail role and channel? CloudTIX will restrict this role in all other channels.
+- 10 Minuten
+  - 10 minutes
+- 1 Stunde
+  - 1 hour
+- 1 Tag
+  - 1 day
+- 1 Woche
+  - 1 week
+- Zeit oder Grund ändern
+  - Change time or reason
+- Mitglied ins Jail
+  - Jail a member
+- Die neue Zeit zählt ab jetzt. Die gesicherten Rollen bleiben unverändert.
+  - The new time starts now. The saved roles stay unchanged.
+- CloudTIX sichert alle Rollen und gibt sie bei der Freilassung zurück.
+  - CloudTIX saves all roles and gives them back on release.
+- Schließen
+  - Close
+- Mitglied
+  - Member
+- Name suchen oder ID einfügen
+  - Search by name or paste an ID
+- Dauer
+  - Duration
+- Ohne Ende
+  - No end
+- Eigene Dauer
+  - Custom
+- Anzahl
+  - Amount
+- Einheit
+  - Unit
+- Minuten
+  - minutes
+- Stunden
+  - hours
+- Tage
+  - days
+- Wähle 1 Minute bis 365 Tage.
+  - Choose 1 minute to 365 days.
+- Grund (optional)
+  - Reason (optional)
+- Das Mitglied und dein Team sehen diesen Grund.
+  - The member and your team can see this reason.
+- Änderung übernehmen
+  - Apply change
+- Ins Jail
+  - Put in jail
+- Abbrechen
+  - Cancel
+- Wird gerade freigelassen
+  - Being released
+- Kein Grund angegeben
+  - No reason given
+- Seit
+  - Since
+- hat den Server verlassen
+  - has left the server
+- Gesicherte Rollen
+  - Saved roles
+- Gelöschte Rolle
+  - Deleted role
+- Freilassen
+  - Release
+- Ändern
+  - Change
+- Gespeichert.
+  - Saved.
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Jail konnte nicht geladen werden
+  - Jail could not be loaded
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Alle Kanäle sperren?
+  - Lock all channels?
+- Jail einrichten?
+  - Set up jail?
+- CloudTIX legt Rolle und Kanal an, falls sie fehlen. Danach sieht die Jail-Rolle nur noch den Jail-Kanal. Für andere Rollen ändert sich nichts.
+  - CloudTIX creates the role and the channel if they are missing. After that, the jail role only sees the jail channel. Nothing changes for other roles.
 - Einrichten
   - Set up
+- Die Person ist nicht mehr auf dem Server. Der Eintrag wird beendet und die gesicherten Rollen werden nicht mehr vergeben.
+  - This person is no longer on the server. The entry ends and the saved roles will not be given back.
+- CloudTIX entfernt die Jail-Rolle und gibt alle gesicherten Rollen zurück.
+  - CloudTIX removes the jail role and gives back all saved roles.
+- Gerade ist 1 Mitglied im Jail.
+  - 1 member is in jail right now.
+- Gerade ist niemand im Jail.
+  - Nobody is in jail right now.
+- Nimm Mitgliedern für eine Zeit den Zugriff, statt sie zu bannen.
+  - Take away a member’s access for a while instead of banning them.
+- Jail
+- Speichere zuerst deine Änderungen.
+  - Save your changes first.
+- Kanäle sperren
+  - Lock channels
 - Automatisch einrichten
   - Set up automatically
+- Einstellungen und Einrichtung funktionieren schon. Verlauf und Freilassen erscheinen nach dem nächsten Update des Bots.
+  - Settings and setup already work. History and releasing members appear after the next bot update.
+- Jail in Zahlen
+  - Jail in numbers
+- Im Jail
+  - In jail
+- Nächste Freilassung
+  - Next release
+- Keine geplant
+  - None planned
+- Neu im Jail
+  - New in jail
+- in 7 Tagen
+  - in 7 days
+- Gesperrte Kanäle
+  - Locked channels
+- Gerade im Jail
+  - In jail now
+- Alle gesicherten Rollen kommen bei der Freilassung zurück.
+  - All saved roles come back on release.
+- Aktualisieren
+  - Refresh
+- Alles ruhig
+  - All quiet
+- Hier stehen Mitglieder, sobald du sie ins Jail setzt.
+  - Members appear here once you put them in jail.
+- Richte Jail zuerst ein. Das dauert nur einen Klick.
+  - Set up jail first. It only takes one click.
+- Bereitschaft
+  - Readiness
+- Damit Jail wirklich wirkt.
+  - What jail needs to work.
 - Jail-Rolle
   - Jail role
-- Rolle wählen
-  - Select a role
+- Der Bot kann sie vergeben.
+  - The bot can assign it.
 - Jail-Kanal
   - Jail channel
+- Mitglieder im Jail sehen ihn.
+  - Members in jail can see it.
+- Berechtigungen
+  - Permissions
+- Rollen und Kanäle darf der Bot verwalten.
+  - The bot can manage roles and channels.
+- Dem Bot fehlt „Rollen verwalten“.
+  - The bot needs “Manage Roles”.
+- Dem Bot fehlt „Kanäle verwalten“.
+  - The bot needs “Manage Channels”.
+- Andere Kanäle
+  - Other channels
+- Wird geprüft, sobald die Rolle passt.
+  - Checked as soon as the role is fine.
+- Alle sind für die Jail-Rolle gesperrt.
+  - All are locked for the jail role.
+- 1 Kanal ist noch sichtbar. Wähle oben „Kanäle sperren“.
+  - 1 channel is still visible. Choose “Lock channels” above.
+- Die Prüfung erscheint nach dem nächsten Update des Bots.
+  - The check appears after the next bot update.
+- Einstellungen
+  - Settings
+- Ersetzt im Jail alle anderen Rollen.
+  - Replaces all other roles in jail.
+- Rolle wählen
+  - Choose a role
 - Der einzige Kanal, den Mitglieder im Jail sehen.
-  - The only channel jailed members can see.
+  - The only channel members in jail can see.
 - Kanal wählen
-  - Select a channel
+  - Choose a channel
 - Mod-Rolle
-  - Mod role
-- Wer Mitglieder ins Jail schicken darf.
-  - Who can jail members.
+  - Moderator role
+- Darf die Befehle auch ohne „Rollen verwalten“ nutzen.
+  - Can use the commands even without “Manage Roles”.
+- Keine
+  - None
 - Protokollkanal
   - Log channel
+- Jede Aufnahme und Freilassung, mit Taste zum Freilassen.
+  - Every stay and release, with a button to release.
 - Kein Protokoll
   - No log
-- Gerade im Jail
-  - Currently in jail
-- Niemand.
-  - Nobody.
+- Direktnachricht
+  - Direct message
+- Das Mitglied erfährt Grund, Ende und Freilassung.
+  - The member learns the reason, the end and the release.
+- Nachricht im Jail-Kanal
+  - Message in the jail channel
+- Erklärt dem Mitglied dort, was passiert ist.
+  - Explains to the member there what happened.
+- Verlauf
+  - History
+- Mehr anzeigen
+  - Show more
+- Hier stehen Freilassungen mit Grund und Dauer.
+  - Releases appear here with reason and duration.

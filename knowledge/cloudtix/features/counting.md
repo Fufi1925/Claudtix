@@ -4,6 +4,8 @@
 
 ## Zählen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Richte den Zählkanal ein und lege fest, was bei einer falschen Zahl passiert.
@@ -64,6 +66,8 @@ Dashboard → Server auswählen → Community → Zählen
 - Community → Zählen öffnen.
 
 ## Zählen: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

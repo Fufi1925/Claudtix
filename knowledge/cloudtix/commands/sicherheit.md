@@ -30,7 +30,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit →
 
 ### Bedienung
 
-- `option` (freiwillig)
+- `option` (freiwillig): Choose an action
 
 ### Dashboard-Navigationspfad
 

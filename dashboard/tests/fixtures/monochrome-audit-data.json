@@ -336,11 +336,10 @@
     "rooms": []
   },
   "getJail": {
-    "enabled": true,
-    "role_id": null,
-    "channel_id": null,
-    "members": [],
-    "jailed": []
+    "version": 2,
+    "inmates": [],
+    "history": [],
+    "history_days": 180
   },
   "getJoinDM": {
     "enabled": true,

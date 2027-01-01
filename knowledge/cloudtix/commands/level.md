@@ -30,7 +30,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Bedienung
 
-- `page` (freiwillig)
+- `page` (freiwillig): Page number
 
 ### Dashboard-Navigationspfad
 
@@ -1475,7 +1475,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 

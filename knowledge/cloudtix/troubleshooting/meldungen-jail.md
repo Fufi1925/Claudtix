@@ -2,14 +2,7 @@
 
 # Meldungen: Jail
 
-## Hinweis des Bots: Jail system not fully configured.
-
-- Bereich: Jail
-- Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
-- Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Hinweis des Bots: Jail role does not exist.
+## Hinweis des Bots: Für dieses Mitglied gibt es keinen Eintrag.
 
 - Bereich: Jail
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
@@ -64,35 +57,11 @@
 - Englisch: The bot is missing Manage Channels, so it could not open or close anything.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Dem Bot fehlt „Kanäle verwalten“.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: The bot is missing Manage Channels.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Dem Bot fehlt „Rollen verwalten“.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: The bot is missing Manage Roles.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Der Bot braucht in #… das Recht „Nachrichten verwalten“, um den Kanal leeren zu können.
 
 - Bereich: Jail
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Der Bot darf keine Rollen anlegen.
-
-- Bereich: Jail
-- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
-- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
-- Englisch: The bot cannot create roles.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Der Stand kann nicht negativ sein.
@@ -173,6 +142,14 @@
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
+## Meldung: Melde dich an, um diese Aktion auszuführen.
+
+- Bereich: Jail
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Sign in to do this.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
 ## Meldung: Mindestens eines von beiden muss an sein, sonst passiert nie etwas.
 
 - Bereich: Jail
@@ -194,6 +171,14 @@
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
+
+## Meldung: Wähle ein Mitglied aus.
+
+- Bereich: Jail
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please select a member.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Wähle zuerst die Kanäle aus, die nachts zugehen sollen.
