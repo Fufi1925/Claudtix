@@ -4,6 +4,8 @@
 
 ## Community-Vorlagen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Vergleiche Vorlagen und entscheide, was du auf deinen Server übernimmst.
@@ -59,6 +61,8 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 - Allgemein → Mehr → Community-Vorlagen öffnen und eine Vorlage ansehen.
 
 ## Community-Vorlagen: Community-Vorlagen
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

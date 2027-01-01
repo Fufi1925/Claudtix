@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { CloudyFace, type CloudyAction } from "@/components/cloudy/cloudy-face";
 import { useCloudy } from "@/components/cloudy/cloudy-provider";
+import type { CloudyDutyOutfit } from "@/lib/cloudy-duty";
 import styles from "./team-cloudy.module.css";
 
 export type CloudyGesture = "hop" | "nod" | "cheer" | "droop";
@@ -62,6 +63,8 @@ export function TeamCloudy({
   greet = true,
   celebrate = false,
   onTap,
+  duty,
+  still = false,
   className = "",
   style,
 }: {
@@ -82,12 +85,16 @@ export function TeamCloudy({
   /** Play the gesture on arrival instead of waiting for the next beat. */
   celebrate?: boolean;
   onTap?: () => void;
+  /** Work clothes of this page instead of the saved hat and outfit. */
+  duty?: CloudyDutyOutfit;
+  /** The page follows the reduced motion setting of the device. */
+  still?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   const { ready, enabled, accessories, automation } = useCloudy();
   /** Cloudy → Settings → Animations: reduced or off. */
-  const calm = automation.motion !== "full";
+  const calm = still || automation.motion !== "full";
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLSpanElement>(null);
   const lastBeat = useRef(celebrate ? undefined : beat);
@@ -128,7 +135,7 @@ export function TeamCloudy({
       <button type="button" className={styles.figure} aria-label={label} data-waving={waving || undefined}
         onClick={() => { play("cheer"); onTap?.(); }}>
         <span ref={body} className={styles.body}>
-          <CloudyFace action={waving ? "waving" : action} happy={happy} accessories={accessories} />
+          <CloudyFace action={waving ? "waving" : action} happy={happy} accessories={accessories} duty={duty} />
         </span>
       </button>
       <p className={styles.bubble} data-side={bubble} data-open={line ? true : undefined} aria-live="polite">{line}</p>

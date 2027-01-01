@@ -10,6 +10,9 @@ import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confi
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } from "@/lib/guild-modules";
 
+/** These pages bring their own switch, which also knows what is missing for a start. */
+const OWN_SWITCH = new Set(["todo", "honeypot"]);
+
 export function GuildModuleStatus({ guildId, initialStates, children }: { guildId: string; initialStates?: Record<string, boolean>; children: React.ReactNode }) {
   const pathname = usePathname();
   const { language } = useLanguage();
@@ -40,7 +43,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
 
   useEffect(() => {
     let active = true;
-    if (!moduleKey || moduleKey === "todo") {
+    if (!moduleKey || OWN_SWITCH.has(moduleKey)) {
       setLoading(false);
       return;
     }
@@ -121,7 +124,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
     }
   };
 
-  if (!moduleKey || moduleKey === "todo") return <>{children}</>;
+  if (!moduleKey || OWN_SWITCH.has(moduleKey)) return <>{children}</>;
 
   if (currentEnabled === undefined && (loading || loadedPath !== pathname) && !loadError) {
     return (

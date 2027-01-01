@@ -124,7 +124,8 @@ Beispiel:
   jedem Browser, auch bei reduzierter Systembewegung. Das gilt ausdrücklich auch
   für Handy, Admin-Bereich, rechtliche Seiten und Team-Seiten. Umgesetzt in
   `dashboard/postcss/desktop-motion.cjs` und `dashboard/lib/website-motion.ts`;
-  `prefers-reduced-motion` nirgends daran vorbei abfragen. Nach Änderungen
+  `prefers-reduced-motion` nirgends daran vorbei abfragen. Einzige Ausnahme auf Nutzerwunsch: Honeypot-Dashboard und
+  `/honeypot/stats` folgen der Systemeinstellung (Kommentar `system-motion` vor der Abfrage). Nach Änderungen
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 
@@ -250,6 +251,23 @@ Beispiel:
   wie in den Reitern; keine Aktionen oder Rückfragen doppelt bauen.
 - Diese Grenze gilt auch umgekehrt: Nutzer-Dashboard und öffentliche Website
   verwenden die `adm-`-Klassen nicht.
+
+# Honeypot und öffentliche Statistik
+
+- Auf Nutzerwunsch vollständig neu gebaut, Sicherung: `backup/before-honeypot-rebuild-7b5ebac0`. Regeln stehen in
+  `docs/dashboard/design.md`, die Bedienung in `docs/funktionen/moderation.md`.
+- Regeln und Prüfungen nur in `bot/utils/honeypot_service.py`. Dashboard, KI-Verbindung und Modulschalter verwenden
+  dieselben Funktionen; keine zweite Prüfung daneben bauen.
+- Die Nachricht hinter dem Button „Bans“ bleibt unverändert, bis der Nutzer sie freigibt.
+- Öffentlich nur Summen zeigen. Einen Verstoß nie als bestätigten Angriff bezeichnen.
+- Nach Änderungen `CHECK_ONLY=honeypot node tools/check_user_dashboard.cjs` und `node tools/check_honeypot_stats.cjs`
+  ausführen.
+
+# Kein Nachtmodus
+
+- Das Modul „Nachtmodus“ wurde auf Nutzerwunsch vollständig entfernt. Nicht wieder einbauen. Der helle und dunkle
+  Modus der Oberfläche hat damit nichts zu tun. `bot/utils/retired_nightmode.py` öffnet beim Start, was das Modul noch
+  gesperrt hatte, und darf erst weg, wenn jede Installation aktualisiert ist.
 
 # Team und Team beitreten
 

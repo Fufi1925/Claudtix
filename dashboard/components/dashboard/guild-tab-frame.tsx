@@ -27,8 +27,8 @@ export function GuildTabFrame({
   const details = GUILD_TAB_DETAILS[route];
   // Die Übersicht bringt ihre eigene Begrüßung mit.
   if (route === "") return isMonochromeGuild(guildId) ? <>{children}</> : <div data-user-tab="">{children}</div>;
-  // Jail hat denselben Aufbau wie die Übersicht: Himmel, Kennzahlen, Karten.
-  if (!details || (route === "jail" && !isMonochromeGuild(guildId))) return <div data-user-tab={route}>{children}</div>;
+  // Jail und Honeypot begrüßen unter dem Himmel wie die Übersicht.
+  if (!details || (["jail", "honeypot"].includes(route) && !isMonochromeGuild(guildId))) return <div data-user-tab={route}>{children}</div>;
   const root = `/dashboard/guild/${guildId}`;
   const navigationAction =
     route === "templates"

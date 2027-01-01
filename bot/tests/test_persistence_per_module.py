@@ -167,7 +167,6 @@ def module_databases() -> list[tuple[str, str]]:
         # Counting keeps its state as JSON, not SQLite.
         ("Counting", extras_store.COUNTING_JSON),
         ("Jail", extras_store.JAIL_DB),
-        ("Nachtmodus", extras_store.NIGHTMODE_DB),
         ("Sticky-Nachricht", extras_store.STICKY_DB),
         ("Booster", extras_store.BOOST_DB),
         ("Sprach-Rolle", voice_store.VOICEROLE_DB),

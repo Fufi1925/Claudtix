@@ -46,12 +46,11 @@ async def ensure_storage(key, guild_id):
 
         async with aiosqlite.connect(support_queue.DB_PATH) as db:
             await support_queue.ensure_schema(db)
-    elif key in {"booster", "nightmode", "jail"}:
+    elif key in {"booster", "jail"}:
         from utils import extras_store, template_scan
 
         ensure = {
             "booster": extras_store.boost_ensure,
-            "nightmode": extras_store.nightmode_ensure,
             "jail": extras_store.jail_ensure,
         }[key]
         async with aiosqlite.connect(template_scan.FEATURE_TABLES[key][1]) as db:
@@ -123,8 +122,6 @@ def prepare_row(key, table, row, *, premium):
     if table == "support_queue":
         # Audio identifiers are local to a guild, including in older templates.
         row.update(audio_open="{}", audio_closed="{}")
-    if table == "nightmode_schedule":
-        row["active"] = 0
     if table == "sticky_messages":
         from utils import sticky_messages
 

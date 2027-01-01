@@ -19,7 +19,7 @@ DB_PATH = os.path.join("db", "settings.db")
 # runtime to turn off.
 MODULE_KEYS = frozenset({
     "backup", "server-stats", "antinuke", "automod", "honeypot", "verification",
-    "jail", "nightmode", "welcome", "applications", "leave",
+    "jail", "welcome", "applications", "leave",
     "joindm", "autorole", "reactionroles", "customroles", "vanityroles",
     "nickname", "leveling", "giveaways", "counting", "booster", "notify",
     "autoreact", "autoresponder", "custom-commands", "anonchat", "music", "j2c",
@@ -47,7 +47,7 @@ RUNTIME_ALIASES = {
     "teamlist": "teamlist", "teamupdate": "teamupdate",
     "logging": "logging", "antinuke": "antinuke", "automod": "automod",
     "honeypot": "honeypot", "verification": "verification",
-    "jail": "jail", "nightmode": "nightmode", "applications": "applications",
+    "jail": "jail", "applications": "applications",
     "joindm": "joindm", "supportqueue": "supportqueue", "server_stats": "server-stats", "team_stats": "server-stats",
     "voice_stats": "voice-stats",
     "selfroles": "reactionroles", "verify": "verification", "backup": "backup",

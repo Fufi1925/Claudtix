@@ -229,11 +229,11 @@
     "title": ["Honeypot", "Honeypot"],
     "path": "/dashboard/guild/{guildId}/honeypot",
     "text": [
-      "Honeypot verwendet den Standardkanal D0NT-S3NT-H3R3; Discord kann den Namen in Kleinbuchstaben darstellen. Bekannte alte Standardnamen werden nach dem Bot-Start bei passenden Rechten umbenannt, eigene Kanalnamen bleiben erhalten. Der neue Name ändert die Schutzlogik nicht und garantiert keine Unkenntlichkeit. Bei Honeypot-Aktionen versucht CloudTIX eine eigene Schutz-DM mit animierter Karte und nach erfolgreicher Entbannung einem möglichen Rückkehr-Link. Ein Link umgeht keinen noch aktiven Bann.",
-      "Honeypot uses the default channel D0NT-S3NT-H3R3; Discord may display it in lowercase. Known old default names are renamed after startup when permissions allow, while custom names remain. The new name does not change protection logic or guarantee concealment. For honeypot actions CloudTIX attempts a protective DM with an animated card and, after successful unbanning, a possible return link. A link cannot bypass an active ban."
+      "Der Honeypot ist ein Kanal, in den niemand schreiben soll. Wer es doch tut, ist meist ein Spam-Bot oder ein gestohlenes Konto. Beim ersten Öffnen genügt „Honeypot einschalten“: CloudTIX legt den Kanal ganz oben an und sendet die Warnung. Unter „Maßnahme“ wählst du Nur beobachten, Timeout, Kick, Softban oder Bann. Unter „Nachricht“ schreibst du einen eigenen Warntext mit Vorschau. Unter „Ausnahmen“ schützt du dein Team, Rollen und einzelne Mitglieder. Unter „Kanäle“ stehen Köderkanal, Protokollkanal, erwähnte Rolle und Zurücksetzen. Die Übersicht zeigt Probleme, Zahlen und die Vorfälle der letzten 30 Tage.",
+      "The honeypot is a channel nobody should write in. Whoever does is usually a spam bot or a hijacked account. On the first visit, “Turn the honeypot on” is enough: CloudTIX creates the channel at the very top and sends the warning. Under “Action” you choose observe only, timeout, kick, softban or ban. Under “Message” you write your own warning with a preview. Under “Exceptions” you protect your team, roles and single members. Under “Channels” you find the bait channel, log channel, mentioned role and reset. The overview shows problems, numbers and the incidents of the last 30 days."
     ],
     "source": "docs/funktionen/moderation.md",
-    "keywords": ["honeypot", "dont sent here", "d0nt s3nt h3r3", "honeypot ban", "rückkehr link"]
+    "keywords": ["honeypot", "köder", "falle", "spam bot", "softban", "trap", "bait", "d0nt s3nt h3r3"]
   },
   {
     "id": "jail",
@@ -244,16 +244,6 @@
       "Configure Jail for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/jail/page.tsx"
-  },
-  {
-    "id": "nightmode",
-    "title": ["Nachtmodus", "Night Mode"],
-    "path": "/dashboard/guild/{guildId}/nightmode",
-    "text": [
-      "Hier richtest du Nachtmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Night Mode for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
-    ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/nightmode/page.tsx"
   },
   {
     "id": "welcome",
@@ -754,8 +744,8 @@
     "title": ["Honeypot-Statistik", "Honeypot statistics"],
     "path": "/honeypot/stats",
     "text": [
-      "Diese öffentliche Statistik zeigt die im Honeypot-Bereich angebotenen zusammengefassten Schutzdaten.",
-      "These public statistics show the aggregate protection data offered by the honeypot area."
+      "Diese öffentliche Seite zeigt, wie oft Honeypots auf allen Servern zusammen ausgelöst haben. Im Diagramm wählst du Zeitraum und Messwert. Ein Verstoß ist ein Hinweis auf Spam, kein bestätigter Angriff. Server, Konten und Nachrichten erscheinen nie.",
+      "This public page shows how often honeypots went off on all servers together. In the chart you choose the period and the measure. A violation hints at spam and is not a confirmed attack. Servers, accounts and messages never appear."
     ],
     "source": "dashboard/app/honeypot/stats/page.tsx"
   },

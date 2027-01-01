@@ -2,7 +2,7 @@ import { Youtube } from "@/components/ui/youtube-icon";
 import {
   Activity, Clock, MessageSquare, Badge, BarChart4, Bell, Bot, Calculator, ClipboardList, Command, Crown,
   Database, FileText, Gauge, Gem, Headphones, KeyRound, LayoutDashboard,
-  LifeBuoy, Lock, LogOut, Menu, Moon, Music, Palette, PenLine, Pin, ScrollText,
+  LifeBuoy, Lock, LogOut, Menu, Music, Palette, PenLine, Pin, ScrollText,
   Search, Settings, Shield, ShieldAlert, ShieldCheck, Sparkles, Star, Ticket,
   Upload, User, UserCheck, UserCog, Users, ArrowRightLeft,
 } from "lucide-react";
@@ -57,7 +57,6 @@ export function guildWorkspaceNavigation(guildId: string, access: {
     { name: "Moderation", icon: ShieldAlert, items: [
       { name: "Einsprüche", href: `${root}/appeals`, icon: FileText, keywords: "appeal beschwerde moderation" },
       { name: "Jail", href: `${root}/jail`, icon: Lock, keywords: "gefangnis strafe" },
-      { name: "Nachtmodus", href: `${root}/nightmode`, icon: Moon, keywords: "nacht zeitplan" },
     ] },
     { name: "Mitglieder", icon: Users, items: [
       { name: "Begrüßung", href: `${root}/welcome`, icon: Bell, keywords: "welcome willkommen beitritt" },

@@ -736,7 +736,7 @@ export const api = {
       body: "{}",
     }),
 
-  // Booster, sticky, nightmode, jail, counting, notify
+  // Booster, sticky, jail, counting, notify
   // Seven features that worked in chat but had no dashboard. Every write
   // tells the owning cog to reload -- several keep state in memory.
   getBooster: (g: string) => request<any>(`/extras/${g}/booster`),
@@ -752,14 +752,6 @@ export const api = {
     request<any>(`/extras/${g}/sticky/${channelId}/publish`, { method: "POST" }),
   removeSticky: (g: string, channelId: string) =>
     request<any>(`/extras/${g}/sticky/${channelId}`, { method: "DELETE" }),
-
-  getNightmode: (g: string) => request<any>(`/extras/${g}/nightmode`),
-  updateNightmode: (g: string, data: any) =>
-    request<any>(`/extras/${g}/nightmode`, { method: "PATCH", body: JSON.stringify(data) }),
-  toggleNightmode: (g: string, close: boolean) =>
-    request<any>(`/extras/${g}/nightmode/toggle`, {
-      method: "POST", body: JSON.stringify({ close }),
-    }),
 
   getJail: (g: string) => request<any>(`/extras/${g}/jail`),
   updateJail: (g: string, data: any) =>
@@ -2101,24 +2093,14 @@ export const api = {
     request<any>(`/design/admin/unlocked/${guildId}`, { method: "DELETE" }),
 
   // ── Honeypot ─────────────────────────────────────────────────────
-  honeypot: (guildId: string) =>
-    request<any>(`/honeypot/${guildId}`),
-  honeypotSave: (guildId: string, data: any) =>
-    request<any>(`/honeypot/${guildId}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  honeypotToggle: (guildId: string, enabled: boolean) =>
-    request<any>(`/honeypot/${guildId}/toggle`, {
-      method: "POST",
-      body: JSON.stringify({ enabled }),
-    }),
-  honeypotResend: (guildId: string) =>
-    request<any>(`/honeypot/${guildId}/resend`, {
-      method: "POST",
-      body: "{}",
-    }),
-
+  honeypot: (guildId: string) => request<any>(`/honeypot/${guildId}`),
+  honeypotSave: (guildId: string, data: Partial<import("./honeypot").HoneypotSettings> & { confirm?: boolean }) =>
+    request<any>(`/honeypot/${guildId}`, { method: "PATCH", body: JSON.stringify(data) }),
+  honeypotToggle: (guildId: string, enabled: boolean, confirm = false) =>
+    request<any>(`/honeypot/${guildId}/toggle`, { method: "POST", body: JSON.stringify({ enabled, ...(confirm ? { confirm } : {}) }) }),
+  honeypotResend: (guildId: string) => request<any>(`/honeypot/${guildId}/resend`, { method: "POST", body: "{}" }),
+  honeypotReset: (guildId: string, scope: "message" | "all") =>
+    request<any>(`/honeypot/${guildId}/reset`, { method: "POST", body: JSON.stringify({ scope }) }),
   // ── Community-Vorlagen ───────────────────────────────────────────
   templateScan: (guildId: string) =>
     request<any>(`/templates/${guildId}/scan`),

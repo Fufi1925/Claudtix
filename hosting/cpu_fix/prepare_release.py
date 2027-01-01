@@ -19,7 +19,6 @@ FILES=['bot/cogs/commands/anti_unwl.py',
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',
  'bot/cogs/commands/booster.py',
- 'bot/cogs/commands/nightmode.py',
  'bot/cogs/commands/partnership.py',
  'bot/cogs/commands/team_update.py',
  'bot/cogs/events/guild_settings_enforcement.py',
@@ -534,7 +533,7 @@ FILES += ['bot/utils/app_bio.py']
 BASES += ['677344871ba2ce4379da7dc80860a602b879ea4e']
 
 # Entfernte Module: Der Starter sichert und loescht nur die hier bekannten Staende.
-REMOVED = ['bot/cogs/commands/emergency.py']
+REMOVED = ['bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py']
 
 # Jail neu: eigener Speicher, eigene Regeln, Dashboard-Aktionen.
 FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/commands/jail.py',
@@ -544,10 +543,27 @@ BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd3
           '7b5ebac09c1ba9e1aaeb0ef072babfe7c25e91c9']
 BASES += ['9ea6f050108d67a5588f023fb4cc514aee4ac51a']
 
+# Honeypot neu, Nachtmodus entfernt.
+FILES += ['bot/utils/honeypot.py', 'bot/utils/honeypot_service.py', 'bot/utils/ai_honeypot.py', 'bot/cogs/commands/honeypot.py',
+          'bot/api/routes/honeypot.py', 'bot/utils/retired_nightmode.py', 'bot/utils/command_surface.py']
+BASES += ['3dbba47d775478cd4ed7db3f6529fa354b40a0c5', '5ce9c33c8414475b21b5ff81dea3610997b3a52e']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    '5ce9c33c': {
+        'bot/assets/support_ai/knowledge.json.gz': 'ab335ed60db9135a89784ffe31707b21b3ceb7cd41f5679bc365f9a32d784dbd',
+        'bot/assets/support_ai/knowledge-1.json.gz': '938983259a47274a379eb4fce896fcbb06ab20ba36d56418738e4b7f5640363c',
+        'bot/assets/support_ai/knowledge-2.json.gz': '3c28e7d411d5892a32a0ebd395fb612ea80b5e4a3c4adce41bc1f845b3ff6abe',
+        'dashboard/public/cloudy-knowledge.json': 'f81b3be19ea445fb0ff348a8a650ea4d0124742643f7fefdb8f72b4197b3f860',
+    },
+    '84c4c4b2': {
+        'bot/assets/support_ai/knowledge.json.gz': '938983259a47274a379eb4fce896fcbb06ab20ba36d56418738e4b7f5640363c',
+        'bot/assets/support_ai/knowledge-1.json.gz': '3c28e7d411d5892a32a0ebd395fb612ea80b5e4a3c4adce41bc1f845b3ff6abe',
+        'bot/assets/support_ai/knowledge-2.json.gz': '278922145aa24e541fdfb832ef3e1190b6202d1d293448f42a333efceb6c9ed4',
+        'dashboard/public/cloudy-knowledge.json': 'f81b3be19ea445fb0ff348a8a650ea4d0124742643f7fefdb8f72b4197b3f860',
+    },
     '9ea6f050': {
         'bot/assets/support_ai/knowledge.json.gz': 'ab335ed60db9135a89784ffe31707b21b3ceb7cd41f5679bc365f9a32d784dbd',
         'bot/assets/support_ai/knowledge-1.json.gz': '938983259a47274a379eb4fce896fcbb06ab20ba36d56418738e4b7f5640363c',

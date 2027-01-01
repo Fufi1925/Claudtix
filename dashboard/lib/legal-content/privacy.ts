@@ -21,6 +21,7 @@ export const privacy: LegalDocument = {
   about: ["Welche Daten wir verarbeiten, wie lange und welche Rechte du hast.", "Which data we process, for how long and what rights you have."],
   cloudy: ["Hier erfährst du, wie wir mit deinen Daten umgehen.", "Here you can find out how we handle your data."],
   revisions: [
+    { version: "2.6", date: "2027-01-01", summary: ["Ergänzt: Was CloudTIX speichert, wenn jemand im Honeypot-Kanal schreibt.", "Added: what CloudTIX stores when someone writes in a honeypot channel."] },
     { version: "2.5", date: "2027-01-01", summary: ["Ergänzt: Was CloudTIX speichert, wenn ein Serverteam jemanden ins Jail setzt.", "Added: what CloudTIX stores when a server team puts someone in jail."] },
     { version: "2.4", date: "2026-12-31", summary: ["Erklärt, wie du Cloudys Outfits speicherst und welche Daten ein Outfit-Code enthält.", "Explains how you save Cloudy’s outfits and what information an outfit code contains."] },
     { version: "2.3", date: "2026-12-30", summary: ["Ergänzt: Was Cloudy beim Bedienen des Dashboards übermittelt und protokolliert.", "Added: what Cloudy transmits and records when using the dashboard."] },
@@ -94,6 +95,7 @@ export const privacy: LegalDocument = {
             [["Ticket-Transkript", "Ticket transcript"], ["Alle Nachrichten des Tickets mit Namen, Zeitpunkt und Links zu Anhängen", "All ticket messages with names, times and links to attachments"], ["90 Tage", "90 days"]],
             [["Moderation", "Moderation"], ["Verwarnungen und Fälle mit Grund, Zeitpunkt und ausführender Person", "Warnings and cases with reason, time and acting person"], ["Bis zur Löschung durch das Serverteam", "Until deleted by the server team"]],
             [["Jail", "Jail"], ["Entzogene Rollen, Grund, Beginn, Ende und beteiligte Teammitglieder", "Roles taken away, reason, start, end and the team members involved"], ["Rollen bis zur Freilassung, beendete Einträge 180 Tage", "Roles until release, finished entries for 180 days"]],
+            [["Honeypot", "Honeypot"], ["Discord-ID, Name, Zeitpunkt, Zahl der Nachrichten und Maßnahme, wenn jemand im Köderkanal schreibt. Kein Nachrichtentext. Dazu vom Serverteam ausgenommene Mitglieder", "Discord ID, name, time, number of messages and the action when someone writes in the bait channel. No message text. Also members exempted by the server team"], ["Vorfälle 30 Tage, Ausnahmen bis zur Änderung, Summen ohne Personenbezug dauerhaft", "Incidents for 30 days, exemptions until changed, totals without personal reference permanently"]],
             [["Level", "Levels"], ["Erfahrungspunkte, Level, Anzahl der Nachrichten", "Experience points, level, number of messages"], ["Bis zur Löschung", "Until deleted"]],
             [["Voice Stats", "Voice Stats"], ["Kanal und Verbindungszeiten, kein Ton", "Channel and connection times, no audio"], ["Bis zu 366 Tage", "Up to 366 days"]],
             [["Anonymer Chat", "Anonymous chat"], ["Wer welche Nachricht geschrieben hat, sichtbar für das Serverteam", "Who wrote which message, visible to the server team"], ["30 Tage, vom Serverteam änderbar", "30 days, adjustable by the server team"]],

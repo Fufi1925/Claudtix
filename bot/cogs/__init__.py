@@ -63,7 +63,6 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'Timer': ('.commands.timer', 'Timer'),
  'Blacklist': ('.commands.blacklist', 'Blacklist'),
  'Block': ('.commands.block', 'Block'),
- 'Nightmode': ('.commands.nightmode', 'Nightmode'),
  'Tracking': ('.commands.tracking', 'Tracking'),
  'Badges': ('.commands.owner', 'Badges'),
  'AutoResponder': ('.commands.autoresponder', 'AutoResponder'),
@@ -107,7 +106,6 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'Nitro': ('.commands.nitro', 'Nitro'),
  'ImageCommands': ('.commands.image', 'ImageCommands'),
  'Youtube': ('.commands.youtube', 'Youtube'),
- 'NightmodeSchedule': ('.events.nightmode_schedule', 'NightmodeSchedule'),
  'PartnerHandoff': ('.events.partner_handoff', 'PartnerHandoff'),
  'TeamList': ('.events.teamlist', 'TeamList'),
  'NicknameRules': ('.events.nickname', 'NicknameRules'),
@@ -250,7 +248,7 @@ async def setup(bot: universitybot):
         Help, General, Moderation, Automod, Welcomer, Fun, Games, Extra,
         Voice, Owner, Customrole, afk, Embed, Media, Ignore, TicketCog, Logging,
         Invcrole, Steal, Timer,
-        Blacklist, Block, Nightmode, Badges, Antinuke, Whitelist, 
+        Blacklist, Block, Badges, Antinuke, Whitelist, 
         Unwhitelist, Extraowner, Blackjack, Slots, Guild, Errors, Autorole2, Autorole, greet, SelfRoles, AutoResponder,
         Mention, AutoRole, React, AntiMemberUpdate, AntiBan, AntiBotAdd,
         AntiChannelCreate, AntiChannelDelete, AntiChannelUpdate, AntiEveryone, AntiGuildUpdate,
@@ -288,7 +286,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(Timer(bot))
   await bot.add_cog(Blacklist(bot))
   await bot.add_cog(Block(bot))
-  await bot.add_cog(Nightmode(bot))
   await bot.add_cog(Badges(bot))
   await bot.add_cog(Antinuke(bot))
   await bot.add_cog(Whitelist(bot))
@@ -365,7 +362,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(Errors(bot))
   await bot.add_cog(Autorole2(bot))
   await bot.add_cog(Autorole(bot))
-  await bot.add_cog(NightmodeSchedule(bot))
   await bot.add_cog(PartnerHandoff(bot))
   await bot.add_cog(TeamList(bot))
   await bot.add_cog(NicknameRules(bot))

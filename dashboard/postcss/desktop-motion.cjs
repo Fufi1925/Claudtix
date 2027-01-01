@@ -17,12 +17,18 @@ function withoutPreference(query) {
   return rest.join(" and ");
 }
 
-/** Every animation of the website runs on every device, whatever the system prefers. */
+/**
+ * Every animation of the website runs on every device, whatever the system prefers.
+ * The honeypot pages are the one exception: a comment right before the media query
+ * that says "system-motion" keeps it.
+ */
+const keeps = rule => rule.prev()?.type === "comment" && /\bsystem-motion\b/.test(rule.prev().text);
+
 module.exports = () => ({
   postcssPlugin: "cloudtix-desktop-motion",
   OnceExit(root) {
     root.walkAtRules("media", rule => {
-      if (!PREFERENCE.test(rule.params)) return;
+      if (!PREFERENCE.test(rule.params) || keeps(rule)) return;
       const queries = list.comma(rule.params).map(withoutPreference).filter(query => query !== null);
       if (!queries.length) rule.remove();
       else if (queries.includes("")) rule.replaceWith(rule.nodes);

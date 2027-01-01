@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { publicPageDesign } from "@/lib/public-page-design";
-import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+import { SYSTEM_REDUCED_MOTION_QUERY, WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import "./public-website-surface.css";
 import "./public-pages.css";
 
@@ -19,7 +19,7 @@ export function PublicWebsiteSurface({ children, maintenance = false }: { childr
     const root = surface.current;
     if (!root || !design || design === "home") return;
     if (!("IntersectionObserver" in window)) { root.dataset.publicMotion = "off"; return; }
-    const media = window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
+    const media = window.matchMedia(design === "honeypot" ? SYSTEM_REDUCED_MOTION_QUERY : WEBSITE_REDUCED_MOTION_QUERY);
     const pending = new Set<Element>();
     const seen = new WeakSet<Element>();
     const delays = new WeakMap<Element, number>();

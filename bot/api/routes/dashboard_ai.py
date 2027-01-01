@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from api.dependencies import get_bot, run_on_bot_loop
-from api.routes import antinuke, automod, leveling, verify
+from api.routes import antinuke, automod, honeypot, leveling, verify
 from utils import dashboard_ai, feature_audit, guild_modules, ticket_ai
 
 if TYPE_CHECKING:
@@ -133,7 +133,11 @@ async def _execute(actor, guild_id, bot, operations):
         if kind == "set_module":
             module = operation["module"]
             enabled = bool(operation["enabled"])
-            await guild_modules.set_enabled(guild_id, module, enabled)
+            if module == "honeypot":
+                # Without channel and warning there is no honeypot to switch on.
+                await honeypot.toggle(guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot)
+            else:
+                await guild_modules.set_enabled(guild_id, module, enabled)
             # Keep both Anti-Nuke gates synchronized.
             if module == "antinuke":
                 await antinuke.patch_antinuke(
@@ -254,7 +258,7 @@ def _end(key, d, reason):
         _ended[d.owner] = reason
     d.expires = 0
     _devices.pop(key, None)
-CONNECT_MODULES = guild_modules.MODULE_KEYS - {"voice-stats", "rp-assistant", "honeypot"}
+CONNECT_MODULES = guild_modules.MODULE_KEYS - {"voice-stats", "rp-assistant"}
 
 
 def _expire():

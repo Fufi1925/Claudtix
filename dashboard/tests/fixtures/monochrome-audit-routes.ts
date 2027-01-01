@@ -176,10 +176,6 @@ export const auditRoutes = {
     load: () => import("@/app/dashboard/guild/[guildId]/nickname/page"),
     async: false,
   },
-  nightmode: {
-    load: () => import("@/app/dashboard/guild/[guildId]/nightmode/page"),
-    async: false,
-  },
   noprefix: {
     load: () => import("@/app/dashboard/guild/[guildId]/noprefix/page"),
     async: false,

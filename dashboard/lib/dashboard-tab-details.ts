@@ -198,8 +198,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
   ],
   "honeypot": [
     "Honeypot",
-    "Wähle den Köderkanal und lege fest, wie der Bot auf Nachrichten darin reagiert.",
-    "Choose a decoy channel and how the bot handles messages posted there.",
+    "Stelle eine Falle für Spam-Bots auf und bestimme, was mit ihnen passiert.",
+    "Set a trap for spam bots and decide what happens to them.",
   ],
   "invcrole": [
     "Sprach-Rolle",
@@ -238,11 +238,6 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Nickname",
     "Lege für jede Rolle einen Zusatz vor oder nach dem Namen fest.",
     "Choose a prefix or suffix for the names of members with each role.",
-  ],
-  "nightmode": [
-    "Nachtmodus",
-    "Wähle die Kanäle und Zeiten für die nächtliche Sperre.",
-    "Choose which channels to close at night and when to reopen them.",
   ],
   "noprefix": [
     "Ohne Prefix",

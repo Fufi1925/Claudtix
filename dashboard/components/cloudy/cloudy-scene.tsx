@@ -49,6 +49,7 @@ import {
   type Perch,
   type Point,
 } from "@/lib/cloudy";
+import { CLOUDY_MOOD_ACTION, useCloudyDuty } from "@/lib/cloudy-duty";
 import { useDayPhase } from "@/lib/day-phase";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyFace, type CloudyAction } from "./cloudy-face";
@@ -355,6 +356,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     },
     [],
   );
+  const duty = useCloudyDuty();
   const updateEyes = useCallback(() => {
     const target = pointer.current;
     const svg = pet.current?.querySelector<SVGElement>(".cloudy-pupils");
@@ -2597,7 +2599,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     return () => seat.removeAttribute("data-seated");
   }, [seated, seat, quiet]);
   const bedtime = useDayPhase() === "night" && seated;
-  const asleep = bedtime && quiet && action === "idle" && !happy && !held;
+  // At work Cloudy wears the clothes of the page and stays awake at night.
+  const mood = duty && action === "idle" ? CLOUDY_MOOD_ACTION[duty.mood] : action;
+  const asleep = !duty && bedtime && quiet && action === "idle" && !happy && !held;
   return createPortal(
     <div
       data-cloudy-layer
@@ -2787,8 +2791,9 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           <span className="cloudy-float theme-filter-reset">
             <span className="cloudy-body">
               <CloudyFace
-                happy={happy && !storm}
-                action={asleep ? "asleep" : action}
+                happy={(happy || (duty?.mood === "happy" && action === "idle")) && !storm}
+                action={asleep ? "asleep" : mood}
+                duty={duty?.outfit}
                 accessories={
                   bedtime
                     ? { ...cloudy.accessories, hat: "none" }

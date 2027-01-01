@@ -30,6 +30,16 @@
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
+## Meldung: Diesen Kanal gibt es auf dem Server nicht.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Protokolle
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: This channel does not exist on the server.
+- Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
+
 ## Meldung: Diesen Kanal gibt es nicht mehr.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
@@ -117,6 +127,15 @@
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ## Meldung: „…“ wurde auf diesem Server noch nie eingerichtet. Stelle es einmal auf seiner eigenen Seite ein. (…)
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Protokolle
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
+
+## Meldung: … ist keine gültige ID.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 

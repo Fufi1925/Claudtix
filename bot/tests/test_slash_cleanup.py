@@ -8,7 +8,7 @@ Einrichtungs-Befehle deckten die eigentliche Bedienung zu.
 
 Die Einrichtung ist deshalb aus dem Menue genommen
 (``with_app_command=False``): automod, log, greet, verification, media,
-setup (customrole), nightmode, filter, createrr, dmrr, extraowner und
+setup (customrole), filter, createrr, dmrr, extraowner und
 die vier whitelist-Befehle.
 
 Die Vorgabe war ausdruecklich: **jeder Befehl bleibt als Prefix
@@ -81,7 +81,7 @@ def strip_python(src: str) -> str:
 # Was aus dem /-Menue verschwinden sollte.
 REMOVED = {
     "automod", "log", "greet", "verification", "media", "setup",
-    "nightmode", "filter", "createrr", "dmrr", "extraowner",
+    "filter", "createrr", "dmrr", "extraowner",
     "whitelist", "whitelisted", "whitelistreset", "unwhitelist",
 }
 
@@ -183,9 +183,9 @@ def test_the_everyday_commands_stayed():
 
 
 def test_nothing_else_was_touched():
-    """Genau fuenfzehn Befehle -- nicht mehr."""
+    """Genau vierzehn Befehle -- nicht mehr."""
 
-    print("\nGenau die geplanten fuenfzehn")
+    print("\nGenau die geplanten vierzehn")
 
     found = collect_decorators()
     disabled = {name for name, off in found.items() if off}
@@ -194,8 +194,8 @@ def test_nothing_else_was_touched():
     check("keine zusaetzlichen Befehle abgeschaltet",
           not extra,
           f"zusaetzlich: {extra}")
-    check("es sind genau fuenfzehn",
-          len(disabled) == 15,
+    check("es sind genau vierzehn",
+          len(disabled) == 14,
           f"{len(disabled)}: {sorted(disabled)}")
 
 
@@ -315,7 +315,7 @@ def test_every_removed_command_is_explained():
     covered = set(surface.DASHBOARD_TAB) | surface.NO_DASHBOARD_PAGE
 
     missing = sorted(REMOVED - covered)
-    check("alle fuenfzehn sind zugeordnet", not missing, f"fehlen: {missing}")
+    check("alle vierzehn sind zugeordnet", not missing, f"fehlen: {missing}")
 
     extra = sorted(covered - REMOVED)
     check("und es steht nichts Ueberfluessiges drin",

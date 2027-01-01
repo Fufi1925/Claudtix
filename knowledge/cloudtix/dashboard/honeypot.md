@@ -6,53 +6,264 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
+- Ich erreiche den Bot nicht. Deine Falle arbeitet weiter.
+  - I cannot reach the bot. Your trap keeps working.
+- Ich sehe kurz nach.
+  - Let me have a look.
+- Die Falle ist aus. Ich mache Pause.
+  - The trap is off. I am taking a break.
+- Hier steht noch keine Falle. Ein Klick genügt.
+  - No trap here yet. One click is enough.
+- So fängt die Falle nichts.
+  - The trap cannot catch anything like this.
+- Da ist gerade jemand hineingetappt.
+  - Someone just fell for it.
+- Ich schaue nur zu und melde es.
+  - I am only watching and reporting.
+- Die Falle steht. Ich passe auf.
+  - The trap is set. I am keeping watch.
+- Diesen Kanal wirklich verwenden?
+  - Really use this channel?
+- Trotzdem verwenden
+  - Use it anyway
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
 - Honeypot
-- Ein Köderkanal ganz oben, in den niemand schreiben soll. Wer es doch tut, wird per Softban entfernt.
-  - A bait channel at the very top where nobody should write. Anyone who does is softbanned.
-- Einstellungen nicht verfügbar.
-  - Settings unavailable.
-- Erneut laden
-  - Reload
-- Aktiviere den Honeypot, um den Köder-Kanal einzurichten.
-  - Enable Honeypot to configure the bait channel.
-- Honeypot einschalten
-  - Enable Honeypot
-- Schutz aktiv
-  - Protection enabled
-- Statistik aktualisieren
-  - Refresh statistics
-- Panel erneuern
-  - Refresh panel
-- Einrichtung
-  - Setup
-- Honeypot-Bereiche
-  - Honeypot sections
-- Köderkanal
-  - Bait channel
-- Neue Köderkanäle erscheinen ganz oben. Bestehende Kanäle bleiben an ihrem Platz.
-  - New decoy channels appear at the top. Existing channels stay in place.
-- Kanal auswählen
-  - Select channel
-- Automatisch: #D0NT-S3NT-H3R3
-  - Automatic: #D0NT-S3NT-H3R3
-- Der Kanal muss für Mitglieder sichtbar und beschreibbar sein.
-  - The channel must be visible to members and allow them to send messages.
-- Softban
-- Bannen und sofort entbannen entfernt den Spam. Die Person kann anschließend mit einem neuen Einladungslink zurückkommen.
-  - Banning and immediately unbanning removes the spam. The member can return using a new invite link.
-- Nachrichten löschen
-  - Delete messages
-- Ohne Bannrecht oder bei zu hoher Rolle kann der Bot keinen Softban ausführen.
-  - The bot cannot perform a softban without ban permission or when the member's role is too high.
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Ausgeschaltet. Kanal und Einstellungen sind gespeichert.
+  - Turned off. Channel and settings are saved.
+- Ein Kanal, in den niemand schreiben soll. Wer es doch tut, ist meist ein Spam-Bot.
+  - A channel nobody should write in. Whoever does is usually a spam bot.
+- Eingeschaltet, aber so wirkungslos.
+  - Turned on, but without effect like this.
+- Aktiv. Vorfälle werden nur gemeldet.
+  - Active. Incidents are only reported.
+- Aktiv und bereit.
+  - Active and ready.
+- Honeypot ist aktiv.
+  - The honeypot is active.
+- Honeypot ist aus.
+  - The honeypot is off.
+- Honeypot ausschalten?
+  - Turn the honeypot off?
+- Wer im Köderkanal schreibt, wird dann nicht mehr gestoppt. Kanal, Warnung und Einstellungen bleiben.
+  - Accounts that write in the bait channel are no longer stopped. Channel, warning and settings stay.
+- Die Warnung ist aktuell.
+  - The warning is up to date.
+- Gespeichert.
+  - Saved.
+- Dauerhaft bannen?
+  - Ban for good?
+- Jedes Konto, das im Köderkanal schreibt, bleibt gebannt, bis dein Team es entbannt. Softban stoppt Spam genauso und lässt gehackte Mitglieder zurückkommen.
+  - Every account that writes in the bait channel stays banned until your team lifts it. Softban stops spam just as well and lets hacked members come back.
+- Bann verwenden
+  - Use ban
+- Zurückgesetzt.
+  - Reset.
+- Eigenen Text verwerfen?
+  - Discard your text?
+- Die Warnung im Köderkanal zeigt danach wieder den Standardtext.
+  - The warning in the bait channel then shows the default text again.
+- Standardtext verwenden
+  - Use the default text
+- Alles auf Standard zurücksetzen?
+  - Restore all defaults?
+- Maßnahme, Nachricht, Ausnahmen, Protokollkanal und erwähnte Rolle werden zurückgesetzt. Köderkanal und Zahlen bleiben.
+  - Action, message, exceptions, log channel and mentioned role are reset. The bait channel and the numbers stay.
+- Zurücksetzen
+  - Reset
+- Übersicht
+  - Overview
+- Maßnahme
+  - Action
+- Nachricht
+  - Message
 - Ausnahmen
   - Exceptions
-- Mitglieder mit diesen Rollen werden nicht bestraft. Serverinhaber und Bots sind immer ausgenommen.
-  - Members with these roles are not punished. Server owners and bots are always exempt.
-- Keine zusätzlichen Rollen vorhanden.
-  - No additional roles available.
-- Discord-Panel
-  - Discord panel
-- Fester Warntext
-  - Fixed warning text
-- Der Button öffnet privat Informationen, aktuelle Statistiken und Links zu CloudTIX. Die Warnung kann nicht bearbeitet werden.
-  - The button privately opens information, current statistics and CloudTIX links. The warning cannot be edited.
+- Kanäle
+  - Channels
+- Ausschalten
+  - Turn off
+- Speichere zuerst deine Änderungen.
+  - Save your changes first.
+- Warnung neu senden
+  - Send warning again
+- In Discord öffnen
+  - Open in Discord
+- Einschalten
+  - Turn on
+- Die Anzeige konnte nicht aktualisiert werden. Du siehst den letzten Stand.
+  - The page could not be refreshed. You see the last known state.
+- Kanal, Löschzeitraum und Rollen funktionieren schon. Alles Weitere erscheint nach dem nächsten Update des Bots.
+  - Channel, clean-up period and roles already work. Everything else appears after the next bot update.
+- Bereiche
+  - Sections
+- In einer Minute eingerichtet
+  - Set up in a minute
+- Beides kannst du später ändern.
+  - You can change both later.
+- Wo soll die Falle stehen?
+  - Where should the trap be?
+- Neuer Kanal ganz oben
+  - New channel at the top
+- Empfohlen
+  - Recommended
+- CloudTIX legt ihn an. Spam-Bots schreiben meist in den ersten Kanal.
+  - CloudTIX creates it. Spam bots usually write in the first channel.
+- Vorhandener Kanal
+  - Existing channel
+- Nur ein Kanal, in dem niemand schreibt.
+  - Only a channel nobody writes in.
+- Was passiert mit Konten, die dort schreiben?
+  - What happens to accounts that write there?
+- Honeypot einschalten
+  - Turn the honeypot on
+- So reagiert der Honeypot
+  - How the honeypot reacts
+- Jemand schreibt in
+  - Someone writes in
+- Kein Kanal
+  - No channel
+- Meldung an dein Team
+  - Report to your team
+- Nur hier
+  - Only here
+- Neu senden
+  - Send again
+- Maßnahme wählen
+  - Choose an action
+- Beheben
+  - Fix
+- nicht erfasst
+  - not recorded
+- 1 Maßnahme
+  - 1 action
+- in 30 Tagen
+  - in 30 days
+- Heute
+  - Today
+- Bisher
+  - So far
+- automatische Maßnahme
+  - automatic action
+- automatische Maßnahmen
+  - automatic actions
+- Letzte 7 Tage
+  - Last 7 days
+- Erkannte Verstöße
+  - Detected violations
+- Letzte Vorfälle
+  - Latest incidents
+- Noch nichts passiert
+  - Nothing yet
+- Sobald jemand in die Falle tappt, steht es hier.
+  - As soon as someone falls for it, it shows up here.
+- Die Liste erscheint nach dem nächsten Update des Bots. Gezählt wird schon jetzt.
+  - The list appears after the next bot update. Counting already works.
+- 10 Minuten
+  - 10 minutes
+- 1 Stunde
+  - 1 hour
+- 1 Tag
+  - 1 day
+- 1 Woche
+  - 1 week
+- 4 Wochen
+  - 4 weeks
+- Was passiert mit dem Konto?
+  - What happens to the account?
+- Gilt für jedes Konto, das im Köderkanal schreibt und nicht ausgenommen ist.
+  - Applies to every account that writes in the bait channel and is not exempt.
+- Der laufende Bot verwendet immer Softban. Weitere Maßnahmen erscheinen nach seinem nächsten Update.
+  - The running bot always uses softban. More actions appear after its next update.
+- Dauer des Timeouts
+  - Timeout length
+- Danach kann das Konto wieder schreiben.
+  - After that, the account can write again.
+- Nachrichten löschen
+  - Delete messages
+- Entfernt, was das Konto zuletzt auf dem ganzen Server geschrieben hat.
+  - Removes what the account wrote on the whole server lately.
+- Nichts löschen
+  - Delete nothing
+- Letzte 24 Stunden
+  - Last 24 hours
+- Direktnachricht an das Konto
+  - Direct message to the account
+- Erklärt den Grund. Hilft Leuten, deren Konto gestohlen wurde.
+  - Explains the reason. Helps people whose account was hijacked.
+- Eigene Texte sind nach dem nächsten Update des Bots möglich.
+  - Your own texts are possible after the next bot update.
+- Warnung im Köderkanal
+  - Warning in the bait channel
+- Leere Felder verwenden den Standardtext. Er nennt immer die aktuelle Maßnahme.
+  - Empty fields use the default text. It always names the current action.
+- Überschrift
+  - Heading
+- Text
+- **Fett** hebt Wörter hervor.
+  - **Bold** highlights words.
+- Wer wird in Ruhe gelassen?
+  - Who is left alone?
+- Serverinhaber und Bots sind immer ausgenommen.
+  - The server owner and bots are always exempt.
+- Dein Team
+  - Your team
+- Alle mit einem Moderationsrecht, zum Beispiel „Nachrichten verwalten“.
+  - Everyone with a moderation permission, for example “Manage Messages”.
+- Rollen
+  - Roles
+- Wer eine dieser Rollen hat, kann im Köderkanal schreiben.
+  - Anyone with one of these roles can write in the bait channel.
+- Rollen auswählen
+  - Choose roles
+- Mitglieder
+  - Members
+- Einzelne Personen ohne passende Rolle.
+  - Single people without a matching role.
+- Mitglied hinzufügen
+  - Add a member
+- Name suchen oder ID einfügen
+  - Search by name or paste an ID
+- Köderkanal
+  - Bait channel
+- Eigenen Kanal anlegen lassen
+  - Let CloudTIX create a channel
+- Gelöschter Kanal
+  - Deleted channel
+- · kein Zugriff
+  - · no access
+- Kanäle und Meldungen
+  - Channels and alerts
+- Wo die Falle steht und wer davon erfährt.
+  - Where the trap is and who hears about it.
+- Ein eigener Kanal steht ganz oben, weil Spam-Bots dort anfangen. Kanäle, in denen Mitglieder schreiben, sind ungeeignet.
+  - A channel of its own sits at the very top because spam bots start there. Channels your members use are not suitable.
+- Protokollkanal
+  - Log channel
+- Meldet jeden Vorfall mit Konto und Maßnahme.
+  - Reports every incident with the account and the action.
+- Kein Protokoll
+  - No log
+- In den Bot-Logs wählen
+  - Choose in the bot logs
+- Rolle erwähnen
+  - Mention a role
+- Benachrichtigt diese Rolle bei jedem Vorfall.
+  - Notifies this role about every incident.
+- Wähle zuerst einen Protokollkanal.
+  - Choose a log channel first.
+- Niemanden
+  - Nobody
+- Setzt Maßnahme, Nachricht, Ausnahmen und Meldungen auf den Standard. Köderkanal und Zahlen bleiben.
+  - Restores the default action, message, exceptions and alerts. The bait channel and the numbers stay.
+- Alles auf Standard
+  - Restore all defaults
+- Erwischt
+  - Caught
+- Vorschau der Warnung in Discord
+  - Preview of the warning in Discord
+- CloudTIX

@@ -30,7 +30,7 @@ test("public live stats proxy exposes aggregates without private backend fields"
     assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-only");
     assert.equal(options.cache, "no-store");
     return { ok: true, json: async () => ({
-      total_moderations: 123, total_servers: 4, moderations_7d: 2, triggered_servers_7d: 1,
+      total_moderations: 123, total_servers: 4, active_honeypots: 3, total_detections: 9, total_messages: 20, details_since: "2026-10-08T00:00:00Z", moderations_7d: 2, triggered_servers_7d: 1,
       history: [{ day: "2026-10-07", moderations: 2, servers: 1, guild_id: "secret-guild" }],
       tracking_since: "2026-10-07T12:00:00Z", updated_at: "2026-10-07T13:00:00Z",
       token: "test-only", whitelist_roles: ["secret-role"],
@@ -38,6 +38,7 @@ test("public live stats proxy exposes aggregates without private backend fields"
   });
   const result = await GET();
   assert.equal(result.body.total_moderations, 123);
+  assert.deepEqual([result.body.active_honeypots, result.body.total_detections, result.body.total_messages], [3, 9, 20]);
   assert.equal(result.headers["Cache-Control"], "no-store");
   const serialized = JSON.stringify(result.body);
   assert.doesNotMatch(serialized, /secret|test-only|guild_id|whitelist/);

@@ -22,7 +22,6 @@ CPU_FILES = {
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',
  'bot/cogs/commands/booster.py',
- 'bot/cogs/commands/nightmode.py',
  'bot/cogs/commands/partnership.py',
  'bot/cogs/commands/team_update.py',
  'bot/cogs/events/guild_settings_enforcement.py',
@@ -357,8 +356,12 @@ CPU_FILES.update(['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json'
 # Bio des Hauptbots.
 CPU_FILES.update(['bot/utils/app_bio.py'])
 
+# Honeypot neu, Nachtmodus entfernt.
+CPU_FILES.update(['bot/utils/honeypot.py', 'bot/utils/honeypot_service.py', 'bot/utils/ai_honeypot.py', 'bot/cogs/commands/honeypot.py',
+                  'bot/api/routes/honeypot.py', 'bot/utils/retired_nightmode.py', 'bot/utils/command_surface.py'])
+
 # Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
-CPU_REMOVED = {'bot/cogs/commands/emergency.py'}
+CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py'}
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

@@ -15,10 +15,11 @@ export async function GET() {
     const data = await response.json();
     // Publish only aggregate counters, dates and chart points.
     return NextResponse.json({
-      total_moderations: data.total_moderations, total_servers: data.total_servers,
+      total_moderations: data.total_moderations, total_servers: data.total_servers, active_honeypots: data.active_honeypots,
+      total_detections: data.total_detections, total_messages: data.total_messages,
       moderations_7d: data.moderations_7d, triggered_servers_7d: data.triggered_servers_7d,
-      history: data.history.map((point: any) => ({ day: point.day, moderations: point.moderations, servers: point.servers })),
-      tracking_since: data.tracking_since, updated_at: data.updated_at,
+      history: data.history.map((point: any) => ({ day: point.day, moderations: point.moderations, servers: point.servers, detections: point.detections, messages: point.messages })),
+      tracking_since: data.tracking_since, details_since: data.details_since, updated_at: data.updated_at,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Live statistics are currently unavailable." },

@@ -38,7 +38,6 @@ DASHBOARD_TAB: dict[str, str] = {
     "greet": "welcome",
     "verification": "verification",
     "setup": "customroles",      # customrole-Gruppe
-    "nightmode": "nightmode",
     "filter": "automod",         # Filter sind Teil der Automod-Seite
     "createrr": "reactionroles",
     "dmrr": "reactionroles",

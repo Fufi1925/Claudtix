@@ -4,12 +4,16 @@
 
 ## Meldung: A name is required
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Actor lacks Manage Server
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
@@ -19,6 +23,8 @@
 
 ## Meldung: Actor left the server
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
@@ -26,6 +32,8 @@
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Actor role too low
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
@@ -35,12 +43,16 @@
 
 ## Meldung: Already connected
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Ambiguous or missing name
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe ist ungültig.
@@ -50,12 +62,16 @@
 
 ## Meldung: Ambiguous title
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe ist ungültig.
 - Lösung: Prüfe die markierten Felder.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Bot role too low
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
@@ -65,6 +81,8 @@
 
 ## Meldung: Channel access denied
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
@@ -72,12 +90,16 @@
 
 ## Meldung: Channel renamed
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Choose one to eight undo IDs
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -87,12 +109,16 @@
 
 ## Meldung: CloudTIX owner access required for the support server
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Die Anti-Nuke-Whitelist wurde nicht gespeichert.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Im Bot ist ein Fehler aufgetreten.
@@ -102,6 +128,8 @@
 
 ## Meldung: Die Welcome-Einstellungen wurden nicht vollständig gespeichert.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Im Bot ist ein Fehler aufgetreten.
 - Lösung: Versuche es erneut. Bleibt der Fehler, melde ihn mit Uhrzeit im Ticket.
@@ -110,6 +138,8 @@
 
 ## Meldung: Different voice channel
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
@@ -117,12 +147,16 @@
 
 ## Meldung: Empty proposal
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Incomplete member cache
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe ist ungültig.
@@ -132,12 +166,16 @@
 
 ## Meldung: Invalid Components V2 layout
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid ID
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -146,6 +184,8 @@
 
 ## Meldung: Invalid accent color
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
@@ -153,12 +193,16 @@
 
 ## Meldung: Invalid access setting
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid action fields
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -168,12 +212,16 @@
 
 ## Meldung: Invalid banner
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid code or server
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -182,12 +230,16 @@
 
 ## Meldung: Invalid module settings
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid name
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -196,12 +248,16 @@
 
 ## Meldung: Invalid number
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid steps
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -210,12 +266,16 @@
 
 ## Meldung: Invalid text
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Invalid welcome settings
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -224,6 +284,8 @@
 
 ## Meldung: Member not found
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
@@ -231,12 +293,16 @@
 
 ## Meldung: Music unavailable
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Nicht angemeldet.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Die Anmeldung fehlt oder ist abgelaufen.
@@ -246,12 +312,16 @@
 
 ## Meldung: No recent steps
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Not found.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
@@ -260,12 +330,16 @@
 
 ## Meldung: Playback failed
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Previous proposal still pending
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
@@ -275,12 +349,16 @@
 
 ## Meldung: Proposal expired
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Protected target
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
@@ -289,12 +367,16 @@
 
 ## Meldung: Restore the same target one step at a time
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Role or membership changed since action
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
@@ -304,12 +386,16 @@
 
 ## Meldung: Server nicht gefunden.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Session expired
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
@@ -318,12 +404,16 @@
 
 ## Meldung: Track not in library
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Undo unavailable
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
@@ -332,6 +422,8 @@
 
 ## Meldung: Unknown server or channel
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
@@ -339,12 +431,16 @@
 
 ## Meldung: Use one HTTPS image URL without a banner
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Use ticket panel for forms or check ticket limits
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
@@ -354,6 +450,8 @@
 
 ## Meldung: Verify interrupted step first
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
@@ -362,12 +460,16 @@
 
 ## Meldung: Voice connection failed
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: Wait before another change
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Zu viele Anfragen in kurzer Zeit.
@@ -377,12 +479,16 @@
 
 ## Meldung: Workflow changed
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: KI-Assistent
 - Bedeutung: Der Stand hat sich geändert oder der Vorgang läuft bereits.
 - Lösung: Lade die Seite neu und wiederhole die Aktion.
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ## Meldung: … wurde nicht gespeichert.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: KI-Assistent
 - Bedeutung: Im Bot ist ein Fehler aufgetreten.

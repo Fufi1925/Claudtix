@@ -7979,76 +7979,6 @@
     "manage_nicknames"
    ]
   },
-  "nightmode": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Nightmode",
-   "cooldown": [
-    1,
-    10
-   ],
-   "description": "Manages Nightmode feature",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/nightmode.py",
-   "subcommands": [
-    "disable",
-    "enable"
-   ],
-   "user_permissions": []
-  },
-  "nightmode disable": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Nightmode",
-   "cooldown": [
-    1,
-    10
-   ],
-   "description": "Disable nightmode",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/nightmode.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
-  "nightmode enable": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Nightmode",
-   "cooldown": [
-    1,
-    10
-   ],
-   "description": "Enable nightmode",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/nightmode.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
   "nitro": {
    "aliases": [],
    "bot_permissions": [],
@@ -13156,7 +13086,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "51d755f2d3b6daca",
+ "fingerprint": "9b2e926b133cd9b5",
  "guild_settings": [
   {
    "choices": [],
@@ -13508,6 +13438,34 @@
     20
    ]
   },
+  "honeypot": {
+   "action": [
+    "softban",
+    "kick",
+    "timeout",
+    "ban",
+    "observe"
+   ],
+   "channel_id": "text_channel_or_null",
+   "confirm_active_channel": "bool",
+   "delete_days": [
+    0,
+    7
+   ],
+   "enabled": "bool",
+   "exempt_members": "member_list",
+   "exempt_roles": "role_list",
+   "log_channel_id": "text_channel_or_null",
+   "message_text": "honeypot_text",
+   "message_title": "honeypot_title",
+   "notify_member": "bool",
+   "notify_role_id": "role_or_null",
+   "protect_staff": "bool",
+   "timeout_minutes": [
+    1,
+    40320
+   ]
+  },
   "joindm": {
    "colour": [
     0,
@@ -13618,18 +13576,6 @@
    "volume": [
     1,
     100
-   ]
-  },
-  "nightmode": {
-   "channels": "channels",
-   "enabled": "bool",
-   "end_hour": [
-    0,
-    23
-   ],
-   "start_hour": [
-    0,
-    23
    ]
   },
   "server-stats": {
@@ -13777,7 +13723,6 @@
   "music",
   "nickname",
   "nicknames",
-  "nightmode",
   "noprefix",
   "notify",
   "reactionroles",

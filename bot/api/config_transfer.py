@@ -34,7 +34,7 @@ USER_DATA_TABLES = {
     "lookup_activity_events",
     "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants",
     "todo_tasks", "todo_send_jobs",
-    "honeypot_daily",
+    "honeypot_daily", "honeypot_events",
 
     "vanity_holders",
 

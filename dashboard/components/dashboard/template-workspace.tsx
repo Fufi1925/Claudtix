@@ -19,7 +19,7 @@ const names: Record<string, [string, string]> = {
   vanityroles: ["Status-Rollen", "Status roles"], customroles: ["Eigene Rollen", "Custom roles"], invcrole: ["Sprachkanal-Rollen", "Voice roles"], noprefix: ["Ohne Präfix", "No prefix"], nickname: ["Nickname-Regeln", "Nickname rules"],
   j2c: ["Join to Create", "Join to Create"], anonchat: ["Anonymer Chat", "Anonymous chat"], tickets: ["Tickets & Nutzerauswahl", "Tickets & user selection"], supportqueue: ["Support-Warteraum", "Support waiting room"], honeypot: ["Honeypot", "Honeypot"],
   music: ["Musik", "Music"], prefix: ["Befehlspräfix", "Command prefix"], settings: ["Server-Einstellungen", "Server settings"], invites: ["Einladungs-Logs", "Invite logs"],
-  sticky: ["Sticky-Nachrichten", "Sticky messages"], "activity-check": ["Aktivitäts-Check", "Activity check"], shifts: ["Schichtsystem", "Shifts"], "server-stats": ["Server-Statistiken", "Server stats"], "custom-commands": ["Eigene Befehle", "Custom commands"], booster: ["Booster", "Boosters"], nightmode: ["Nachtmodus", "Night mode"], jail: ["Jail", "Jail"],
+  sticky: ["Sticky-Nachrichten", "Sticky messages"], "activity-check": ["Aktivitäts-Check", "Activity check"], shifts: ["Schichtsystem", "Shifts"], "server-stats": ["Server-Statistiken", "Server stats"], "custom-commands": ["Eigene Befehle", "Custom commands"], booster: ["Booster", "Boosters"], jail: ["Jail", "Jail"],
 };
 export function useTemplateLocale() {
   const { language } = useLanguage();

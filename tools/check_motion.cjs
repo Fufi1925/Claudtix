@@ -1,5 +1,6 @@
 /** Animations run on every device, also when the system asks for reduced motion.
  *    (cd dashboard && npm run build) && node tools/check_motion.cjs
+ *  The honeypot pages are the one exception and follow the device.
  *  Scans every built stylesheet and compares public pages with and without the system setting. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -10,7 +11,8 @@ const DEVICES = { phone: { viewport: { width: 390, height: 844 }, isMobile: true
 
 const css = path.join(dashboard, '.next/static'), sheets = fs.readdirSync(css, { recursive: true }).filter((file) => file.endsWith('.css'));
 assert.ok(sheets.length, 'build first');
-for (const file of sheets) if (/prefers-reduced-motion/.test(fs.readFileSync(path.join(css, file), 'utf8'))) problems.push(`stylesheet ${file} still asks for the system setting`);
+const own = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{(?:[^{}]*(?:ct-hp-|ct-honeypot|honeypot-stats)[^{}]*\{[^{}]*\})+\}/g;
+for (const file of sheets) if (/prefers-reduced-motion/.test(fs.readFileSync(path.join(css, file), 'utf8').replace(own, ''))) problems.push(`stylesheet ${file} still asks for the system setting`);
 
 /** What may move: names of running styles, not their momentary state. */
 const collect = () => {

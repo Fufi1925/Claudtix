@@ -3690,7 +3690,7 @@ def test_every_dashboard_tab_is_covered():
         "notify",            # YouTube-Abos
         "reactionroles",     # haengt an Nachrichten-IDs
         "autoresponder",
-        "booster", "jail", "nightmode", "settings",
+        "booster", "jail", "settings",
         # Bot-Logs speichert nichts Eigenes: der Reiter zeigt die
         # Log-Kanaele der anderen Module und schreibt beim Aendern in
         # deren Tabellen zurueck. Eine eigene Zeile in der

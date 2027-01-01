@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════════════════╗
-# ║   Booster, sticky, nightmode, jail, counting, notify             ║
+# ║   Booster, sticky, jail, counting, notify                        ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
@@ -34,7 +34,6 @@ import aiosqlite
 
 BOOST_DB = "db/boost.db"
 STICKY_DB = "db/stickymessages.db"
-NIGHTMODE_DB = "db/nightmode.db"
 JAIL_DB = "db/jail.db"
 NOTIFY_DB = "db/notify.db"
 COUNTING_JSON = "db/counting.json"
@@ -196,139 +195,6 @@ async def sticky_remove(
     )
     await db.commit()
     return int(row[0]) if row[0] else 0
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Nightmode
-# ══════════════════════════════════════════════════════════════════════
-
-
-async def nightmode_ensure(db: aiosqlite.Connection) -> None:
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS Nightmode (
-            guildId TEXT,
-            roleId TEXT,
-            adminPermissions INTEGER
-        )
-        """
-    )
-    # A schedule the old version did not have: it could only be switched
-    # on and off by hand, which is not much of a "night" mode.
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS nightmode_schedule (
-            guild_id INTEGER PRIMARY KEY,
-            enabled INTEGER DEFAULT 0,
-            start_hour INTEGER DEFAULT 23,
-            end_hour INTEGER DEFAULT 7,
-            timezone TEXT DEFAULT 'Europe/Berlin',
-            channels TEXT DEFAULT '[]',
-            active INTEGER DEFAULT 0
-        )
-        """
-    )
-    await db.commit()
-
-
-NIGHTMODE_DEFAULTS = {
-    "enabled": 0,
-    "start_hour": 23,
-    "end_hour": 7,
-    "timezone": "Europe/Berlin",
-    "channels": [],
-    "active": 0,
-}
-
-
-async def nightmode_get(db: aiosqlite.Connection, guild_id: int) -> dict:
-    db.row_factory = aiosqlite.Row
-    async with db.execute(
-        "SELECT * FROM nightmode_schedule WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    if row is None:
-        return dict(NIGHTMODE_DEFAULTS)
-
-    data = dict(row)
-    try:
-        channels = json.loads(data.get("channels") or "[]")
-    except ValueError:
-        channels = []
-
-    return {
-        "enabled": int(data.get("enabled") or 0),
-        "start_hour": int(data.get("start_hour") or 23),
-        "end_hour": int(data.get("end_hour") or 7),
-        "timezone": data.get("timezone") or "Europe/Berlin",
-        "channels": [int(c) for c in channels if str(c).isdigit()],
-        "active": int(data.get("active") or 0),
-    }
-
-
-async def nightmode_save(
-    db: aiosqlite.Connection, guild_id: int, updates: dict
-) -> dict:
-    current = await nightmode_get(db, guild_id)
-    merged = {**current, **{
-        k: v for k, v in updates.items() if k in NIGHTMODE_DEFAULTS
-    }}
-
-    merged["enabled"] = 1 if merged.get("enabled") else 0
-    merged["active"] = 1 if merged.get("active") else 0
-    merged["start_hour"] = max(0, min(int(merged.get("start_hour") or 0), 23))
-    merged["end_hour"] = max(0, min(int(merged.get("end_hour") or 0), 23))
-    merged["channels"] = [
-        int(c) for c in (merged.get("channels") or []) if str(c).isdigit()
-    ][:50]
-
-    await db.execute(
-        "INSERT OR REPLACE INTO nightmode_schedule"
-        " (guild_id, enabled, start_hour, end_hour, timezone, channels, active)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (guild_id, merged["enabled"], merged["start_hour"], merged["end_hour"],
-         merged["timezone"], json.dumps(merged["channels"]), merged["active"]),
-    )
-    await db.commit()
-    return merged
-
-
-def nightmode_should_be_closed(settings: dict, now_hour: int) -> bool:
-    """
-    Whether the channels should be shut at this hour.
-
-    The window usually crosses midnight (23 to 7), so a plain
-    `start <= hour < end` is wrong for exactly the case this feature is
-    for.
-    """
-    if not settings.get("enabled"):
-        return False
-
-    start = int(settings.get("start_hour", 23))
-    end = int(settings.get("end_hour", 7))
-
-    if start == end:
-        return False
-    if start < end:
-        return start <= now_hour < end
-    return now_hour >= start or now_hour < end
-
-
-async def nightmode_all(db: aiosqlite.Connection) -> list[dict]:
-    """Every guild with a schedule, for the loop that opens and closes."""
-    db.row_factory = aiosqlite.Row
-    async with db.execute(
-        "SELECT guild_id FROM nightmode_schedule WHERE enabled = 1"
-    ) as cursor:
-        ids = [int(row[0]) for row in await cursor.fetchall()]
-
-    out = []
-    for guild_id in ids:
-        settings = await nightmode_get(db, guild_id)
-        settings["guild_id"] = guild_id
-        out.append(settings)
-    return out
 
 
 # ══════════════════════════════════════════════════════════════════════
