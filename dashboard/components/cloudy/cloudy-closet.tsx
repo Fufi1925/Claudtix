@@ -1,15 +1,17 @@
 "use client";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import "./cloudy-closet.css";
-import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
-import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, Dices, GalleryVerticalEnd, Pause, Play, RotateCcw, X } from "lucide-react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, Dices, GalleryVerticalEnd, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { CLOUDY_DEFAULT_LOOK, randomCloudyLook, sameCloudyLook, type CloudyLook } from "@/lib/cloudy-accessories";
 import { CLOSET_ITEMS, CLOSET_PAGE, closetImage, closetPage, type ClosetPart, type ClosetShelf } from "@/lib/cloudy-closet";
 import { describeLook, type SavedOutfit } from "@/lib/cloudy-gallery";
+import type { CloudyMotion } from "@/lib/cloudy-session";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyClosetFigure } from "./cloudy-closet-figure";
+import { ClosetDialog } from "./cloudy-closet-dialog";
 import { CloudyOutfits } from "./cloudy-outfits";
 
 /* eslint-disable @next/next/no-img-element -- transparent 3D renders sized by their display cases */
@@ -23,47 +25,51 @@ const SHELVES: Record<ClosetShelf, readonly [string, string]> = {
 };
 
 function Portal({ thumb }: { thumb: string }) {
-  const id = useId();
-  const paint = (name: string) => "url(#" + id + name + ")";
-  const outline = "M 16,179 V 103 C 16,76 34,55 61,54 C 75,-2 154,-8 177,49 C 205,50 224,71 224,102 V 179 Q 224,196 207,196 H 33 Q 16,196 16,179 Z";
   return (
-    <span className="cw-arch" aria-hidden>
-      <svg viewBox="0 0 240 210" fill="none">
-        <defs>
-          <linearGradient id={id + "rim"} x1="0" x2=".28" y1="0" y2="1">
-            <stop stopColor="#fff" /><stop offset=".48" stopColor="var(--cw-edge)" />
-            <stop offset=".84" stopColor="var(--cw-silver)" /><stop offset="1" stopColor="var(--cw-edge)" />
-          </linearGradient>
-          <radialGradient id={id + "light"} cx=".5" cy=".62" r=".6">
-            <stop stopColor="#fff" /><stop offset=".76" stopColor="var(--cw-tint)" /><stop offset="1" stopColor="var(--cw-depth)" />
-          </radialGradient>
-          <linearGradient id={id + "glass"} x1="0" x2=".25" y1=".1" y2="1">
-            <stop stopColor="var(--cw-pane)" />
-            <stop offset=".56" stopColor="var(--cw-tint)" stopOpacity=".63" />
-            <stop offset="1" stopColor="var(--cw-shade)" />
-          </linearGradient>
-          <clipPath id={id + "arch"}><path d={outline} /></clipPath>
-        </defs>
-        <path d={outline} transform="translate(0 4)" stroke="var(--cw-depth)" strokeWidth="17" />
-        <path d={outline} fill={paint("light")} />
-        <g clipPath={paint("arch")}>
-          {[-1, 1].map(side => <g key={side} className={side < 0 ? "cw-west" : "cw-east"}>
-            <rect x={side < 0 ? 0 : 120} width="120" height="210" fill={paint("glass")} />
-            <path d={side < 0 ? "M0 126L120 38V86L0 174Z" : "M120 38L240 -50V-2L120 86Z"} fill="#fff" opacity=".14" />
-            <path d="M120 0V200" stroke="#fff" strokeWidth="2" opacity=".45" />
-            <rect x={118 + 10 * side} y="128" width="4" height="23" rx="2" fill={paint("rim")} />
-          </g>)}
-          <path d={outline} stroke="var(--cw-depth)" strokeOpacity=".36" strokeWidth="26" />
-        </g>
-        <path d={outline} stroke={paint("rim")} strokeWidth="16" />
-        <path d={outline} stroke="#fff" strokeOpacity=".7" strokeWidth="1.5" />
-      </svg>
+    <span className="cw-portal" aria-hidden>
+      <span className="cw-passage" />
+      <span className="cw-bank cw-west" />
+      <span className="cw-bank cw-east" />
       <img src={closetImage(thumb)} alt="" draggable={false} />
     </span>
   );
 }
 
-function useStudioMotion() {
+const PHOTOS = [
+  {
+    theme: { de: "Hellmodus", en: "Light mode" }, title: "Small puffy cumulus clouds", author: "Thennicke",
+    source: "https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg", license: "4.0",
+  },
+  {
+    theme: { de: "Dunkelmodus", en: "Dark mode" }, title: "Layered Puffy Clouds", author: "formulanone",
+    source: "https://www.flickr.com/photos/formulanone/26361755528/", license: "2.0",
+  },
+] as const;
+
+function PhotoCredits({ language, onClose }: { language: 0 | 1; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <ClosetDialog dialog={dialog} title={language ? "Photo credits" : "Bildnachweise"} onClose={onClose}>
+      <div className="cw-credits">
+        {PHOTOS.map(photo => (
+          <section key={photo.title}>
+            <h3>{language ? photo.theme.en : photo.theme.de}</h3>
+            <a href={photo.source} lang="en" data-no-translate target="_blank" rel="noopener noreferrer">{photo.title}</a>
+            <p data-no-translate>© {photo.author}</p>
+            <a href={"https://creativecommons.org/licenses/by-sa/" + photo.license + "/"} target="_blank" rel="noopener noreferrer">
+              CC BY-SA {photo.license}
+            </a>
+          </section>
+        ))}
+        <p>{language
+          ? "Both photos are resized, converted to WebP and cropped to fit your screen. The original licences apply."
+          : "Beide Fotos sind verkleinert und als WebP gespeichert. Der Bildausschnitt passt sich dem Bildschirm an. Es gelten die jeweiligen Originallizenzen."}</p>
+      </div>
+    </ClosetDialog>
+  );
+}
+
+function useStudioMotion(motion: CloudyMotion) {
   const [allowed, setAllowed] = useState(false);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -77,7 +83,9 @@ function useStudioMotion() {
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
-  return { allowed, animate: allowed && !paused, toggle: () => setPaused(!paused) };
+  const enabled = allowed && motion !== "off";
+  const animateFace = enabled && !paused;
+  return { enabled, animateFace, animate: animateFace && motion === "full", toggle: () => setPaused(value => !value) };
 }
 
 export function CloudyCloset() {
@@ -90,14 +98,14 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
   const { accessories, userId, ready, saving, saveAccessories } = cloudy;
   const l = useLanguage().language === "en" ? 1 : 0;
   const t = (de: string, en: string) => l ? en : de;
-  const { allowed, animate, toggle } = useStudioMotion();
+  const { enabled, animate, animateFace, toggle } = useStudioMotion(cloudy.automation.motion);
   const [part, setPart] = useState<ClosetPart | null>(null);
   const [shelf, setShelf] = useState<ClosetShelf>("hats");
   const [page, setPage] = useState(0);
   const [centre, setCentre] = useState(1);
   const [draft, setDraft] = useState<CloudyLook | null>(null);
   const [editing, setEditing] = useState<SavedOutfit | null>(null);
-  const [modal, setModal] = useState<"list" | "save" | null>(null);
+  const [modal, setModal] = useState<"list" | "save" | "photos" | null>(null);
   const [cheer, setCheer] = useState(0);
   const root = useRef<HTMLElement>(null);
   const entry = useRef<{ id: ClosetPart; look: CloudyLook | null } | null>(null);
@@ -120,13 +128,14 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
     const next = PARTS[index];
     if (!part) {
       entry.current = { id: next.id, look: draft };
-      const scene = root.current!.querySelector<HTMLElement>(".cw-scene")!;
-      const portal = scene.querySelector<HTMLElement>('[data-part="' + next.id + '"]')!.getBoundingClientRect();
-      const bounds = scene.getBoundingClientRect();
-      // Camera and nearer bank of clouds share the exact vanishing point, even mid-swipe.
-      scene.style.setProperty("--cw-x", (portal.left + portal.width / 2 - bounds.left) / bounds.width * 100 + "%");
-      scene.style.setProperty("--cw-y", (portal.top + portal.height / 2 - bounds.top) / bounds.height * 100 + "%");
-      scene.dataset.entry = next.id;
+      const stage = root.current!;
+      const doors = stage.querySelector<HTMLElement>(".cw-portals")!;
+      const portal = doors.querySelector<HTMLElement>('[data-part="' + next.id + '"] .cw-portal')!.getBoundingClientRect();
+      const bounds = doors.getBoundingClientRect();
+      // Aim at the aperture, independent of the label height or swipe position.
+      stage.style.setProperty("--cw-x", (portal.left + portal.width / 2 - bounds.left) / bounds.width * 100 + "%");
+      stage.style.setProperty("--cw-y", (portal.top + portal.height / 2 - bounds.top) / bounds.height * 100 + "%");
+      doors.dataset.entry = next.id;
       // Keep the preview in view when the phone layout expands below it.
       if (bounds.width <= 720) requestAnimationFrame(() => {
         const stage = root.current;
@@ -185,7 +194,8 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
   };
   const randomLabel = t("Zufälliger Look", "Random look");
   const resetLabel = t("Zurücksetzen", "Reset");
-  const motionLabel = animate ? t("Bewegung pausieren", "Pause motion") : t("Bewegung fortsetzen", "Resume motion");
+  const motionLabel = animateFace ? t("Bewegung pausieren", "Pause motion") : t("Bewegung fortsetzen", "Resume motion");
+  const creditLabel = t("Bildnachweise", "Photo credits");
   const cancelLabel = editing ? t("Bearbeitung abbrechen", "Cancel editing") : t("Vorschau verwerfen", "Discard preview");
   return (
     <section ref={root} tabIndex={-1} className="cw-stage" data-open={!!part} data-animate={animate} data-theme-fixed data-no-translate
@@ -196,23 +206,20 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
         if (part) back();
         else { setDraft(null); setEditing(null); }
       }}>
+      <div className="cw-sky" aria-hidden><div className="cw-horizon" /></div>
       <div className="cw-scene" onTouchStart={event => {
         const first = event.touches[0];
         touch.current = event.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null;
       }} onTouchCancel={() => { touch.current = null; }} onTouchEnd={swipe}>
-        <div className="cw-sky" aria-hidden>
-          <div className="cw-horizon" />
-          <div className="cw-mist" />
-          <div className="cw-floor" />
-        </div>
         <div className="cw-bar">
           {part ? (
             <button type="button" className="cw-button" onClick={back} title={t("Zurück zum Look vor der Anprobe", "Return to the look before trying on")}>
-              <ArrowLeft size={18} aria-hidden />{t("Zurück", "Back")}
+              <ArrowLeft size={18} aria-hidden /><span>{t("Zurück", "Back")}</span>
             </button>
           ) : (
-            <button type="button" className="cw-button cw-library" disabled={locked || !userId} aria-haspopup="dialog" onClick={() => setModal("list")}>
-              <GalleryVerticalEnd size={18} aria-hidden />{t("Meine Outfits", "My outfits")}
+            <button type="button" className="cw-button cw-library" disabled={locked || !userId} aria-haspopup="dialog"
+              title={t("Meine Outfits", "My outfits")} onClick={() => setModal("list")}>
+              <GalleryVerticalEnd size={18} aria-hidden /><span>{t("Meine Outfits", "My outfits")}</span>
             </button>
           )}
           <div className="cw-tools">
@@ -220,8 +227,8 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
               disabled={locked} onClick={() => preview(randomCloudyLook(look))}><Dices size={20} aria-hidden /></button>
             <button type="button" className="cw-icon" aria-label={resetLabel} title={resetLabel}
               disabled={locked || sameCloudyLook(look, CLOUDY_DEFAULT_LOOK)} onClick={() => preview(CLOUDY_DEFAULT_LOOK)}><RotateCcw size={19} aria-hidden /></button>
-            {allowed && <button type="button" className="cw-icon" aria-label={motionLabel} title={motionLabel}
-              onClick={toggle}>{animate ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}</button>}
+            {enabled && <button type="button" className="cw-icon" aria-label={motionLabel} title={motionLabel}
+              onClick={toggle}>{animateFace ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}</button>}
           </div>
         </div>
         <div className="cw-portals" inert={!!part} role="group" aria-label={t("Schränke", "Wardrobes")}>
@@ -234,8 +241,8 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
           ))}
         </div>
         <div className="cw-figure" aria-hidden>
-          <div className="cw-plinth"><span /></div>
-          {ready && <CloudyClosetFigure look={look} cheer={cheer} animate={animate && !modal} />}
+          <div className="cw-island" />
+          {ready && <CloudyClosetFigure look={look} cheer={cheer} animate={animateFace && !modal} />}
         </div>
         <div className="cw-inside" inert={!part}>
           <div className="cw-parts" role="group" aria-label={t("Bereich", "Area")}>
@@ -275,12 +282,16 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
         </div>
       </div>
       <div className="cw-tray">
-        <div className="cw-status" role="status" aria-atomic="true">
-          <strong>{!ready ? t("Cloudy lädt …", "Loading Cloudy…")
-            : saving ? t("Wird angezogen …", "Changing…")
-            : editing ? t("Bearbeiten · ", "Editing · ") + editing.name
-            : changed ? t("Vorschau", "Preview") : t("Aktueller Look", "Current look")}</strong>
-          {ready && <span>{describeLook(look, l)}</span>}
+        <div className="cw-look">
+          <button type="button" className="cw-icon cw-info" aria-haspopup="dialog" aria-label={creditLabel}
+            title={creditLabel} onClick={() => setModal("photos")}><Info size={20} aria-hidden /></button>
+          <div className="cw-status" role="status" aria-atomic="true">
+            <strong>{!ready ? t("Cloudy lädt …", "Loading Cloudy…")
+              : saving ? t("Wird angezogen …", "Changing…")
+              : editing ? t("Bearbeiten · ", "Editing · ") + editing.name
+              : changed ? t("Vorschau", "Preview") : t("Aktueller Look", "Current look")}</strong>
+            {ready && <span>{describeLook(look, l)}</span>}
+          </div>
         </div>
         <div className="cw-actions">
           {!part && (changed || editing) && <button type="button" className="cw-icon" aria-label={cancelLabel} title={cancelLabel}
@@ -294,7 +305,8 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
           </button>}
         </div>
       </div>
-      {userId && modal && <CloudyOutfits userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
+      {modal === "photos" && <PhotoCredits language={l} onClose={() => setModal(null)} />}
+      {userId && modal && modal !== "photos" && <CloudyOutfits userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
         onClose={() => setModal(null)} onEditConflict={() => setEditing(null)}
         onSaved={() => { setModal(null); setEditing(null); leave(changed ? look : null); }}
         onPreview={(next, edit) => {

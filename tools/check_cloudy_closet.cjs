@@ -81,7 +81,7 @@ const part = (page, name) => page.locator('.cw-portals').getByRole('button', { n
 const exact = (scope, name) => scope.getByRole('button', { name, exact: true });
 const pause = page => exact(page, 'Bewegung pausieren').click();
 const assertTargets = async (scope, name) => {
-  const small = await scope.locator('button,input').evaluateAll(nodes => nodes.filter(node => node.offsetParent && !node.closest('[inert]')).filter(node => {
+  const small = await scope.locator('button,input,a').evaluateAll(nodes => nodes.filter(node => node.offsetParent && !node.closest('[inert]')).filter(node => {
     const box = node.getBoundingClientRect(); return box.height < 43.5 || box.width < 43.5;
   }).map(node => [node.textContent, node.clientWidth, node.clientHeight]));
   assert.deepEqual(small, [], name + ': small targets');
@@ -171,10 +171,21 @@ async function verifyFit(page, name) {
         wrong.push([control.textContent, b.left-left, b.right-right, control.scrollWidth, control.clientWidth]);
     }
     const rack = node.querySelector('.cw-rack');
+    const cloud = node.querySelector('.cw-island').getBoundingClientRect();
+    const doll = node.querySelector('.cw-doll').getBoundingClientRect();
+    if (Math.abs(doll.x + doll.width / 2 - cloud.x - cloud.width / 2) > 1 ||
+        Math.abs(doll.y + doll.height * .826 - cloud.y - cloud.height * .46) > 1)
+      wrong.push(['Cloudy lost contact with the cloud']);
     if (node.dataset.open === 'true') {
       if (rack.scrollHeight > rack.clientHeight + 1) wrong.push(['vertical clipping', rack.scrollHeight, rack.clientHeight]);
+      if ([...rack.querySelectorAll('.cw-product img')].some(image => image.clientHeight < 40))
+        wrong.push(['label squeezed the preview out of its tile']);
     } else {
-      const doll = node.querySelector('.cw-doll').getBoundingClientRect();
+      const doors = [...node.querySelectorAll('.cw-door')].map(door => door.getBoundingClientRect());
+      const tray = node.querySelector('.cw-tray').getBoundingClientRect();
+      if (node.clientWidth <= 720 && doors.some(box => box.top - cloud.bottom < 5 || tray.top - box.bottom < 4))
+        wrong.push(['portal too close to cloud or actions']);
+      if (node.clientWidth > 720 && tray.top - cloud.bottom < 5) wrong.push(['cloud touches tray']);
       // The tallest balloon begins at 8% of the render width. Keep the
       // complete cheering movement clear of the controls above.
       if (doll.top + doll.width * .045 < node.querySelector('.cw-bar').getBoundingClientRect().bottom)
@@ -187,6 +198,51 @@ async function verifyFit(page, name) {
   assert.deepEqual(issues, [], name + ': clipping or overlap ' + JSON.stringify(issues));
   await assertTargets(page.locator('.cw-stage'),name);
 }
+async function checkClouds(page, day) {
+  const stage = page.locator('.cw-stage');
+  const images = await stage.evaluate(async node => {
+    const url = (selector, pseudo) => {
+      const style = getComputedStyle(node.querySelector(selector), pseudo);
+      return style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+    };
+    const sources = [url('.cw-horizon', '::before'), url('.cw-bank'), url('.cw-island')];
+    return Promise.all(sources.map(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return { file: new URL(image.src).pathname, width: image.naturalWidth, local: new URL(image.src).origin === location.origin };
+    }));
+  });
+  const width = await stage.evaluate(node => node.clientWidth < 760 ? 1200 : 2304);
+  const light = day ? 'day' : 'dusk';
+  const names = [(day ? 'albury-' : 'atlanta-') + width, 'portal-' + light, 'island-' + light];
+  assert.deepEqual(images.map(img => img.file), names.map(name => '/images/cloudy-wardrobe/' + name + '.webp'));
+  assert(images.every(img => img.local), 'the sky and both volumes load locally');
+  assert.deepEqual(images.map(img => img.width), [width, 640, 1120]);
+  assert.equal(await stage.locator('.cw-door .cw-passage').count(), 3);
+  assert.equal(await stage.locator('.cw-door .cw-bank').count(), 6);
+}
+async function checkCredits(page, en = false) {
+  const title = en ? 'Photo credits' : 'Bildnachweise';
+  const info = exact(page, title);
+  await info.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: title });
+  await dialog.waitFor();
+  await assertTargets(dialog, title);
+  assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), 'credits fit');
+  assert.deepEqual(await dialog.locator('a').evaluateAll(nodes => nodes.map(a => a.href)), [
+    'https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+    'https://www.flickr.com/photos/formulanone/26361755528/',
+    'https://creativecommons.org/licenses/by-sa/2.0/',
+  ]);
+  assert.match(await dialog.textContent(), /Thennicke/);
+  assert.match(await dialog.textContent(), /formulanone/);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert(await info.evaluate(node => node === document.activeElement), 'credits restore focus');
+}
 async function swipeLeft(page) {
   const scene = page.locator('.cw-scene');
   const start = { identifier: 17, clientX: 203, clientY: 165 };
@@ -197,10 +253,10 @@ async function swipeLeft(page) {
 async function mobileTests(page, width) {
   const scene = page.locator('.cw-stage');
   await verifyFit(page, 'portals ' + width);
-  const sky = () => page.locator('.cw-horizon').evaluate(el => getComputedStyle(el, '::before').backgroundImage);
-  assert.match(await sky(), /night-1200/);
+  await checkClouds(page, false);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-  assert.match(await sky(), /day-1200/);
+  await checkClouds(page, true);
+  if (width === 320) await checkCredits(page);
   if (width <= 390) {
     await swipeLeft(page);
     await page.locator('.cw-door[data-position="0"][data-part="extras"]').waitFor();
@@ -232,6 +288,26 @@ async function mobileTests(page, width) {
     assert.equal(await scene.getAttribute('data-open'), 'true', 'Escape closes just the modal');
   }
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + 'px open scrolls sideways');
+  if (width === 320) {
+    await page.keyboard.press('Escape');
+    await page.locator('.cw-stage[data-open="false"]').waitFor();
+    await pause(page);
+    await page.emulateMedia({ contrast: 'more' });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+      assert(await scene.evaluate(node => {
+        const style = getComputedStyle(node);
+        const color = key => style.getPropertyValue('--cw-' + key).trim();
+        return color('panel') === color('base') && color('control') === color('tile') && color('line') === color('muted');
+      }), 'increased contrast removes translucency in ' + theme + ' mode');
+    }
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
+    await verifyFit(page, 'portals at double text size');
+    await checkCredits(page);
+    await part(page, /Körper/).click();
+    await page.locator('.cw-stage[data-open="true"]').waitFor();
+    await verifyFit(page, 'clothes at double text size');
+  }
   if (width === 390) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(200);
@@ -263,6 +339,8 @@ async function mobileTests(page, width) {
   assert.equal(await page.locator('#cloudtix-workspace-navigation a[href="/dashboard/cloudy"]').count(), 1);
   assert.equal(await page.locator('.cw-door').count(), 3);
   await verifyFit(page,'desktop');
+  await checkClouds(page, false);
+  await checkCredits(page);
   // Opening an area moves Cloudy to the left and the wardrobe in.
   await part(page, /Kopf/).click();
   await page.locator('.cw-stage[data-open="true"]').waitFor();
@@ -271,6 +349,10 @@ async function mobileTests(page, width) {
     return parseFloat(getComputedStyle(figure).left) / stage.clientWidth < .245;
   });
   const left = await box(page, '.cw-doll'), closet = await box(page, '.cw-inside');
+  assert(await page.locator('.cw-portals').evaluate(el => {
+    const offset = (part, side) => new DOMMatrix(getComputedStyle(el.querySelector('[data-part="' + part + '"] .cw-' + side)).transform).m41;
+    return offset('head','west') < 0 && offset('head','east') > 0 && offset('body','west') === 0 && offset('extras','east') === 0;
+  }), 'only the active portal opens');
   assert(left.middle < .25 && left.left > -.12, JSON.stringify(left)); assert(closet.left > .4 && closet.right < 1, JSON.stringify(closet));
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Kopf');
   // The shelf opens where the worn hat is. Trying on does not save.
@@ -300,7 +382,25 @@ async function mobileTests(page, width) {
   await page.reload(); await layer(page, 'outfit').waitFor(); assert.match(await layer(page, 'outfit').getAttribute('src'), /outfit-dino/);
   await pause(page);
   await page.locator('.cw-stage[data-animate="false"]').waitFor();
+  // A preference change in another tab must not restart an explicit pause.
+  const motion = value => page.evaluate(([id, motion]) => {
+    const key = 'cloudtix.cloudy.automation.' + id;
+    localStorage.setItem(key, JSON.stringify({ mode: 'auto', motion }));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  }, [uid, value]);
+  await motion('off');
+  await exact(page, 'Bewegung fortsetzen').waitFor({ state: 'detached' });
+  assert.equal(await exact(page, 'Bewegung pausieren').count(), 0);
+  await motion('calm');
   await exact(page, 'Bewegung fortsetzen').click();
+  await exact(page, 'Bewegung pausieren').waitFor();
+  assert.equal(await page.locator('.cw-stage').getAttribute('data-animate'), 'false', 'calm keeps the scene still');
+  await exact(page, 'Zufälliger Look').click();
+  await page.locator('.cw-doll[data-face="happy"]').waitFor();
+  await motion('off');
+  await page.locator('.cw-doll[data-face="open"]').waitFor();
+  await page.keyboard.press('Escape');
+  await motion('full');
   await page.locator('.cw-stage[data-animate="true"]').waitFor();
   console.log('Wear, reload and motion passed. Checking named outfits.');
   await libraryTest(page);
@@ -326,6 +426,7 @@ async function mobileTests(page, width) {
   await page.keyboard.press('Escape');
   await page.evaluate(() => localStorage.setItem('language','en'));
   await page.reload();
+  await checkCredits(page, true);
   await exact(page,'My outfits').click();
   await exact(page.locator('.cw-gallery'),'Enter code').click();
   await page.locator('.cw-gallery input').fill('CT1-SKY-SPROUT-NONE-0');

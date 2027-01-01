@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Copy, Heart, Import, Pencil, Share, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Copy, Heart, Import, Pencil, Share, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import type { CloudyLook } from "@/lib/cloudy-accessories";
 import { describeLook, outfitCode, parseOutfitCode, type OutfitChange, type OutfitGallery, type SavedOutfit } from "@/lib/cloudy-gallery";
+import { ClosetDialog } from "./cloudy-closet-dialog";
 import { OutfitLayers } from "./cloudy-closet-figure";
 
 type View = "list" | "save" | "detail" | "import" | "share" | "delete";
@@ -48,7 +49,7 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
   const title = {
     list: t("Meine Outfits", "My outfits"),
     save: editing ? t("Outfit bearbeiten", "Edit outfit") : t("Outfit speichern", "Save outfit"),
-    detail: active?.name, import: t("Outfit importieren", "Import outfit"),
+    detail: active?.name ?? t("Meine Outfits", "My outfits"), import: t("Outfit importieren", "Import outfit"),
     share: t("Outfit teilen", "Share outfit"), delete: t("Outfit löschen?", "Delete outfit?"),
   }[view];
   const navigate = (next: View) => {
@@ -59,19 +60,6 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
     navigate("list"); setGallery(null); setAttempt(value => value + 1);
   };
 
-  useLayoutEffect(() => {
-    const node = dialog.current!;
-    // Close before React detaches the dialog so the browser can restore focus.
-    const opener = document.activeElement;
-    const previous = document.body.style.overflow;
-    node.showModal();
-    document.body.style.overflow = "hidden";
-    return () => {
-      node.close();
-      document.body.style.overflow = previous;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.scrollTop = 0;
@@ -143,17 +131,8 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
   const valid = trimmed.length > 0 && Array.from(trimmed).length <= 40 && !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(trimmed);
   const list = gallery?.outfits.filter(item => !favorites || item.favorite) ?? [];
   return (
-    <dialog ref={dialog} className="cw-gallery" aria-labelledby="cw-gallery-title" data-cloudy-control="off"
-      onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-      onClick={event => { if (!busy && event.target === dialog.current) onClose(); }}>
-      <div className="cw-sheet" aria-busy={busy}>
-        <header className="cw-sheet-head">
-          {view !== "list" && view !== "save" && <button type="button" className="cw-icon" disabled={busy}
-            aria-label={t("Zurück", "Back")} onClick={() => navigate(back)}><ArrowLeft size={20} aria-hidden /></button>}
-          <h2 id="cw-gallery-title" tabIndex={-1}>{title}</h2>
-          <button type="button" className="cw-icon" disabled={busy} onClick={onClose} aria-label={t("Schließen", "Close")}><X size={20} aria-hidden /></button>
-        </header>
-
+    <ClosetDialog dialog={dialog} title={title} busy={busy} onClose={onClose}
+      onBack={view !== "list" && view !== "save" ? () => navigate(back) : undefined}>
         {view === "list" && <>
           <div className="cw-gallery-tools">
             <button type="button" className="cw-button" disabled={busy} onClick={() => navigate("import")}>
@@ -255,7 +234,6 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
           {(conflict || (view === "list" && !gallery)) &&
             <button type="button" className="cw-button" onClick={reload}>{t("Neu laden", "Reload")}</button>}
         </div>}
-      </div>
-    </dialog>
+    </ClosetDialog>
   );
 }

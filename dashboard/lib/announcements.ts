@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "cloudy-wardrobe-skies",
+    label: "Channel Log · Cloudy’s new skies",
+    summary: "See two real cloudscapes and step through the new wardrobe portals.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} A new sky for Cloudy" },
+      { type: "text", text: "Open https://cloudtix.vercel.app/dashboard/cloudy and switch between light and dark mode. See daytime clouds near Albury or the evening sky south of Atlanta. Tap the info button beside your look for photo credits." },
+      { type: "text", text: "{{emoji:cloud}} Cloudy now floats on a cloud. Choose **Head**, **Body** or **Extras** to part the clouds and move into the fitting room. On your phone you can swipe between portals." },
+      { type: "text", text: "Choose **Reduced** in Cloudy’s animation settings to keep facial expressions and skip camera movement. Choose **Off** to keep everything still." },
+      { type: "text", text: "{{emoji:check}} Review your look in the new bar below Cloudy. Choose **Wear it** to apply a change or **Save outfit** to keep a copy." },
+    ],
+  },
+  {
     id: "2027-01-dashboard-sky",
     label: "Channel Log · Dashboard under the sky",
     summary: "New server pages with a night sky, a shorter sidebar, and quicker settings.",

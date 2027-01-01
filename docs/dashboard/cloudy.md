@@ -29,6 +29,10 @@ Unter **Kleidung** wählst du aus acht Wolkenfarben, 20 Hüten, 17 Outfits und v
 
 Öffne [Cloudys Kleiderschrank](https://cloudtix.vercel.app/dashboard/cloudy) über die Seitenleiste von „Deine Server“.
 
+Mit dem Farbschema des Dashboards wechselt auch das Wolkenfoto. Über das Info-Symbol neben dem aktuellen Look öffnest du die **Bildnachweise** für beide Aufnahmen.
+
+Mit **Animationen → Reduziert** bleibt Cloudys Mimik erhalten. Die Wolken stehen still und du wechselst direkt in die Anprobe. Mit **Aus** bleibt auch Cloudys Gesicht ruhig.
+
 1. Öffne das Wolkenportal **Kopf**, **Körper** oder **Extras**. Auf dem Handy kannst du durch die Bereiche wischen. Mit der Pausentaste hältst du die Bewegung der Wolken, der Kamera und von Cloudy an.
 2. Tippe auf ein Teil. Du siehst es sofort an Cloudy. Unter **Körper** wechselst du zwischen **Kleidung** und **Farben**. Du kannst mehrere Extras kombinieren. Die Pfeile blättern durch die Regale.
 3. Mit **Anziehen** übernimmt Cloudy den Look. **Zurück** oder `Escape` beendet die Anprobe und stellt die Auswahl vor dem Öffnen des Schranks wieder her.
@@ -167,7 +171,14 @@ Liegt der Menüpunkt in einem zugeklappten Bereich, braucht der Knopf `aria-expa
 
 ## 3D-Schrank neu rendern
 
-Die Schichten von Cloudy und die Vorschaubilder liegen unter `dashboard/public/images/cloudy-wardrobe/`. Die Wolkenportale und das Podest entstehen im Browser. Den Himmel liefern die Tag- und Nachtmotive unter `dashboard/public/images/home-2027/`. Dadurch passt jedes Teil zu jedem anderen und der Browser muss kein 3D berechnen. Ein neuer Hut oder ein neues Outfit braucht zusätzlich ein Modell in `tools/cloudy_3d/model.py`, danach:
+Cloudys Schichten, Vorschaubilder und der Himmel liegen unter `dashboard/public/images/cloudy-wardrobe/`. Die beiden Fotos sind auf 1.200 und 2.304 Pixel Breite verkleinert und als WebP gespeichert. Der Browser zeigt den passenden Ausschnitt. Die Fotos behalten ihre jeweilige Lizenz.
+
+- Im Hellmodus siehst du [Small puffy cumulus clouds](https://commons.wikimedia.org/wiki/File:Small_puffy_cumulus_clouds.jpg) von Thennicke bei Albury, Australien ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
+- Im Dunkelmodus siehst du [Layered Puffy Clouds](https://www.flickr.com/photos/formulanone/26361755528/) von formulanone südlich von Atlanta, USA ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Layered_Puffy_Clouds_%2826361755528%29.jpg)).
+
+Mit `node tools/cloudy_3d/clouds.cjs` renderst du die Portalränder und die Wolke unter Cloudy für beide Lichtstimmungen neu. Die Website bewegt die fertigen Schichten beim Öffnen eines Portals. Sie benötigt dafür keine 3D-Engine.
+
+Für einen neuen Hut oder ein neues Outfit ergänze das Modell in `tools/cloudy_3d/model.py` und rendere es anschließend mit diesen Befehlen.
 
 ```bash
 uv venv --python 3.13 /tmp/cloudy3d && uv pip install --python /tmp/cloudy3d bpy pillow

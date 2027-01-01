@@ -1,5 +1,5 @@
-/* Three walk-in portals, photographed sky layers and the shared Cloudy renders.
-   Keep the studio palette independent from the rest of the dashboard. */
+/* Photographs and baked volumes share the studio's camera. Keep their lighting
+   independent from the surrounding dashboard and its theme transitions. */
 .ct-user-dashboard .cw-stage {
   --cw-bg: #1b1c22;
   --cw-base: #212228;
@@ -14,16 +14,16 @@
   --cw-accent: #99c4ff;
   --cw-accent-ink: #081b34;
   --cw-red: #ffa4a6;
-  --cw-clouds: url("/images/home-2027/night-1200.webp");
-  --cw-haze: #646877;
+  --cw-small-sky: url("/images/cloudy-wardrobe/atlanta-1200.webp");
+  --cw-large-sky: url("/images/cloudy-wardrobe/atlanta-2304.webp");
+  --cw-bank: url("/images/cloudy-wardrobe/portal-dusk.webp");
+  --cw-island: url("/images/cloudy-wardrobe/island-dusk.webp");
+  --cw-sky-position: 52% 43%;
   --cw-glow: rgb(225 217 255 / .18);
-  --cw-floor: #292a32;
-  --cw-edge: #c1c6d4;
-  --cw-silver: #717a8d;
-  --cw-depth: #363941;
-  --cw-pane: #777682;
-  --cw-shade: #464552;
-  --cw-rim: #b7c1d9;
+  --cw-haze: #637594;
+  --cw-recess: #20233d;
+  --cw-sill: #93acae;
+  --cw-shadow-ink: #080f2ea1;
   --cw-ease: cubic-bezier(.22,.85,.25,1);
   --cw-shadow: 0 2px 6px #0001, 0 12px 34px #0e14231a;
   color-scheme: dark;
@@ -47,16 +47,16 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   --cw-accent: #075ec9;
   --cw-accent-ink: #fff;
   --cw-red: #ae2130;
-  --cw-clouds: url("/images/home-2027/day-1200.webp");
-  --cw-haze: #f1f0f3;
+  --cw-small-sky: url("/images/cloudy-wardrobe/albury-1200.webp");
+  --cw-large-sky: url("/images/cloudy-wardrobe/albury-2304.webp");
+  --cw-bank: url("/images/cloudy-wardrobe/portal-day.webp");
+  --cw-island: url("/images/cloudy-wardrobe/island-day.webp");
+  --cw-sky-position: 55% 40%;
   --cw-glow: rgb(255 255 255 / .57);
-  --cw-floor: #dae0e8;
-  --cw-edge: #f2f7ff;
-  --cw-silver: #a7b3c5;
-  --cw-depth: #78879b;
-  --cw-pane: #fff;
-  --cw-shade: #bfc9d8;
-  --cw-rim: #ffffff;
+  --cw-haze: #afc8e3;
+  --cw-recess: #526484;
+  --cw-sill: #f9fbff;
+  --cw-shadow-ink: #1a284680;
   color-scheme: light;
 }
 .ct-user-dashboard .cw-stage img { user-select: none; max-width: none; pointer-events: none; }
@@ -64,7 +64,7 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   min-height: 44px; min-width: 44px; font-size: .9375rem; font-weight: 560; line-height: 1.3;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.ct-user-dashboard .cw-stage :is(button,input):focus-visible {
+.ct-user-dashboard .cw-stage :is(button,input,a):focus-visible {
   outline: 3px solid var(--cw-focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cw-base);
 }
 .ct-user-dashboard .cw-stage button:disabled { opacity: .48; cursor: default; }
@@ -79,45 +79,40 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   color: var(--cw-accent-ink); background: var(--cw-accent); border-color: transparent;
 }
 .ct-user-dashboard .cw-stage :is(.cw-danger,.cw-heart[aria-pressed="true"],.cw-error) { color: var(--cw-red); }
+.ct-user-dashboard .cw-stage :is(.cw-scene,.cw-sky) { --cw-room: max(clamp(518px, 54cqi, 660px), 300px + 11rem); }
 .ct-user-dashboard .cw-scene {
-  --cw-room: clamp(490px, 52cqi, 624px);
-  --cw-size: min(50cqi, calc(var(--cw-room) * .81));
+  --cw-size: min(49cqi, calc(var(--cw-room) * .78));
   --cw-pad: clamp(14px, 2cqi, 24px);
   position: relative; height: var(--cw-room); isolation: isolate; touch-action: pan-y pinch-zoom;
 }
 .ct-user-dashboard .cw-sky {
   position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden;
-  background: linear-gradient(175deg, var(--cw-bg), var(--cw-haze) 71%, var(--cw-floor));
+  background: linear-gradient(160deg, var(--cw-haze), var(--cw-bg) 92%);
 }
-.ct-user-dashboard .cw-horizon, .ct-user-dashboard .cw-mist {
-  position: absolute; inset: -5% -7%; transform-origin: var(--cw-x,50%) var(--cw-y,50%);
+.ct-user-dashboard .cw-horizon {
+  --cw-photo: var(--cw-small-sky);
+  position: absolute; width: 100%; height: var(--cw-room);
+  transform-origin: var(--cw-x,50%) var(--cw-y,50%);
 }
-.ct-user-dashboard .cw-horizon::before, .ct-user-dashboard .cw-mist::before {
-  content: ""; position: absolute; inset: 0; background: var(--cw-clouds) center 46% / cover no-repeat;
+@container wardrobe (min-width: 760px) {
+  .ct-user-dashboard .cw-horizon { --cw-photo: var(--cw-large-sky); }
 }
-.ct-user-dashboard .cw-horizon { opacity: .85; }
-.ct-user-dashboard .cw-horizon::after {
+.ct-user-dashboard .cw-horizon::before {
+  content: ""; position: absolute; inset: -2% -4% -148px;
+  background: var(--cw-photo) var(--cw-sky-position) / cover no-repeat;
+  mask-image: linear-gradient(black 80%, transparent 100%);
+}
+.ct-user-dashboard .cw-sky::after {
   content: ""; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, var(--cw-glow), transparent 58%),
-              linear-gradient(180deg, transparent 34%, var(--cw-bg) 98%);
+  background: linear-gradient(to bottom, rgb(9 15 31 / .1), transparent 25%, transparent 68%,
+    color-mix(in srgb, var(--cw-bg) 72%, transparent) 100%);
 }
-.ct-user-dashboard .cw-mist { inset: 12% -13% 13%; opacity: .62; mask-image: linear-gradient(transparent, black 62%, transparent 98%); }
-.ct-user-dashboard .cw-mist::before { background-position: center 70%; transform: scaleX(-1); }
-.ct-user-dashboard .cw-floor {
-  position: absolute; inset: 56% -16% -2%;
-  background: radial-gradient(ellipse at 50% 66%, var(--cw-glow), transparent 50%),
-    linear-gradient(transparent, var(--cw-haze) 29%, var(--cw-floor) 57%, var(--cw-base) 100%);
-}
-.ct-user-dashboard .cw-floor::before, .ct-user-dashboard .cw-floor::after {
-  content: ""; position: absolute; left: 50%; top: 58%; width: 85%; height: 67%;
-  transform: translate(-50%, -50%); border: 1px solid var(--cw-glow); border-radius: 50%;
-}
-.ct-user-dashboard .cw-floor::after { width: 65%; height: 50%; }
 .ct-user-dashboard .cw-bar {
   position: absolute; left: var(--cw-pad); right: var(--cw-pad); top: var(--cw-pad); z-index: 4;
   display: flex; justify-content: space-between; gap: 6px; align-items: center; pointer-events: none;
 }
 .ct-user-dashboard .cw-bar > * { pointer-events: auto; }
+.ct-user-dashboard .cw-stage .cw-bar > .cw-button { padding-block: 4px; }
 .ct-user-dashboard .cw-bar > .cw-button, .ct-user-dashboard .cw-tools {
   background: var(--cw-panel); border: 1px solid var(--cw-line); border-radius: 999px;
   box-shadow: var(--cw-shadow); backdrop-filter: blur(20px);
@@ -125,23 +120,48 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 .ct-user-dashboard .cw-tools { display: flex; }
 .ct-user-dashboard .cw-tools .cw-icon, .ct-user-dashboard .cw-pager .cw-icon { box-shadow: none; background: transparent; border: 0; }
 
-/* The glass vestibules and their two independently sliding panels. */
+/* Cut the cloud volume into two halves. Only the chosen portal parts as
+   the camera passes through it. The entire shape and label are one button. */
 .ct-user-dashboard .cw-portals { position: absolute; inset: 0; transform-origin: var(--cw-x,50%) var(--cw-y,50%); }
 .ct-user-dashboard .cw-door {
   position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  top: 30%; width: min(23cqi, calc(var(--cw-room) * .43)); transform: translateX(-50%); border-radius: 44% 44% 20% 20%;
+  top: 31%; width: min(25cqi, calc(var(--cw-room) * .455)); transform: translateX(-50%); border-radius: 48%;
 }
-.ct-user-dashboard .cw-door[data-part="head"] { --cw-tint: #ffd298; left: 16%; }
-.ct-user-dashboard .cw-door[data-part="body"] { --cw-tint: #a1ddff; left: 50%; top: 2.5%; width: calc(var(--cw-room) * .33); }
-.ct-user-dashboard .cw-door[data-part="extras"] { --cw-tint: #d3b5fa; left: 84%; }
-.ct-user-dashboard .cw-arch { width: 100%; aspect-ratio: 240 / 210; display: block; position: relative; filter: drop-shadow(0 10px 14px #151b3136); }
-.ct-user-dashboard .cw-arch > svg { width: 100%; height: 100%; display: block; }
-.ct-user-dashboard .cw-arch img {
-  position: absolute; top: 15%; left: 18%; width: 64%; height: 57%; object-fit: contain;
-  filter: drop-shadow(0 8px 6px #11192e38);
+.ct-user-dashboard .cw-door[data-part="head"] { --cw-tint: #ffce8b; left: 16%; }
+.ct-user-dashboard .cw-door[data-part="body"] { --cw-tint: #a4d9fe; left: 50%; top: 1.8%; width: calc(var(--cw-room) * .32); }
+.ct-user-dashboard .cw-door[data-part="extras"] { --cw-tint: #d7b6ff; left: 84%; }
+.ct-user-dashboard .cw-portal {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3;
+  filter: drop-shadow(0 8px 10px #101e4642);
+}
+.ct-user-dashboard .cw-passage {
+  position: absolute; inset: 20% 17% 18%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 90%, var(--cw-sill), var(--cw-tint) 34%,
+    color-mix(in srgb, var(--cw-tint) 44%, var(--cw-recess)) 65%, var(--cw-recess) 96%);
+  box-shadow: inset 0 0 1.4cqi var(--cw-shadow-ink), 0 0 1.6cqi var(--cw-tint);
+}
+.ct-user-dashboard .cw-passage::before {
+  content: ""; position: absolute; inset: 8%; border-radius: inherit;
+  border: 1px solid #fff9; box-shadow: 0 0 5px #fff, inset 0 0 7px var(--cw-tint);
+}
+.ct-user-dashboard .cw-passage::after {
+  content: ""; position: absolute; inset: 10%; border-radius: inherit;
+  background: radial-gradient(circle at 15% 34%, #fff 1%, transparent 2%),
+    radial-gradient(circle at 91% 55%, #fffd 1.3%, transparent 2%),
+    radial-gradient(circle at 74% 14%, #fffe 1.2%, transparent 2%),
+    radial-gradient(circle at 19% 73%, #fffb 1.1%, transparent 2%);
+}
+.ct-user-dashboard .cw-bank {
+  position: absolute; inset: 0; background: var(--cw-bank) center / contain no-repeat;
+}
+.ct-user-dashboard .cw-west { clip-path: inset(0 49.8% 0 0); }
+.ct-user-dashboard .cw-east { clip-path: inset(0 0 0 50%); }
+.ct-user-dashboard .cw-portal img {
+  position: absolute; top: 25%; left: 24%; width: 52%; height: 49%; object-fit: contain;
+  filter: drop-shadow(0 5px 5px #0e143a66);
 }
 .ct-user-dashboard .cw-tag {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; margin-top: -14%;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; margin-top: -7%;
   background: var(--cw-panel); color: var(--cw-text); padding: 8px 12px 8px 17px;
   font-size: 1rem; letter-spacing: -.02em; border-radius: 999px; border: 1px solid var(--cw-line);
   box-shadow: var(--cw-shadow); backdrop-filter: blur(16px);
@@ -151,33 +171,32 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   pointer-events: none; opacity: 0;
 }
 .ct-user-dashboard .cw-stage[data-open="true"] .cw-horizon { transform: scale(1.13); }
-.ct-user-dashboard .cw-stage[data-open="true"] .cw-mist { transform: scale(1.62); }
-.ct-user-dashboard .cw-stage[data-open="true"] :is([data-entry="head"] [data-part="head"],[data-entry="body"] [data-part="body"],[data-entry="extras"] [data-part="extras"]) .cw-west { transform: translateX(-115px); }
-.ct-user-dashboard .cw-stage[data-open="true"] :is([data-entry="head"] [data-part="head"],[data-entry="body"] [data-part="body"],[data-entry="extras"] [data-part="extras"]) .cw-east { transform: translateX(115px); }
+.ct-user-dashboard .cw-stage[data-open="true"] :is([data-entry="head"] [data-part="head"],
+  [data-entry="body"] [data-part="body"],[data-entry="extras"] [data-part="extras"]) {
+  --cw-travel: 35%;
+  --cw-zoom: 1.65;
+}
+.ct-user-dashboard .cw-west { transform: translateX(calc(-1 * var(--cw-travel, 0%))); }
+.ct-user-dashboard .cw-east { transform: translateX(var(--cw-travel, 0%)); }
+.ct-user-dashboard .cw-passage { transform: scale(var(--cw-zoom, 1)); }
 .ct-user-dashboard .cw-stage[data-open="true"] .cw-door :is(.cw-tag,img) { opacity: 0; }
 
-/* Cloudy and the pedestal share one coordinate system. The transparent frame
-   includes room for tall hats and the balloon on the right. */
+/* The cloud and its contact shadow follow the same anchor as the character.
+   The transparent frame includes headwear and the balloon on the right. */
 .ct-user-dashboard .cw-figure {
-  position: absolute; z-index: 2; left: 50%; top: 88%; width: var(--cw-size); aspect-ratio: 1000 / 920;
+  position: absolute; z-index: 2; left: 50%; top: 83.8%; width: var(--cw-size); aspect-ratio: 1000 / 920;
   transform: translate(-50%, -82.6%); transform-origin: 50% 82.6%; pointer-events: none;
 }
-.ct-user-dashboard .cw-stage[data-open="true"] .cw-figure { left: 24%; top: 80%; transform: translate(-50%, -82.6%) scale(.94); }
-.ct-user-dashboard .cw-plinth {
-  position: absolute; left: 5%; top: 74%; width: 90%; height: 18%; border-radius: 50%;
-  background: linear-gradient(90deg, var(--cw-silver), var(--cw-rim) 9%, var(--cw-shade) 28%, var(--cw-edge) 58%, var(--cw-silver) 84%, var(--cw-rim) 98%);
-  box-shadow: 0 2px 1px #fff8, 0 6px 6px #24304a30, 0 18px 24px #151b3338;
+.ct-user-dashboard .cw-stage[data-open="true"] .cw-figure { left: 24%; top: 79%; transform: translate(-50%, -82.6%) scale(.94); }
+.ct-user-dashboard .cw-island {
+  position: absolute; left: 50%; top: 82.6%; width: 100%; aspect-ratio: 7 / 2;
+  transform: translate(-50%, -46%);
+  background: var(--cw-island) center / contain no-repeat;
+  filter: drop-shadow(0 10px 12px #16224c30);
 }
-.ct-user-dashboard .cw-plinth::before {
-  content: ""; position: absolute; inset: -9% 0 15%; border: 2px solid var(--cw-rim); border-radius: inherit;
-  background: linear-gradient(151deg, #fff5 0 20%, transparent 20% 39%, #fff3 39% 45%, transparent 45%),
-    radial-gradient(closest-side, color-mix(in srgb, var(--cw-pane) 65%, transparent), var(--cw-edge) 95%, white);
-  backdrop-filter: blur(7px);
-  box-shadow: inset 0 -3px 4px #fff9, 0 3px 6px #2b456b47;
-}
-.ct-user-dashboard .cw-plinth span {
-  position: absolute; width: 80%; height: 85%; left: 10%; top: -12%; border-radius: 50%;
-  background: radial-gradient(closest-side, #111a3d70, transparent 94%);
+.ct-user-dashboard .cw-island::after {
+  content: ""; position: absolute; inset: 24% 14% 30%;
+  background: radial-gradient(closest-side, var(--cw-shadow-ink), transparent);
 }
 .ct-user-dashboard .cw-doll, .ct-user-dashboard .cw-sway, .ct-user-dashboard .cw-face, .ct-user-dashboard :is(.cw-doll,.cw-portrait) img {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -222,7 +241,7 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   border: 1px solid var(--cw-line);
 }
 .ct-user-dashboard .cw-stage .cw-item[aria-pressed="true"] { border-color: var(--cw-accent); box-shadow: inset 0 0 0 1px var(--cw-accent); }
-.ct-user-dashboard .cw-product { position: relative; width: 100%; display: grid; place-items: center; color: var(--cw-muted); }
+.ct-user-dashboard .cw-product { position: relative; width: 100%; min-height: 48px; display: grid; place-items: center; color: var(--cw-muted); }
 .ct-user-dashboard .cw-product::before {
   content: ""; position: absolute; bottom: 2%; width: 75%; height: 20%; border-radius: 50%;
   background: radial-gradient(closest-side, #111b3026, transparent);
@@ -233,13 +252,26 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   background: var(--cw-accent); color: var(--cw-accent-ink); border-radius: 50%;
 }
 .ct-user-dashboard .cw-tray {
-  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--cw-base); padding: 18px clamp(16px,2.4cqi,32px); border-top: 1px solid var(--cw-line);
+  --cw-inset: clamp(12px, 2cqi, 24px);
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  max-width: 62rem; margin: 0 max(var(--cw-inset), (100% - 62rem) / 2) var(--cw-inset);
+  padding: 14px 16px; background: var(--cw-panel); border: 1px solid var(--cw-line);
+  border-radius: 26px; backdrop-filter: blur(26px); box-shadow: var(--cw-shadow);
 }
+.ct-user-dashboard .cw-look { display: flex; gap: 12px; min-width: 0; align-items: center; }
+.ct-user-dashboard .cw-stage .cw-info { background: transparent; color: var(--cw-muted); border: none; box-shadow: none; }
 .ct-user-dashboard .cw-status { display: grid; gap: 2px; font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
 .ct-user-dashboard .cw-status strong { font-weight: 620; letter-spacing: -.018em; }
 .ct-user-dashboard .cw-status span { font-size: .875rem; color: var(--cw-muted); text-wrap: pretty; }
 .ct-user-dashboard .cw-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.ct-user-dashboard .cw-credits { display: grid; gap: 18px; }
+.ct-user-dashboard .cw-credits section { border-bottom: 1px solid var(--cw-line); padding-bottom: 8px; }
+.ct-user-dashboard .cw-credits h3 { font-weight: 620; font-size: 1rem; letter-spacing: -.02em; }
+.ct-user-dashboard .cw-credits a {
+  color: var(--cw-accent); text-decoration: underline; text-underline-offset: .2em;
+  display: inline-flex; align-items: center; min-height: 44px; padding-block: 6px; border-radius: 6px;
+}
 
 /* An account-local library in a native modal dialog, with the full outfit
    visible before saving or sharing and an explicit deletion confirmation. */
@@ -303,21 +335,22 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 /* On a phone the three controls stay reachable without swiping. A swipe
    centres the next door or moves between sections during the fitting. */
 @container wardrobe (max-width: 720px) {
+  .ct-user-dashboard .cw-stage :is(.cw-scene,.cw-sky) { --cw-room: clamp(454px, 109cqi, 554px); }
   .ct-user-dashboard .cw-scene {
-    /* Leave the balloon and the small jump clear of the tool strip. */
-    --cw-room: clamp(440px, 106cqi, 540px);
-    --cw-size: min(94cqi, calc(var(--cw-room) * .625));
+    /* Clear the tool strip above and leave space for the cloud below. */
+    --cw-size: min(96cqi, calc(var(--cw-room) * .604));
     --cw-pad: clamp(9px, 3cqi, 16px);
     height: auto; padding-top: var(--cw-room);
   }
-  .ct-user-dashboard .cw-figure { top: calc(var(--cw-room) * .59); }
+  .ct-user-dashboard .cw-figure { top: calc(var(--cw-room) * .578); }
   .ct-user-dashboard .cw-portals { bottom: auto; height: var(--cw-room); }
-  .ct-user-dashboard .cw-door[data-part] { width: min(28cqi, calc(var(--cw-room) * .24)); top: 71%; }
-  .ct-user-dashboard .cw-door[data-position="-1"] { left: 17%; }
-  .ct-user-dashboard .cw-door[data-position="1"] { left: 83%; }
-  .ct-user-dashboard .cw-door[data-position="0"] { z-index: 2; left: 50%; top: 66%; width: min(33cqi, calc(var(--cw-room) * .293)); }
+  .ct-user-dashboard .cw-door[data-part] { width: min(29.5cqi, calc(var(--cw-room) * .256)); top: 71%; }
+  .ct-user-dashboard .cw-door[data-position="-1"] { left: 16.8%; }
+  .ct-user-dashboard .cw-door[data-position="1"] { left: 83.2%; }
+  .ct-user-dashboard .cw-door[data-position="0"] { z-index: 2; left: 50%; top: 69%; width: min(33cqi, calc(var(--cw-room) * .303)); }
   .ct-user-dashboard .cw-tag { margin-top: -6px; padding: 6px 9px; font-size: .875rem; gap: 1px; }
-  .ct-user-dashboard .cw-stage[data-open="true"] .cw-scene { padding-top: calc(var(--cw-room) * .61); }
+  .ct-user-dashboard .cw-stage[data-open="true"] .cw-scene { padding-top: calc(var(--cw-room) * .628); }
+  .ct-user-dashboard .cw-stage[data-open="false"] .cw-scene { padding-bottom: max(0px, 3rem - 48px); }
   .ct-user-dashboard .cw-stage[data-open="true"] .cw-figure { top: calc(var(--cw-room) * .536); left: 50%; transform: translate(-50%, -82.6%) scale(.78); }
   .ct-user-dashboard .cw-stage[data-open="true"] .cw-inside {
     position: relative; inset: auto; padding: 10px clamp(8px,2.4cqi,14px) 14px; border-radius: 22px 22px 0 0;
@@ -329,8 +362,11 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   .ct-user-dashboard .cw-stage .cw-sections button { font-size: .875rem; }
   .ct-user-dashboard .cw-stage .cw-item { padding: 5px 3px 7px; border-radius: 14px; font-size: .8125rem; }
   .ct-user-dashboard .cw-check { top: 4px; right: 4px; width: 18px; height: 18px; }
-  .ct-user-dashboard .cw-tray { flex-direction: column; align-items: stretch; padding: 14px clamp(12px,4cqi,22px) 16px; }
-  .ct-user-dashboard .cw-status { text-align: center; }
+  .ct-user-dashboard .cw-tray { --cw-inset: clamp(8px,2.4cqi,16px); flex-direction: column; align-items: stretch; gap: 12px; padding: 12px; border-radius: 22px; }
+  .ct-user-dashboard .cw-look { gap: 6px; }
+  .ct-user-dashboard .cw-status { flex: 1; text-align: left; }
+  .ct-user-dashboard .cw-stage[data-open="true"] .cw-tray { margin: 0; border: 0; border-radius: 0; background: var(--cw-base); }
+  .ct-user-dashboard .cw-stage[data-open="true"] .cw-inside { background: var(--cw-base); }
   .ct-user-dashboard .cw-actions { justify-content: center; gap: 6px; }
   .ct-user-dashboard .cw-actions .cw-button { flex: 1 1 auto; padding-inline: 12px; }
 }
@@ -341,16 +377,21 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   .ct-user-dashboard .cw-tag svg { display: none; }
   .ct-user-dashboard .cw-stage .cw-sections { padding-inline: 0; }
 }
+/* Reserve space for all three tools when the available width or type size
+   changes. The library and back buttons retain their accessible names. */
+@container wardrobe (max-width: calc(190px + 8rem)) {
+  .ct-user-dashboard .cw-stage .cw-bar > .cw-button { width: 44px; height: 44px; padding: 0; }
+  .ct-user-dashboard .cw-bar > .cw-button span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+  }
+}
 @container wardrobe (max-width: 322px) {
-  .ct-user-dashboard .cw-bar .cw-library svg { display: none; }
   .ct-user-dashboard .cw-stage .cw-sections { gap: 7px; }
   .ct-user-dashboard .cw-head { gap: 0 2px; }
   .ct-user-dashboard .cw-stage .cw-item { font-size: .8125rem; hyphens: auto; }
   .ct-user-dashboard .cw-stage .cw-actions:has(.cw-icon) .cw-button { padding-inline: 7px; }
 }
 @container wardrobe (max-width: 274px) {
-  .ct-user-dashboard .cw-stage .cw-bar { flex-wrap: wrap; justify-content: center; }
-  .ct-user-dashboard .cw-bar > .cw-button { flex-grow: 1; }
   .ct-user-dashboard .cw-stage .cw-actions .cw-primary { flex-basis: 100%; }
   .ct-user-dashboard .cw-stage .cw-rack { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: minmax(98px,auto); }
 }
@@ -369,9 +410,9 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 .ct-user-dashboard .cw-stage[data-animate="true"] button:enabled:active { scale: .97; }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-door { transition: left .38s var(--cw-ease), top .38s var(--cw-ease), width .38s var(--cw-ease), scale .2s ease; }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-portals { transition: transform .68s var(--cw-ease), opacity .26s ease .18s; }
-.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-west,.cw-east) { transition: transform .42s var(--cw-ease); }
-.ct-user-dashboard .cw-stage[data-animate="true"] .cw-arch img, .ct-user-dashboard .cw-stage[data-animate="true"] .cw-tag { transition: opacity .16s ease; }
-.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-horizon,.cw-mist) { transition: transform .88s var(--cw-ease); }
+.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-bank,.cw-passage) { transition: transform .42s var(--cw-ease); }
+.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-portal img,.cw-tag) { transition: opacity .16s ease, transform .32s var(--cw-ease); }
+.ct-user-dashboard .cw-stage[data-animate="true"] .cw-horizon { transition: transform .88s var(--cw-ease); }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-figure {
   transition: left .66s var(--cw-ease), top .66s var(--cw-ease), transform .66s var(--cw-ease);
 }
@@ -383,24 +424,27 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
   transform: translate(calc(var(--look-x,0) * 1.1%),calc(var(--look-y,0) * 1%)); transition: transform .18s ease-out;
 }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-horizon::before { animation: cw-distant 68s ease-in-out alternate infinite; }
-.ct-user-dashboard .cw-stage[data-animate="true"] .cw-mist::before { animation: cw-drift 29s ease-in-out alternate infinite; }
-.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-gallery[open],.cw-check,.cw-rack) { animation: cw-enter .28s var(--cw-ease) both; }
+.ct-user-dashboard .cw-stage:has(.cw-gallery[open]) .cw-horizon::before,
+.ct-user-dashboard .cw-stage:has(.cw-gallery[open]) .cw-sway { animation-play-state: paused; }
+.ct-user-dashboard .cw-stage[data-animate="true"] :is(.cw-check,.cw-rack) { animation: cw-enter .28s var(--cw-ease) both; }
+.ct-user-dashboard .cw-stage[data-animate="true"] .cw-gallery[open] { animation: cw-sheet-in .28s var(--cw-ease) both; }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-gallery[open]::backdrop { animation: cw-veil .24s ease both; }
 .ct-user-dashboard .cw-stage[data-animate="true"] .cw-product img { transition: transform .25s var(--cw-ease); }
 @media (hover: hover) {
   .ct-user-dashboard .cw-stage[data-animate="true"] .cw-door:hover { scale: 1.03; }
+  .ct-user-dashboard .cw-stage[data-animate="true"] .cw-door:hover img { transform: translateY(-5%) scale(1.05); }
   .ct-user-dashboard .cw-stage[data-animate="true"] .cw-item:hover img { transform: translateY(-2%) scale(1.06); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .ct-user-dashboard .cw-stage[data-theme-fixed] { --cw-panel: var(--cw-base); --cw-control: var(--cw-tile); --cw-line: var(--cw-muted); }
+  html .ct-user-dashboard .cw-stage[data-theme-fixed] { --cw-panel: var(--cw-base); --cw-control: var(--cw-tile); --cw-line: var(--cw-muted); }
 }
 @media (forced-colors: active) {
   .ct-user-dashboard .cw-stage :is(button,input) { border: 1px solid ButtonText; }
   .ct-user-dashboard .cw-stage :is(.cw-primary,[aria-pressed="true"]) { outline: 2px solid Highlight; outline-offset: -3px; }
 }
-@keyframes cw-distant { from { transform: translateX(4%); } to { transform: translateX(-4%); } }
-@keyframes cw-drift { from { transform: translateX(-9%) scaleX(-1); } to { transform: translateX(9%) scaleX(-1); } }
+@keyframes cw-distant { from { transform: translateX(2.9%); } to { transform: translateX(-2.9%); } }
 @keyframes cw-hover { 50% { transform: translateY(-1.6%); } }
 @keyframes cw-cheer { 35% { transform: translateY(-3.2%) rotate(-2deg); } 70% { transform: rotate(1deg); } }
 @keyframes cw-enter { from { transform: translateY(12px) scale(.975); opacity: 0; } }
+@keyframes cw-sheet-in { from { transform: translateY(12px); opacity: 0; } }
 @keyframes cw-veil { from { opacity: 0; } }
