@@ -43,6 +43,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "design-owner-larger-images",
+    label: "Channel Log · Design uploads",
+    summary: "The CloudTIX owner can select larger images for the server bot profile.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_bot}} Larger design uploads" },
+      { type: "text", text: "The CloudTIX owner can now select a PNG, JPEG, GIF or WebP of up to 50 MB for the bot's server logo or banner. Other accounts keep the 8 MB limit. Discord may still reject an image when applying the profile." },
+    ],
+  },
+  {
     id: "custom-bot-rebuilt",
     label: "Channel Log · Custom bots rebuilt",
     summary: "Your own bot runs the server. A new setup checks everything before it switches.",

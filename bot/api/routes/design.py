@@ -33,9 +33,11 @@ from __future__ import annotations
 import base64
 import binascii
 import asyncio
+import re
+import time
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot
@@ -47,6 +49,28 @@ if TYPE_CHECKING:
     from core.universitybot import universitybot
 
 router = APIRouter()
+
+LARGE_IMAGE_ACTOR = "1033826242270609449"
+LARGE_IMAGE_BYTES = 50 * 1024 * 1024
+CHUNK_BYTES = 2304 * 1024
+_uploads: dict[str, dict] = {}
+
+
+def _image_limit(actor: str) -> int:
+    return LARGE_IMAGE_BYTES if actor == LARGE_IMAGE_ACTOR else store.MAX_IMAGE_BYTES
+
+
+def _expire_uploads() -> None:
+    now = time.monotonic()
+    for key in list(_uploads):
+        if _uploads[key]["expires"] < now:
+            del _uploads[key]
+
+
+def _expire_one(upload_id: str, expires: float) -> None:
+    upload = _uploads.get(upload_id)
+    if upload and upload["expires"] == expires and time.monotonic() >= expires:
+        _uploads.pop(upload_id, None)
 
 
 async def _db():
@@ -237,7 +261,7 @@ async def _antwort(db, guild, record: dict, user_id: str, current: dict | None =
         "limits": {
             "nickname": store.MAX_NICK,
             "bio": store.MAX_BIO,
-            "image_bytes": store.MAX_IMAGE_BYTES,
+            "image_bytes": _image_limit(user_id),
             "types": list(store.ERLAUBTE_TYPEN),
         },
         "guild_name": getattr(guild, "name", ""),
@@ -379,9 +403,57 @@ async def get_design(
     return await _antwort(db, guild, record, actor)
 
 
+@router.post("/{guild_id}/image-chunk", summary="Designbild übertragen")
+async def upload_image_chunk(guild_id: int, data: dict, request: Request, bot: "universitybot" = Depends(get_bot)):
+    actor = str(data.get("actor") or "")
+    claim = getattr(request.state, "trusted_actor", None) or {}
+    if actor != LARGE_IMAGE_ACTOR or claim.get("service") != "bff" or claim.get("actor") != actor:
+        raise HTTPException(403, "Upload nicht erlaubt.")
+    guild = _guild_or_404(bot, guild_id)
+    db = await _db()
+    if not feature_gates.has_premium_access(guild_id, actor, configure=True) or not await store.may_edit(db, guild, actor):
+        raise HTTPException(403, "Upload nicht erlaubt.")
+    upload_id, field = data.get("upload_id"), data.get("field")
+    index, total, typ, encoded = data.get("index"), data.get("size"), data.get("type"), data.get("chunk")
+    if (not isinstance(upload_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", upload_id)
+            or field not in ("avatar", "banner") or type(index) is not int or index < 0
+            or type(total) is not int or not 0 < total <= LARGE_IMAGE_BYTES
+            or typ not in store.ERLAUBTE_TYPEN or not isinstance(encoded, str)
+            or len(encoded) > (CHUNK_BYTES * 4 // 3 + 4)):
+        raise HTTPException(400, "Ungültiger Upload.")
+    try:
+        chunk = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(400, "Bild unlesbar.")
+    if not chunk or len(chunk) > CHUNK_BYTES:
+        raise HTTPException(400, "Ungültiger Bildteil.")
+    _expire_uploads()
+    upload = _uploads.get(upload_id)
+    if upload is None:
+        if index == 0:
+            for old_id in list(_uploads):
+                old = _uploads[old_id]
+                if old["actor"] == actor and old["guild"] == guild_id and old["field"] == field:
+                    del _uploads[old_id]
+        if index != 0 or len(_uploads) >= 2:
+            raise HTTPException(409, "Upload abgelaufen oder belegt. Bitte erneut versuchen.")
+        upload = {"actor": actor, "guild": guild_id, "field": field, "type": typ,
+                  "total": total, "index": 0, "bytes": bytearray(), "expires": 0}
+        _uploads[upload_id] = upload
+    if (upload["actor"] != actor or upload["guild"] != guild_id or upload["field"] != field
+            or upload["type"] != typ or upload["total"] != total or upload["index"] != index
+            or len(upload["bytes"]) + len(chunk) > total):
+        raise HTTPException(400, "Ungültige Upload-Reihenfolge.")
+    upload["bytes"].extend(chunk)
+    upload["index"] += 1
+    upload["expires"] = time.monotonic() + 600
+    asyncio.get_running_loop().call_later(601, _expire_one, upload_id, upload["expires"])
+    return {"complete": len(upload["bytes"]) == total}
+
+
 @router.post("/{guild_id}", summary="Design ändern")
 async def save_design(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
+    guild_id: int, data: dict, request: Request, bot: "universitybot" = Depends(get_bot)
 ):
     """Serverprofil und seine Vorschauwerte aktualisieren.
 
@@ -468,7 +540,18 @@ async def save_design(
             aenderungen[ziel] = None
             felder[f"{schluessel}_url"] = None
         else:
-            aenderungen[ziel] = _bild_daten(str(roh), schluessel)
+            if isinstance(roh, dict) and set(roh) == {"upload_id"}:
+                _expire_uploads()
+                upload = _uploads.get(roh["upload_id"]) if isinstance(roh["upload_id"], str) else None
+                claim = getattr(request.state, "trusted_actor", None) or {}
+                if (actor != LARGE_IMAGE_ACTOR or claim.get("service") != "bff" or claim.get("actor") != actor
+                        or not upload or upload["actor"] != actor
+                        or upload["guild"] != guild_id or upload["field"] != schluessel
+                        or len(upload["bytes"]) != upload["total"]):
+                    raise HTTPException(400, "Bild-Upload fehlt oder ist abgelaufen.")
+                aenderungen[ziel] = bytes(upload["bytes"])
+            else:
+                aenderungen[ziel] = _bild_daten(str(roh), schluessel)
             # Die Adresse steht erst nach dem Setzen fest -- Discord
             # vergibt sie. Deshalb wird sie unten nachgetragen.
             felder[f"{schluessel}_url"] = None
@@ -492,6 +575,11 @@ async def save_design(
             status_code=400,
             detail=f"Discord hat abgelehnt: {exc.text or exc}",
         ) from exc
+
+    for field in ("avatar", "banner"):
+        value = data.get(field)
+        if isinstance(value, dict) and isinstance(value.get("upload_id"), str):
+            _uploads.pop(value["upload_id"], None)
 
     # Jetzt stehen die Adressen fest.
     frisch = _aktuelles_aussehen(guild, edited)

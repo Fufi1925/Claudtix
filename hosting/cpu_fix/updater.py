@@ -14,6 +14,7 @@ CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
 CPU_FILES = {
 'bot/api/routes/custom_bots.py',
+'bot/api/routes/design.py',
 'bot/api/routes/music_bots.py',
 'bot/utils/music_bots.py',
 'bot/utils/music_bot_runtime.py',

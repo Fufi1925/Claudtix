@@ -1,4 +1,11 @@
 [
+["Upload nicht erlaubt.", "Upload not permitted."],
+["Ungültiger Upload.", "Invalid upload."],
+["Bild unlesbar.", "The image cannot be read."],
+["Ungültiger Bildteil.", "Invalid image part."],
+["Upload abgelaufen oder belegt. Bitte erneut versuchen.", "The upload expired or is busy. Please try again."],
+["Ungültige Upload-Reihenfolge.", "Invalid upload order."],
+["Bild-Upload fehlt oder ist abgelaufen.", "The image upload is missing or has expired."],
 ["0 bedeutet dauerhaft.", "0 means permanent."],
 ["1 bis 1.000.000 pro Gutschrift.", "1 to 1,000,000 per credit."],
 ["1 bis 1000 Einlösungen.", "1 to 1000 redemptions."],

@@ -186,6 +186,7 @@
 - Löschen: Freischaltung zurücknehmen
 - Ausführen: Zurück auf das Portal-Profil
 - Lesen: Design dieses Servers
+- Ausführen: Designbild übertragen
 - Ausführen: Design ändern
 
 ## Schnittstelle: diagnose

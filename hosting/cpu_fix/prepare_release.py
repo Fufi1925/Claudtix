@@ -10,6 +10,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 FILES=['bot/cogs/commands/anti_unwl.py',
+ 'bot/api/routes/design.py',
  'bot/api/routes/custom_bots.py',
  'bot/api/routes/music_bots.py',
  'bot/utils/music_bots.py',
