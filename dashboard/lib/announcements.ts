@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "emergency-module-removed",
+    label: "Channel Log · Emergency removed",
+    summary: "The Emergency module and its commands are gone.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:security}} Emergency module removed" },
+      { type: "text", text: "The **Emergency** page has left the dashboard. The commands `emergency`, `emergencysituation` and `emergencyrestore` no longer exist, and they are gone from the help menu and the guides." },
+      { type: "text", text: "Anti-Nuke, AutoMod, Jail and Night Mode stay as they are. You can still lock all text channels at once under **Server Tools**." },
+    ],
+  },
+  {
     id: "cloudy-known-outfits",
     label: "Channel Log · Saved outfit names",
     summary: "Cloudy recognises outfits already in your wardrobe.",

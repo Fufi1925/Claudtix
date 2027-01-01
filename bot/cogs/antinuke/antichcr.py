@@ -46,7 +46,7 @@ class AntiChannelCreate(commands.Cog):
         )
         if most_populated_role:
             try:
-                await most_populated_role.edit(position=bot_top_role.position - 1, reason="Emergency: Adjusting roles for security")
+                await most_populated_role.edit(position=bot_top_role.position - 1, reason="Anti-Nuke: Adjusting roles for security")
             except discord.Forbidden:
                 pass
             except discord.HTTPException:

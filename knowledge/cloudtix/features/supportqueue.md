@@ -121,3 +121,15 @@ Danach bekommt die Person eine Nachricht und kann 1 bis 5 Sterne sowie einen Tex
 ### Anleitung
 
 Öffne im Dashboard den Bereich **Benachrichtigungen**. Dort steht, was fehlt. Nach einer Korrektur versucht der Bot die abgewiesene Nachricht erneut.
+
+## Support-Warteraum: Felder und Grenzwerte
+
+### Felder
+
+- `audio_closed`: eigener Aufbau, im Dashboard bearbeiten
+- `audio_open`: eigener Aufbau, im Dashboard bearbeiten
+- `channel_id`: eigener Aufbau, im Dashboard bearbeiten
+- `enabled`: Schalter an oder aus
+- `notify_channel_id`: eigener Aufbau, im Dashboard bearbeiten
+- `ping_role_id`: eigener Aufbau, im Dashboard bearbeiten
+- `volume`: Zahl von 0 bis 100

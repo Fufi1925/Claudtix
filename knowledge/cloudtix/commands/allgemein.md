@@ -28,7 +28,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `check_id` (Pflicht)
+- `check_id` (Pflicht): ID of the activity check
 
 ### Dashboard-Navigationspfad
 
@@ -78,7 +78,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `check_id` (Pflicht)
+- `check_id` (Pflicht): ID of the activity check
 
 ### Dashboard-Navigationspfad
 
@@ -176,7 +176,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `check_id` (Pflicht)
+- `check_id` (Pflicht): ID of the activity check
 
 ### Dashboard-Navigationspfad
 
@@ -276,7 +276,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `reason` (freiwillig)
+- `reason` (freiwillig): Reason
 
 ### Dashboard-Navigationspfad
 
@@ -621,9 +621,9 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `server_id` (Pflicht)
-- `case_id` (Pflicht)
-- `reason` (Pflicht)
+- `server_id` (Pflicht): ID of the server
+- `case_id` (Pflicht): ID of the case
+- `reason` (Pflicht): Why should the decision be reviewed?
 
 ### Dashboard-Navigationspfad
 
@@ -674,7 +674,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -823,7 +823,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -970,7 +970,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 
@@ -1020,7 +1020,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `text` (Pflicht)
+- `text` (Pflicht): Your message
 
 ### Dashboard-Navigationspfad
 
@@ -1070,9 +1070,9 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
-- `enabled` (freiwillig)
-- `confirm_deletion` (freiwillig)
+- `channel` (freiwillig): The channel
+- `enabled` (freiwillig): Turn on or off
+- `confirm_deletion` (freiwillig): Confirm the deletion
 
 ### Dashboard-Navigationspfad
 
@@ -2008,7 +2008,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `role` (Pflicht)
+- `role` (Pflicht): The role
 
 ### Dashboard-Navigationspfad
 
@@ -2136,7 +2136,7 @@ Kein eigener Bereich im Dashboard.
 
 ### Beschreibung
 
-List of All Admins of a server
+List all moderators in the server
 
 ### Funktionsweise
 
@@ -2654,7 +2654,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `message` (Pflicht)
+- `message` (Pflicht): The poll question
 
 ### Dashboard-Navigationspfad
 
@@ -2757,7 +2757,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `bug` (Pflicht)
+- `bug` (Pflicht): Describe the error
 
 ### Dashboard-Navigationspfad
 
@@ -2859,7 +2859,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `role` (Pflicht)
+- `role` (Pflicht): The role
 
 ### Dashboard-Navigationspfad
 
@@ -3012,7 +3012,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -3204,7 +3204,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `role` (freiwillig)
+- `role` (freiwillig): The role
 
 ### Dashboard-Navigationspfad
 
@@ -3348,7 +3348,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -3396,7 +3396,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -3537,7 +3537,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `booking_id` (Pflicht)
+- `booking_id` (Pflicht): ID of the booking
 
 ### Dashboard-Navigationspfad
 
@@ -3633,7 +3633,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `exchange_id` (Pflicht)
+- `exchange_id` (Pflicht): ID of the exchange request
 
 ### Dashboard-Navigationspfad
 
@@ -3682,7 +3682,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `handover_id` (Pflicht)
+- `handover_id` (Pflicht): ID of the handover
 
 ### Dashboard-Navigationspfad
 
@@ -3731,7 +3731,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `booking_id` (Pflicht)
+- `booking_id` (Pflicht): ID of the booking
 
 ### Dashboard-Navigationspfad
 
@@ -3780,8 +3780,8 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `note` (Pflicht)
-- `cases` (freiwillig)
+- `note` (Pflicht): Note for the next shift
+- `cases` (freiwillig): Open cases to hand over
 
 ### Dashboard-Navigationspfad
 
@@ -3877,9 +3877,9 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `session_id` (Pflicht)
-- `note` (Pflicht)
-- `cases` (freiwillig)
+- `session_id` (Pflicht): ID of the shift
+- `note` (Pflicht): Note for the next shift
+- `cases` (freiwillig): Open cases to hand over
 
 ### Dashboard-Navigationspfad
 
@@ -3928,7 +3928,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `booking_id` (Pflicht)
+- `booking_id` (Pflicht): ID of the booking
 
 ### Dashboard-Navigationspfad
 
@@ -4025,9 +4025,9 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `abteilung` (Pflicht): Die Rolle der zuständigen Abteilung
-- `aufgabe` (Pflicht): Was soll erledigt werden?
-- `titel` (freiwillig): Optionaler Titel für die Aufgabenkarte
+- `abteilung` (Pflicht): The role of the responsible department
+- `aufgabe` (Pflicht): What needs to be done?
+- `titel` (freiwillig): Optional title for the task card
 
 ### Dashboard-Navigationspfad
 
@@ -4221,7 +4221,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `member` (freiwillig)
+- `member` (freiwillig): The server member
 
 ### Dashboard-Navigationspfad
 
@@ -4318,7 +4318,7 @@ Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
-- `channel` (freiwillig)
+- `channel` (freiwillig): The channel
 
 ### Dashboard-Navigationspfad
 

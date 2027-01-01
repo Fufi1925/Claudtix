@@ -121,11 +121,6 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Plane Änderungen mit der KI und prüfe sie, bevor du sie übernimmst.",
     "Plan changes with AI and review them before applying them.",
   ],
-  "emergency": [
-    "Notfallmodus",
-    "Bereite Schutzmaßnahmen vor, die du bei einem Angriff aktivieren kannst.",
-    "Prepare safeguards you can activate during an attack.",
-  ],
   "admin-dashboard": [
     "Server-Verwaltung",
     "Verwalte Mitglieder und Kanäle und prüfe Aktionen auf diesem Server.",

@@ -6,21 +6,21 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-5a8ff982` |
-| Einträge | 1814 |
-| Zeilen Markdown | 50470 |
+| Version | `2027.01.01-72e23507` |
+| Einträge | 1799 |
+| Zeilen Markdown | 49685 |
 | Zu prüfen | 6 |
 
 ## Inhalt
 
 | Art | Anzahl |
 |---|---:|
-| Bereiche mit vollständiger Anleitung | 73 |
-| Abschnitte aus der Dokumentation | 66 |
-| Einstellungsgruppen | 31 |
-| Oberflächen mit Beschriftungen | 73 |
-| Fehlermeldungen | 1007 |
-| Befehle | 495 |
+| Bereiche mit vollständiger Anleitung | 72 |
+| Abschnitte aus der Dokumentation | 65 |
+| Einstellungsgruppen | 33 |
+| Oberflächen mit Beschriftungen | 72 |
+| Fehlermeldungen | 1006 |
+| Befehle | 482 |
 | Allgemeine Discord-Themen | 27 |
 | Schnittstellenbereiche (nur Team) | 42 |
 
@@ -79,7 +79,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Dashboard-Zugriff: Beschriftungen im Dashboard](cloudtix/dashboard/dashboard-access.md)
 - [Bot-Design: Beschriftungen im Dashboard](cloudtix/dashboard/design.md)
 - [Discord Kontrolle: Beschriftungen im Dashboard](cloudtix/dashboard/discord-control.md)
-- [Notfall: Beschriftungen im Dashboard](cloudtix/dashboard/emergency.md)
 - [Gewinnspiele: Beschriftungen im Dashboard](cloudtix/dashboard/giveaways.md)
 - [Hilfe: Beschriftungen im Dashboard](cloudtix/dashboard/help.md)
 - [Honeypot: Beschriftungen im Dashboard](cloudtix/dashboard/honeypot.md)
@@ -152,7 +151,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Dashboard-Zugriff](cloudtix/features/dashboard-access.md)
 - [Bot-Design](cloudtix/features/design.md)
 - [Discord Kontrolle](cloudtix/features/discord-control.md)
-- [Notfall](cloudtix/features/emergency.md)
 - [Gewinnspiele](cloudtix/features/giveaways.md)
 - [Hilfe](cloudtix/features/help.md)
 - [Honeypot](cloudtix/features/honeypot.md)
@@ -233,7 +231,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Meldungen: Level-System](cloudtix/troubleshooting/meldungen-level-system.md)
 - [Meldungen: Musik](cloudtix/troubleshooting/meldungen-musik.md)
 - [Meldungen: Nachtmodus](cloudtix/troubleshooting/meldungen-nachtmodus.md)
-- [Meldungen: Notfall](cloudtix/troubleshooting/meldungen-notfall.md)
 - [Meldungen: Partnerschaften](cloudtix/troubleshooting/meldungen-partnerschaften.md)
 - [Meldungen: Premium](cloudtix/troubleshooting/meldungen-premium.md)
 - [Meldungen: Protokolle](cloudtix/troubleshooting/meldungen-protokolle.md)
@@ -263,6 +260,7 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.01-72e23507`: 1799 Einträge, 3 neu, 136 geändert, 18 entfernt
 - `2027.01.01-5a8ff982`: 1814 Einträge, 0 neu, 1136 geändert, 0 entfernt
 - `2027.01.01-692833e8`: 1814 Einträge, 0 neu, 94 geändert, 0 entfernt
 - `2027.01.01-1302f58d`: 1814 Einträge, 0 neu, 45 geändert, 0 entfernt

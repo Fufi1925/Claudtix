@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6a0dd0bbe2346f68c850c4cd31bc61a6732fd906",
+   "at": "1798804847",
+   "subject": "Cloudy erkennt gespeicherte Kombinationen und schützt vor Duplikaten",
+   "body": "```diff\n- Gleiche Kombinationen konnten mehrfach gespeichert werden.\n- Im Hellmodus konnte das Codefeld schwarz erscheinen.\n- Die Wolke unter Cloudy hatte die bisherige Nachtbeleuchtung.\n+ Der vorhandene Name erscheint beim Import und unten im Schrank.\n+ Schrank und Kontospeicher verhindern neue Duplikate. Eigene Looks lassen sich umbenennen.\n+ Das Codefeld bleibt im Hellmodus weiß. Die Nachtwolke erhält gedämpfte Farben und silbernes Licht.\n```\n\nDer Vergleich umfasst die komplette Auswahl pro Konto und läuft beim\nSchreiben innerhalb der Transaktion. Bestehende Einträge bleiben erhalten.\nAnleitung, Channel Log und Browserprüfung ergänzt.\n\nPrüfungen: 79 Dashboardtests, ESLint, TypeScript, Sprachprüfung und\nsechs isolierte Speichertests inklusive paralleler Schreibvorgänge.\nBrowserprüfung mit echtem Speicher im Testkonto für identischen Import,\nNamen, gesperrten Speicherknopf und die Feldfarbe bei Eingabe."
+  },
+  {
    "commit": "a5dcc42e08b7c5491a9e5ac13dfdc0a05b6a1da9",
    "at": "1798804194",
    "subject": "Cloudy: Fotofenster und silberne Wolken im Dunkelmodus",

@@ -56,6 +56,22 @@ class UpdateTests(unittest.TestCase):
         data=out.getvalue();m.cpu_apply_bytes(self.root,data,hashlib.sha256(data).hexdigest())
         self.assertEqual((self.root/voice).read_bytes(),own)
         self.assertEqual((self.root/'bot/utils/firewall.py').read_bytes(),self.after['bot/utils/firewall.py'])
+    def test_removed_module_is_backed_up_and_deleted_unless_edited(self):
+        gone='bot/cogs/commands/emergency.py';old=b'removed module'
+        payload,_=self.payload()
+        source=zipfile.ZipFile(io.BytesIO(payload));manifest=json.loads(source.read('manifest.json'))
+        manifest['removed']={gone:[hashlib.sha256(old).hexdigest()]}
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w') as z:
+            for name in self.after:z.writestr(name,source.read(name))
+            z.writestr('manifest.json',json.dumps(manifest))
+        data=out.getvalue();sha=hashlib.sha256(data).hexdigest()
+        (self.root/gone).write_bytes(old)
+        m.cpu_apply_bytes(self.root,data,sha);m.cpu_apply_bytes(self.root,data,sha)
+        self.assertFalse((self.root/gone).exists())
+        self.assertEqual((self.root/'.cpu-source-backups'/('a'*40)/gone).read_bytes(),old)
+        (self.root/gone).write_bytes(b'own edit');m.cpu_apply_bytes(self.root,data,sha)
+        self.assertEqual((self.root/gone).read_bytes(),b'own edit');self.intact()
     def test_every_unknown_source_is_reported_and_nothing_changes(self):
         payload,sha=self.payload();names=['bot/api/routes/personal_voice.py','bot/utils/firewall.py']
         for name in names:(self.root/name).write_bytes(b'unknown edit')

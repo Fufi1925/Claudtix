@@ -22,7 +22,6 @@ CPU_FILES = {
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',
  'bot/cogs/commands/booster.py',
- 'bot/cogs/commands/emergency.py',
  'bot/cogs/commands/nightmode.py',
  'bot/cogs/commands/partnership.py',
  'bot/cogs/commands/team_update.py',
@@ -352,6 +351,9 @@ CPU_FILES.update(['bot/utils/moderation_notices.py'])
 CPU_FILES.update(['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
                   'bot/utils/self_test_process.py'])
 
+# Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
+CPU_REMOVED = {'bot/cogs/commands/emergency.py'}
+
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024
 
@@ -370,7 +372,7 @@ def cpu_apply_bytes(project, payload, expected):
             if total>12*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
-    if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')
+    if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES or not set(manifest.get('removed',{}))<=CPU_REMOVED:raise ValueError('CPU-Update unvollstaendig.')
     for name,data in files.items():
         if hashlib.sha256(data).hexdigest()!=manifest['files'][name]['after']:raise ValueError('CPU-Quelldatei nicht verifiziert.')
     import re
@@ -392,13 +394,23 @@ def cpu_apply_bytes(project, payload, expected):
         if digest not in allowed:
             unknown.append(name+' ('+(digest[:12] if digest else 'fehlt')+')');continue
         changed.append((name,current))
+    removed=[]
+    for name,known in sorted(manifest.get('removed',{}).items()):
+        target=project/name
+        for parent in [target,*target.parents]:
+            if parent==project.parent:break
+            if parent.is_symlink():raise ValueError('Verknuepfter CPU-Update-Pfad.')
+        if not target.exists():continue
+        current=target.read_bytes()
+        if hashlib.sha256(current).hexdigest() in known:removed.append((name,current))
+        else:print('[CloudTIX CPU] Entferntes Modul mit eigener Aenderung bleibt ungenutzt liegen: '+name,flush=True)
     if unknown:
         raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+', '.join(unknown)+'; keine Dateien geaendert. Aktuelle gepruefte start.py verwenden; eigene Quellaenderungen vorher sichern.')
-    if not changed:return manifest
+    if not changed and not removed:return manifest
     backup=project/'.cpu-source-backups'/manifest['commit']
     if backup.is_symlink() or backup.parent.is_symlink():raise ValueError('Verknuepfter Sicherungsordner.')
     backup.mkdir(parents=True,exist_ok=True)
-    for name,old in changed:
+    for name,old in changed+removed:
         if old is not None:
             target=backup/name
             for parent in [target,*target.parents]:
@@ -415,6 +427,8 @@ def cpu_apply_bytes(project, payload, expected):
             for name,old in changed:
                 target=project/name;target.parent.mkdir(parents=True,exist_ok=True)
                 os.replace(Path(directory)/name,target);applied.append((name,old))
+            for name,old in removed:
+                (project/name).unlink();applied.append((name,old))
         except BaseException:
             for name,old in reversed(applied):
                 target=project/name

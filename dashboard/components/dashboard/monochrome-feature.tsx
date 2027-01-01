@@ -18,7 +18,6 @@ const groups: [string[], string, string, typeof Activity][] = [
     [
       "automod",
       "antinuke",
-      "emergency",
       "jail",
       "nightmode",
       "honeypot",

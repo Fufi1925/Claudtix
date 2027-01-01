@@ -28,14 +28,14 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `user` (Pflicht): Wer zurückgestuft wird
-- `alte_rolle` (Pflicht): Die Rolle, die entfernt wird
-- `neue_rolle` (freiwillig): Die Rolle, die er stattdessen bekommt (optional)
-- `grund` (freiwillig): Warum
-- `unterschrift2` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift3` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift4` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift5` (freiwillig): Weitere Unterschrift (optional)
+- `user` (Pflicht): Who is being demoted
+- `alte_rolle` (Pflicht): The role to be removed
+- `neue_rolle` (freiwillig): The role they will receive instead (optional)
+- `grund` (freiwillig): Reason
+- `unterschrift2` (freiwillig): Additional signature (optional)
+- `unterschrift3` (freiwillig): Additional signature (optional)
+- `unterschrift4` (freiwillig): Additional signature (optional)
+- `unterschrift5` (freiwillig): Additional signature (optional)
 
 ### Dashboard-Navigationspfad
 
@@ -85,13 +85,13 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `user` (Pflicht): Wer ins Team kommt
-- `rolle` (Pflicht): Die Rolle, die er bekommt
-- `grund` (freiwillig): Warum
-- `unterschrift2` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift3` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift4` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift5` (freiwillig): Weitere Unterschrift (optional)
+- `user` (Pflicht): Who is joining the team
+- `rolle` (Pflicht): The role they will receive
+- `grund` (freiwillig): Reason
+- `unterschrift2` (freiwillig): Additional signature (optional)
+- `unterschrift3` (freiwillig): Additional signature (optional)
+- `unterschrift4` (freiwillig): Additional signature (optional)
+- `unterschrift5` (freiwillig): Additional signature (optional)
 
 ### Dashboard-Navigationspfad
 
@@ -141,12 +141,12 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `user` (Pflicht): Wer das Team verlässt
-- `grund` (freiwillig): Warum
-- `unterschrift2` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift3` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift4` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift5` (freiwillig): Weitere Unterschrift (optional)
+- `user` (Pflicht): Who is leaving the team
+- `grund` (freiwillig): Reason
+- `unterschrift2` (freiwillig): Additional signature (optional)
+- `unterschrift3` (freiwillig): Additional signature (optional)
+- `unterschrift4` (freiwillig): Additional signature (optional)
+- `unterschrift5` (freiwillig): Additional signature (optional)
 
 ### Dashboard-Navigationspfad
 
@@ -196,12 +196,12 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `user` (Pflicht): Wer verwarnt wird
-- `grund` (freiwillig): Warum
-- `unterschrift2` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift3` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift4` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift5` (freiwillig): Weitere Unterschrift (optional)
+- `user` (Pflicht): Who is being warned
+- `grund` (freiwillig): Reason
+- `unterschrift2` (freiwillig): Additional signature (optional)
+- `unterschrift3` (freiwillig): Additional signature (optional)
+- `unterschrift4` (freiwillig): Additional signature (optional)
+- `unterschrift5` (freiwillig): Additional signature (optional)
 
 ### Dashboard-Navigationspfad
 
@@ -251,14 +251,14 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `user` (Pflicht): Wer befördert wird
-- `neue_rolle` (Pflicht): Die Rolle, die er bekommt
-- `alte_rolle` (freiwillig): Die Rolle, die entfernt wird (optional)
-- `grund` (freiwillig): Warum
-- `unterschrift2` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift3` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift4` (freiwillig): Weitere Unterschrift (optional)
-- `unterschrift5` (freiwillig): Weitere Unterschrift (optional)
+- `user` (Pflicht): Who is being promoted
+- `neue_rolle` (Pflicht): The role they will receive
+- `alte_rolle` (freiwillig): The role to be removed (optional)
+- `grund` (freiwillig): Reason
+- `unterschrift2` (freiwillig): Additional signature (optional)
+- `unterschrift3` (freiwillig): Additional signature (optional)
+- `unterschrift4` (freiwillig): Additional signature (optional)
+- `unterschrift5` (freiwillig): Additional signature (optional)
 
 ### Dashboard-Navigationspfad
 

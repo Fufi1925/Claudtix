@@ -789,7 +789,6 @@ SETTINGS_DEFAULTS = {
 }
 
 ADMIN_DASHBOARD_DEFAULTS = {
-    "emergency_lockdown": False,
     "anti_raid_watch": True,
     "auto_role_audit": True,
     "permission_scan": True,
@@ -1100,7 +1099,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("honeypot", "Honeypot", "honeypot.db", "honeypot", "enabled = 1", "honeypot"),
         ("verification", "Verifizierung", "verification.db", "verification_config", "enabled = 1", "verification"),
         ("userpull", "User Pull", "verification.db", "verification_config", "user_pull_enabled = 1", "verification/pull"),
-        ("emergency", "Notfall", "emergency.db", "emergency_roles", "", "emergency"),
         ("jail", "Jail", "jail.db", "jail_settings", "", "jail"),
         ("nightmode", "Nachtmodus", "nightmode.db", "Nightmode", "", "nightmode"),
 

@@ -189,7 +189,6 @@ def module_databases() -> list[tuple[str, str]]:
         ("No Prefix", "db/np.db"),
         ("Auto-Reaktion", "db/autoreact.db"),
         ("Autoresponder", "db/autoresponder.db"),
-        ("Notfall", "db/emergency.db"),
         ("Warnungen", "db/warn.db"),
     ]
     return entries

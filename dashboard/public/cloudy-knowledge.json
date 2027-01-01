@@ -236,16 +236,6 @@
     "keywords": ["honeypot", "dont sent here", "d0nt s3nt h3r3", "honeypot ban", "rückkehr link"]
   },
   {
-    "id": "emergency",
-    "title": ["Notfallmodus", "Emergency Mode"],
-    "path": "/dashboard/guild/{guildId}/emergency",
-    "text": [
-      "Hier richtest du Notfallmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Emergency Mode for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
-    ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/emergency/page.tsx"
-  },
-  {
     "id": "jail",
     "title": ["Jail", "Jail"],
     "path": "/dashboard/guild/{guildId}/jail",

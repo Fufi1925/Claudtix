@@ -46,9 +46,8 @@ Jede Nachricht hat ein animiertes Banner in der Sprache des Mitglieds. Rot steht
 
 Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.
 
-## Notfall, Jail und mehr
+## Jail und mehr
 
-- **Notfall** sperrt den Server in einem Schritt und nimmt die Sperre später zurück.
 - **Jail** isoliert ein Mitglied, statt es zu entfernen.
 - **Nachtmodus** schließt Kanäle zu festen Zeiten.
 - **Einsprüche** nimmt Beschwerden gegen Strafen entgegen.

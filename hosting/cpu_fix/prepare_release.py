@@ -19,7 +19,6 @@ FILES=['bot/cogs/commands/anti_unwl.py',
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',
  'bot/cogs/commands/booster.py',
- 'bot/cogs/commands/emergency.py',
  'bot/cogs/commands/nightmode.py',
  'bot/cogs/commands/partnership.py',
  'bot/cogs/commands/team_update.py',
@@ -526,6 +525,10 @@ BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1
           'a148eb040f02bd837531739edd5271a5a468168a', 'ece5b36ff965473ce8bc3faca8f4678a4b27aeca',
          '605d577278c45e86dc80fab362dcccdacd3cb709']
 
+# Entfernte Module: Der Starter sichert und loescht nur die hier bekannten Staende.
+REMOVED = ['bot/cogs/commands/emergency.py']
+BASES += ['81bce8c4e646aa97b6f82f0819e4ddea00289f6d', '6a0dd0bbe2346f68c850c4cd31bc61a6732fd906']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
@@ -560,16 +563,24 @@ PUBLISHED = {
         'bot/assets/support_ai/knowledge-2.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
         'dashboard/public/cloudy-knowledge.json': '6c2453190dec03f16129b91bd6f6c52444f5ce8d53c6a25f43165a7f812fb8bc',
     },
+    # Gilt ebenso fuer 6a0dd0bb, dessen Paket dieselben Pruefsummen traegt.
+    '81bce8c4': {
+        'bot/assets/support_ai/knowledge.json.gz': '278922145aa24e541fdfb832ef3e1190b6202d1d293448f42a333efceb6c9ed4',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'f32e4d15adba9f244abda44768a31be4fb47564e6b20a48cdd070eaaee2c81dd',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'd734dcee5f25eace0fbab496fbdff0e392670f9d9ca37096db74cd75a48632ad',
+        'dashboard/public/cloudy-knowledge.json': 'be1d53e99738db583ed9522f83c623e5a38d481062b5d5731065559922230189',
+    },
 }
 
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
-    history = historical_hashes(BASES, FILES)
+    history = historical_hashes(BASES, FILES + REMOVED)
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     message=subprocess.check_output(['git','log','-1','--format=%B'],cwd=ROOT,text=True).strip()
-    tag='infynix-cpu-'+commit[:8];manifest={'commit':commit,'base':BASE,'message':message,'files':{}}
+    tag='infynix-cpu-'+commit[:8];manifest={'commit':commit,'base':BASE,'message':message,'files':{},
+        'removed':{name:sorted({history[base][name] for base in BASES if name in history[base]}) for name in REMOVED}}
     archive=output/'cpu-update.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as zipped:
         for name in FILES:

@@ -141,7 +141,6 @@ const ACTION_PERMISSIONS: Record<string, { GET?: string; WRITE?: string }> = {
   giveaways: { GET: "guild.view", WRITE: "settings.edit" },
   autoresponder: { GET: "guild.view", WRITE: "settings.edit" },
   "custom-commands": { GET: "guild.view", WRITE: "settings.edit" },
-  emergency: { GET: "antinuke.view", WRITE: "antinuke.edit" },
 };
 
 /** Which permission a /moderation/* endpoint requires. */

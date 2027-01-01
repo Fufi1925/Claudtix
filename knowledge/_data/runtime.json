@@ -61,7 +61,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the activity check",
      "name": "check_id",
      "required": true
     }
@@ -85,7 +85,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the activity check",
      "name": "check_id",
      "required": true
     }
@@ -126,7 +126,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the activity check",
      "name": "check_id",
      "required": true
     }
@@ -231,7 +231,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -813,7 +813,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Choose an action",
      "name": "option",
      "required": false
     }
@@ -839,19 +839,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the server",
      "name": "server_id",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the case",
      "name": "case_id",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Why should the decision be reviewed?",
      "name": "reason",
      "required": true
     }
@@ -889,7 +889,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Number of entries",
      "name": "limit",
      "required": true
     }
@@ -1889,7 +1889,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -1937,13 +1937,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -2023,7 +2023,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -2061,7 +2061,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The member you want to play against",
      "name": "player",
      "required": true
     }
@@ -2850,7 +2850,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -2883,7 +2883,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Your message",
      "name": "text",
      "required": true
     }
@@ -2928,19 +2928,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Turn on or off",
      "name": "enabled",
      "required": false
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Confirm the deletion",
      "name": "confirm_deletion",
      "required": false
     }
@@ -2997,7 +2997,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The member you want to play against",
      "name": "player",
      "required": true
     }
@@ -3387,7 +3387,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     }
@@ -3420,7 +3420,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": true
     }
@@ -3478,7 +3478,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The member you want to play against",
      "name": "player",
      "required": true
     }
@@ -4090,7 +4090,7 @@
    "category": "Team",
    "cog": "TeamUpdate",
    "cooldown": null,
-   "description": "Jemanden zurückstufen: alte Rolle runter, neue drauf.",
+   "description": "Demote someone: remove the old role, add the new one.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -4099,49 +4099,49 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Wer zurückgestuft wird",
+     "description": "Who is being demoted",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "Die Rolle, die entfernt wird",
+     "description": "The role to be removed",
      "name": "alte_rolle",
      "required": true
     },
     {
      "choices": [],
-     "description": "Die Rolle, die er stattdessen bekommt (optional)",
+     "description": "The role they will receive instead (optional)",
      "name": "neue_rolle",
      "required": false
     },
     {
      "choices": [],
-     "description": "Warum",
+     "description": "Reason",
      "name": "grund",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift2",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift3",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift4",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift5",
      "required": false
     }
@@ -4194,312 +4194,6 @@
    "user_permissions": [
     "manage_messages"
    ]
-  },
-  "emergency": {
-   "aliases": [
-    "emg"
-   ],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": [
-    1,
-    4
-   ],
-   "description": "Configure the server emergency system.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [
-    "authorise",
-    "disable",
-    "enable",
-    "role"
-   ],
-   "user_permissions": []
-  },
-  "emergency authorise": {
-   "aliases": [
-    "ath"
-   ],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Manage members authorised to trigger emergency actions.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [
-    "add",
-    "list",
-    "remove"
-   ],
-   "user_permissions": []
-  },
-  "emergency authorise add": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Authorise a member for emergency actions.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [
-    {
-     "default": "",
-     "name": "member",
-     "required": true,
-     "type": "Member"
-    }
-   ],
-   "prefix": true,
-   "signature": "<member>",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency authorise list": {
-   "aliases": [
-    "view"
-   ],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "List authorised emergency members.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency authorise remove": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Remove a member emergency authorisation.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [
-    {
-     "default": "",
-     "name": "member",
-     "required": true,
-     "type": "Member"
-    }
-   ],
-   "prefix": true,
-   "signature": "<member>",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency disable": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": [
-    1,
-    4
-   ],
-   "description": "Disable the emergency system.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency enable": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": [
-    1,
-    4
-   ],
-   "description": "Enable the configured emergency system.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency role": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Manage emergency access roles.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [
-    "add",
-    "list",
-    "remove"
-   ],
-   "user_permissions": []
-  },
-  "emergency role add": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Add an emergency access role.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [
-    {
-     "default": "",
-     "name": "role",
-     "required": true,
-     "type": "Role"
-    }
-   ],
-   "prefix": true,
-   "signature": "<role>",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency role list": {
-   "aliases": [
-    "view"
-   ],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "List emergency access roles.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergency role remove": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": null,
-   "description": "Remove an emergency access role.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [
-    {
-     "default": "",
-     "name": "role",
-     "required": true,
-     "type": "Role"
-    }
-   ],
-   "prefix": true,
-   "signature": "<role>",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergencyrestore": {
-   "aliases": [
-    "emgrestore"
-   ],
-   "bot_permissions": [
-    "manage_roles"
-   ],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": [
-    1,
-    30
-   ],
-   "description": "Restore settings saved before the emergency restrictions.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
-  },
-  "emergencysituation": {
-   "aliases": [
-    "emgs"
-   ],
-   "bot_permissions": [
-    "manage_roles"
-   ],
-   "category": "Schutz",
-   "cog": "Emergency",
-   "cooldown": [
-    1,
-    40
-   ],
-   "description": "Activate the configured emergency restrictions.",
-   "flags": [
-    "guild_only"
-   ],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/emergency.py",
-   "subcommands": [],
-   "user_permissions": []
   },
   "encode": {
    "aliases": [],
@@ -4867,7 +4561,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the giveaway message",
      "name": "message_id",
      "required": false
     }
@@ -4962,13 +4656,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "The role",
      "name": "role",
      "required": true
     }
@@ -5208,7 +4902,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the giveaway message",
      "name": "message_id",
      "required": false
     }
@@ -5256,19 +4950,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Duration, for example 10m, 2h or 1d",
      "name": "time",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Number of winners",
      "name": "winners",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "The prize",
      "name": "prize",
      "required": true
     }
@@ -5391,7 +5085,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -6342,13 +6036,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -6410,7 +6104,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Page number",
      "name": "page",
      "required": false
     }
@@ -7398,7 +7092,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The role",
      "name": "role",
      "required": true
     }
@@ -7459,7 +7153,7 @@
     1,
     3
    ],
-   "description": "List of All Admins of a server",
+   "description": "List all moderators in the server",
    "flags": [],
    "parameters": [],
    "prefix": true,
@@ -7520,7 +7214,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -8121,7 +7815,7 @@
    "category": "Allgemein",
    "cog": "Minecraft",
    "cooldown": null,
-   "description": "Remove the Minecraft server status setup.",
+   "description": "Removes the Minecraft server status.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -8140,7 +7834,7 @@
    "category": "Allgemein",
    "cog": "Minecraft",
    "cooldown": null,
-   "description": "Set up the auto-updating Minecraft server status.",
+   "description": "Sets up an auto-updating Minecraft server status.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -8159,7 +7853,7 @@
    "category": "Allgemein",
    "cog": "Minecraft",
    "cooldown": null,
-   "description": "Get a one-time status of the configured server.",
+   "description": "Shows the current status of the configured server once.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -8215,19 +7909,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Duration, for example 10m, 2h or 1d",
      "name": "time",
      "required": false
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -8270,13 +7964,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "The new nickname",
      "name": "name",
      "required": false
     }
@@ -8732,7 +8426,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The poll question",
      "name": "message",
      "required": true
     }
@@ -8771,7 +8465,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The new prefix",
      "name": "prefix",
      "required": true
     }
@@ -8810,7 +8504,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -8967,7 +8661,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -9320,7 +9014,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Describe the error",
      "name": "bug",
      "required": true
     }
@@ -9805,7 +9499,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The role",
      "name": "role",
      "required": true
     }
@@ -9843,7 +9537,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The member you want to play against",
      "name": "player",
      "required": false
     }
@@ -10264,7 +9958,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -10339,7 +10033,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The role",
      "name": "role",
      "required": false
     }
@@ -10397,7 +10091,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -10421,7 +10115,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -10609,7 +10303,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Delay in seconds, 0 turns it off",
      "name": "seconds",
      "required": false
     }
@@ -10893,7 +10587,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the booking",
      "name": "booking_id",
      "required": true
     }
@@ -10925,7 +10619,7 @@
    "category": "Werkzeuge",
    "cog": "TeamStats",
    "cooldown": null,
-   "description": "Post hourly team-role statistics / Stündliche Team-Statistik",
+   "description": "Post hourly team-role statistics",
    "flags": [
     "slash_default"
    ],
@@ -10936,13 +10630,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Pflicht: Teamrolle für diese Statistik",
+     "description": "Required: team role for these statistics",
      "name": "team-rolle",
      "required": true
     },
     {
      "choices": [],
-     "description": "Textkanal für das öffentliche Statistikpanel",
+     "description": "Text channel for the public statistics panel",
      "name": "kanal",
      "required": true
     }
@@ -10959,7 +10653,7 @@
    "category": "Team",
    "cog": "TeamUpdate",
    "cooldown": null,
-   "description": "Jemanden neu ins Team aufnehmen.",
+   "description": "Add someone to the team.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -10968,43 +10662,43 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Wer ins Team kommt",
+     "description": "Who is joining the team",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "Die Rolle, die er bekommt",
+     "description": "The role they will receive",
      "name": "rolle",
      "required": true
     },
     {
      "choices": [],
-     "description": "Warum",
+     "description": "Reason",
      "name": "grund",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift2",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift3",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift4",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift5",
      "required": false
     }
@@ -11019,7 +10713,7 @@
    "category": "Team",
    "cog": "TeamUpdate",
    "cooldown": null,
-   "description": "Jemanden aus dem Team nehmen: alle Teamrollen runter.",
+   "description": "Remove someone from the team, including all team roles.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -11028,37 +10722,37 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Wer das Team verlässt",
+     "description": "Who is leaving the team",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "Warum",
+     "description": "Reason",
      "name": "grund",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift2",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift3",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift4",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift5",
      "required": false
     }
@@ -11082,7 +10776,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the exchange request",
      "name": "exchange_id",
      "required": true
     }
@@ -11106,7 +10800,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the handover",
      "name": "handover_id",
      "required": true
     }
@@ -11130,7 +10824,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the booking",
      "name": "booking_id",
      "required": true
     }
@@ -11154,13 +10848,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Note for the next shift",
      "name": "note",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Open cases to hand over",
      "name": "cases",
      "required": false
     }
@@ -11201,19 +10895,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the shift",
      "name": "session_id",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Note for the next shift",
      "name": "note",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Open cases to hand over",
      "name": "cases",
      "required": false
     }
@@ -11237,7 +10931,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the booking",
      "name": "booking_id",
      "required": true
     }
@@ -11269,7 +10963,7 @@
    "category": "Team",
    "cog": "TeamUpdate",
    "cooldown": null,
-   "description": "Ein Teammitglied verwarnen — mit Akte und optionaler Folge.",
+   "description": "Warn a team member, with a record and an optional consequence.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -11278,37 +10972,37 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Wer verwarnt wird",
+     "description": "Who is being warned",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "Warum",
+     "description": "Reason",
      "name": "grund",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift2",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift3",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift4",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift5",
      "required": false
     }
@@ -11347,7 +11041,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The member you want to play against",
      "name": "player",
      "required": true
     }
@@ -11452,13 +11146,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The ticket category",
      "name": "category_id",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Open the ticket for this member",
      "name": "member",
      "required": false
     }
@@ -11567,13 +11261,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "Duration, for example 10m, 2h or 1d",
      "name": "times",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Title of the timer",
      "name": "title",
      "required": false
     }
@@ -11633,7 +11327,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "ID of the timer",
      "name": "timer_id",
      "required": true
     }
@@ -11648,7 +11342,7 @@
    "category": "Allgemein",
    "cog": "Todo",
    "cooldown": null,
-   "description": "Erstelle eine Aufgabe für eine zugewiesene Abteilung.",
+   "description": "Create a task for an assigned department.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -11657,19 +11351,19 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Die Rolle der zuständigen Abteilung",
+     "description": "The role of the responsible department",
      "name": "abteilung",
      "required": true
     },
     {
      "choices": [],
-     "description": "Was soll erledigt werden?",
+     "description": "What needs to be done?",
      "name": "aufgabe",
      "required": true
     },
     {
      "choices": [],
-     "description": "Optionaler Titel für die Aufgabenkarte",
+     "description": "Optional title for the task card",
      "name": "titel",
      "required": false
     }
@@ -11822,13 +11516,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -11891,7 +11585,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -11977,7 +11671,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -12043,7 +11737,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     }
@@ -12118,7 +11812,7 @@
    "category": "Team",
    "cog": "TeamUpdate",
    "cooldown": null,
-   "description": "Jemanden im Team befördern: neue Rolle drauf, alte runter.",
+   "description": "Promote someone in the team: add the new role, remove the old one.",
    "flags": [],
    "parameters": [],
    "prefix": false,
@@ -12127,49 +11821,49 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "Wer befördert wird",
+     "description": "Who is being promoted",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "Die Rolle, die er bekommt",
+     "description": "The role they will receive",
      "name": "neue_rolle",
      "required": true
     },
     {
      "choices": [],
-     "description": "Die Rolle, die entfernt wird (optional)",
+     "description": "The role to be removed (optional)",
      "name": "alte_rolle",
      "required": false
     },
     {
      "choices": [],
-     "description": "Warum",
+     "description": "Reason",
      "name": "grund",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift2",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift3",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift4",
      "required": false
     },
     {
      "choices": [],
-     "description": "Weitere Unterschrift (optional)",
+     "description": "Additional signature (optional)",
      "name": "unterschrift5",
      "required": false
     }
@@ -12253,7 +11947,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The server member",
      "name": "member",
      "required": false
     }
@@ -12415,7 +12109,7 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The channel",
      "name": "channel",
      "required": false
     }
@@ -13297,13 +12991,13 @@
    "slash_parameters": [
     {
      "choices": [],
-     "description": "…",
+     "description": "The user",
      "name": "user",
      "required": true
     },
     {
      "choices": [],
-     "description": "…",
+     "description": "Reason",
      "name": "reason",
      "required": false
     }
@@ -13466,7 +13160,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "3596c3c933866497",
+ "fingerprint": "c9f8de5aa92c174b",
  "guild_settings": [
   {
    "choices": [],
@@ -13891,6 +13585,26 @@
    "stack_roles": "bool",
    "thumbnail_enabled": "bool"
   },
+  "logging": {
+   "channel_events": "text_channel_or_null",
+   "channel_events_enabled": "bool",
+   "emoji_events": "text_channel_or_null",
+   "emoji_events_enabled": "bool",
+   "join_leave_events": "text_channel_or_null",
+   "join_leave_events_enabled": "bool",
+   "member_moderation": "text_channel_or_null",
+   "member_moderation_enabled": "bool",
+   "message_events": "text_channel_or_null",
+   "message_events_enabled": "bool",
+   "reaction_events": "text_channel_or_null",
+   "reaction_events_enabled": "bool",
+   "role_events": "text_channel_or_null",
+   "role_events_enabled": "bool",
+   "system_events": "text_channel_or_null",
+   "system_events_enabled": "bool",
+   "voice_events": "text_channel_or_null",
+   "voice_events_enabled": "bool"
+  },
   "music": {
    "ai_music": "bool",
    "autostart": "bool",
@@ -13950,6 +13664,18 @@
    "message": 1900,
    "trigger_count": [
     1,
+    100
+   ]
+  },
+  "supportqueue": {
+   "audio_closed": "https_audio_or_null",
+   "audio_open": "https_audio_or_null",
+   "channel_id": "voice_channel_or_null",
+   "enabled": "bool",
+   "notify_channel_id": "text_channel_or_null",
+   "ping_role_id": "role_or_null",
+   "volume": [
+    0,
     100
    ]
   },
@@ -14042,7 +13768,6 @@
   "custom-commands",
   "customroles",
   "discord-control",
-  "emergency",
   "giveaways",
   "honeypot",
   "invcrole",

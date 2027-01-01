@@ -31,8 +31,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Rollen
   - Roles
 - Boosts
-- Notfall-Sperre
-  - Emergency lockdown
+- Textkanäle sperren
+  - Lock text channels
 - Entzieht @everyone in allen Textkanälen das Schreibrecht oder gibt es zurück. Ändert echte Kanalrechte.
   - Removes @everyone's permission to write in all text channels, or gives it back. Changes real channel permissions.
 - Alle Textkanäle sperren?

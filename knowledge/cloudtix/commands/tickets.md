@@ -276,8 +276,8 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team
 
 ### Bedienung
 
-- `category_id` (Pflicht)
-- `member` (freiwillig)
+- `category_id` (Pflicht): The ticket category
+- `member` (freiwillig): Open the ticket for this member
 
 ### Dashboard-Navigationspfad
 

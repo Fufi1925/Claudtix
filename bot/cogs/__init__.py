@@ -81,7 +81,6 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'Blackjack': ('.commands.blackjack', 'Blackjack'),
  'AutoReaction': ('.commands.autoreact', 'AutoReaction'),
  'Stats': ('.commands.stats', 'Stats'),
- 'Emergency': ('.commands.emergency', 'Emergency'),
  'NotifCommands': ('.commands.notify', 'NotifCommands'),
  'Status': ('.commands.status', 'Status'),
  'NoPrefix': ('.commands.np', 'NoPrefix'),
@@ -298,7 +297,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(Slots(bot))
   await bot.add_cog(Blackjack(bot))
   await bot.add_cog(Stats(bot))
-  await bot.add_cog(Emergency(bot))
   await bot.add_cog(Status(bot))
   await bot.add_cog(NoPrefix(bot))
   await bot.add_cog(FilterCog(bot))

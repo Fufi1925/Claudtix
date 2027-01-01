@@ -119,10 +119,6 @@ export const auditRoutes = {
     load: () => import("@/app/dashboard/guild/[guildId]/design/page"),
     async: false,
   },
-  emergency: {
-    load: () => import("@/app/dashboard/guild/[guildId]/emergency/page"),
-    async: false,
-  },
   giveaways: {
     load: () => import("@/app/dashboard/guild/[guildId]/giveaways/page"),
     async: false,
