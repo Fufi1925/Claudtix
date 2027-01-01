@@ -93,6 +93,7 @@ async function team(options) {
   assert.equal(await page.locator('#cloudtix-cloudy-root [data-cloudy-layer]').count(), 0, 'the roaming Cloudy stays away');
   await noShift(page, 'team'); await inspect(page, 'team');
   const names = main.locator('ul button[aria-pressed]');
+  assert.ok((await main.innerText()).includes('Vexo') && !(await main.innerText()).includes('𝙻'), 'the names kept in the team list are shown');
   if (wide) {
     assert.equal(await names.count(), 3);
     const before = (await main.locator('[data-team-cloudy]').boundingBox()).x;

@@ -32,7 +32,7 @@ export default async function TeamMemberPage({ params }: Props) {
     <TeamProfile
       member={member}
       next={next}
-      profiles={teamProfiles(next ? [member.id, next.id] : [member.id])}
+      profiles={teamProfiles([member.id])}
       activity={teamActivity()}
     />
   );

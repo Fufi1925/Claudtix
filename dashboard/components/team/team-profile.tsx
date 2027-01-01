@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { localizedPublicPath } from "@/lib/public-seo";
 import type { TeamMember, TeamProfiles } from "@/lib/public-team";
 import { TEAM_PATH } from "@/lib/team-paths";
-import { Activity, PersonLinks, PersonName, PersonRole, PersonText, Portrait } from "./team-person";
+import { Activity, PersonLinks, PersonRole, PersonText, Portrait } from "./team-person";
 import base from "./base.module.css";
 import styles from "./team.module.css";
 
@@ -28,7 +28,7 @@ export function TeamProfile({ member, next, profiles, activity }: {
           </Link>
           {next && (
             <Link className={`${base.button} ${base.plain}`} href={localizedPublicPath(`/team/${next.id}`, language)}>
-              <span className={base.visuallyHidden}>{t("Weiter zu ", "Next: ")}</span><PersonName member={next} profiles={profiles} />
+              <span className={base.visuallyHidden}>{t("Weiter zu ", "Next: ")}</span>{next.name}
               <ArrowRight size={18} data-move="right" aria-hidden="true" />
             </Link>
           )}
@@ -36,7 +36,7 @@ export function TeamProfile({ member, next, profiles, activity }: {
         <article className={styles.profile}>
           <Portrait member={member} profiles={profiles} />
           <div className={styles.details}>
-            <h1 className={base.title}><PersonName member={member} profiles={profiles} /></h1>
+            <h1 className={base.title}>{member.name}</h1>
             <p className={styles.role}><PersonRole member={member} /></p>
             <PersonText member={member} />
             <Activity id={member.id} activity={activity} />

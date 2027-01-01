@@ -65,7 +65,8 @@ const headers = (): Record<string, string> => process.env.DASHBOARD_API_KEY
 const PROFILE_BATCH = 10;
 
 /**
- * Real Discord names and avatars. Only the bot knows the avatar hash, so an
+ * Real Discord avatars. Display names there change often and may be a single dot,
+ * so the page shows the name kept in the team list. Only the bot knows the avatar hash, so an
  * address cannot be built from the id. Without an answer the page shows initials.
  */
 export async function teamProfiles(ids: string[]): Promise<TeamProfiles> {

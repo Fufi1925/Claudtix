@@ -31,7 +31,7 @@ function teamBackend() {
     if (/\/session-valid$/.test(route)) return send({ valid: true, revoked_before_ms: 0 });
     if (/^\/access\/check\//.test(route)) return send({ banned: false, reason: '' });
     if (control.down && /^\/(webapply|bot\/(profiles|growth))/.test(route)) return send({ detail: 'Außer Betrieb' }, 500);
-    if (route === '/bot/profiles') return send({ profiles: Object.fromEntries(url.searchParams.get('ids').split(',').map((user, index) => [user, { id: user, name: ['Fufi', 'Vexo'][index] || null, avatar: index ? null : `https://cdn.discordapp.com/avatars/${user}/fixture.png?size=128` }])) });
+    if (route === '/bot/profiles') return send({ profiles: Object.fromEntries(url.searchParams.get('ids').split(',').map((user, index) => [user, { id: user, name: ['! 𝙻', '.'][index] || null, avatar: index ? null : `https://cdn.discordapp.com/avatars/${user}/fixture.png?size=128` }])) });
     if (route === '/bot/growth') return send({ team: [{ id: '1303627964734246944', actions: 1234 }, { id: '1033826242270609449', actions: 1 }] });
     if (route === '/webapply/roles') return send({ roles: control.roles, min_answer: 10, max_answer: 2000 });
     if (/^\/webapply\/me\//.test(route)) {

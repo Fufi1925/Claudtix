@@ -182,7 +182,7 @@ node tools/check_admin_dashboard.cjs
 - **Zurückziehen** fragt nach und nennt die Bewerbungsnummer.
 - **Ohne Bot** zeigt Team Initialen und keine Rollen. Team beitreten bietet **Erneut versuchen** an.
 - **Neue Rolle:** Fragen stehen in `bot/utils/web_apply_store.py`, Schreibweise und Übersetzung in `lib/application-copy.json`, der Himmel in `lib/team-application.ts`.
-- **Teammitglieder** kommen aus `lib/public-team.ts` oder der Variable `NEXT_PUBLIC_TEAM_JSON`.
+- **Teammitglieder** kommen aus `lib/public-team.ts` oder der Variable `NEXT_PUBLIC_TEAM_JSON`. Angezeigt wird der dort gepflegte Name, nur das Bild kommt von Discord.
 - **Dateien:** `dashboard/components/team/`. Beide Farbschemata stehen in `base.module.css`.
 
 Prüfung im Browser mit erfundenen Daten, ohne Bilder:

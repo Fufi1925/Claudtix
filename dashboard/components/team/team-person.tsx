@@ -28,23 +28,14 @@ function initials(name: string) {
 
 type Live = { member: TeamMember; profiles: Promise<TeamProfiles> };
 
-function LiveName({ member, profiles }: Live) {
-  return use(profiles)[member.id]?.name || member.name;
-}
-/** The configured name stands in until Discord's current one arrives. */
-export function PersonName(props: Live) {
-  return <Suspense fallback={props.member.name}><LiveName {...props} /></Suspense>;
-}
-
 function LivePortrait({ member, profiles }: Live) {
   const profile = use(profiles)[member.id];
   const [broken, setBroken] = useState(false);
-  const name = profile?.name || member.name;
   return profile?.avatar && !broken
     ? <img className={styles.portrait} src={avatarAt(profile.avatar, 256)}
         srcSet={`${avatarAt(profile.avatar, 256)} 256w, ${avatarAt(profile.avatar, 512)} 512w`}
         sizes="(min-width: 900px) 208px, 88px" alt="" width={256} height={256} onError={() => setBroken(true)} />
-    : <span className={styles.portrait} data-initials aria-hidden="true">{initials(name)}</span>;
+    : <span className={styles.portrait} data-initials aria-hidden="true">{initials(member.name)}</span>;
 }
 export function Portrait(props: Live) {
   return (

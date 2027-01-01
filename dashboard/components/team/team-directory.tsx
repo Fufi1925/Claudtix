@@ -10,7 +10,7 @@ import { SUPPORT_INVITE } from "@/lib/legal";
 import type { TeamMember, TeamProfiles } from "@/lib/public-team";
 import type { ApplyRole } from "@/lib/team-application";
 import { TEAM_APPLY_PATH } from "@/lib/team-paths";
-import { Activity, PersonLinks, PersonName, PersonRole, PersonText, Portrait } from "./team-person";
+import { Activity, PersonLinks, PersonRole, PersonText, Portrait } from "./team-person";
 import { TeamCloudy } from "./team-cloudy";
 import base from "./base.module.css";
 import styles from "./team.module.css";
@@ -53,7 +53,7 @@ export function TeamDirectory({ team, profiles, roles, activity }: {
             {team.map((member) => (
               <li key={member.id}>
                 <button type="button" aria-pressed={selected === member.id} aria-controls={`team-${member.id}`} onClick={() => select(member.id)}>
-                  <PersonName member={member} profiles={profiles} />
+                  {member.name}
                 </button>
               </li>
             ))}
@@ -71,7 +71,7 @@ export function TeamDirectory({ team, profiles, roles, activity }: {
               <section key={member.id} id={`team-${member.id}`} className={styles.person} data-active={selected === member.id || undefined} aria-labelledby={`team-${member.id}-name`}>
                 <Portrait member={member} profiles={profiles} />
                 <div className={styles.identity}>
-                  <h2 id={`team-${member.id}-name`}><PersonName member={member} profiles={profiles} /></h2>
+                  <h2 id={`team-${member.id}-name`}>{member.name}</h2>
                   <p className={styles.role}><PersonRole member={member} /></p>
                 </div>
                 <div className={styles.details}>
