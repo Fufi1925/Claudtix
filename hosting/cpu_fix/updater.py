@@ -294,6 +294,7 @@ eight nine gold silver bronze disc_red disc_blue disc_empty mark_x mark_o rock p
 card_hit card_stand cherries orange avocado pepper carrot cookie ice_cream coffee pizza burger fish
 flower panda premium books anonymous car mouse thunder palette fingerprint id_card mobile moon money
 bank package trend_down sword autoplay language slow_connection medium_connection
+rocket shield_check globe link_blue
 '''.split()
 CPU_FILES.update(['bot/assets/emojis/cloudtix/mono/map.json',
     'bot/api/panel_restore.py',

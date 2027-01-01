@@ -88,7 +88,7 @@ Beispiel:
 
 # Emoji-Paket „mono“ und Emoji-Auswahl
 
-- 362 Emojis. Quelle ist `tools/mono_emojis.json`. `manual_only` bleibt gesetzt,
+- 366 Emojis. Quelle ist `tools/mono_emojis.json`. `manual_only` bleibt gesetzt,
   damit die Auswahl im Dashboard sie weiter als eigene Motive führt.
 - Auf Nutzerwunsch verwendet der Bot dieses Paket überall automatisch:
   Nachrichten, Panels, Antworten, DMs, Knöpfe und Reaktionen. Die Zuordnung alter

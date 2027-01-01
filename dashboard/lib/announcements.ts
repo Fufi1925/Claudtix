@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "bio-emojis",
+    label: "Channel Log · Four new emojis",
+    summary: "Rocket, shield, globe and link in colour.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_rocket}} Four new emojis" },
+      { type: "text", text: "{{emoji:mono_rocket}} Rocket\n{{emoji:mono_shield_check}} Shield with check\n{{emoji:mono_globe}} Globe\n{{emoji:mono_link_blue}} Blue link" },
+      { type: "text", text: "Pick them in the dashboard's emoji menu under **Objects**. They also appear in the CloudTIX bio." },
+    ],
+  },
+  {
     id: "jail-rebuilt",
     label: "Channel Log · Jail rebuilt",
     summary: "A new jail page, and every role comes back on release.",

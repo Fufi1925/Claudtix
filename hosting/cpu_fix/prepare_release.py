@@ -447,6 +447,7 @@ eight nine gold silver bronze disc_red disc_blue disc_empty mark_x mark_o rock p
 card_hit card_stand cherries orange avocado pepper carrot cookie ice_cream coffee pizza burger fish
 flower panda premium books anonymous car mouse thunder palette fingerprint id_card mobile moon money
 bank package trend_down sword autoplay language slow_connection medium_connection
+rocket shield_check globe link_blue
 '''.split()
 FILES.extend(['bot/assets/emojis/cloudtix/mono/map.json',
     'bot/api/panel_restore.py',
@@ -524,6 +525,9 @@ FILES += ['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/u
 BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1575201f23dd6ce8',
           'a148eb040f02bd837531739edd5271a5a468168a', 'ece5b36ff965473ce8bc3faca8f4678a4b27aeca',
          '605d577278c45e86dc80fab362dcccdacd3cb709']
+
+# Vier farbige Motive fuer die Bio.
+BASES += ['84c4c4b2b1cca7c867ae77fd8cbf0fcb037116f0', '0d9e57f81a81f95c60c6bfdaf96b243f82a036e4']
 
 # Bio des Hauptbots.
 FILES += ['bot/utils/app_bio.py']

@@ -405,6 +405,10 @@
     {"key": "autoplay", "label": "Automatische Wiedergabe", "label_en": "Autoplay", "fallback": "♾️", "keywords": [], "icon": "infinity"},
     {"key": "language", "label": "Sprache", "label_en": "Language", "fallback": "🌐", "keywords": [], "icon": "translate"},
     {"key": "slow_connection", "label": "Schwache Verbindung", "label_en": "Weak connection", "fallback": "📶", "keywords": [], "icon": "cell-signal-low", "color": "r"},
-    {"key": "medium_connection", "label": "Mittlere Verbindung", "label_en": "Medium connection", "fallback": "📶", "keywords": [], "icon": "cell-signal-medium", "color": "y"}
+    {"key": "medium_connection", "label": "Mittlere Verbindung", "label_en": "Medium connection", "fallback": "📶", "keywords": [], "icon": "cell-signal-medium", "color": "y"},
+    {"key": "rocket", "label": "Rakete", "label_en": "Rocket", "fallback": "🚀", "keywords": ["start", "launch", "schnell"], "icon": "rocket-launch", "color": "o"},
+    {"key": "shield_check", "label": "Schild mit Haken", "label_en": "Shield with check", "fallback": "🛡️", "keywords": ["sicher", "safe", "schutz"], "icon": "shield-check", "color": "g"},
+    {"key": "globe", "label": "Weltkugel", "label_en": "Globe", "fallback": "🌍", "keywords": ["welt", "world", "erde"], "icon": "globe-hemisphere-west", "color": "b"},
+    {"key": "link_blue", "label": "Blauer Link", "label_en": "Blue link", "fallback": "🔗", "keywords": ["url", "kette", "website"], "icon": "link", "color": "b"}
   ]}
 ]}

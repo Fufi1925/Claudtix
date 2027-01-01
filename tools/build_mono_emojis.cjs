@@ -1,4 +1,4 @@
-// Emoji-Pack „mono“: 362 Motive in Schwarz, Weiß und Grau mit wenigen Signalfarben.
+// Emoji-Pack „mono“: 366 Motive in Schwarz, Weiß und Grau mit wenigen Signalfarben.
 //
 //   node tools/build_mono_emojis.cjs                     PNGs und Manifeste aus den SVG-Quellen
 //   node tools/build_mono_emojis.cjs --icons <Ordner>    SVG-Quellen vorher neu zusammensetzen

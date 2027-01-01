@@ -18,13 +18,13 @@ LIMIT = 400
 # Nur eine Bio mit dieser Adresse gehört zu CloudTIX. Eigene Bots und fremde
 # Installationen mit demselben Quelltext behalten ihre Beschreibung.
 OWN_MARK = "cloudtix.vercel.app"
-KEYS = ("cloud", "protected", "website", "link", "love")
+KEYS = ("rocket", "shield_check", "globe", "link_blue", "love")
 # 1791633600 ist der 10. Oktober 2026, 12 Uhr UTC. Discord zeigt daraus „vor … Monaten“.
-TEXT = """{cloud} All-in-one Discord server management
-{protected} Powerful, reliable, and fully customizable
-{website} Trusted by 100+ servers since <t:1791633600:R>
+TEXT = """{rocket} All-in-one Discord server management
+{shield_check} Powerful, reliable, and fully customizable
+{globe} Trusted by 100+ servers since <t:1791633600:R>
 
-{link} https://cloudtix.vercel.app/
+{link_blue} https://cloudtix.vercel.app/
 
 **OUR PARTNER** {love}
 https://vibrmusicproject.vercel.app/"""

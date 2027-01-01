@@ -39,8 +39,8 @@ class EmojiPickerTests(unittest.IsolatedAsyncioTestCase):
     def test_mono_pack_is_optional_complete_and_uploaded_after_login(self):
         import inspect
         pack = [entry for entry in application_emojis.MANIFEST['emojis'] if entry['file'].startswith('mono/')]
-        self.assertEqual(len(pack), 362)
-        self.assertEqual(len({entry['name'] for entry in pack}), 362)
+        self.assertEqual(len(pack), 366)
+        self.assertEqual(len({entry['name'] for entry in pack}), 366)
         for entry in pack:
             self.assertTrue(entry['manual_only'])
             self.assertFalse(entry['constants'] or entry['replaces_keys'])
