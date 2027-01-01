@@ -56,6 +56,18 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "honeypot-rebuilt",
+    label: "Channel Log · Honeypot rebuilt",
+    summary: "A new honeypot page, more actions and public statistics. Night Mode is gone.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_anti_bot}} Honeypot, rebuilt from the ground up" },
+      { type: "text", text: "{{emoji:mono_yes}} **Ready in one click.** The dashboard creates the channel, sends the warning and tells you what is missing.\n{{emoji:mono_blocked}} **Five actions.** Observe only, timeout, kick, softban or ban.\n{{emoji:mono_shield_check}} **Safer for your people.** Your team is exempt by default, and you can add roles and single members. Channels people talk in need a confirmation.\n{{emoji:mono_message_edit}} **Your own warning.** Write a title and text with a live preview. The new default speaks German or English." },
+      { type: "text", text: "{{emoji:mono_statistics}} **See what happened.** Every incident of the last 30 days with its result, and [public statistics](https://cloudtix.vercel.app/honeypot/stats) for all servers together.\n{{emoji:mono_bot}} **Connected AIs** can set up, check and change the honeypot too." },
+      { type: "text", text: "{{emoji:mono_remove}} **Night Mode was removed.** Channels it had closed are opened again, and roles get their administrator permission back." },
+    ],
+  },
+  {
     id: "bot-activity-disabled",
     label: "Channel Log · Bot activity removed",
     summary: "CloudTIX no longer displays a rotating activity in its Discord profile.",

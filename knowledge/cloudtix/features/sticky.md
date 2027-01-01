@@ -4,6 +4,8 @@
 
 ## Sticky-Nachricht
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle die Nachricht, die im Kanal unten bleibt, und wann sie erneut erscheint.
@@ -64,6 +66,8 @@ Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ## Sticky-Nachricht: Sticky-Nachrichten
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Eine Sticky bleibt immer unten im Kanal.
@@ -75,6 +79,8 @@ Eine Sticky bleibt immer unten im Kanal.
 Pausieren behält die Einrichtung, Entfernen löscht sie.
 
 ## Sticky-Nachricht: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

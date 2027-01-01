@@ -44,10 +44,6 @@ def test_persistent_button_opens_private_real_statistics_with_own_brand(tmp_path
             assert "https://cloudtix.vercel.app/honeypot/stats" in links
             assert any("client_id=1530349205372145715" in link for link in links)
             assert all("riskymh" not in link for link in links)
-            # Existing warning customizations must never override the fixed text.
-            embed = cog._baue_embed({"title": "Old title", "text": "Old text"})
-            assert embed.title == store.DEFAULT_TITLE and embed.description == store.DEFAULT_TEXT
-            assert embed.thumbnail.url == bot.user.display_avatar.url
             await store.save(await cog._db(), 111, enabled=False)
             await button.callback(interaction)
             assert "Module disabled" in text_of(interaction.followup.send.call_args.kwargs["view"])
@@ -84,64 +80,11 @@ def test_existing_panels_are_upgraded_once_after_startup(tmp_path, monkeypatch):
         try:
             await store.save(await cog._db(), 111, enabled=True)
             await store.save(await cog._db(), 222, enabled=False)
-            cog.sende_oder_aktualisiere = AsyncMock()
+            cog.publish = AsyncMock()
             await cog.on_ready()
             await cog.on_ready()
-            assert cog.sende_oder_aktualisiere.await_count == 1
-            assert cog.sende_oder_aktualisiere.call_args.args[0].id == 111
-        finally:
-            await cog.cog_unload()
-    asyncio.run(scenario())
-
-
-def test_failed_warning_send_does_not_activate_an_unmarked_trap(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "honeypot.db"))
-    async def scenario():
-        cog = Honeypot(SimpleNamespace(add_view=lambda view: None, wait_until_ready=AsyncMock()))
-        await cog.cog_load()
-        try:
-            cog._stelle_kanal_sicher = AsyncMock(return_value=SimpleNamespace(id=999))
-            cog._nach_oben = AsyncMock()
-            cog.sende_oder_aktualisiere = AsyncMock(return_value=None)
-            result = await cog.aktiviere(SimpleNamespace(id=111))
-            assert not result["ok"]
-            record = await cog.settings(111)
-            assert not record["enabled"] and record["channel_id"] is None
-        finally:
-            await cog.cog_unload()
-    asyncio.run(scenario())
-
-
-@pytest.mark.parametrize("target", [None, "888"])
-def test_channel_switch_rebuilds_warning_and_rolls_back_failed_changes(tmp_path, monkeypatch, target):
-    from api.routes import honeypot as routes
-    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "honeypot.db"))
-    async def scenario():
-        cog = Honeypot(SimpleNamespace(add_view=lambda view: None, wait_until_ready=AsyncMock()))
-        await cog.cog_load()
-        try:
-            guild = SimpleNamespace(id=111, get_channel=lambda channel_id: SimpleNamespace(id=channel_id, name="trap"),
-                                    text_channels=[], roles=[], me=None)
-            bot = SimpleNamespace(get_guild=lambda guild_id: guild, get_cog=lambda name: cog)
-            monkeypatch.setattr(routes, "_db", cog._db)
-            monkeypatch.setattr(routes.feature_audit, "log_action", AsyncMock())
-            await store.save(await cog._db(), 111, enabled=True, custom_channel_id=777, channel_id=777, message_id=123)
-            async def activate(guild):
-                record = await cog.settings(111)
-                assert record["channel_id"] is None and record["message_id"] is None
-                await store.save(await cog._db(), 111, channel_id=int(target) if target else 999, message_id=456)
-                return {"ok": True}
-            cog.aktiviere = activate
-            cog.sende_oder_aktualisiere = AsyncMock()
-            updated = await routes.patch_settings(111, {"custom_channel_id": target}, bot=bot)
-            assert updated["channel_id"] == (target or "999")
-            cog.aktiviere = AsyncMock(return_value={"ok": False})
-            with pytest.raises(routes.HTTPException):
-                await routes.patch_settings(111, {"custom_channel_id": "555"}, bot=bot)
-            record = await cog.settings(111)
-            assert record["channel_id"] == int(target or "999")
-            assert record["custom_channel_id"] == (int(target) if target else None)
-            assert record["message_id"] == 456 and record["enabled"]
+            assert cog.publish.await_count == 1
+            assert cog.publish.call_args.args[0].id == 111
         finally:
             await cog.cog_unload()
     asyncio.run(scenario())

@@ -69,7 +69,6 @@ import {
   Mail,
   MessageSquare,
   Mic,
-  Moon,
   PenLine,
   Pin,
   Search,
@@ -149,7 +148,6 @@ function buildGroups(t: TranslateFn): Group[] {
         { name: "Honeypot", slug: "honeypot", icon: ShieldAlert, also: ["honeypot", "koeder", "köder", "spambot", "falle"] },
         { name: "Verifizierung", slug: "verification", icon: Shield, also: ["verify", "captcha"] },
         { name: "Jail", slug: "jail", icon: Lock, also: ["isolation", "knast"] },
-        { name: "Nachtmodus", slug: "nightmode", icon: Moon, also: ["nightmode", "schliessen"] },
       ],
     },
     {

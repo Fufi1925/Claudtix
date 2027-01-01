@@ -4,6 +4,7 @@ const assert = require('node:assert/strict'), { spawn } = require('node:child_pr
 const { chromium } = require('playwright');
 const { fakeApi: jailApi, checkJail } = require('./check_jail.cjs');
 const { fakeApi: eventsApi, checkEvents } = require('./check_community_events.cjs');
+const { fakeApi: honeypotApi, checkHoneypot } = require('./check_honeypot.cjs');
 const dashboard = path.resolve(__dirname, '../dashboard');
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudtix-user-dashboard-'));
 const gid = '111111111111111111', uid = '222222222222222222';
@@ -14,7 +15,8 @@ fs.writeFileSync(path.join(fixture, 'next.config.js'), `module.exports={devIndic
 fs.writeFileSync(path.join(fixture, 'tsconfig.json'), JSON.stringify({ compilerOptions: { jsx: 'preserve', module: 'esnext', moduleResolution: 'bundler', esModuleInterop: true, resolveJsonModule: true, target: 'ES2017', paths: { '@/*': [dashboard + '/*'] } } }));
 fs.writeFileSync(path.join(fixture, 'tailwind.config.ts'), fs.readFileSync(path.join(dashboard, 'tailwind.config.ts'), 'utf8').replace(/"\.\/(pages|components|app)\//g, (_, dir) => `"${dashboard}/${dir}/`));
 fs.writeFileSync(path.join(fixture, 'postcss.config.js'), `module.exports={plugins:{tailwindcss:{config:${JSON.stringify(path.join(fixture, 'tailwind.config.ts'))}},[${JSON.stringify(path.join(dashboard, 'postcss/desktop-motion.cjs'))}]:{},[${JSON.stringify(path.join(dashboard, 'postcss/light-theme.cjs'))}]:{}}}`);
-fs.writeFileSync(path.join(fixture, 'app/layout.tsx'), `import '@/app/globals.css';import '@/app/theme-palette.css';import '@/components/ui/interaction-motion.css';import {Providers} from './providers';export default function Layout({children}){return <html data-theme="dark"><body><Providers>{children}</Providers></body></html>}`);
+const cloudyStyles = [...fs.readFileSync(path.join(dashboard, 'app/layout.tsx'), 'utf8').matchAll(/import "(@\/components\/cloudy\/[^"]+\.css)"/g)].map(match => `import '${match[1]}';`).join('');
+fs.writeFileSync(path.join(fixture, 'app/layout.tsx'), `import '@/app/globals.css';${cloudyStyles}import '@/app/theme-palette.css';import '@/components/ui/interaction-motion.css';import {Providers} from './providers';export default function Layout({children}){return <html data-theme="dark"><body><div id="cloudtix-cloudy-root" data-no-translate/><Providers>{children}</Providers></body></html>}`);
 fs.writeFileSync(path.join(fixture, 'app/providers.tsx'), `'use client';import {SessionProvider} from 'next-auth/react';import {Toaster} from 'sonner';import {CoinsProvider} from '@/components/coins/coins-provider';import {LanguageProvider} from '@/lib/i18n/LanguageContext';export function Providers({children}){return <SessionProvider session={{user:{id:'${uid}',name:'Alex Beispiel'},expires:'2099-01-01'}} refetchOnWindowFocus={false} refetchInterval={0}><LanguageProvider initialLanguage="de"><CoinsProvider>{children}<Toaster/></CoinsProvider></LanguageProvider></SessionProvider>}`);
 fs.writeFileSync(path.join(fixture, 'fake-api.ts'), `
 export const guild={id:'${gid}',name:'CloudTIX Testgemeinschaft',icon:null,owner_id:'${uid}',member_count:428,channel_count:24,role_count:16};
@@ -99,9 +101,10 @@ const workspaceApi={
 };
 ${jailApi}
 ${eventsApi}
+${honeypotApi}
 const known={
  ...eventsApi,
- ...jailApi,
+ ...jailApi,...honeypotApi,
  ...workspaceApi,
  getMyPremium:()=>({premium:{premium:true,lifetime:true,slots:premiumSlots,server_time:Date.now()/1000,slot_cooldowns:[]}}),
  premiumCodeServers:()=>({servers:[guild]}),
@@ -140,7 +143,7 @@ import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';imp
 import {PremiumPanel} from '@/components/dashboard/premium-panel';
 import {ServerPremiumPanel} from '@/components/dashboard/server-premium-panel';
 import {ServerHomeHeader} from '@/components/dashboard/server-home';import {GuildGrid} from '@/components/dashboard/guild-grid';import {GuildSettingsForm} from '@/components/dashboard/guild-settings-form';
-import {JailWorkspace} from '@/components/dashboard/jail-workspace';import {BoosterWorkspace} from '@/components/dashboard/booster-workspace';import {InviteLogWorkspace} from '@/components/dashboard/invite-log-workspace';import {AntiNukePanel} from '@/components/dashboard/antinuke-panel';import {BackupPanel} from '@/components/dashboard/backup-panel';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {DashboardTabFrame} from '@/components/dashboard/dashboard-page-header';
+import {BoosterWorkspace} from '@/components/dashboard/booster-workspace';import {InviteLogWorkspace} from '@/components/dashboard/invite-log-workspace';import {JailWorkspace} from '@/components/dashboard/jail-workspace';import {CloudyProvider} from '@/components/cloudy/cloudy-provider';import {HoneypotWorkspace} from '@/components/dashboard/honeypot/honeypot-workspace';import {AntiNukePanel} from '@/components/dashboard/antinuke-panel';import {BackupPanel} from '@/components/dashboard/backup-panel';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {DashboardTabFrame} from '@/components/dashboard/dashboard-page-header';
 const guild={id:'${gid}',name:'CloudTIX Testgemeinschaft',icon:null,owner_id:'${uid}',member_count:428,channel_count:24,role_count:16};
 export default function Page(){const route=usePathname();const id=route.split('/')[3]||'${gid}';const params=useMemo(()=>Promise.resolve({guildId:id}),[id]);
 if(route==='/dashboard/transfer')return <Layout><OwnershipTransferPanel/></Layout>;
@@ -149,7 +152,7 @@ if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administr
 if(route==='/dashboard/premium')return <Layout><DashboardTabFrame title="Premium" description="Test"><PremiumPanel/></DashboardTabFrame></Layout>;
 if(route.endsWith('/premium'))return <Layout><ServerPremiumPanel guildId={id}/></Layout>;
 if(route==='/dashboard/guilds')return <Layout><div className="sh-home"><ServerHomeHeader inviteUrl="https://discord.com"/><GuildGrid connected={[{...guild,id:'666666666666666666',name:'Größte Community',hasBot:true,owner:true,memberCount:900},{...guild,banner:"abcdef0123456789abcdef0123456789",hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></div></Layout>;
-return <Layout><div className="cloudtix-workspace-guild-content ct-guild-arrival space-y-6"><GuildStatusNotice/><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/booster')?<BoosterWorkspace guildId={id}/>:route.endsWith('/tracking')?<InviteLogWorkspace guildId={id}/>:route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/ticket-notify')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/jail')?<JailWorkspace guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/automod')?<AutomodPanel guildId={id}/>:route.endsWith('/tickets')?<TicketHub guildId={id}/>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
+return <Layout><div className="cloudtix-workspace-guild-content ct-guild-arrival space-y-6"><GuildStatusNotice/><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/booster')?<BoosterWorkspace guildId={id}/>:route.endsWith('/tracking')?<InviteLogWorkspace guildId={id}/>:route.endsWith('/honeypot')?<CloudyProvider><HoneypotWorkspace guildId={id}/></CloudyProvider>:route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/ticket-notify')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/jail')?<JailWorkspace guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/automod')?<AutomodPanel guildId={id}/>:route.endsWith('/tickets')?<TicketHub guildId={id}/>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -171,10 +174,12 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.route('**/api/**', route => route.fulfill({ json: ownershipSession && new URL(route.request().url()).pathname === '/api/auth/session' ? {user:{id:uid,name:'Alex Beispiel'},expires:'2099-01-01'} : { emojis: [], user_id: uid, role_ids: [] } }));
   await page.addInitScript(() => { localStorage.setItem('language', 'de'); localStorage.setItem('cloudtix.cloudy.setup-curtain.222222222222222222.111111111111111111', 'seen'); });
   const only = process.env.CHECK_ONLY;
-  if (only !== 'jail') await checkEvents(page, base, gid);
+  if (!['jail', 'honeypot', 'rest'].includes(only)) await checkEvents(page, base, gid);
   if (only === 'events') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"events":true}'); return; }
-  await checkJail(page, base, gid);
+  if (!['honeypot', 'rest'].includes(only)) await checkJail(page, base, gid);
   if (process.env.CHECK_ONLY === 'jail') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"jail":true}'); return; }
+  if (only !== 'rest') await checkHoneypot(page, base, gid);
+  if (process.env.CHECK_ONLY === 'honeypot') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"honeypot":true}'); return; }
   await page.goto(base + '/dashboard/guild/' + gid); await page.locator('.cloudtix-workspace-stat').first().waitFor();
   assert.equal(await page.getByRole('link',{name:'Übertragung',exact:true}).count(),0,'ordinary users see no transfer navigation');
   const typography = await page.locator('#dashboard-tab-title').evaluate(e => ({ size: parseFloat(getComputedStyle(e).fontSize), weight: getComputedStyle(e).fontWeight, text: e.textContent }));
@@ -232,8 +237,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.keyboard.press('/');
   const navSearch = page.getByRole('textbox', { name: 'Seiten und Server suchen' });
   assert(await navSearch.evaluate(node => node === document.activeElement));
-  await navSearch.fill('nachtmodus');
-  await page.getByRole('button', { name: /Nachtmodus/ }).last().waitFor();
+  await navSearch.fill('gefangnis');
+  await page.getByRole('button', { name: /Jail/ }).last().waitFor();
   await page.keyboard.press('Escape'); await navSearch.fill(''); await page.keyboard.press('Escape');
   await sidebar.getByRole('link', { name: /^Verifizierung/ }).first().hover();
   await sidebar.getByRole('button', { name: 'Verifizierung anheften', exact: true }).first().click();
@@ -251,6 +256,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const moduleToggle = page.locator('.ct-module-status input[type="checkbox"]');
   const confirmation=page.getByRole('alertdialog');
   const moduleWrites=()=>page.evaluate(()=>(window.testCalls||[]).filter(c=>c.method==='setGuildModuleState').length);
+  // The server already draws the switch; it answers once the page has started in the browser.
+  await page.waitForFunction(() => window.testCalls?.length > 0);
   const writesBefore=await moduleWrites();
   await moduleToggle.click();await confirmation.waitFor();
   assert.equal(await moduleWrites(),writesBefore,'no module write before confirmation');

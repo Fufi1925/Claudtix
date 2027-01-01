@@ -280,10 +280,6 @@ const FUNKTIONS_GRUPPEN = [
         "Jail",
         "Mitglieder kontrolliert einschränken und später wieder freigeben.",
       ],
-      [
-        "Nachtmodus",
-        "Kanäle nach Zeitplan beschränken; die Zeitsteuerung läuft automatisch.",
-      ],
     ],
   },
   {

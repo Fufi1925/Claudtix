@@ -361,6 +361,9 @@ class universitybot(commands.AutoShardedBot):
         if not os.getenv("CUSTOM_BOT_GUILD_ID") and os.getenv("CUSTOM_BOT_WORKER") != "true":
             from utils import app_bio
             self._bio_task = asyncio.create_task(app_bio.update_from_bot(self), name="cloudtix-bio")
+        # Das Nachtmodus-Modul gibt es nicht mehr. Was es noch gesperrt hat, wird geöffnet.
+        from utils import retired_nightmode
+        self._nightmode_task = asyncio.create_task(retired_nightmode.finish(self), name="retired-nightmode")
         elapsed = asyncio.get_running_loop().time() - setup_started
         print(f"[Discord] {len(self.cogs)} Module in {elapsed:.1f} s geladen. Verbinde mit Discord …", flush=True)
 

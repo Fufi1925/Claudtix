@@ -10,6 +10,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Gemeinsam hochzählen: Regeln, Rekord und Aufräumen.
   - Count up together: rules, record and clean-up.
+- Aktualisieren
+  - Refresh
 - Im Zählspiel passt etwas nicht:
   - Something is wrong with the counting game:
 - Alle zählen gemeinsam hoch, eine Zahl nach der anderen.
@@ -120,3 +122,236 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Clear channel & send rules
 - Löscht
   - Deletes
+- Hier passt etwas nicht zusammen:
+  - Something doesn't add up here:
+- YouTube-Benachrichtigungen
+  - YouTube notifications
+- Gib einen Kanalnamen ein. Der Bot meldet neue Videos, Shorts und Livestreams.
+  - Enter a channel name. The bot announces new videos, Shorts and livestreams.
+- Kanäle beobachtet
+  - channels watched
+- Plätze frei
+  - slots free
+- Kanal hinzufügen
+  - Add channel
+- YouTube-Kanal
+  - YouTube channel
+- Der @Name wie in der URL, z.B. @MrBeast. Eine Kanal-Adresse oder eine ID (UC…) geht auch.
+  - The @name as in the URL, e.g. @MrBeast. A channel handle or an ID (UC…) works too.
+- @MrBeast
+- Wo soll es hin?
+  - Where should it go?
+- Wer wird benachrichtigt?
+  - Who is notified?
+- Leer lassen für keine Benachrichtigung.
+  - Leave empty for no notification.
+- Keine Benachrichtigung
+  - No notification
+- Bei Videos und Shorts
+  - For videos and Shorts
+- Meldet jeden neuen Upload.
+  - Announces every new upload.
+- Bei Livestreams
+  - On live streams
+- Meldet, sobald der Kanal live geht.
+  - Announces when the channel goes live.
+- Hinzufügen
+  - Add
+- Was jetzt schon online ist, wird nicht nachträglich gemeldet. Gemeldet wird nur, was nach dem Hinzufügen neu erscheint.
+  - Anything already online is not announced. Only new content after adding is announced.
+- Noch kein Kanal beobachtet.
+  - No channel watched yet.
+- Kanal öffnen
+  - Open channel
+- Testmeldung
+  - Test message
+- Entfernen
+  - Remove
+- Die Testmeldung benachrichtigt niemanden. Sie zeigt nur, ob der Bot in den Kanal schreiben darf.
+  - The test message notifies nobody. It only shows whether the bot can write in the channel.
+- Fehlende Kanalrechte:
+  - Missing channel permissions:
+- Links einbetten
+  - Embed Links
+- Ungespeicherte Änderungen verwerfen?
+  - Discard unsaved changes?
+- Gespeichert und im Kanal aktualisiert.
+  - Saved and updated in the channel.
+- Sticky-Nachricht gespeichert.
+  - Sticky message saved.
+- Speichere oder verwirf zuerst deinen Entwurf.
+  - Save or discard your draft first.
+- Sticky-Nachricht und aktuelle Kopie entfernen?
+  - Remove the sticky configuration and current copy?
+- Sticky-Nachricht aktualisiert.
+  - Sticky message updated.
+- Sticky-Nachrichten werden geladen …
+  - Loading sticky messages …
+- Prüfe deine Einstellungen.
+  - Check your settings.
+- Erneut laden
+  - Reload
+- Sticky bearbeiten
+  - Edit sticky
+- Neue Sticky-Nachricht
+  - New sticky message
+- Eine Nachricht pro Kanal, automatisch wieder unten.
+  - One message per channel, automatically moved to the bottom.
+- Neue Nachricht
+  - New message
+- Textkanal auswählen
+  - Select text channel
+- Kanal nicht mehr vorhanden
+  - Channel no longer exists
+- Im gewählten Kanal fehlen:
+  - Missing in the selected channel:
+- Administrator erkannt · alle benötigten Kanalrechte vorhanden.
+  - Administrator recognized · all required channel permissions available.
+- Verhalten einstellen
+  - Configure behaviour
+- Sticky aktiv
+  - Sticky active
+- Verzögerung · Sekunden
+  - Delay · Seconds
+- Nach wie vielen Nachrichten?
+  - After how many messages?
+- Automatisch löschen nach · Sekunden
+  - Auto-delete after · Seconds
+- 0 lässt die Nachricht stehen. Die nächste passende Nachricht kann sie erneut auslösen.
+  - 0 keeps the message. The next matching message can trigger it again.
+- Bot-Nachrichten ignorieren
+  - Ignore bot messages
+- Präfix-Befehle ignorieren
+  - Ignore prefix commands
+- Erlaubt: 1–300 Sekunden Verzögerung, 1–100 Nachrichten und 0–86.400 Sekunden bis zur Löschung.
+  - Allowed: 1–300 seconds of delay, 1–100 messages and 0–86,400 seconds until deletion.
+- Live-Vorschau
+  - Live preview
+- Text
+- Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.
+  - The preview sends nothing. Saving replaces the current copy when the sticky message is active.
+- CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.
+  - CloudTIX removes only its own sticky copy. Manage Messages is not required for that.
+- Gespeichert
+  - Saved
+- Ungespeicherte Änderungen
+  - Unsaved changes
+- Verwerfen
+  - Discard
+- Speichern
+  - Save
+- Deine Sticky-Nachrichten
+  - Your sticky messages
+- Kanäle eingerichtet
+  - channels configured
+- Noch keine Sticky-Nachricht.
+  - No sticky messages yet.
+- Wähle oben einen Kanal und gestalte deine erste Nachricht.
+  - Choose a channel above and design your first message.
+- Kanal gelöscht
+  - Channel deleted
+- Aktiv
+  - Active
+- Pausiert
+  - Paused
+- Dieser Kanal existiert nicht mehr.
+  - This channel no longer exists.
+- Nachricht mit Medien
+  - Message with media
+- Bearbeiten
+  - Edit
+- Pausieren
+  - Pause
+- Aktivieren
+  - Enable
+- Jetzt aktualisieren
+  - Refresh now
+- Discord
+- Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?
+  - Replace the current message draft with this template?
+- Ersetzen
+  - Replace
+- Vorlagen
+  - Templates
+- Dizzy-Kontrolle
+  - Discord Check
+- Roblox-Benutzername · Components v2 · violette Fußleiste
+  - Roblox username · Components v2 · purple footer
+- Vorlage auswählen, Texte und Bild anpassen, dann speichern. Die Vorlage prüft keine Roblox-Konten automatisch.
+  - Select a template, customize its text and image, then save. This template does not automatically verify Roblox accounts.
+- Nachrichtenformat
+  - Message format
+- Deine Nachricht
+  - Your message
+- Text vor dem Embed (optional)
+  - Text above the embed (optional)
+- Akzentfarbe
+  - Accent colour
+- Titel
+  - Title
+- Beschreibung
+  - Description
+- Großes Bild · URL
+  - Large image · URL
+- Kleines Bild · URL
+  - Thumbnail · URL
+- Autor, Fußzeile und Felder
+  - Author, footer and fields
+- Zeitstempel anzeigen
+  - Show timestamp
+- Autor
+  - Author
+- Fußzeile
+  - Footer
+- Autor-Bild · URL
+  - Author icon · URL
+- Fußzeilen-Bild · URL
+  - Footer icon · URL
+- Feld
+  - Field
+- Feld entfernen
+  - Remove field
+- Name
+- Inhalt
+  - Value
+- Nebeneinander
+  - Inline
+- Feld hinzufügen
+  - Add field
+- Ordne Text, Bilder, Trennlinien und Link-Buttons frei an. Bis zu 12 Bausteine und insgesamt 4.000 Textzeichen.
+  - Arrange text, images, dividers and link buttons freely. Up to 12 blocks and 4,000 text characters in total.
+- Bild
+  - Image
+- Trennlinie
+  - Divider
+- Link-Buttons
+  - Link buttons
+- Nach oben
+  - Move up
+- Nach unten
+  - Move down
+- Baustein duplizieren
+  - Duplicate block
+- Baustein entfernen
+  - Remove block
+- Text mit Markdown
+  - Text with Markdown
+- Bild-URL
+  - Image URL
+- Nur Abstand, keine sichtbare Linie
+  - Spacing only, no visible line
+- Beschriftung
+  - Label
+- Ziel-Link
+  - Destination URL
+- Custom-Emoji wählen
+  - Choose custom emoji
+- Button entfernen
+  - Remove button
+- Link-Button hinzufügen
+  - Add link button
+- Buttons
+- Erwähnungen benachrichtigen lassen
+  - Allow mention notifications
+- Standardmäßig werden Nutzer, Rollen und @everyone nicht benachrichtigt.
+  - Users, roles and @everyone are not notified by default.

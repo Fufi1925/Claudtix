@@ -1,7 +1,9 @@
 "use client";
 import type { CloudyAccessories } from "@/lib/cloudy";
+import type { CloudyDutyOutfit } from "@/lib/cloudy-duty";
 import { CloudyBody, CloudyHands, CloudyOpenHands } from "./cloudy-body";
 import { CloudyClothingArt } from "./cloudy-clothing";
+import { CloudyBeekeeperHat, CloudyBeekeeperJacket, CloudyBeekeeperVeil } from "./cloudy-duty";
 import { CloudyHatArt, CloudyNightcap } from "./cloudy-hat";
 import { CloudyMaterialDefs, useCloudyPaint } from "./cloudy-materials";
 import { CloudyWeather } from "./cloudy-weather";
@@ -75,6 +77,7 @@ export function CloudyFace({
   still = false,
   hands = true,
   eyes,
+  duty,
 }: {
   happy?: boolean;
   action?: CloudyAction;
@@ -86,12 +89,14 @@ export function CloudyFace({
   hands?: boolean;
   /** Lets a page draw its own eyes over the shared body. */
   eyes?: "none";
+  /** Work clothes of a page, worn over the saved look. */
+  duty?: CloudyDutyOutfit;
 }) {
   const { id, fill } = useCloudyPaint();
   const face = cloudyExpression(action, happy, storm);
   const skin = accessories?.skin || "classic";
-  const outfit = accessories?.outfit || "none";
-  const hat = accessories?.hat || "none";
+  const outfit = duty ? "none" : accessories?.outfit || "none";
+  const hat = duty ? "none" : accessories?.hat || "none";
   return (
     <svg
       width="96"
@@ -130,10 +135,12 @@ export function CloudyFace({
       </defs>
       {action === "rainbow" && <CloudyRainbow />}
       <CloudyClothingArt outfit={outfit} layer="back" />
+      {duty === "beekeeper" && <CloudyBeekeeperVeil />}
       {hands && action === "sixseven" && <CloudyOpenHands skin={skin} />}
       <CloudyBody skin={skin} />
       <CloudyClothingArt outfit={outfit} />
-      {accessories?.balloon && <CloudyBalloonArt />}
+      {duty === "beekeeper" && <CloudyBeekeeperJacket />}
+      {!duty && accessories?.balloon && <CloudyBalloonArt />}
       {hands && action !== "sixseven" && <CloudyHands skin={skin} />}
       <g className="cloudy-features">
       <g transform="translate(0 1)">
@@ -191,8 +198,9 @@ export function CloudyFace({
       </g>
       <g className="cloudy-accessories">
         <CloudyHatArt hat={hat} />
-        {hat === "none" && evening && <CloudyNightcap />}
-        {accessories?.bow && <CloudyBowArt />}
+        {duty === "beekeeper" && <CloudyBeekeeperHat />}
+        {!duty && hat === "none" && evening && <CloudyNightcap />}
+        {!duty && accessories?.bow && <CloudyBowArt />}
       </g>
       <CloudyWeather storm={storm} />
       {action === "dance" && <CloudyNotes />}

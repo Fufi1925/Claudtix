@@ -3,7 +3,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-Booster, sticky messages, nightmode, jail, counting, notify.
+Booster, sticky messages, jail, counting, notify.
 
 All seven already worked over chat commands; none had a dashboard, so
 most servers never found them. Two carried real bugs that only show up
@@ -354,111 +354,6 @@ async def delete_sticky(guild_id: int, channel_id: int, actor: str = "", bot: "u
         await feature_audit.log_action("sticky_remove", actor=actor or "dashboard", guild_id=guild_id, detail=str(channel_id))
         return {"status": "success", "warning": warning}
     return await run_on_bot_loop(remove())
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Nightmode
-# ══════════════════════════════════════════════════════════════════════
-
-
-@router.get("/{guild_id}/nightmode", summary="Nightmode schedule")
-async def get_nightmode(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await db_manager.get_connection(store.NIGHTMODE_DB)
-    await store.nightmode_ensure(db)
-    guild = bot.get_guild(guild_id)
-    settings = await store.nightmode_get(db, guild_id)
-
-    return {
-        "guild_id": str(guild_id),
-        **settings,
-        "enabled": bool(settings["enabled"]),
-        "active": bool(settings["active"]),
-        "channels": [str(c) for c in settings["channels"]],
-        "channels_info": [_channel_info(guild, c) for c in settings["channels"]],
-        "can_manage": bool(
-            guild and guild.me and guild.me.guild_permissions.manage_channels
-        ),
-    }
-
-
-@router.patch("/{guild_id}/nightmode", summary="Change the nightmode schedule")
-async def patch_nightmode(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    guild = _guild_or_404(bot, guild_id)
-
-    if data.get("enabled"):
-        me = guild.me
-        if me is not None and not me.guild_permissions.manage_channels:
-            raise HTTPException(
-                status_code=400,
-                detail="Dem Bot fehlt „Kanäle verwalten“ — er könnte nichts "
-                       "schließen oder öffnen.",
-            )
-        channels = data.get("channels", [])
-        if not channels:
-            db = await db_manager.get_connection(store.NIGHTMODE_DB)
-            await store.nightmode_ensure(db)
-            channels = (await store.nightmode_get(db, guild_id))["channels"]
-        if not channels:
-            raise HTTPException(
-                status_code=400,
-                detail="Wähle zuerst die Kanäle aus, die nachts zugehen sollen.",
-            )
-
-    db = await db_manager.get_connection(store.NIGHTMODE_DB)
-    await store.nightmode_ensure(db)
-    settings = await store.nightmode_save(db, guild_id, data)
-    await _reload(bot, "Nightmode", guild_id)
-
-    await feature_audit.log_action(
-        "nightmode_saved", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id,
-        detail=f"{settings['start_hour']}–{settings['end_hour']} Uhr",
-    )
-    return {"status": "success", "result": "Gespeichert.", "settings": settings}
-
-
-@router.post("/{guild_id}/nightmode/toggle", summary="Open or close right now")
-async def toggle_nightmode(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    """Close or open the channels immediately, ignoring the schedule."""
-    guild = _guild_or_404(bot, guild_id)
-    db = await db_manager.get_connection(store.NIGHTMODE_DB)
-    await store.nightmode_ensure(db)
-    settings = await store.nightmode_get(db, guild_id)
-
-    close = bool(data.get("close"))
-    changed = 0
-    failed = []
-
-    for channel_id in settings["channels"]:
-        channel = guild.get_channel(channel_id)
-        if channel is None:
-            continue
-        try:
-            overwrite = channel.overwrites_for(guild.default_role)
-            overwrite.send_messages = False if close else None
-            await channel.set_permissions(
-                guild.default_role, overwrite=overwrite,
-                reason="Nachtmodus" if close else "Nachtmodus beendet",
-            )
-            changed += 1
-        except Exception:
-            failed.append(channel.name)
-
-    await store.nightmode_save(db, guild_id, {"active": 1 if close else 0})
-
-    note = f" ({len(failed)} fehlgeschlagen)" if failed else ""
-    return {
-        "status": "success",
-        "result": (
-            f"{changed} Kanäle geschlossen{note}." if close
-            else f"{changed} Kanäle wieder geöffnet{note}."
-        ),
-        "failed": failed,
-    }
 
 
 # ══════════════════════════════════════════════════════════════════════

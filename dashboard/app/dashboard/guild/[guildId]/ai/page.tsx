@@ -23,7 +23,7 @@ const moduleNames: Record<string, string> = {
   tickets: "Tickets", verification: "Verifizierung", leveling: "Leveling", giveaways: "Giveaways",
   autorole: "Auto-Rolle", reactionroles: "Reaktionsrollen", logging: "Logging",
   autoreact: "Auto-Reaktionen", autoresponder: "Autoresponder", counting: "Counting",
-  music: "Musik", nightmode: "Nachtmodus", jail: "Jail", backup: "Backup",
+  music: "Musik", jail: "Jail", backup: "Backup",
 };
 
 const fieldLabels = new Map<string, [string, string]>([

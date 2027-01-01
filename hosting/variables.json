@@ -8,9 +8,9 @@
         "Vercel"
       ],
       "source": [
-        "bot/api/routes/admin.py:1903",
+        "bot/api/routes/admin.py:1934",
         "bot/utils/dashboard_roles.py:683",
-        "bot/utils/firewall.py:315",
+        "bot/utils/firewall.py:382",
         "dashboard/lib/guild-auth.ts:38",
         "dashboard/lib/guild-auth.ts:53"
       ],
@@ -128,7 +128,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:512"
+        "bot/university_bot.py:508"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -156,7 +156,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:513"
+        "bot/university_bot.py:509"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -187,7 +187,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/utils/feature_services.py:48"
+        "bot/utils/feature_services.py:49"
       ],
       "platforms": [
         "Infynix"
@@ -201,7 +201,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/utils/feature_services.py:47"
+        "bot/utils/feature_services.py:48"
       ],
       "platforms": [
         "Infynix"
@@ -243,7 +243,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/utils/firewall.py:315"
+        "bot/utils/firewall.py:382"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -288,7 +288,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/university_bot.py:525"
+        "bot/university_bot.py:522"
       ],
       "platforms": [
         "Infynix"
@@ -302,7 +302,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/university_bot.py:526"
+        "bot/university_bot.py:523"
       ],
       "platforms": [
         "Infynix"
@@ -357,8 +357,8 @@
         "Infynix"
       ],
       "source": [
-        "bot/utils/application_emojis.py:92",
-        "bot/utils/application_emojis.py:93"
+        "bot/utils/application_emojis.py:96",
+        "bot/utils/application_emojis.py:97"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -373,7 +373,7 @@
         "Statusbot"
       ],
       "source": [
-        "bot/utils/application_emojis.py:220",
+        "bot/utils/application_emojis.py:232",
         "statusbot/emoji_sync.py:32"
       ],
       "secret": false,
@@ -402,17 +402,17 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/server.py:104",
-        "bot/api/server.py:284",
-        "bot/api/server.py:302",
-        "bot/api/server.py:314",
-        "bot/api/server.py:46",
-        "bot/api/server.py:636",
-        "bot/core/universitybot.py:483",
+        "bot/api/server.py:108",
+        "bot/api/server.py:303",
+        "bot/api/server.py:321",
+        "bot/api/server.py:333",
+        "bot/api/server.py:49",
+        "bot/api/server.py:657",
+        "bot/core/universitybot.py:492",
         "bot/university_bot.py:19",
-        "bot/university_bot.py:522",
-        "bot/university_bot.py:558",
-        "bot/university_bot.py:638",
+        "bot/university_bot.py:518",
+        "bot/university_bot.py:559",
+        "bot/university_bot.py:631",
         "bot/utils/custom_bot_runtime.py:214",
         "bot/utils/custom_bot_runtime.py:37",
         "bot/utils/feature_flags.py:431"
@@ -471,7 +471,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/routes/guilds.py:1040",
+        "bot/api/routes/guilds.py:1039",
         "bot/database/hosting.py:21",
         "bot/database/store.py:37",
         "hosting/wispbyte/bootstrap.py"
@@ -503,9 +503,9 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/utils/application_emojis.py:232",
-        "bot/utils/application_emojis.py:48",
-        "bot/utils/application_emojis.py:99"
+        "bot/utils/application_emojis.py:103",
+        "bot/utils/application_emojis.py:244",
+        "bot/utils/application_emojis.py:52"
       ],
       "platforms": [
         "Infynix"
@@ -546,7 +546,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/server.py:292",
+        "bot/api/server.py:311",
         "bot/utils/links.py:82"
       ],
       "secret": false,
@@ -592,11 +592,13 @@
       ],
       "source": [
         "bot/cogs/commands/partnership.py:23",
+        "bot/core/universitybot.py:355",
+        "bot/core/universitybot.py:361",
         "bot/custom_bot_worker.py:64",
-        "bot/university_bot.py:291",
+        "bot/university_bot.py:286",
         "bot/university_bot.py:47",
-        "bot/university_bot.py:563",
-        "bot/university_bot.py:574",
+        "bot/university_bot.py:564",
+        "bot/university_bot.py:575",
         "bot/utils/custom_bots.py:22"
       ],
       "secret": false,
@@ -659,7 +661,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:521"
+        "bot/university_bot.py:517"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -673,9 +675,11 @@
         "Infynix"
       ],
       "source": [
+        "bot/core/universitybot.py:355",
+        "bot/core/universitybot.py:361",
         "bot/university_bot.py:37",
-        "bot/university_bot.py:593",
-        "bot/utils/application_emojis.py:223"
+        "bot/university_bot.py:594",
+        "bot/utils/application_emojis.py:235"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -694,7 +698,7 @@
         "bot/api/custom_bot_routing.py:125",
         "bot/api/dependencies.py:169",
         "bot/api/dependencies.py:78",
-        "bot/api/routes/compose.py:264",
+        "bot/api/routes/compose.py:265",
         "bot/api/routes/owner_louckup.py:15",
         "bot/cogs/events/feature_enforcement.py:75",
         "bot/utils/claudex_safety.py:55",
@@ -705,7 +709,7 @@
         "bot/utils/security_keys.py:56",
         "bot/utils/security_keys.py:58",
         "dashboard/app/Tickets/Transkript/[ticketId]/page.tsx:158",
-        "dashboard/app/api/bot/[...path]/route.ts:46",
+        "dashboard/app/api/bot/[...path]/route.ts:49",
         "dashboard/app/api/cloudtix-emojis/route.ts:15",
         "dashboard/app/api/dashboard-settings/[...path]/route.ts:24",
         "dashboard/app/api/health/route.ts:16",
@@ -716,27 +720,24 @@
         "dashboard/app/api/verify/callback/route.ts:150",
         "dashboard/app/api/verify/callback/route.ts:54",
         "dashboard/app/api/verify/start/route.ts:59",
-        "dashboard/app/team/page.tsx:117",
-        "dashboard/app/team/page.tsx:143",
         "dashboard/lib/ai-device.ts:16",
-        "dashboard/lib/api.ts:104",
+        "dashboard/lib/api.ts:110",
         "dashboard/lib/auth-checks.ts:11",
         "dashboard/lib/auth-checks.ts:16",
         "dashboard/lib/cloudy-context-server.ts:67",
-        "dashboard/lib/dashboard-oauth-policy.ts:6",
-        "dashboard/lib/discord-component-embed.ts:31",
+        "dashboard/lib/dashboard-oauth-policy.ts:11",
+        "dashboard/lib/discord-component-embed.ts:15",
         "dashboard/lib/guild-auth.ts:295",
         "dashboard/lib/guild-auth.ts:314",
         "dashboard/lib/guild-auth.ts:348",
-        "dashboard/lib/guild-auth.ts:401",
-        "dashboard/lib/guild-auth.ts:450",
-        "dashboard/lib/guild-auth.ts:481",
-        "dashboard/lib/guild-auth.ts:502",
+        "dashboard/lib/guild-auth.ts:402",
+        "dashboard/lib/guild-auth.ts:451",
+        "dashboard/lib/guild-auth.ts:482",
+        "dashboard/lib/guild-auth.ts:503",
+        "dashboard/lib/mcp-emojis.ts:11",
         "dashboard/lib/oauth-snapshot.ts:5",
-        "dashboard/lib/public-team.ts:67",
-        "dashboard/lib/public-team.ts:68",
-        "dashboard/lib/public-team.ts:84",
-        "dashboard/lib/public-team.ts:85",
+        "dashboard/lib/public-team.ts:60",
+        "dashboard/lib/public-team.ts:61",
         "dashboard/lib/status-metrics.ts:17",
         "dashboard/lib/verification-security.ts:30",
         "dashboard/scripts/vercel-preflight.cjs",
@@ -758,7 +759,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/server.py:53"
+        "bot/api/server.py:56"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -809,14 +810,16 @@
         "bot/database/runtime.py:182",
         "bot/database/runtime.py:299",
         "bot/database/runtime.py:741",
-        "bot/utils/account_preferences.py:67",
+        "bot/utils/account_preferences.py:73",
         "bot/utils/account_security.py:39",
-        "bot/utils/ai_dashboard.py:538",
-        "bot/utils/application_emojis.py:94",
+        "bot/utils/ai_dashboard.py:1014",
+        "bot/utils/app_bio.py:34",
+        "bot/utils/application_emojis.py:98",
         "bot/utils/custom_bot_runtime.py:233",
         "bot/utils/custom_bots.py:38",
         "bot/utils/dashboard_settings.py:39",
-        "bot/utils/firewall.py:60",
+        "bot/utils/firewall.py:114",
+        "bot/utils/firewall.py:76",
         "bot/utils/guild_backup.py:137",
         "bot/utils/nickname_rules.py:67",
         "bot/utils/premium_membership.py:29",
@@ -843,15 +846,15 @@
         "Vercel"
       ],
       "source": [
-        "bot/api/routes/servers.py:842",
+        "bot/api/routes/servers.py:844",
         "bot/api/routes/verify.py:1141",
-        "bot/cogs/commands/honeypot.py:86",
+        "bot/cogs/commands/honeypot.py:69",
         "bot/utils/verification_security.py:266",
         "bot/utils/verification_tokens.py:89",
         "dashboard/app/api/verify/callback/route.ts:52",
         "dashboard/app/api/verify/start/route.ts:34",
-        "dashboard/lib/auth.ts:22",
-        "dashboard/lib/discord-component-embed.ts:74"
+        "dashboard/lib/auth.ts:23",
+        "dashboard/lib/discord-component-embed.ts:121"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -870,7 +873,7 @@
         "bot/utils/verification_security.py:267",
         "bot/utils/verification_tokens.py:90",
         "dashboard/app/api/verify/callback/route.ts:53",
-        "dashboard/lib/auth.ts:28"
+        "dashboard/lib/auth.ts:29"
       ],
       "secret": true,
       "classification": "optional/Featurekonfiguration",
@@ -898,7 +901,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/university_bot.py:575"
+        "bot/university_bot.py:576"
       ],
       "secret": false,
       "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
@@ -912,7 +915,7 @@
         "Vercel"
       ],
       "source": [
-        "dashboard/app/layout.tsx:59"
+        "dashboard/app/layout.tsx:58"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -969,7 +972,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/cogs/commands/ai.py:287",
+        "bot/cogs/commands/ai.py:288",
         "bot/utils/claudex_safety.py:55"
       ],
       "secret": true,
@@ -984,8 +987,8 @@
         "Vercel"
       ],
       "source": [
-        "dashboard/app/layout.tsx:75",
-        "dashboard/app/layout.tsx:76"
+        "dashboard/app/layout.tsx:74",
+        "dashboard/app/layout.tsx:75"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -1027,7 +1030,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/cogs/commands/ai.py:290",
+        "bot/cogs/commands/ai.py:291",
         "bot/utils/claudex_safety.py:55"
       ],
       "secret": true,
@@ -1044,9 +1047,9 @@
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
         "bot/utils/claudex_safety.py:55",
-        "bot/utils/ticket_ai.py:153",
-        "bot/utils/ticket_ai.py:230",
-        "bot/utils/ticket_ai.py:463"
+        "bot/utils/ticket_ai.py:156",
+        "bot/utils/ticket_ai.py:245",
+        "bot/utils/ticket_ai.py:480"
       ],
       "platforms": [
         "Infynix"
@@ -1060,7 +1063,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/utils/ticket_ai.py:159"
+        "bot/utils/ticket_ai.py:162"
       ],
       "platforms": [
         "Infynix"
@@ -1074,7 +1077,7 @@
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
       "source": [
-        "bot/utils/ticket_ai.py:253"
+        "bot/utils/ticket_ai.py:172"
       ],
       "platforms": [
         "Infynix"
@@ -1088,10 +1091,10 @@
         "Statusbot"
       ],
       "source": [
-        "bot/api/routes/compose.py:216",
-        "bot/api/routes/premium.py:44",
+        "bot/api/routes/compose.py:217",
+        "bot/api/routes/premium.py:45",
         "bot/cogs/commands/premium.py:40",
-        "bot/utils/premium_boosts.py:18",
+        "bot/utils/premium_boosts.py:19",
         "statusbot/status_bot.py:86"
       ],
       "secret": false,
@@ -1674,8 +1677,8 @@
       "source": [
         "dashboard/app/api/verify/callback/route.ts:52",
         "dashboard/app/api/verify/start/route.ts:34",
-        "dashboard/lib/auth.ts:21",
-        "dashboard/lib/discord-component-embed.ts:73"
+        "dashboard/lib/auth.ts:22",
+        "dashboard/lib/discord-component-embed.ts:120"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -1690,7 +1693,7 @@
       ],
       "source": [
         "dashboard/app/api/verify/callback/route.ts:53",
-        "dashboard/lib/auth.ts:27"
+        "dashboard/lib/auth.ts:28"
       ],
       "secret": true,
       "classification": "optional/Featurekonfiguration",
@@ -1742,8 +1745,8 @@
         "bot/utils/links.py:127",
         "bot/utils/links.py:77",
         "bot/utils/links.py:94",
-        "dashboard/lib/auth.ts:12",
         "dashboard/lib/auth.ts:13",
+        "dashboard/lib/auth.ts:14",
         "dashboard/lib/website.ts:29",
         "dashboard/scripts/vercel-preflight.cjs",
         "hosting/wispbyte/bootstrap.py",
@@ -1793,7 +1796,7 @@
         "Statusbot"
       ],
       "source": [
-        "dashboard/app/layout.tsx:58",
+        "dashboard/app/layout.tsx:57",
         "statusbot/status_bot.py:137"
       ],
       "secret": false,
@@ -1822,7 +1825,7 @@
         "Vercel"
       ],
       "source": [
-        "dashboard/lib/discord-component-embed.ts:75"
+        "dashboard/lib/discord-component-embed.ts:122"
       ],
       "secret": false,
       "classification": "optional/Featurekonfiguration",
@@ -1870,8 +1873,8 @@
         "dashboard/app/api/owner-louckup/[...path]/route.ts:73",
         "dashboard/app/dashboard/error.tsx:12",
         "dashboard/app/werkstatt-bcedc61df7462a209fa6/page.tsx:16",
-        "dashboard/lib/auth.ts:12",
-        "dashboard/lib/auth.ts:187"
+        "dashboard/lib/auth.ts:13",
+        "dashboard/lib/auth.ts:196"
       ],
       "secret": false,
       "classification": "automatisch/Hoststeuerung",
@@ -1919,7 +1922,7 @@
         "bot/api/trusted_actor.py:23",
         "bot/database/migration.py:87",
         "bot/utils/config.py:91",
-        "bot/utils/firewall.py:315",
+        "bot/utils/firewall.py:382",
         "bot/utils/owner_louckup.py:29",
         "dashboard/lib/guild-auth.ts:39",
         "dashboard/lib/guild-auth.ts:53",
@@ -1970,7 +1973,7 @@
       "source": [
         "bot/api/routes/nukealert.py:158",
         "bot/api/routes/nukealert.py:78",
-        "bot/api/routes/premium.py:197",
+        "bot/api/routes/premium.py:198",
         "bot/api/routes/speedrun.py:251",
         "bot/utils/nuke_alert.py:476"
       ],
@@ -2017,7 +2020,7 @@
       "source": [
         "bot/utils/claudex_knowledge.py:121",
         "hosting/wispbyte/bootstrap.py:113",
-        "hosting/wispbyte/bootstrap.py:260"
+        "hosting/wispbyte/bootstrap.py:261"
       ],
       "platforms": [
         "Infynix"
@@ -2076,7 +2079,7 @@
         "Statusbot"
       ],
       "source": [
-        "bot/university_bot.py:513",
+        "bot/university_bot.py:509",
         "dashboard/lib/backend-url.ts:8",
         "hosting/wispbyte/bootstrap.py",
         "statusbot/status_bot.py:1480"
@@ -2108,9 +2111,9 @@
       ],
       "source": [
         "bot/api/dependencies.py:131",
-        "bot/api/routes/premium.py:1144",
-        "bot/api/routes/premium.py:798",
-        "bot/api/routes/premium.py:86",
+        "bot/api/routes/premium.py:1145",
+        "bot/api/routes/premium.py:799",
+        "bot/api/routes/premium.py:87",
         "bot/api/routes/speedrun.py:70"
       ],
       "secret": true,
@@ -2230,9 +2233,9 @@
         "Vercel"
       ],
       "source": [
-        "bot/api/server.py:293",
+        "bot/api/server.py:312",
         "bot/utils/links.py:87",
-        "dashboard/lib/auth.ts:12",
+        "dashboard/lib/auth.ts:13",
         "dashboard/lib/website.ts:30"
       ],
       "secret": false,
@@ -2365,7 +2368,7 @@
         "Vercel"
       ],
       "source": [
-        "bot/api/routes/compose.py:220",
+        "bot/api/routes/compose.py:221",
         "dashboard/app/api/status/lookup/route.ts:36",
         "dashboard/app/api/status/route.ts:5",
         "dashboard/lib/status-monitor-tls.ts:11"
@@ -2584,8 +2587,8 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/routes/premium.py:1143",
-        "bot/api/routes/premium.py:801",
+        "bot/api/routes/premium.py:1144",
+        "bot/api/routes/premium.py:802",
         "bot/api/routes/speedrun.py:66"
       ],
       "secret": false,
@@ -2619,7 +2622,7 @@
         "bot/university_bot.py:38",
         "bot/utils/claudex_safety.py:55",
         "bot/utils/config.py:68",
-        "bot/utils/panel_emojis.py:384",
+        "bot/utils/panel_emojis.py:466",
         "hosting/wispbyte/bootstrap.py",
         "louckup/louckup_app/config.py:135"
       ],
@@ -2649,7 +2652,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/trusted_actor.py:84"
+        "bot/api/trusted_actor.py:88"
       ],
       "secret": false,
       "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
@@ -2695,8 +2698,8 @@
       "source": [
         "dashboard/app/api/verify/callback/route.ts:52",
         "dashboard/app/api/verify/start/route.ts:34",
-        "dashboard/lib/auth.ts:20",
-        "dashboard/lib/discord-component-embed.ts:72",
+        "dashboard/lib/auth.ts:21",
+        "dashboard/lib/discord-component-embed.ts:119",
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": false,
@@ -2712,7 +2715,7 @@
       ],
       "source": [
         "dashboard/app/api/verify/callback/route.ts:53",
-        "dashboard/lib/auth.ts:26",
+        "dashboard/lib/auth.ts:27",
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": true,

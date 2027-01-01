@@ -405,7 +405,7 @@ class Safety(Base):
         self.assertIn("You cannot", self.calls[1]["chat_messages"][-1]["content"])
         self.assertNotIn("aktiviert", reply.text)
         self.model(answer("Öffne **Zauberwerk → Quantenmodus**."))
-        reply = await engine.respond("Wie ändere ich die Zeitzone beim Nachtmodus?")
+        reply = await engine.respond("Wie ändere ich die Zeitzone beim Schichtsystem?")
         self.assertEqual((reply.action, reply.reason), ("escalate", "no_solution"))
         self.assertNotIn("Quantenmodus", reply.text)
 

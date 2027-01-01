@@ -30,13 +30,19 @@ test("no stylesheet of the website keeps a motion preference", () => {
   for (const dir of ["app", "components"]) for (const file of walk(path.join(__dirname, "..", dir), /\.css$/)) {
     const css = fs.readFileSync(file, "utf8");
     if (!css.includes("prefers-reduced-motion")) continue;
-    assert.doesNotMatch(run(css, file), /prefers-reduced-motion/, file); checked++;
+    // The honeypot pages follow the device on request. Nothing else may.
+    const allowed = /honeypot-stats\.module\.css$|workspace-sky\.css$/.test(file) ? 1 : 0;
+    assert.equal(run(css, file).split("prefers-reduced-motion").length - 1, allowed, file); checked++;
   }
   assert.ok(checked > 40);
+  const kept = postcss.parse(postcss([plugin()]).process(fs.readFileSync(path.join(__dirname, "../components/dashboard/workspace-sky.css"), "utf8"), { from: undefined }).css);
+  kept.walkAtRules("media", (rule) => { if (/reduced-motion/.test(rule.params)) rule.walkRules((item) => assert.match(item.selector, /^(\.ct-hp-|\.ct-honeypot )/)); });
 });
 test("no component asks the system past the shared rule", () => {
-  for (const dir of ["app", "components", "lib", "public/emojis"]) for (const file of walk(path.join(__dirname, "..", dir), /\.(tsx?|js)$/))
-    // Booster and invite log follow the system on the owner's request.
-    if (!file.endsWith(path.join("lib", "calm-motion.ts"))) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /prefers-reduced-motion/, file);
+  for (const dir of ["app", "components", "lib", "public/emojis"]) for (const file of walk(path.join(__dirname, "..", dir), /\.(tsx?|js)$/)) {
+    const code = fs.readFileSync(file, "utf8");
+    assert.equal(code.split("prefers-reduced-motion").length - 1, file.endsWith("website-motion.ts") ? 1 : 0, file);
+    if (/SYSTEM_REDUCED_MOTION_QUERY/.test(code)) assert.match(file, /website-motion\.ts$|calm-motion\.ts$|lib\/honeypot\.ts$|public-website-surface\.tsx$/);
+  }
   assert.match(fs.readFileSync(path.join(__dirname, "../lib/website-motion.ts"), "utf8"), /WEBSITE_REDUCED_MOTION_QUERY = "\(max-width: 0px\)"/);
 });

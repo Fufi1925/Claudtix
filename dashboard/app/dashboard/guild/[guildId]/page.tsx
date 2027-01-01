@@ -178,7 +178,6 @@ export default function GuildOverviewPage(
                       "verification",
                       "userpull",
                       "jail",
-                      "nightmode",
                     ],
                   },
                   {

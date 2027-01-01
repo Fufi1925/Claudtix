@@ -13,8 +13,10 @@ import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } f
 type ModuleSwitch = Readonly<{ enabled: boolean; saving: boolean; toggle: () => void }>;
 const SwitchContext = createContext<ModuleSwitch | null>(null);
 /** These pages explain themselves while the module is off and bring their own switch. */
-const OWN_SWITCH = new Set(["booster", "tracking"]);
+const HERO_SWITCH = new Set(["booster", "tracking"]);
 export const useModuleSwitch = () => useContext(SwitchContext);
+/** These pages bring their own switch, which also knows what is missing for a start. */
+const OWN_SWITCH = new Set(["todo", "honeypot"]);
 
 export function GuildModuleStatus({ guildId, initialStates, children }: { guildId: string; initialStates?: Record<string, boolean>; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -46,7 +48,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
 
   useEffect(() => {
     let active = true;
-    if (!moduleKey || moduleKey === "todo") {
+    if (!moduleKey || OWN_SWITCH.has(moduleKey)) {
       setLoading(false);
       return;
     }
@@ -127,7 +129,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
     }
   };
 
-  if (!moduleKey || moduleKey === "todo") return <>{children}</>;
+  if (!moduleKey || OWN_SWITCH.has(moduleKey)) return <>{children}</>;
 
   if (currentEnabled === undefined && (loading || loadedPath !== pathname) && !loadError) {
     return (
@@ -144,7 +146,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
     </section>;
   }
 
-  if (OWN_SWITCH.has(moduleKey)) return <SwitchContext.Provider value={{ enabled: Boolean(currentEnabled), saving, toggle: () => void toggle() }}>
+  if (HERO_SWITCH.has(moduleKey)) return <SwitchContext.Provider value={{ enabled: Boolean(currentEnabled), saving, toggle: () => void toggle() }}>
     <div className="module-content-enter min-h-[400px]">{children}</div>
   </SwitchContext.Provider>;
 

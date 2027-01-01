@@ -82,21 +82,12 @@
 [data-public-design="account"] main,[data-public-design="auth"] main,[data-public-design="verification"] main,[data-public-design="maintenance"] main,[data-public-design="security"] main { background:transparent; }
 [data-public-design="account"] main>header h1,[data-public-design="security"] h1,[data-public-design="maintenance"] h1 { font-size:clamp(38px,6vw,76px); letter-spacing:-.055em; }
 .public-route-note { margin:15px 0 0; color:#707070; font:10px ui-monospace,monospace; line-height:1.6; }
-.honeypot-hero { position:relative; min-height:310px; padding:40px 0; display:flex; flex-direction:column; justify-content:center; }
-.honeypot-hero h1 { max-width:65%; font-size:clamp(45px,6vw,72px); }
-.honeypot-radar { position:absolute; right:0; top:10px; width:260px; height:260px; border:1px solid #ffffff15; border-radius:50%; display:grid; place-items:center; background:radial-gradient(#ffffff0c,transparent 70%); }
-.honeypot-radar::before { content:""; width:35%; height:35%; border:1px solid #ffffff20; border-radius:50%; }
-.honeypot-radar::after { content:""; position:absolute; inset:16%; border:1px solid #ffffff0d; border-radius:50%; }
-.honeypot-radar i { position:absolute; width:5px; height:5px; border-radius:50%; background:#bbb; top:32%; left:57%; box-shadow:0 0 18px #fff4; }
-.honeypot-radar i:nth-child(2) { top:64%; left:35%; }
-.honeypot-radar i:nth-child(3) { top:72%; left:67%; }
 [data-public-design="idea-editor"] .ideas-toolbar,[data-public-design="my-ideas"] .ideas-toolbar { max-width:1060px; }
 [data-public-design="idea-editor"] main { max-width:1060px; }
 [data-public-design="idea-editor"] main>section { background:linear-gradient(145deg,#121212,#080808); border-radius:24px; }
 [data-public-design="idea-editor"] h1,[data-public-design="my-ideas"] h1,[data-public-design="idea-detail"] main h1 { font-size:clamp(39px,5vw,68px); letter-spacing:-.055em; }
 [data-public-design="my-ideas"] main { max-width:1120px; }
 [data-public-design="idea-detail"] main { max-width:1000px; }
-[data-public-design="honeypot"] main>header { display:none; }
 @media(max-width:900px) {
  .public-container { width:calc(100% - 44px); padding-bottom:65px; }
  .docs-hero,.commands-hero,.premium-hero { gap:20px; padding-top:40px; }
@@ -126,9 +117,6 @@
  .ideas-hero { padding-top:15px; }
  .ideas-hero h1 { font-size:43px; }
  .ideas-toolbar { margin-inline:14px; max-width:calc(100% - 28px); }
- .honeypot-hero { min-height:330px; padding-top:20px; }
- .honeypot-hero h1 { max-width:100%; }
- .honeypot-radar { position:relative; width:145px; height:145px; margin:15px auto 0; top:auto; right:auto; }
 }
 /* Personal profile and functional screens have restrained, distinct compositions. */
 .public-account { padding-top:45px; }
@@ -147,3 +135,5 @@
 [data-public-design="auth"] :is(.bg-blue-600,.bg-blue-500) { background:#eee; color:#090909; }
 [data-public-design="verification"] main>section { border-color:#ffffff1c; background:linear-gradient(140deg,#131313,#080808); }
 @media(max-width:700px) { .public-account { padding-top:25px; } .public-account .account-profile { padding:20px 0 30px; } .public-utility { grid-template-columns:1fr; gap:30px; padding:40px 0 60px; width:calc(100% - 40px); } .public-utility-orbit { width:110px; height:110px; margin:0 auto 5px; } .public-utility-orbit>svg { width:33px; } .public-utility h1 { font-size:clamp(43px,11vw,65px); } }
+/* The honeypot statistics bring their own sky. */
+[data-public-design="honeypot"]>.public-cloud-sky { display:none; }

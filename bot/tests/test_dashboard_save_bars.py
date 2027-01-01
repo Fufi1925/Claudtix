@@ -75,7 +75,6 @@ NO_DRAFT = {
     "j2c",
     "invcrole",
     "booster",
-    "nightmode",
     "jail",
     "counting",
     "tickets",       # dialogs with an explicit save

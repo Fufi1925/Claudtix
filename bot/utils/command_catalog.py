@@ -89,7 +89,6 @@ KATEGORIEN: dict[str, tuple[str, int]] = {
     "JoinDM": ("Willkommen", 4),
     "FastGreet": ("Willkommen", 4),
     "NotifCommands": ("Benachrichtigungen", 5),
-    "Nightmode": ("Schutz", 2),
     "FilterCog": ("Schutz", 2),
     "_verify": ("Schutz", 2),
     "JoinToCreate": ("Sprache", 5),

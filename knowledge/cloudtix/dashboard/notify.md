@@ -12,6 +12,118 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Notifications
 - Diese Rolle bei neuen Videos oder Streams erwähnen.
   - Mention this role for new videos or streams.
+- Aktualisieren
+  - Refresh
+- Im Zählspiel passt etwas nicht:
+  - Something is wrong with the counting game:
+- Alle zählen gemeinsam hoch, eine Zahl nach der anderen.
+  - Everyone counts up together, one number at a time.
+- Aktueller Stand
+  - Current status
+- Als Nächstes
+  - Up next
+- Rekord
+  - Record
+- Zählen aktiv
+  - Counting active
+- Kanal
+  - Channel
+- Nur in diesem Kanal wird gezählt. Der Bot braucht dort Schreibrechte, „Nachrichten verwalten“ und „Reaktionen hinzufügen“.
+  - Counting happens only in this channel. The bot needs write permission, “Manage Messages” and “Add Reactions” there.
+- Kanal wählen
+  - Select a channel
+- Regeln
+  - Rules
+- Wie streng das Spiel sein soll.
+  - How strict the game should be.
+- Immer abwechseln
+  - Always alternate
+- Wer gerade gezählt hat, muss warten bis jemand anders dran war. Verhindert, dass eine Person allein durchzählt.
+  - Whoever just counted has to wait until someone else has counted. This stops one person from counting alone.
+- Bei einem Fehler
+  - On a mistake
+- Gilt für alle Regelbrüche, solange unten nichts Eigenes eingestellt ist.
+  - Applies to all rule violations as long as nothing custom is set below.
+- Zurück auf 0
+  - Back to 0
+- Streng
+  - Strict
+- Weiterzählen
+  - Keep counting
+- Entspannt
+  - Relaxed
+- Pro Fehlerart einstellen
+  - Set per error type
+- Falsche Zahl
+  - Wrong number
+- Jemand schreibt eine Zahl, die nicht an der Reihe ist.
+  - Someone writes a number that is not next.
+- Zweimal hintereinander
+  - Twice in a row
+- Nur wichtig, wenn „Immer abwechseln“ an ist.
+  - Only matters when “Always alternate” is on.
+- Wie oben
+  - Same as above
+- Auf 0
+  - To 0
+- Weiter
+  - Next
+- Kanal aufräumen
+  - Clean up channel
+- Was mit Nachrichten passiert, die keine gültige Zahl sind.
+  - What happens to messages that aren't a valid number.
+- Normalen Text stehen lassen
+  - Keep normal text
+- An: Nachrichten wie „gg“ oder „nice“ bleiben stehen und unterbrechen das Zählen nicht. Aus: Alles außer Zahlen wird gelöscht. Bot-Befehle bleiben in beiden Fällen erhalten.
+  - On: messages like “gg” or “nice” stay and don't interrupt the count. Off: everything except numbers is deleted. Bot commands stay in both cases.
+- Falsche Zahlen löschen
+  - Delete wrong numbers
+- Aus: Die falsche Zahl bleibt stehen, der Bot schreibt nur einen Hinweis.
+  - Off: the wrong number stays and the bot only posts a note.
+- Haken bei richtiger Zahl
+  - Tick for a correct number
+- Eigenes Emoji
+  - Custom emoji
+- Leer lassen für den Standard-Haken. Eigene Emojis funktionieren nur von Servern, auf denen der Bot ist. Sonst nutzt er wieder den Haken.
+  - Leave empty for the default tick. Custom emojis only work from servers the bot is in. Otherwise it uses the tick again.
+- Meilenstein alle
+  - Milestone every
+- Der Bot meldet sich bei jedem Vielfachen. 0 schaltet die Meldungen ab.
+  - The bot posts at every multiple. 0 turns the messages off.
+- Zähler verwalten
+  - Manage counters
+- Stand von Hand setzen oder das Spiel neu starten.
+  - Set the count manually or restart the game.
+- Stand setzen
+  - Set count
+- Nützlich, wenn ihr woanders weitergezählt habt. Die nächste erwartete Zahl ist dann um eins höher.
+  - Useful if you kept counting elsewhere. The next expected number is then one higher.
+- Zählerstand
+  - Current count
+- Gib eine Zahl ab 0 ein.
+  - Please enter a number of 0 or more.
+- Setzen
+  - Set
+- Zähler auf 0 setzen? Der Rekord bleibt erhalten.
+  - Reset the counter to 0? Your high score will be kept.
+- Zurücksetzen
+  - Reset
+- Zähler zurücksetzen
+  - Reset counter
+- Zähler und Rekord löschen? Das lässt sich nicht rückgängig machen.
+  - Clear both the counter and high score? You can’t undo this.
+- Beides löschen
+  - Clear both
+- Auch Rekord löschen
+  - Also delete the record
+- Alle Nachrichten im Zählkanal löschen? CloudTIX postet die Regeln und setzt den Zähler auf 0. Der Rekord bleibt erhalten.
+  - Delete all messages in the counting channel? CloudTIX will post the rules and reset the counter to 0. Your high score will be kept.
+- Kanal leeren
+  - Clear channel
+- Kanal leeren & Regeln senden
+  - Clear channel & send rules
+- Löscht
+  - Deletes
 - Hier passt etwas nicht zusammen:
   - Something doesn't add up here:
 - YouTube-Benachrichtigungen
@@ -31,8 +143,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - @MrBeast
 - Wo soll es hin?
   - Where should it go?
-- Kanal wählen
-  - Select a channel
 - Wer wird benachrichtigt?
   - Who is notified?
 - Leer lassen für keine Benachrichtigung.
@@ -61,3 +171,189 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Remove
 - Die Testmeldung benachrichtigt niemanden. Sie zeigt nur, ob der Bot in den Kanal schreiben darf.
   - The test message notifies nobody. It only shows whether the bot can write in the channel.
+- Fehlende Kanalrechte:
+  - Missing channel permissions:
+- Links einbetten
+  - Embed Links
+- Ungespeicherte Änderungen verwerfen?
+  - Discard unsaved changes?
+- Gespeichert und im Kanal aktualisiert.
+  - Saved and updated in the channel.
+- Sticky-Nachricht gespeichert.
+  - Sticky message saved.
+- Speichere oder verwirf zuerst deinen Entwurf.
+  - Save or discard your draft first.
+- Sticky-Nachricht und aktuelle Kopie entfernen?
+  - Remove the sticky configuration and current copy?
+- Sticky-Nachricht aktualisiert.
+  - Sticky message updated.
+- Sticky-Nachrichten werden geladen …
+  - Loading sticky messages …
+- Prüfe deine Einstellungen.
+  - Check your settings.
+- Erneut laden
+  - Reload
+- Sticky bearbeiten
+  - Edit sticky
+- Neue Sticky-Nachricht
+  - New sticky message
+- Eine Nachricht pro Kanal, automatisch wieder unten.
+  - One message per channel, automatically moved to the bottom.
+- Neue Nachricht
+  - New message
+- Textkanal auswählen
+  - Select text channel
+- Kanal nicht mehr vorhanden
+  - Channel no longer exists
+- Im gewählten Kanal fehlen:
+  - Missing in the selected channel:
+- Administrator erkannt · alle benötigten Kanalrechte vorhanden.
+  - Administrator recognized · all required channel permissions available.
+- Verhalten einstellen
+  - Configure behaviour
+- Sticky aktiv
+  - Sticky active
+- Verzögerung · Sekunden
+  - Delay · Seconds
+- Nach wie vielen Nachrichten?
+  - After how many messages?
+- Automatisch löschen nach · Sekunden
+  - Auto-delete after · Seconds
+- 0 lässt die Nachricht stehen. Die nächste passende Nachricht kann sie erneut auslösen.
+  - 0 keeps the message. The next matching message can trigger it again.
+- Bot-Nachrichten ignorieren
+  - Ignore bot messages
+- Präfix-Befehle ignorieren
+  - Ignore prefix commands
+- Erlaubt: 1–300 Sekunden Verzögerung, 1–100 Nachrichten und 0–86.400 Sekunden bis zur Löschung.
+  - Allowed: 1–300 seconds of delay, 1–100 messages and 0–86,400 seconds until deletion.
+- Live-Vorschau
+  - Live preview
+- Text
+- Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.
+  - The preview sends nothing. Saving replaces the current copy when the sticky message is active.
+- CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.
+  - CloudTIX removes only its own sticky copy. Manage Messages is not required for that.
+- Gespeichert
+  - Saved
+- Ungespeicherte Änderungen
+  - Unsaved changes
+- Verwerfen
+  - Discard
+- Speichern
+  - Save
+- Deine Sticky-Nachrichten
+  - Your sticky messages
+- Kanäle eingerichtet
+  - channels configured
+- Noch keine Sticky-Nachricht.
+  - No sticky messages yet.
+- Wähle oben einen Kanal und gestalte deine erste Nachricht.
+  - Choose a channel above and design your first message.
+- Kanal gelöscht
+  - Channel deleted
+- Aktiv
+  - Active
+- Pausiert
+  - Paused
+- Dieser Kanal existiert nicht mehr.
+  - This channel no longer exists.
+- Nachricht mit Medien
+  - Message with media
+- Bearbeiten
+  - Edit
+- Pausieren
+  - Pause
+- Aktivieren
+  - Enable
+- Jetzt aktualisieren
+  - Refresh now
+- Discord
+- Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?
+  - Replace the current message draft with this template?
+- Ersetzen
+  - Replace
+- Vorlagen
+  - Templates
+- Dizzy-Kontrolle
+  - Discord Check
+- Roblox-Benutzername · Components v2 · violette Fußleiste
+  - Roblox username · Components v2 · purple footer
+- Vorlage auswählen, Texte und Bild anpassen, dann speichern. Die Vorlage prüft keine Roblox-Konten automatisch.
+  - Select a template, customize its text and image, then save. This template does not automatically verify Roblox accounts.
+- Nachrichtenformat
+  - Message format
+- Deine Nachricht
+  - Your message
+- Text vor dem Embed (optional)
+  - Text above the embed (optional)
+- Akzentfarbe
+  - Accent colour
+- Titel
+  - Title
+- Beschreibung
+  - Description
+- Großes Bild · URL
+  - Large image · URL
+- Kleines Bild · URL
+  - Thumbnail · URL
+- Autor, Fußzeile und Felder
+  - Author, footer and fields
+- Zeitstempel anzeigen
+  - Show timestamp
+- Autor
+  - Author
+- Fußzeile
+  - Footer
+- Autor-Bild · URL
+  - Author icon · URL
+- Fußzeilen-Bild · URL
+  - Footer icon · URL
+- Feld
+  - Field
+- Feld entfernen
+  - Remove field
+- Name
+- Inhalt
+  - Value
+- Nebeneinander
+  - Inline
+- Feld hinzufügen
+  - Add field
+- Ordne Text, Bilder, Trennlinien und Link-Buttons frei an. Bis zu 12 Bausteine und insgesamt 4.000 Textzeichen.
+  - Arrange text, images, dividers and link buttons freely. Up to 12 blocks and 4,000 text characters in total.
+- Bild
+  - Image
+- Trennlinie
+  - Divider
+- Link-Buttons
+  - Link buttons
+- Nach oben
+  - Move up
+- Nach unten
+  - Move down
+- Baustein duplizieren
+  - Duplicate block
+- Baustein entfernen
+  - Remove block
+- Text mit Markdown
+  - Text with Markdown
+- Bild-URL
+  - Image URL
+- Nur Abstand, keine sichtbare Linie
+  - Spacing only, no visible line
+- Beschriftung
+  - Label
+- Ziel-Link
+  - Destination URL
+- Custom-Emoji wählen
+  - Choose custom emoji
+- Button entfernen
+  - Remove button
+- Link-Button hinzufügen
+  - Add link button
+- Buttons
+- Erwähnungen benachrichtigen lassen
+  - Allow mention notifications
+- Standardmäßig werden Nutzer, Rollen und @everyone nicht benachrichtigt.
+  - Users, roles and @everyone are not notified by default.

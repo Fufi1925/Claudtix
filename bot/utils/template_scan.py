@@ -148,7 +148,6 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "custom-commands": ("Eigene Befehle", "db/custom_commands.db", ("custom_commands",)),
     "autoresponder": ("Auto-Antworten", "db/autoresponder.db", ("autoresponses",)),
     "booster": ("Booster", "db/boost.db", ("boost_config",)),
-    "nightmode": ("Nachtmodus", "db/nightmode.db", ("nightmode_schedule",)),
     "jail": ("Jail", "db/jail.db", ("jail_settings",)),
 }
 FEATURE_TABLES["teamlist"] = ("Teamliste", "db/teamlist.db", ("teamlist", "teamlist_groups", "teamlist_images"))
@@ -198,7 +197,7 @@ FEATURE_GROUPS: dict[str, str] = {
     "sticky": "Kanäle", "activity-check": "Mitmachen", "shifts": "Mitmachen",
     "server-stats": "Sonstiges", "custom-commands": "Sonstiges",
     "autoresponder": "Mitmachen", "booster": "Rollen",
-    "nightmode": "Sicherheit", "jail": "Sicherheit",
+    "jail": "Sicherheit",
 }
 
 # In welcher Reihenfolge die Gruppen erscheinen.
@@ -225,7 +224,7 @@ NEVER_EXPORT = frozenset(
     {
         "guild_ownership", "guild_ownership_audit", "config_export_files", "config_import_links",
         "vanity_holders",
-        "anon_log",
+        "anon_log", "honeypot_daily", "honeypot_events",
         "anon_blocked",
         "boost_events", "invite_joins",
         "levels",
@@ -280,6 +279,8 @@ DROP_COLUMNS = frozenset(
         "current_status",
         "last_message_id", "current_count", "revision", "last_updated", "last_refreshed",
         "configured_by", "created_by", "updated_by", "author_id",
+        # Honeypot: Treffer und ausgenommene Mitglieder gehören zu einem Server.
+        "kicks", "whitelist_users",
     }
 )
 

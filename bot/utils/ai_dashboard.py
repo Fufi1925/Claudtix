@@ -1,7 +1,7 @@
 """Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
 import time
 from fastapi import HTTPException
-from utils import guild_modules, guild_settings, feature_audit, ticket_settings
+from utils import ai_honeypot, guild_modules, guild_settings, feature_audit, ticket_settings
 
 
 def booleans(keys):
@@ -61,14 +61,14 @@ FIELDS = {
               "delay_seconds":[0,3600],"min_account_days":[0,3650]},
     "leave":{"enabled":"bool","channel":"channel","message":2000,"leave_type":["simple","embed"],
              "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool","layout":"greeting_layout"},
-    "nightmode":{"enabled":"bool","start_hour":[0,23],"end_hour":[0,23],"channels":"channels"},
+    "honeypot":ai_honeypot.FIELDS,
     "autorole":{"bots":"roles","humans":"roles"},
     "server-stats":{**booleans("humans bots boosts online roles channels"),"category":"discord_category",
                     "styles":"counter_styles","role_counters":"role_counters"},
     "behaviour": {s.key: {"bool":"bool", "choice":list(s.choices), "number":[s.minimum, s.maximum or 2147483647],
                           "text":1000}[s.kind] for s in guild_settings.SETTINGS if s.key not in ("dj_role","mod_log_channel")},
 }
-ACTIONS = {"send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
+ACTIONS = {"reset": "honeypot", "send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
 
 
 TICKET_CATEGORY_FIELDS = {"category": "current name of an existing ticket type", "add": "true creates a new ticket type, needs name",
@@ -310,9 +310,9 @@ async def apply_event(module, guild, member, data):
 def catalog():
     """Only field metadata, never a server's settings."""
     from api.routes.dashboard_ai import CONNECT_MODULES
-    return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
+    return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification","honeypot"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":STATS_HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":STATS_HELP,"honeypot":ai_honeypot.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -330,6 +330,8 @@ def validate(module, changes):
             valid = isinstance(v,list) and 1<=len(v)<=25 and all(isinstance(n,str) and 0<len(n.strip())<=100 for n in v)
         elif spec in ("voice_channel_or_null", "text_channel_or_null", "role_or_null"):
             valid = v is None or isinstance(v,str) and 0 < len(v.strip()) <= 100
+        elif spec in ai_honeypot.SPECS:
+            valid = ai_honeypot.valid(spec,v)
         elif spec == "https_audio_or_null":
             valid = len(changes)==1 and (v is None or isinstance(v,str) and v.startswith("https://") and len(v)<=2048)
         elif spec == "url":
@@ -543,6 +545,9 @@ def resolve_settings(module, guild, member, changes):
             flag = key+"_enabled"
             resolved.setdefault(flag, value is not None)
             check(value is not None or not resolved[flag], "Cannot enable a cleared log")
+        if spec in ("role_list","member_list"):
+            resolved[key] = ai_honeypot.resolve(guild,spec,value)
+            continue
         if value is None or spec not in ("voice_channel_or_null","text_channel_or_null","role_or_null"):
             continue
         if spec=="role_or_null":
@@ -584,6 +589,8 @@ async def snapshot(module, guild, member, bot):
             if job["guild_id"]==gid and job["expires"]>time.time():
                 values["import_"+job["kind"]] = {k:job[k] for k in ("id","status","error") if k in job}
         return values
+    if module=="honeypot":
+        return await ai_honeypot.snapshot(guild,member)
     if module=="behaviour":
         values = await guild_settings.load(gid,force=True)
         return {k:values.get(k) for k in FIELDS[module]}
@@ -632,10 +639,6 @@ async def snapshot(module, guild, member, bot):
     elif module=="autorole":
         cfg = await guilds.get_guild_autorole(gid)
         info = {"bots":cfg.bots,"humans":cfg.humans}
-    elif module=="nightmode":
-        info = await extras.get_nightmode(gid,bot)
-        info["channels"] = [str(c.id) for c in guild.text_channels if str(c.id) in info["channels"]
-                            and c.permissions_for(member).view_channel]
     elif module=="leave":
         from utils import greet_extras
         info = await greet_extras.get(gid)
@@ -680,6 +683,8 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
     module = args.get("module")
     if module=="giveaways":
         return await giveaway(bot,device,guild,member,args,execute_giveaway)
+    if module=="honeypot" and action in ("send_panel","reset"):
+        return ai_honeypot.prepare_action(args)
     if action=="copy_panel" and module=="tickets":
         check(set(args)=={"action","module","source","panel"} and all(isinstance(args[k],str) and args[k].strip() for k in ("source","panel")),"Choose source and target")
         panels = (await snapshot(module,guild,member,bot))["panels"]
@@ -733,8 +738,11 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
             gone = [c["name"] for c in state["role_counters"] if c["id"] not in left]
             if gone:
                 op["message"] = "Removes role counters: "+", ".join(gone)
-    if module in ("logging","supportqueue"):
+    if module in ("logging","supportqueue","honeypot"):
         op["changes"] = resolve_settings(module,guild,member,changes)
+    if module=="honeypot":
+        op["confirmed"] = op["changes"].pop("confirm_active_channel",False)
+        check(op["changes"],"Check fields against catalog")
     if module=="sticky":
         check("channel" in changes and ("message" in changes)!=("layout" in changes),"Provide channel and either message or layout")
     if "layout" in changes:
@@ -792,6 +800,13 @@ async def apply(bot, device, op):
         data.pop("channel")
         data[channel_key(module)] = op["channel_id"]
     result = {}
+    if module=="honeypot":
+        if action=="update":
+            validate(module,data)
+            check(resolve_settings(module,guild,member,data)==data,"Settings changed",409)
+        result = await ai_honeypot.apply(bot,guild,member,op)
+        await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"honeypot/{action} {','.join(data)}")
+        return {"module":module,"action":action,"result":result,"saved":await snapshot(module,guild,member,bot)}
     if module=="verification" and action=="send_panel":
         from api.routes import verify
         import discord
@@ -948,13 +963,6 @@ async def apply(bot, device, op):
         await discord_control.perform(bot,gid,actor,discord_control.Settings(**merged))
     elif module in EVENT_MODULES:
         await apply_event(module,guild,member,data)
-    elif module=="nightmode":
-        previous = await extras.get_nightmode(gid,bot)
-        check(member.guild_permissions.manage_channels and guild.me.guild_permissions.manage_channels,"Manage Channels required",403)
-        for cid in set(previous["channels"]+data.get("channels",[])):
-            ch = channel_for(guild,member,cid)
-            check(ch.permissions_for(member).manage_channels,"Manage Channels required",403)
-        await extras.patch_nightmode(gid,dict(data,actor=actor),bot)
     elif module=="joindm":
         from api.routes import memberperks
         await memberperks.patch_joindm(gid,dict(data,actor=actor),bot)
@@ -979,7 +987,7 @@ async def apply(bot, device, op):
             await leveling.patch_leveling(gid,dict(data,actor=actor),bot)
         elif module=="music":
             await music.patch_music(gid,data,bot)
-    if module in ("leave","nightmode","joindm",*EVENT_MODULES) and "enabled" in data:
+    if module in ("leave","joindm",*EVENT_MODULES) and "enabled" in data:
         await guild_modules.set_enabled(gid,module,data["enabled"])
     await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,
         detail=f"{module}/{action} {','.join(data.keys())}")
@@ -1015,7 +1023,7 @@ async def inspect_server(bot, device, args):
             return {"settings":state,"issues":[] if state["module_enabled"] else ["Disabled"]}
         check(isinstance(module,str) and module in FIELDS,"Unknown module")
         state = await snapshot(module,guild,member,bot)
-        issues = list(state.get("warnings") or [])
+        issues = list(state.get("warnings") or state.get("issues") or [])
         if "channel" in FIELDS[module] and module!="sticky":
             cid=state.get(channel_key(module))
             if not cid:
@@ -1098,7 +1106,7 @@ async def checked_apply(bot, d, op):
     op["verified"]=after==expected
     result["verified"]=op["verified"]
     check(op["verified"],"Save could not be verified",409)
-    if before!=after and not op.get("undo_id") and module not in ("nightmode","autorole") and not set(before).intersection({"current","welcome_type","enabled","settings","styles","role_counters"}):
+    if before!=after and not op.get("undo_id") and module!="autorole" and not set(before).intersection({"current","welcome_type","enabled","settings","styles","role_counters"}):
         try:
             validate(module,before)
         except HTTPException:

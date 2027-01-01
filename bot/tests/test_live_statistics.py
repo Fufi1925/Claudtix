@@ -17,21 +17,21 @@ def test_live_history_preserves_totals_and_counts_distinct_servers(tmp_path):
             today = datetime.now(timezone.utc).date()
             await honeypot.save(db, 1, kicks=100, enabled=True)
             for guild_id in (1, 1, 2):
-                await honeypot.bump_kicks(db, guild_id)
+                await honeypot.record_hit(db, guild_id, 9, "x", "softban", "done")
             # Yesterday and today share a server: count it once for the week.
             yesterday = (today - timedelta(days=1)).isoformat()
-            await db.execute("INSERT INTO honeypot_daily VALUES (?,1,4)", (yesterday,))
+            await db.execute("INSERT INTO honeypot_daily(day,guild_id,moderations) VALUES (?,1,4)", (yesterday,))
             since = datetime.now(timezone.utc) - timedelta(days=1)
-            await db.execute("UPDATE honeypot_tracking SET started_at=?", (since.timestamp(),))
+            await db.execute("UPDATE honeypot_tracking SET started_at=? WHERE id=1", (since.timestamp(),))
             await db.commit()
             stats = await honeypot.live_statistics(db, total_servers=7)
             assert stats["total_moderations"] == 103
             assert stats["total_servers"] == 7
             assert stats["moderations_7d"] == 7
             assert stats["triggered_servers_7d"] == 2
-            assert len(stats["history"]) == 14
-            assert stats["history"][-1] == {"day": today.isoformat(), "moderations": 3, "servers": 2}
-            assert stats["history"][-2]["moderations"] == 4
+            assert len(stats["history"]) == honeypot.HISTORY_DAYS
+            assert stats["history"][-1] == {"day": today.isoformat(), "moderations": 3, "servers": 2, "detections": 3, "messages": 3}
+            assert stats["history"][-2]["moderations"] == 4 and stats["history"][-2]["detections"] is None
             assert all(point["moderations"] is None for point in stats["history"][:-2])
             assert all("guild_id" not in point for point in stats["history"])
             # Repeated schema checks never reset the collection start date.
@@ -52,7 +52,7 @@ def test_daily_write_failure_rolls_back_total_counter(tmp_path, monkeypatch):
                 return await original(sql, parameters)
             monkeypatch.setattr(db, "execute", fail_daily)
             with pytest.raises(sqlite3.OperationalError):
-                await honeypot.bump_kicks(db, 1)
+                await honeypot.record_hit(db, 1, 9, "x", "softban", "done")
             monkeypatch.setattr(db, "execute", original)
             assert (await honeypot.get(db, 1))["kicks"] == 8
             assert (await honeypot.live_statistics(db, total_servers=1))["moderations_7d"] == 0

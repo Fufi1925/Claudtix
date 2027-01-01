@@ -56,14 +56,6 @@
 - Englisch: The counting module is not loaded.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Dem Bot fehlt „Kanäle verwalten“ — er könnte nichts schließen oder öffnen.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: The bot is missing Manage Channels, so it could not open or close anything.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Den Kanal gibt es nicht oder der Bot sieht ihn nicht.
 
 - Bereich: Jail
@@ -199,14 +191,6 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Please select a member.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Wähle zuerst die Kanäle aus, die nachts zugehen sollen.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: First choose the channels that should close at night.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Wähle zuerst einen Kanal fürs Zählen.

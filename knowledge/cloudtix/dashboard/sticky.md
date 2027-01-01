@@ -4,6 +4,8 @@
 
 ## Sticky-Nachricht: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Sticky-Nachricht
@@ -114,5 +116,91 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - Discord
 - Entfernen
   - Remove
+- Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?
+  - Replace the current message draft with this template?
+- Ersetzen
+  - Replace
+- Vorlagen
+  - Templates
 - Dizzy-Kontrolle
   - Discord Check
+- Roblox-Benutzername · Components v2 · violette Fußleiste
+  - Roblox username · Components v2 · purple footer
+- Vorlage auswählen, Texte und Bild anpassen, dann speichern. Die Vorlage prüft keine Roblox-Konten automatisch.
+  - Select a template, customize its text and image, then save. This template does not automatically verify Roblox accounts.
+- Nachrichtenformat
+  - Message format
+- Deine Nachricht
+  - Your message
+- Text vor dem Embed (optional)
+  - Text above the embed (optional)
+- Akzentfarbe
+  - Accent colour
+- Titel
+  - Title
+- Beschreibung
+  - Description
+- Großes Bild · URL
+  - Large image · URL
+- Kleines Bild · URL
+  - Thumbnail · URL
+- Autor, Fußzeile und Felder
+  - Author, footer and fields
+- Zeitstempel anzeigen
+  - Show timestamp
+- Autor
+  - Author
+- Fußzeile
+  - Footer
+- Autor-Bild · URL
+  - Author icon · URL
+- Fußzeilen-Bild · URL
+  - Footer icon · URL
+- Feld
+  - Field
+- Feld entfernen
+  - Remove field
+- Name
+- Inhalt
+  - Value
+- Nebeneinander
+  - Inline
+- Feld hinzufügen
+  - Add field
+- Ordne Text, Bilder, Trennlinien und Link-Buttons frei an. Bis zu 12 Bausteine und insgesamt 4.000 Textzeichen.
+  - Arrange text, images, dividers and link buttons freely. Up to 12 blocks and 4,000 text characters in total.
+- Bild
+  - Image
+- Trennlinie
+  - Divider
+- Link-Buttons
+  - Link buttons
+- Nach oben
+  - Move up
+- Nach unten
+  - Move down
+- Baustein duplizieren
+  - Duplicate block
+- Baustein entfernen
+  - Remove block
+- Text mit Markdown
+  - Text with Markdown
+- Bild-URL
+  - Image URL
+- Nur Abstand, keine sichtbare Linie
+  - Spacing only, no visible line
+- Beschriftung
+  - Label
+- Ziel-Link
+  - Destination URL
+- Custom-Emoji wählen
+  - Choose custom emoji
+- Button entfernen
+  - Remove button
+- Link-Button hinzufügen
+  - Add link button
+- Buttons
+- Erwähnungen benachrichtigen lassen
+  - Allow mention notifications
+- Standardmäßig werden Nutzer, Rollen und @everyone nicht benachrichtigt.
+  - Users, roles and @everyone are not notified by default.

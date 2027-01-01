@@ -6,21 +6,21 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-ed6eefae` |
-| Einträge | 1802 |
-| Zeilen Markdown | 50449 |
-| Zu prüfen | 11 |
+| Version | `2027.01.01-6a4e5db0` |
+| Einträge | 1791 |
+| Zeilen Markdown | 51160 |
+| Zu prüfen | 13 |
 
 ## Inhalt
 
 | Art | Anzahl |
 |---|---:|
-| Bereiche mit vollständiger Anleitung | 72 |
+| Bereiche mit vollständiger Anleitung | 71 |
 | Abschnitte aus der Dokumentation | 70 |
 | Einstellungsgruppen | 34 |
-| Oberflächen mit Beschriftungen | 72 |
-| Fehlermeldungen | 1003 |
-| Befehle | 482 |
+| Oberflächen mit Beschriftungen | 71 |
+| Fehlermeldungen | 997 |
+| Befehle | 479 |
 | Allgemeine Discord-Themen | 27 |
 | Schnittstellenbereiche (nur Team) | 42 |
 
@@ -94,7 +94,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Musik: Beschriftungen im Dashboard](cloudtix/dashboard/music.md)
 - [Discord-Nickname: Beschriftungen im Dashboard](cloudtix/dashboard/nickname.md)
 - [Roblox-Nicknames: Beschriftungen im Dashboard](cloudtix/dashboard/nicknames.md)
-- [Nachtmodus: Beschriftungen im Dashboard](cloudtix/dashboard/nightmode.md)
 - [Kein Präfix: Beschriftungen im Dashboard](cloudtix/dashboard/noprefix.md)
 - [Benachrichtigungen: Beschriftungen im Dashboard](cloudtix/dashboard/notify.md)
 - [Owner-Konsole: Beschriftungen im Dashboard](cloudtix/dashboard/owner-operations.md)
@@ -166,7 +165,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Musik](cloudtix/features/music.md)
 - [Discord-Nickname](cloudtix/features/nickname.md)
 - [Roblox-Nicknames](cloudtix/features/nicknames.md)
-- [Nachtmodus](cloudtix/features/nightmode.md)
 - [Kein Präfix](cloudtix/features/noprefix.md)
 - [Benachrichtigungen](cloudtix/features/notify.md)
 - [Owner-Konsole](cloudtix/features/owner-operations.md)
@@ -229,7 +227,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Meldungen: KI-Chat](cloudtix/troubleshooting/meldungen-ki-chat.md)
 - [Meldungen: Level-System](cloudtix/troubleshooting/meldungen-level-system.md)
 - [Meldungen: Musik](cloudtix/troubleshooting/meldungen-musik.md)
-- [Meldungen: Nachtmodus](cloudtix/troubleshooting/meldungen-nachtmodus.md)
 - [Meldungen: Partnerschaften](cloudtix/troubleshooting/meldungen-partnerschaften.md)
 - [Meldungen: Premium](cloudtix/troubleshooting/meldungen-premium.md)
 - [Meldungen: Protokolle](cloudtix/troubleshooting/meldungen-protokolle.md)
@@ -259,8 +256,9 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
-- `2027.01.01-ed6eefae`: 1802 Einträge, 0 neu, 12 geändert, 0 entfernt
-- `2027.01.01-a7a351e3`: 1802 Einträge, 10 neu, 25 geändert, 8 entfernt
+- `2027.01.01-6a4e5db0`: 1791 Einträge, 10 neu, 29 geändert, 8 entfernt
+- `2027.01.01-1c8c8b17`: 1789 Einträge, 0 neu, 7 geändert, 0 entfernt
+- `2027.01.01-1994a430`: 1789 Einträge, 6 neu, 86 geändert, 17 entfernt
 - `2027.01.01-6e3f3006`: 1800 Einträge, 0 neu, 17 geändert, 0 entfernt
 - `2027.01.01-8079268f`: 1800 Einträge, 6 neu, 25 geändert, 5 entfernt
 - `2027.01.01-72e23507`: 1799 Einträge, 3 neu, 136 geändert, 18 entfernt

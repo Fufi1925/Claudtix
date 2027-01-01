@@ -210,9 +210,6 @@
 - Ausführen: Save and publish a custom Sticky
 - Ausführen: Refresh the existing Sticky copy
 - Löschen: Remove a Sticky and its current copy
-- Lesen: Nightmode schedule
-- Ändern: Change the nightmode schedule
-- Ausführen: Open or close right now
 - Lesen: Jail settings, members inside and history
 - Ändern: Change the jail settings
 - Ausführen: Create the jail role and channel, hide all others
@@ -306,10 +303,11 @@
 ### Funktionen
 
 - Lesen: Public aggregate Honeypot statistics
-- Lesen: Honeypot-Einstellungen
-- Ändern: Honeypot einstellen
-- Ausführen: Honeypot ein- oder ausschalten
-- Ausführen: Köder-Nachricht neu senden
+- Lesen: Honeypot settings, checks, numbers and latest incidents
+- Ändern: Change the honeypot settings
+- Ausführen: Turn the honeypot on or off
+- Ausführen: Send the warning again
+- Ausführen: Back to the default message or all default settings
 
 ## Schnittstelle: leveling
 

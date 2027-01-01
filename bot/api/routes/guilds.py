@@ -1089,7 +1089,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("verification", "Verifizierung", "verification.db", "verification_config", "enabled = 1", "verification"),
         ("userpull", "User Pull", "verification.db", "verification_config", "user_pull_enabled = 1", "verification/pull"),
         ("jail", "Jail", "jail.db", "jail_settings", "jail_role IS NOT NULL AND jail_channel IS NOT NULL", "jail"),
-        ("nightmode", "Nachtmodus", "nightmode.db", "Nightmode", "", "nightmode"),
 
         ("welcome", "Begrüßung", "welcome.db", "welcome", "", "welcome"),
         ("applications", "Bewerbungen", "applications.db", "app_panels", "", "applications"),

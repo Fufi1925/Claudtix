@@ -19,7 +19,6 @@ const groups: [string[], string, string, typeof Activity][] = [
       "automod",
       "antinuke",
       "jail",
-      "nightmode",
       "honeypot",
       "verification",
       "admin-dashboard",

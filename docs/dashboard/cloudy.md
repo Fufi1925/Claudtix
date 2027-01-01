@@ -59,6 +59,12 @@ Drücke am PC die `6` und innerhalb von fünf Sekunden die `7`, oder beide zusam
 - Mit der Einstellung **Animationen: reduziert** hält Cloudy die Pose, ohne zu wippen.
 - Der Ton ist eine eigene Aufnahme und kein Ausschnitt aus dem Song. Neu erzeugen: `python tools/build_cloudy_67_sound.py`.
 
+## Arbeitskleidung
+
+Auf dem Honeypot-Dashboard und der Honeypot-Statistik trägt Cloudy Imkerhut, zurückgeschlagenen Schleier und Schutzjacke. Sein Gesicht zeigt den Zustand: neugierig ohne Falle, zufrieden bei aktivem Schutz, besorgt bei einem Problem, müde, wenn der Honeypot aus ist.
+
+Dein gespeicherter Look bleibt unverändert und die Kleidung steht nicht im Schrank. Eine Seite meldet sie mit `useCloudyOnDuty` aus `dashboard/lib/cloudy-duty.ts`, gezeichnet wird sie in `cloudy-duty.tsx`.
+
 ## Chat
 
 Öffne nach der Anmeldung den Chat auf einer Serverseite und frage „Was kann ich hier machen?“. Unter **Abmeldung** erklärt Cloudy zum Beispiel, wie du den Kanal auswählst. Mit „Öffne KI-Chat“ gelangst du bei vorhandenem Zugriff zur Einrichtung von Claudex. Frage „Was ist neu im Dashboard?“ für einen Überblick.

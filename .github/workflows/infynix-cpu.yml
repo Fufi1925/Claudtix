@@ -15,6 +15,11 @@ on:
       - bot/utils/invite_service.py
       - bot/cogs/commands/booster.py
       - bot/cogs/commands/tracking.py
+      - bot/utils/honeypot*.py
+      - bot/utils/ai_honeypot.py
+      - bot/utils/retired_nightmode.py
+      - bot/cogs/commands/honeypot.py
+      - bot/api/routes/honeypot.py
       - bot/cogs/commands/jail.py
       - bot/api/routes/extras.py
       - bot/utils/extras_store.py

@@ -678,7 +678,7 @@
     }
    ],
    "digest": "9793d52fa38b6135",
-   "stale": false
+   "stale": true
   },
   {
    "id": "sticky-mobile",
@@ -700,7 +700,7 @@
     }
    ],
    "digest": "9793d52fa38b6135",
-   "stale": false
+   "stale": true
   },
   {
    "id": "supportqueue-desktop",

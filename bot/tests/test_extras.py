@@ -11,10 +11,6 @@ Two real bugs are pinned down here, both invisible on a single server:
     startup. Anything the dashboard writes is invisible to the cog and
     gets overwritten on its next save.
 
-Plus the one thing nightmode has to get right: the window normally runs
-23:00 to 07:00, which crosses midnight — a plain `start <= h < end`
-returns False for the entire night.
-
 Run:  python3 tests/test_extras.py
 """
 
@@ -240,27 +236,6 @@ def run():
             failures.append(f"{name} {extra}")
             print(f"  FAIL  {name} {extra}")
 
-    # ══ Nightmode: the midnight window ════════════════════════════
-    night = {"enabled": 1, "start_hour": 23, "end_hour": 7}
-    for hour, expected in [
-        (22, False), (23, True), (0, True), (3, True),
-        (6, True), (7, False), (12, False),
-    ]:
-        got = store.nightmode_should_be_closed(night, hour)
-        check(f"nightmode at {hour:02d}:00 is {'closed' if expected else 'open'}",
-              got == expected, f"got {got}")
-
-    day = {"enabled": 1, "start_hour": 9, "end_hour": 17}
-    check("a window inside one day also works",
-          store.nightmode_should_be_closed(day, 12) is True
-          and store.nightmode_should_be_closed(day, 20) is False)
-    check("start equal to end never closes",
-          store.nightmode_should_be_closed(
-              {"enabled": 1, "start_hour": 5, "end_hour": 5}, 5) is False)
-    check("switched off never closes",
-          store.nightmode_should_be_closed(
-              {"enabled": 0, "start_hour": 23, "end_hour": 7}, 2) is False)
-
     # Birthdays were removed from the bot entirely, so the date
     # validation and the API that used it are gone with them.
 
@@ -395,38 +370,6 @@ def run():
     r = client.delete(f"{sticky_base}/{CHANNEL}")
     check("removing it twice gives 404", r.status_code == 404)
 
-    # ══ Nightmode API ═════════════════════════════════════════════
-    night_base = f"{base}/nightmode"
-
-    r = client.patch(night_base, json={"enabled": True})
-    check("nightmode cannot be switched on with no channels",
-          r.status_code == 400, r.text[:140])
-
-    r = client.patch(night_base, json={
-        "enabled": True, "channels": [CHANNEL], "start_hour": 22, "end_hour": 6,
-    })
-    check("with channels it can", r.status_code == 200, r.text[:140])
-
-    settings = client.get(night_base).json()
-    check("the hours are stored",
-          settings["start_hour"] == 22 and settings["end_hour"] == 6,
-          str(settings))
-    check("channel ids stay strings",
-          all(isinstance(c, str) for c in settings["channels"]))
-
-    r = client.post(f"{night_base}/toggle", json={"close": True})
-    check("channels can be closed right now", r.status_code == 200, r.text[:140])
-    overwrite = main.channel.overwrites.get(0)
-    check("the everyone role really loses send_messages",
-          overwrite is not None and overwrite.send_messages is False,
-          str(overwrite.send_messages if overwrite else None))
-
-    r = client.post(f"{night_base}/toggle", json={"close": False})
-    overwrite = main.channel.overwrites.get(0)
-    check("opening clears the override instead of forcing it on",
-          overwrite is not None and overwrite.send_messages is None,
-          "forcing True would grant writing where a role had denied it")
-
     # ══ Jail ══════════════════════════════════════════════════════
     jail_base = f"{base}/jail"
 
@@ -475,7 +418,6 @@ def run():
     expected = {
         "StickyMessageListener": lambda: client.post(
             sticky_base, json={"channel_id": CHANNEL, "message": "x"}),
-        "Nightmode": lambda: client.patch(night_base, json={"start_hour": 21}),
         "Counting": lambda: client.patch(counting_base, json={"mode": "reset"}),
         # Birthdays used to be in this list. The feature was removed.
     }

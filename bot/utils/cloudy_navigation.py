@@ -83,7 +83,6 @@ ALIASES = {
     "welcome": ("willkommen", "welcome", "willkommensnachricht", "begrussung"),
     "leave": ("abschied", "abschiedsnachricht", "goodbye", "leave"),
     "joindm": ("join dm", "beitritts dm", "join nachricht"),
-    "nightmode": ("nachtmodus", "night mode", "nightmode"),
     "reactionroles": ("reaktionsrollen", "reaktions rollen", "reaction roles"),
     "customroles": ("eigene rollen", "custom roles"),
     "custom-commands": ("eigene befehle", "custom commands"),

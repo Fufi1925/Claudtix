@@ -22,13 +22,30 @@ Filter gegen Spam, Großschreibung, Links, Einladungen, Massen-Erwähnungen und 
 
 ## Honeypot
 
-Der Honeypot ist ein Kanal, in den kein Mensch schreiben soll. Wer es doch tut, ist meist ein übernommenes Konto.
+Der Honeypot ist ein Kanal, in den niemand schreiben soll. Wer es doch tut, ist meist ein Spam-Bot oder ein gestohlenes Konto.
 
-1. **Dashboard → Honeypot** einschalten.
-2. Der Bot legt den Kanal `d0nt-s3nt-h3r3` an oder verwendet deinen.
-3. Wer dort schreibt, wird gebannt, seine Nachrichten werden entfernt und der Bann wird gleich wieder aufgehoben.
+1. **Dashboard → Honeypot** öffnen. Ein neuer Kanal ganz oben und Softban sind schon ausgewählt.
+2. **Honeypot einschalten** wählen. Der Bot legt den Kanal `d0nt-s3nt-h3r3` an und sendet die Warnung in der Serversprache.
+3. Auf der Übersicht steht, ob die Falle arbeitet. Fehlt etwas, führt **Beheben** zur passenden Einstellung.
 
-Betroffene erhalten vorher eine Erklärung und, wenn möglich, einen Rückkehr-Link.
+| Bereich | Inhalt |
+|---|---|
+| Übersicht | Weg eines Vorfalls, Probleme, Zahlen und Vorfälle der letzten 30 Tage |
+| Maßnahme | Nur beobachten, Timeout, Kick, Softban oder Bann |
+| Nachricht | Eigene Überschrift und eigener Text mit Vorschau. Leere Felder zeigen den Standardtext |
+| Ausnahmen | Dein Team, Rollen und einzelne Mitglieder |
+| Kanäle | Köderkanal, Protokollkanal, erwähnte Rolle und Zurücksetzen |
+
+- **Softban** bannt, löscht die letzten Nachrichten und entbannt sofort. Wer gehackt wurde, kann zurückkommen.
+- **Nur beobachten** bestraft niemanden und eignet sich zum Ausprobieren.
+- **Nie bestraft** werden Inhaber, Bots und Ausnahmen. Der Schutz für dein Team ist eingeschaltet und gilt für alle mit einem Moderationsrecht.
+- **Kanal mit Gesprächen:** Wurde dort in den letzten 14 Tagen geschrieben, fragt das Dashboard nach. System- und Regelkanäle sind gesperrt.
+- **Abgelehnte Maßnahmen** erscheinen nur im Dashboard. In Discord bleibt es still.
+- **Zurücksetzen** lässt Köderkanal und Zahlen stehen.
+
+Betroffene erhalten eine Erklärung und beim Softban, wenn möglich, einen Rückkehr-Link. Unter **Maßnahme** schaltest du das ab.
+
+Die Summen aller Server stehen öffentlich unter [`/honeypot/stats`](https://cloudtix.vercel.app/honeypot/stats), ohne Server und Konten.
 
 ## Bot-Ban
 
@@ -49,7 +66,6 @@ Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten,
 ## Jail und mehr
 
 - **Jail** isoliert ein Mitglied, statt es zu entfernen, siehe unten.
-- **Nachtmodus** schließt Kanäle zu festen Zeiten.
 - **Einsprüche** nimmt Beschwerden gegen Strafen entgegen.
 
 ## Jail

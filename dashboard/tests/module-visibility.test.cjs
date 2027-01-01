@@ -21,7 +21,7 @@ function load(file, imports) {
 }
 
 function render({ enabled = true, loading = false, error = false,
-                  pathname = "/dashboard/guild/123/honeypot", loadedPath = pathname } = {}) {
+                  pathname = "/dashboard/guild/123/automod", loadedPath = pathname } = {}) {
   const states = [enabled, loading, false, error, 0, loadedPath];
   const { GuildModuleStatus } = load("components/dashboard/guild-module-status.tsx", {
     react: { ...React, useState: () => [states.shift(), () => {}], useRef: () => ({current: null}), useEffect: () => {}, useMemo: callback => callback() },
@@ -55,7 +55,7 @@ test("tools without a module switch remain visible", () => {
 test('authorized server seed renders enabled settings immediately and still hides disabled modules', () => {
   const { GuildModuleStatus } = load('components/dashboard/guild-module-status.tsx', {
     react: React,
-    'next/navigation': { usePathname: () => '/dashboard/guild/123/honeypot' },
+    'next/navigation': { usePathname: () => '/dashboard/guild/123/automod' },
     '@/lib/i18n/LanguageContext': { useLanguage: () => ({ language: 'en' }) },
     '@/lib/utils': { cn: (...args) => args.filter(Boolean).join(' ') },
     '@/lib/api': { api: {} },
@@ -63,7 +63,7 @@ test('authorized server seed renders enabled settings immediately and still hide
   });
   for (const enabled of [true, false]) {
     const html = renderToStaticMarkup(React.createElement(GuildModuleStatus,
-      { guildId: '123', initialStates: { honeypot: enabled } },
+      { guildId: '123', initialStates: { automod: enabled } },
       React.createElement('div', {}, 'SEEDED_SETTINGS')));
     assert.equal(html.includes('SEEDED_SETTINGS'), enabled);
     assert.doesNotMatch(html, /animate-spin/);

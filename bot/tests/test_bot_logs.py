@@ -445,8 +445,9 @@ def test_weiterleitungen() -> None:
                   treffer in bekannt,
                   f"nicht in QUELLEN: {sorted(bekannt)}")
 
-    check("mindestens drei Module verweisen weiter",
-          len(benutzt) >= 3, str(benutzt))
+    # Jail und Honeypot stellen ihren Kanal selbst ein und schreiben dieselbe Spalte.
+    check("mindestens zwei Module verweisen weiter",
+          len(benutzt) >= 2, str(benutzt))
 
     # Kein Modul darf sein Log-Feld doppelt haben: einmal als Verweis,
     # einmal als eigenes Auswahlfeld. Sonst gibt es zwei Stellen fuer

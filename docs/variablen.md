@@ -74,7 +74,7 @@ python hosting/variable_inventory.py
 | `CUSTOM_BOT_REVISION` | Infynix |  | `bot/custom_bot_worker.py` |
 | `CUSTOM_BOT_RUNTIME_ID` | Infynix |  | `bot/custom_bot_worker.py` |
 | `CUSTOM_BOT_SOCKET` | Infynix |  | `bot/university_bot.py` |
-| `CUSTOM_BOT_WORKER` | Infynix |  | `bot/university_bot.py` |
+| `CUSTOM_BOT_WORKER` | Infynix |  | `bot/core/universitybot.py` |
 | `DASHBOARD_API_KEY` | Infynix, Vercel, Statusbot | 🔒 | `bot/api/custom_bot_routing.py` |
 | `DASHBOARD_PORT` | Infynix |  | `bot/api/server.py` |
 | `DASHBOARD_PUBLIC_URL` | Infynix |  | `bot/utils/links.py` |

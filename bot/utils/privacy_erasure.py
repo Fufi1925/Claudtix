@@ -221,6 +221,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "rp_audit": _export_rows("db/rp_assistant.db", "rp_audit", "actor_id=? OR subject_id=?", (uid,uid)),
         "rp_reimport_blocks": _export_rows("db/rp_assistant.db", "rp_erased", "user_id=?", (uid,)),
         "support_cases": _export_rows("db/support_queue.db", "support_cases", "CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)),
+        "honeypot_events": _export_rows("db/honeypot.db", "honeypot_events", "user_id=?", (uid,)),
         "support_case_comments": _support_comments(uid),
         "support_case_notifications": _support_notifications(uid),
         "shift_sessions": _export_rows("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,)),
@@ -549,6 +550,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["absence_audit_user"] = _update("db/absences.db", "absence_audit", "UPDATE absence_audit SET user_id=NULL WHERE user_id=?", (uid,))
     result["partnership_requests_actor"] = _update("db/partnerships.db", "partnership_requests", "UPDATE partnership_requests SET created_by='' WHERE created_by=?", (uid,))
     result["partnership_audit_actor"] = _update("db/partnerships.db", "partnership_audit", "UPDATE partnership_audit SET actor_id='' WHERE actor_id=?", (uid,))
+    result["honeypot_events"] = _delete("db/honeypot.db", "honeypot_events", "user_id=?", (uid,))
     result["lookup_activity"] = _delete("db/lookup_activity.db", "lookup_activity_events", "user_id=?", (uid,))
     result["lookup_activity_actor"] = _update("db/lookup_activity.db", "lookup_activity_events", "UPDATE lookup_activity_events SET actor_id='' WHERE actor_id=?", (uid,))
     result["verification_history"] = _delete("db/verification.db", "verification_logs", "user_id=?", (uid,))
