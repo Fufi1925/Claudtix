@@ -50,7 +50,7 @@ Drücke am PC die `6` und innerhalb von fünf Sekunden die `7`, oder beide zusam
 
 - In Textfeldern und während der Tour passiert nichts. Eine andere Taste dazwischen bricht ab.
 - Das Extra steht absichtlich nicht im Trickmenü.
-- Bei reduzierter Bewegung hält Cloudy die Pose, ohne zu wippen.
+- Mit der Einstellung **Animationen: reduziert** hält Cloudy die Pose, ohne zu wippen.
 - Der Ton ist eine eigene Aufnahme und kein Ausschnitt aus dem Song. Neu erzeugen: `python tools/build_cloudy_67_sound.py`.
 
 ## Chat
@@ -93,7 +93,7 @@ Unter **Cloudy → Einstellungen** oder **Konto → Cloudy**, gültig für diese
 | **Nur Chat** | Antwortet, öffnet und ändert aber nichts |
 | **Animationen** | Normal, reduziert oder aus |
 
-Hat dein Gerät reduzierte Bewegung eingestellt, springt Cloudy beim Begleiten ohne Flug zum Ziel. Das gilt auch am PC.
+Bei **reduziert** oder **aus** springt Cloudy beim Begleiten ohne Flug zum Ziel. Die Systemeinstellung deines Geräts ändert daran nichts.
 
 ## Woher Cloudy das weiß
 
@@ -113,7 +113,7 @@ Die KI bekommt deine Nachricht, den Namen der geöffneten Seite und die Beschrif
 - Cloudy bleibt schlank. Kleidung beginnt unter dem Mund, Hüte sitzen auf dem hohen Bogen. Maße stehen in `cloudy-shape.ts`, neue Stücke brauchen keine eigenen Abstände.
 - Farben für Hell und Dunkel kommen aus den `--cui-*`-Werten in `cloudy.css`.
 - Neue Looks gehören auch in `bot/utils/account_preferences.py`, sonst speichert der Bot sie nicht.
-- Bei reduzierter Bewegung bleibt die Mimik, Flugposen und Drehungen entfallen.
+- Bei **Animationen: reduziert** bleibt die Mimik, Flugposen und Drehungen entfallen.
 
 ```bash
 node tools/check_cloudy.cjs

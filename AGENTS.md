@@ -120,11 +120,12 @@ Beispiel:
   Server speichern; kein gemeinsam genutzter Fortschritt zwischen Konten.
 - Der Wolkenübergang bleibt auf den Servernamen begrenzt; er verdeckt und
   blockiert niemals die gesamte Website.
-- Auf Desktop sind die vorhandenen Website-Animationen ausdrücklich auch
-  bei reduzierter Systembewegung aktiv. Gemeinsame Regeln stehen in
-  `dashboard/lib/website-motion-policy.json`; CSS und JavaScript verwenden
-  diese übereinstimmend. Auf kleinen Touch-Geräten wird reduzierte Bewegung
-  weiter berücksichtigt. Bewusst pausierte/deaktivierte Funktionen und
+- Auf Nutzerwunsch laufen alle Animationen auf jeder Seite, jedem Gerät und in
+  jedem Browser, auch bei reduzierter Systembewegung. Das gilt ausdrücklich auch
+  für Handy, Admin-Bereich, rechtliche Seiten und Team-Seiten. Umgesetzt in
+  `dashboard/postcss/desktop-motion.cjs` und `dashboard/lib/website-motion.ts`;
+  `prefers-reduced-motion` nirgends daran vorbei abfragen. Nach Änderungen
+  `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 
 # Cloudy als Assistent
@@ -137,8 +138,8 @@ Beispiel:
 - Die KI schlägt nur vor. Ihre Änderungen brauchen immer eine Bestätigung.
   Erfolg erst melden, wenn der gespeicherte Wert zurückgelesen wurde.
 - Bestätigungsfenster der Seite beantwortet Cloudy nie.
-- Geführte Bewegungen beachten reduzierte Systembewegung auf allen Geräten,
-  auch am Desktop. Die übrige Cloudy-Bewegung folgt weiter der Regel oben.
+- Geführte Bewegungen folgen derselben Regel. Nur Cloudys eigene Einstellung
+  **Animationen** reduziert oder stoppt ihn.
 
 # CloudTIX-Banner in Discord-Nachrichten
 
@@ -225,8 +226,6 @@ Beispiel:
 - Neue oder geänderte Reiter nur aus `admin-ui.tsx` und `admin-workspace.css`
   bauen. Keine Tailwind-Farben, Verläufe, Karten in Karten oder zusätzlichen
   Admin-Stylesheets.
-- Reduzierte Bewegung gilt im Admin-Bereich ausdrücklich auch auf dem Desktop.
-  Die Desktop-Regel für Website-Animationen betrifft ihn nicht.
 - Endgültige oder weitreichende Aktionen immer über `useDashboardConfirmation`
   bestätigen lassen und das Ziel nennen.
 - Nach Änderungen `node tools/check_admin_dashboard.cjs` ausführen und
@@ -244,8 +243,7 @@ Beispiel:
 - Auf Nutzerwunsch beide Seiten vollständig neu gebaut. Regeln und Dateien stehen
   in `docs/dashboard/design.md` unter „Team und Team beitreten“, der Code in
   `dashboard/components/team/`. Die Seiten behalten bewusst verschiedene Layouts.
-- Auf Nutzerwunsch gilt `prefers-reduced-motion` hier auf allen Geräten, auch am
-  Desktop. Cloudy gehört fest zur Seite, der fliegende Cloudy bleibt dort aus.
+- Cloudy gehört fest zur Seite, der fliegende Cloudy bleibt dort aus.
 - Nach Änderungen `node tools/check_team_pages.cjs` gegen einen Produktionsbuild
   ausführen.
 
@@ -263,8 +261,6 @@ Beispiel:
   Fristen, Empfänger, Cookies oder Browserspeicher, gehören Text, neue Fassung
   und Prüfsumme in dieselbe Änderung. Keine Angaben erfinden und nichts als
   rechtssicher bezeichnen.
-- Auf Nutzerwunsch gilt `prefers-reduced-motion` hier auf allen Geräten, auch am
-  Desktop. Wie im Admin-Bereich greift die Bewegungsregel oben hier nicht.
 - Der Cookie-Hinweis und der fliegende Cloudy bleiben auf diesen Seiten aus.
 
 # Cloudys Figur
@@ -305,7 +301,7 @@ Beispiel:
 - Jede neue oder geänderte Oberfläche anhand der offiziellen Apple Human Interface Guidelines prüfen, auch bei Discord und Web. Die vorhandene CloudTIX-Gestaltung sowie den Stil von Case-Menü und Anti-Nuke als Projektkontext berücksichtigen.
 - **Text und Typografie.** Kurze, klare, handlungsbezogene Beschriftungen in der jeweiligen Sprache. Titel, Feldlabels und Rückmeldungen eindeutig. Lesbare Größen, skalierbarer Text, klare Hierarchie, Umbruch und ausreichender Kontrast in Hell- und Dunkelmodus. [Writing](https://developer.apple.com/design/human-interface-guidelines/writing) · [Typography](https://developer.apple.com/design/human-interface-guidelines/typography)
 - **Layout und Eingabe.** Zugehörige Informationen und Aktionen gruppieren. Einspaltiges Layout auf kleinen Bildschirmen, klare Reihenfolge, konsistente Abstände und geeignete Ziele für Touch. Die neu gestalteten Bedienelemente auf mindestens 44 CSS-Pixel Höhe auslegen. Fokus, Tastaturreihenfolge und native Bedienkonventionen prüfen. [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)
-- **Motion.** Bewegung gezielt für Zusammenhang oder Rückmeldung einsetzen. Bei reduzierter Bewegung wesentliche Informationen und Bedienung vollständig zugänglich halten. Bestehende ausdrücklich beauftragte Animationen in ihrem dokumentierten Geltungsbereich berücksichtigen. [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+- **Motion.** Bewegung gezielt für Zusammenhang oder Rückmeldung einsetzen. Die Systemeinstellung für reduzierte Bewegung wird auf Nutzerwunsch nicht ausgewertet; Inhalte und Bedienung dürfen deshalb nie allein von Bewegung abhängen. Bestehende ausdrücklich beauftragte Animationen in ihrem dokumentierten Geltungsbereich berücksichtigen. [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
 - **Barrierefreiheit, Farbe, Feedback und Datenschutz.** Semantische Elemente, sichtbarer Fokus, zugängliche Namen und Statusmeldungen, Tests mit Tastatur und schmaler Ansicht. Farbe und Icons mit verständlichem Text ergänzen. Lade-, Leer-, Fehler- und Erfolgszustände prüfen. Sichtbarkeit von Nutzerangaben vor der Bestätigung erklären. Weitere auf die Oberfläche zutreffende HIG-Kapitel mitprüfen. [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) · [Color](https://developer.apple.com/design/human-interface-guidelines/color) · [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) · [Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy)
 
 # Channel Logs in eigenen Nachrichten

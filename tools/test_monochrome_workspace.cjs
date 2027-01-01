@@ -456,7 +456,7 @@ const server = http.createServer((req, res) => {
         await touch
           .locator(".mono-sculpture-assembly")
           .evaluate(
-            (el) => parseFloat(getComputedStyle(el).animationDuration) <= 0.001,
+            (el) => parseFloat(getComputedStyle(el).animationDuration) > 0.001,
           ),
       );
       assert(

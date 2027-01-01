@@ -32,7 +32,7 @@ export function applyTheme(theme: DashboardTheme) {
 }
 
 /** One transition shared by all desktop/mobile switches. */
-export async function changeTheme(next: DashboardTheme, reduceMotion = false) {
+export async function changeTheme(next: DashboardTheme) {
   if (changing || next === currentTheme()) return;
   changing = true;
   window.dispatchEvent(new CustomEvent(THEME_BUSY, { detail: true }));
@@ -44,7 +44,7 @@ export async function changeTheme(next: DashboardTheme, reduceMotion = false) {
     applyTheme(next);
   };
   try {
-    if (reduceMotion || document.hidden || window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches || typeof root.animate !== "function") {
+    if (document.hidden || window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches || typeof root.animate !== "function") {
       update();
       return;
     }

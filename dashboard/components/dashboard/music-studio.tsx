@@ -161,7 +161,7 @@ export function MusicStudio({settings,save,busy,en,track,position}:{
           if(zone==="shelf"&&active)move(id,-1);
           if(zone==="panel"&&key!==id)move(id,key?panel.indexOf(key):panel.length);
           const studio=drag.source.closest("section");
-          if(zone && matchMedia("(prefers-reduced-motion:no-preference)").matches){
+          if(zone){
             requestAnimationFrame(()=>{
               const tile=studio?.querySelector<HTMLElement>('[data-studio-key="'+id+'"]');
               tile?.animate([{scale:1.06,opacity:.75},{scale:.98,opacity:1,offset:.7},{scale:1}],

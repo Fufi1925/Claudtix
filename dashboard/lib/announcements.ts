@@ -55,6 +55,19 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "motion-everywhere",
+    label: "Channel Log · Animations everywhere",
+    summary: "Animations now run on phones, tablets and computers alike.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "01.01.2027",
+    accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:new}} Animations on every device" },
+      { type: "text", text: "{{emoji:check}} Every CloudTIX page now shows its full animations on phones, tablets and computers, even if your device asks for reduced motion. Prefer a calmer Cloudy? Open **Cloudy → Settings → Animations**." },
+    ],
+  },
+  {
     id: "team-pages-2027",
     label: "Channel Log · Team and applications",
     summary: "Meet the team on its new page and apply one question at a time.",

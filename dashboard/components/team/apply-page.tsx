@@ -24,7 +24,6 @@ import { ApplyRoles } from "./apply-roles";
 import { ApplyStatus } from "./apply-status";
 import { ApplySteps } from "./apply-steps";
 import { useApplication } from "./use-application";
-import { useReducedMotion } from "./use-reduced-motion";
 import base from "./base.module.css";
 import styles from "./apply.module.css";
 
@@ -39,7 +38,6 @@ export function ApplyPage() {
   const t = (de: string, en: string) => (language === "de" ? de : en);
   const { data: session, status } = useSession();
   const userId = session?.user?.id || "";
-  const reduced = useReducedMotion();
   const data = useApplication(userId);
   const { roles, limits, application, refreshOwn, setApplication } = data;
 
@@ -79,11 +77,11 @@ export function ApplyPage() {
 
   /** The chosen sky grows into the next stage where the browser can do that. */
   const morph = useCallback((change: () => void) => {
-    if (reduced || document.hidden || !document.startViewTransition) { change(); return; }
+    if (document.hidden || !document.startViewTransition) { change(); return; }
     const transition = document.startViewTransition(() => flushSync(change));
     // A resize may skip the effect. The change itself has happened by then.
     for (const step of [transition.ready, transition.finished]) step.catch(() => {});
-  }, [reduced]);
+  }, []);
   const go = (key: string, next: ApplyStep | null) => {
     window.history.pushState(null, "", writePlace(window.location.href, key, next));
     setProblem(null);

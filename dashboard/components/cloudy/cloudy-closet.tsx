@@ -1,4 +1,5 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import "./cloudy-closet.css";
 import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
 import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, Dices, GalleryVerticalEnd, Pause, Play, RotateCcw, X } from "lucide-react";
@@ -66,7 +67,7 @@ function useStudioMotion() {
   const [allowed, setAllowed] = useState(false);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
     const sync = () => setAllowed(!reduced.matches && !document.hidden);
     sync();
     reduced.addEventListener("change", sync);

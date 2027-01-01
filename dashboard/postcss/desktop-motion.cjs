@@ -1,38 +1,32 @@
 const { list } = require("postcss");
-const policy = require("../lib/website-motion-policy.json");
-const reduced = /\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i;
-const full = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/i;
+const PREFERENCE = /prefers-reduced-motion/i;
+const REDUCED = "(prefers-reduced-motion: reduce)", FULL = "(prefers-reduced-motion: no-preference)";
 
-// Normalize both boolean spellings before scoping. "not" at the beginning
-// of a media query must not negate the desktop additions.
-function scopeMotion(query) {
+/** null: never applies. "": always applies. Otherwise the remaining conditions. */
+function withoutPreference(query) {
+  if (!PREFERENCE.test(query)) return query;
   const normalized = query
-    .replace(/\bnot\s*\(\s*prefers-reduced-motion\s*\)/gi, "(prefers-reduced-motion: no-preference)")
-    .replace(/\(\s*prefers-reduced-motion\s*\)/gi, "(prefers-reduced-motion: reduce)");
-  if (reduced.test(normalized)) {
-    if (policy.mobileScopes.some(scope => normalized.includes(scope))) return [normalized];
-    return policy.mobileScopes.map(scope => normalized + " and " + scope);
-  }
-  if (full.test(normalized)) {
-    return [normalized, ...policy.desktopScopes.map(scope => normalized.replace(full, scope))];
-  }
-  return [query];
+    .replace(/\bnot\s*\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/gi, FULL)
+    .replace(/\(\s*not\s*(\(\s*prefers-reduced-motion[^)]*\))\s*\)/gi, "$1")
+    .replace(/\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/gi, REDUCED)
+    .replace(/\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/gi, FULL);
+  const parts = normalized.split(/\s+and\s+/i).map(part => part.trim().replace(/^\(\s*(\(prefers-reduced-motion[^()]*\))\s*\)$/i, "$1"));
+  if (parts.includes(REDUCED)) return null;
+  const rest = parts.filter(part => part !== FULL);
+  if (rest.some(part => PREFERENCE.test(part))) throw new Error(`Unsupported motion query: ${query}`);
+  return rest.join(" and ");
 }
 
+/** Every animation of the website runs on every device, whatever the system prefers. */
 module.exports = () => ({
   postcssPlugin: "cloudtix-desktop-motion",
   OnceExit(root) {
-    // Both glass homepages follow the system setting.
-    if (/[\\/]app[\\/](?:homepage-glas|newhomepage\.back)[\\/]/.test(root.source?.input.file || "")) return;
-    // Legal pages follow the system setting on every device.
-    if (/[\\/]components[\\/]legal[\\/]/.test(root.source?.input.file || "")) return;
-    // So do "Team" and "Join the team".
-    if (/[\\/]components[\\/]team[\\/]/.test(root.source?.input.file || "")) return;
-    // The admin dashboard respects the system setting on every device.
-    if (/admin-workspace\.css$/.test(root.source?.input.file || "")) return;
     root.walkAtRules("media", rule => {
-      if (!/prefers-reduced-motion/i.test(rule.params)) return;
-      rule.params = [...new Set(list.comma(rule.params).flatMap(scopeMotion))].join(", ");
+      if (!PREFERENCE.test(rule.params)) return;
+      const queries = list.comma(rule.params).map(withoutPreference).filter(query => query !== null);
+      if (!queries.length) rule.remove();
+      else if (queries.includes("")) rule.replaceWith(rule.nodes);
+      else rule.params = [...new Set(queries)].join(", ");
     });
   },
 });

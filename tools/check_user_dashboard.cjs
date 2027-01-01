@@ -507,7 +507,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.emulateMedia({reducedMotion:'no-preference'});
   assert.equal(await queuePanel.evaluate(el=>getComputedStyle(el).animationName),'ct-user-arrive');
   await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await queuePanel.evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await queuePanel.evaluate(el=>getComputedStyle(el).animationName),'ct-user-arrive');
   await room.fill('Empfang');
   await page.locator('#support-voice').focus();
   await page.keyboard.press('ArrowDown');

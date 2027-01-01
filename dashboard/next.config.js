@@ -49,7 +49,7 @@ const nextConfig = {
     if (config.cache && typeof config.cache === "object") {
       config.cache.buildDependencies = {
         ...config.cache.buildDependencies,
-        cloudtixTheme: [require.resolve("./postcss/light-theme.cjs"), require.resolve("./postcss.config.mjs")],
+        cloudtixTheme: [require.resolve("./postcss/light-theme.cjs"), require.resolve("./postcss/desktop-motion.cjs"), require.resolve("./postcss.config.mjs")],
       };
     }
     return config;

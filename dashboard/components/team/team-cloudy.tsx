@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { CloudyFace, type CloudyAction } from "@/components/cloudy/cloudy-face";
 import { useCloudy } from "@/components/cloudy/cloudy-provider";
-import { useReducedMotion } from "./use-reduced-motion";
 import styles from "./team-cloudy.module.css";
 
 export type CloudyGesture = "hop" | "nod" | "cheer" | "droop";
@@ -86,8 +85,9 @@ export function TeamCloudy({
   className?: string;
   style?: CSSProperties;
 }) {
-  const { ready, enabled, accessories } = useCloudy();
-  const reduced = useReducedMotion();
+  const { ready, enabled, accessories, automation } = useCloudy();
+  /** Cloudy → Settings → Animations: reduced or off. */
+  const calm = automation.motion !== "full";
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLSpanElement>(null);
   const lastBeat = useRef(celebrate ? undefined : beat);
@@ -95,10 +95,10 @@ export function TeamCloudy({
   const shown = ready && enabled;
 
   const play = useCallback((name: CloudyGesture) => {
-    if (reduced || document.hidden) return;
+    if (calm || document.hidden) return;
     const { frames, duration } = GESTURES[name];
     body.current?.animate(frames, { duration, easing: SPRING });
-  }, [reduced]);
+  }, [calm]);
 
   useEffect(() => {
     if (!shown || lastBeat.current === beat) return;
@@ -109,7 +109,7 @@ export function TeamCloudy({
   // One greeting, when he first comes into view.
   useEffect(() => {
     const element = root.current;
-    if (!shown || !greet || reduced || !element || !("IntersectionObserver" in window)) return;
+    if (!shown || !greet || calm || !element || !("IntersectionObserver" in window)) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -119,7 +119,7 @@ export function TeamCloudy({
     }, { threshold: 0.6 });
     observer.observe(element);
     return () => { observer.disconnect(); clearTimeout(timer); };
-  }, [shown, greet, reduced]);
+  }, [shown, greet, calm]);
 
   if (!shown) return null;
   const look = { "--look-x": lookX, "--look-y": lookY } as CSSProperties;

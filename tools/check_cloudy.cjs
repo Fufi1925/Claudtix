@@ -293,12 +293,9 @@ async function phone([width, height], query = '', name = '') {
   (proof.phones ||= []).push(`${width}x${height}`); await page.context().close();
 }
 async function reduced() {
-  const page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-  await page.locator('.cloudy-layer.is-reduced').waitFor();
-  const names = await page.evaluate(() => ['.cloudy-float', '.cloudy-puff', '.cloudy-hand', '.cloudy-features'].map(part => getComputedStyle(document.querySelector('.cloudy-pet ' + part)).animationName));
-  assert(names.every(name => name === 'none'), names.join());
-  await menuPage(page, 'Tricks'); await page.locator('[data-trick="spin"]').click(); await page.waitForTimeout(500);
-  assert.equal(await page.locator('.cloudy-pet .cloudy-features').evaluate(part => getComputedStyle(part).opacity), '1'); proof.reduced_motion = true; await page.context().close();
+  // The system setting changes nothing; the visitor's own setting does.
+  const moving = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  await moving.locator('.cloudy-pet').waitFor(); assert.equal(await moving.locator('.cloudy-layer.is-reduced').count(), 0); proof.reduced_motion = true; await moving.context().close();
 }
 async function contrast() {
   for (const query of ['', 'light']) {

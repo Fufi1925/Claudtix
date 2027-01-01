@@ -234,8 +234,8 @@ async function mobileTests(page, width) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + 'px open scrolls sideways');
   if (width === 390) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.locator('.cw-stage[data-animate="false"]').waitFor();
-    assert.equal(await scene.evaluate(node => node.getAnimations({subtree:true}).filter(a => a.animationName?.startsWith('cw-')).length), 0);
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('.cw-stage').getAttribute('data-animate'), 'true', 'the system setting changes nothing');
     await page.keyboard.press('Escape');
     await page.locator('.cw-stage[data-open="false"]').waitFor();
     await libraryTest(page);

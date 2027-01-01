@@ -222,8 +222,6 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     poseTimer.current = duration ? setTimeout(() => setPose(null), duration) : null;
     setPose(next);
   }, []);
-  // Guided movement respects the system setting on every device.
-  const [systemCalm, setSystemCalm] = useState(false);
   const held =
     interactionHeld ||
     chatOpen ||
@@ -940,17 +938,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   }, [introVersion, userId]);
   useEffect(() => {
     const media = matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
-    const system = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       setReduced(media.matches || motion !== "full");
-      setSystemCalm(system.matches);
     };
     sync();
     media.addEventListener("change", sync);
-    system.addEventListener("change", sync);
     return () => {
       media.removeEventListener("change", sync);
-      system.removeEventListener("change", sync);
     };
   }, [motion]);
   useEffect(() => {
@@ -2106,7 +2100,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   }, [runAction]);
   const guide = useCloudyGuide({
     ready: !tour && !paused,
-    calm: reduced || systemCalm,
+    calm: reduced,
     english: en,
     session: guideSession,
     position,
@@ -2609,7 +2603,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       data-cloudy-layer
       data-home-desktop-motion={desktopHomeMotion ? "true" : undefined}
       data-no-translate
-      className={`cloudy-layer ${guiding ? "is-guiding" : ""} ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""} ${motion === "off" ? "is-still" : ""} ${reduced || systemCalm ? "is-calm" : ""}`}
+      className={`cloudy-layer ${guiding ? "is-guiding" : ""} ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""} ${motion === "off" ? "is-still" : ""} ${reduced ? "is-calm" : ""}`}
     >
       {tour && (
         <div className="cloudy-tour-backdrop" aria-hidden="true">

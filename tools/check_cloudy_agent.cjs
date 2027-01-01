@@ -262,7 +262,7 @@ async function everywhere(part) {
   proof.pages = (proof.pages || 0) + pages.length; proof.pages_teleported = (proof.pages_teleported || 0) + teleported; await page.context().close();
 }
 async function calm() {
-  const page = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }); await page.locator('.cloudy-layer.is-calm').waitFor(); await say(page, 'Öffne Tickets'); await result(page, /Hier ist Ticket-System/);
+  const page = await open({ viewport: { width: 1280, height: 800 } }, undefined, { motion: 'calm' }); await page.locator('.cloudy-layer.is-calm').waitFor(); await say(page, 'Öffne Tickets'); await result(page, /Hier ist Ticket-System/);
   assert.equal(await here(page), `/dashboard/guild/${G}/tickets`); proof.reduced_motion = true; await page.context().close();
   const still = await open({ viewport: { width: 1280, height: 800 } }, undefined, { motion: 'off' }); await say(still, 'Öffne Tickets'); await result(still, /Hier ist Ticket-System/); await still.context().close();
 }

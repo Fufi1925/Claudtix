@@ -1,8 +1,8 @@
 /*
  * Legal area: /legal, /imprint, /privacy, /terms and /cookies.
  * Everything is scoped to .lg. Both themes are written out here, so the light
- * compiler skips this folder. Unlike the rest of the website, reduced motion
- * also applies on desktop (see postcss/desktop-motion.cjs).
+ * compiler skips this folder. Motion runs on every
+ * device, like everywhere on the website (see postcss/desktop-motion.cjs).
  */
 .lg {
   --ink:#f3f3f5; --soft:#b9b9c0; --faint:#92929b; --rule:#ffffff21; --fill:#ffffff0f; --press:#ffffff1c; --sheet:#141416; --glass:#141416c7;

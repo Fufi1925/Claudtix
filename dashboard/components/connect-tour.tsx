@@ -1,4 +1,5 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, X } from "lucide-react";
 import { useCloudy } from "@/components/cloudy/cloudy-provider";
@@ -59,7 +60,7 @@ export function ConnectTour({storageKey, t}: {
     const face = modal.querySelector<HTMLElement>("." + s.cloud)!;
     const flight = modal.querySelector<HTMLElement>("." + s.flight)!;
     const frame = requestAnimationFrame(() => {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches) return;
       const end = face.getBoundingClientRect();
       const x = start?.width ? start.left + (start.width-end.width)/2 : innerWidth-end.width-30;
       const y = start?.height ? start.top + (start.height-end.height)/2 : 40;
@@ -71,7 +72,7 @@ export function ConnectTour({storageKey, t}: {
       ], {duration:680, easing:"cubic-bezier(.22,.7,.25,1)"});
       motion.onfinish = () => { face.style.visibility = ""; };
     });
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) face.style.visibility = "hidden";
+    if (!matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches) face.style.visibility = "hidden";
     return () => {
       cancelAnimationFrame(frame);
       flight.getAnimations().forEach(animation => animation.cancel());

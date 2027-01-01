@@ -658,7 +658,7 @@ def test_motion_respects_the_system_setting():
     from dashboard_contracts import assert_contracts
     assert_contracts(
         [('dashboard/lib/website-motion.ts', ('WEBSITE_REDUCED_MOTION_QUERY',), ()),
-         ('dashboard/lib/website-motion-policy.json', ('desktop',), ()),
+         ('dashboard/postcss/desktop-motion.cjs', ('cloudtix-desktop-motion',), ()),
          ('dashboard/components/dashboard/speedrun-panel.tsx',
           ('WEBSITE_REDUCED_MOTION_QUERY',),
           ())]

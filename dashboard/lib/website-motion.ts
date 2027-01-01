@@ -1,6 +1,7 @@
-import policy from "./website-motion-policy.json";
-
-/** Desktop uses full existing motion even when the OS requests less motion. */
-export const WEBSITE_DESKTOP_MOTION_QUERY = policy.desktopScopes.join(", ");
-export const WEBSITE_REDUCED_MOTION_QUERY = policy.mobileScopes
-  .map(scope => `(prefers-reduced-motion: reduce) and ${scope}`).join(", ");
+/**
+ * Animations run on every device and in every browser, also when the system asks
+ * for reduced motion. This query therefore never matches; components keep one
+ * place to ask. Stylesheets get the same rule from postcss/desktop-motion.cjs.
+ * Paused features, hidden tabs and Cloudy's own setting are decided elsewhere.
+ */
+export const WEBSITE_REDUCED_MOTION_QUERY = "(max-width: 0px)";

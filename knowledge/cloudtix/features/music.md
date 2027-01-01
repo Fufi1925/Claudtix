@@ -4,6 +4,8 @@
 
 ## Musik
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle den Musikkanal und verwalte Wiedergabe und Playlists.
@@ -68,11 +70,15 @@ Dashboard → Server auswählen → Voice & Musik → Musik
 
 ## Musik: Musik
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Spiele Musik im Sprachkanal, mit Player, Warteschlange und gespeicherten Playlists.
 
 ## Musik: Loslegen
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 
@@ -88,6 +94,8 @@ Den Player steuerst du auch über Knöpfe: Pause, Überspringen, Schleife, Zufal
 
 ## Musik: Quellen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 | Quelle | Hinweis |
@@ -99,6 +107,8 @@ Den Player steuerst du auch über Knöpfe: Pause, Überspringen, Schleife, Zufal
 Manche Titel sind gesperrt, entfernt oder nur als Vorschau verfügbar. Dann sucht der Bot nach einer anderen Aufnahme oder sagt Bescheid.
 
 ## Musik: Zusätzliche Musikbots
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 
@@ -112,6 +122,8 @@ Diese Bots hören auf `?play`, `?skip` und so weiter. Pro Sprachkanal arbeitet g
 
 ## Musik: Kein Ton?
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 1. Hat der Bot **Verbinden** und **Sprechen** im Kanal?
@@ -119,6 +131,8 @@ Diese Bots hören auf `?play`, `?skip` und so weiter. Pro Sprachkanal arbeitet g
 3.
 
 ## Musik: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

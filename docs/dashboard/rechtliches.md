@@ -52,7 +52,7 @@ Ergänze die Datenschutzerklärung, wenn eine Funktion
 - Jede Seite hat ihren eigenen Aufbau: Briefkopf im Impressum, Kernaussagen im Datenschutz, nummerierter Vertrag bei den Bedingungen, Verzeichnis bei den Cookies.
 - Ab 1024 Pixeln steht das Inhaltsverzeichnis neben dem Text. Darunter öffnet eine Leiste ein Blatt mit Suche, Dokumenten und Abschnitten.
 - Cloudys Gesten enden nach höchstens fünf Sekunden und wiederholen sich nur, wenn man ihn mit der Maus berührt. Der fliegende Cloudy pausiert auf diesen Seiten.
-- Reduzierte Bewegung gilt hier auf allen Geräten, auch am Computer.
+- Animationen laufen wie überall auf jedem Gerät.
 - Der Cookie-Hinweis erscheint auf diesen Seiten nicht. So lässt sich das Impressum immer sofort lesen.
 - Abschnittsadressen wie `/privacy?lang=de#rechte` nicht umbenennen. Muss es sein, gehört die alte Kennung in `aliases`.
 

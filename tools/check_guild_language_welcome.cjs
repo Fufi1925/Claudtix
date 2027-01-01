@@ -83,6 +83,6 @@ let browser,server;
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
  await page.waitForFunction(()=>document.querySelector('dialog')?.dataset.paused==='true');assert.equal(await modal.locator('[data-waving-flag]').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
  const touch=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});const touchPage=await touch.newPage();
- await touch.route('**/api/bot/**',route=>route.fulfill({json:{guild_id:other,language:'en',prefix:'>',seen:false}}));await touchPage.goto(base+`/dashboard/guild/${other}/setup`);await touchPage.getByRole('dialog').waitFor();assert.equal(await touchPage.locator('[data-waving-flag]').evaluate(el=>getComputedStyle(el).animationName),'none');await touch.close();
- assert.deepEqual(errors,[]);console.log('Hidden-tab pause, reduced touch motion, desktop motion and browser errors: OK');console.log('Preview: '+output);
+ await touch.route('**/api/bot/**',route=>route.fulfill({json:{guild_id:other,language:'en',prefix:'>',seen:false}}));await touchPage.goto(base+`/dashboard/guild/${other}/setup`);await touchPage.getByRole('dialog').waitFor();assert.notEqual(await touchPage.locator('[data-waving-flag]').evaluate(el=>getComputedStyle(el).animationName),'none');await touch.close();
+ assert.deepEqual(errors,[]);console.log('Hidden-tab pause, touch and desktop motion and browser errors: OK');console.log('Preview: '+output);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server?.kill('SIGTERM')});

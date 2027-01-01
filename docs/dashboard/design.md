@@ -102,9 +102,11 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 ## Bewegung
 
-Auf dem Desktop laufen die Animationen immer. Auf kleinen Touch-Geräten gilt die Systemeinstellung für reduzierte Bewegung. Die gemeinsame Regel steht in `dashboard/lib/website-motion-policy.json`. In versteckten Browser-Tabs pausiert alles. Im Admin-Bereich gilt reduzierte Bewegung auf jedem Gerät.
+Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
 
-Die [rechtlichen Seiten](rechtliches.md) sowie **Team** und **Team beitreten** sind ausgenommen: Dort gilt reduzierte Bewegung auf jedem Gerät.
+```bash
+cd dashboard && npm run build && cd .. && node tools/check_motion.cjs
+```
 
 ## Navigation
 
@@ -134,7 +136,7 @@ Alle Reiter bestehen aus den Bausteinen in `dashboard/components/dashboard/admin
 | Endgültiges | Fragt vorher nach und nennt das Ziel. Der Fokus liegt auf Abbrechen. |
 | Laden | `useResource` und `Loaded` behandeln Laden, Fehler, leer und veraltet überall gleich. |
 | Liste und Einzelansicht | Breit nebeneinander, schmal als Blatt. |
-| Bewegung | Kurz und nur als Rückmeldung. Reduzierte Bewegung gilt hier auch auf dem Desktop. |
+| Bewegung | Kurz und nur als Rückmeldung. |
 | Himmel | Nur hinter dem Seitenkopf, nachts dunkel und tagsüber hell. Darunter bleiben alle Flächen einfarbig. Bilder liegen in `public/images/admin-sky/`. |
 
 **Zu erledigen** ist die Startseite. Sie sammelt Hilfe-Fälle mit aktivem Zugriff, Freigaben, Boost-Prüfungen, Bewerbungen und Ideen in einer Liste. Der oberste Vorgang ist schon geöffnet und lässt sich direkt daneben bearbeiten. Zahlen und Systemstatus stehen darunter. Hilfeangebote ohne Zustimmung des Serverinhabers stehen nur unter **Server → Server-Anfragen**, weil das Team dort auf den Inhaber wartet.
@@ -174,7 +176,7 @@ node tools/check_admin_dashboard.cjs
 | Glas | Nur die Navigation der Website. Auf diesen Seiten liegt nichts über dem Inhalt, das Glas bräuchte. |
 | Texte | Kurz und mit Verb. Keine Nummern, Großbuchstaben-Zeilen oder Sprüche als Schmuck. |
 | Bedienung | Mindestens 44 Pixel, sichtbarer Fokus, alles per Tastatur. `Strg` oder `Cmd` + `Enter` geht zur nächsten Frage. |
-| Bewegung | Einmal, als Antwort auf eine Aktion. Reduzierte Bewegung gilt hier auf jedem Gerät. |
+| Bewegung | Einmal, als Antwort auf eine Aktion. |
 | Cloudy | Gehört fest zur Seite und trägt den eigenen Look. Auf Team folgt er der gewählten Person, in der Bewerbung fliegt er mit dem Fortschritt. Ist er ausgeschaltet, bleibt er weg. |
 
 - **Entwurf:** Er liegt je Konto und Rolle im Browser. Die Adresse merkt sich Rolle und Frage, zum Beispiel `?rolle=tester&frage=3`.

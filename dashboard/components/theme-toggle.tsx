@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { applyTheme, changeTheme, THEME_CHANGE, THEME_BUSY, type DashboardTheme } from "@/lib/theme";
 import { HOME_2027_PATH } from "@/lib/home-2027";
-import { isGlassPreview, isSkyPreview } from "@/lib/home-sky";
+import { isSkyPreview } from "@/lib/home-sky";
 export type { DashboardTheme } from "@/lib/theme";
 
 /** Global, persistent light/dark switch. Dark is the default for new users. */
@@ -54,7 +54,7 @@ export function ThemeToggle({
   }, []);
 
   const choose = (next: DashboardTheme) => {
-    void changeTheme(next, isGlassPreview(pathname) && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    void changeTheme(next);
   };
 
   // The homepage and login panel already include their own theme controls.
