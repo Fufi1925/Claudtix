@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Copy, Heart, Import, Pencil, Share, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -11,6 +12,7 @@ import { OutfitLayers } from "./cloudy-closet-figure";
 
 type View = "list" | "save" | "detail" | "import" | "share" | "delete";
 type Props = {
+  animate: boolean;
   userId: string;
   initial: "list" | "save";
   look: CloudyLook;
@@ -21,6 +23,22 @@ type Props = {
   onPreview: (look: CloudyLook, edit?: SavedOutfit) => void;
 };
 
+const depth = { list: 0, save: 1, import: 1, detail: 1, share: 2, delete: 2 };
+const slide = {
+  enter: (direction: number) => ({ x: direction * 100 + "%", opacity: .5 }),
+  active: { x: "0%", opacity: 1 },
+  exit: (direction: number) => ({ x: -direction * 100 + "%", opacity: 0 }),
+};
+
+function GalleryPage({ children, direction, animate }: { children: ReactNode; direction: number; animate: boolean }) {
+  const present = useIsPresent();
+  return <motion.div className="cw-page" inert={!present} aria-hidden={!present}
+    custom={direction} variants={slide} initial={animate ? "enter" : false} animate="active" exit="exit"
+    transition={{ duration: animate ? .32 : 0, ease: [.22, .78, .24, 1] }}>
+    {children}
+  </motion.div>;
+}
+
 function Portrait({ look }: { look: CloudyLook }) {
   return <span aria-hidden className="cw-portrait" data-night={look.skin === "night" || undefined}>
     <OutfitLayers look={look} />
@@ -28,7 +46,7 @@ function Portrait({ look }: { look: CloudyLook }) {
 }
 
 /** Names and favourites stay in the account. Only the catalogue choices are shared. */
-export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditConflict, onSaved, onPreview }: Props) {
+export function CloudyOutfits({ animate, userId, initial, look, editing, onClose, onEditConflict, onSaved, onPreview }: Props) {
   const de = useLanguage().language === "de";
   const l = de ? 0 : 1;
   const t = (german: string, english: string) => de ? german : english;
@@ -52,7 +70,9 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
     detail: active?.name ?? t("Meine Outfits", "My outfits"), import: t("Outfit importieren", "Import outfit"),
     share: t("Outfit teilen", "Share outfit"), delete: t("Outfit löschen?", "Delete outfit?"),
   }[view];
+  const [direction, setDirection] = useState(1);
   const navigate = (next: View) => {
+    setDirection(depth[next] < depth[view] ? -1 : 1);
     setError(""); setConflict(false); setCopied(false); setCode(""); setView(next);
   };
   const reload = () => {
@@ -63,7 +83,7 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.scrollTop = 0;
-    (node.querySelector<HTMLElement>("[data-start]") ?? node.querySelector("h2"))?.focus({ preventScroll: true });
+    (node.querySelector<HTMLElement>(".cw-page:not([inert]) [data-start]") ?? node.querySelector("h2"))?.focus({ preventScroll: true });
   }, [view]);
   useEffect(() => {
     if (initial !== "list" && !attempt) return;
@@ -133,6 +153,9 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
   return (
     <ClosetDialog dialog={dialog} title={title} busy={busy} onClose={onClose}
       onBack={view !== "list" && view !== "save" ? () => navigate(back) : undefined}>
+      <div className="cw-pages">
+        <AnimatePresence initial={false} custom={direction}>
+          <GalleryPage key={view} animate={animate} direction={direction}>
         {view === "list" && <>
           <div className="cw-gallery-tools">
             <button type="button" className="cw-button" disabled={busy} onClick={() => navigate("import")}>
@@ -234,6 +257,9 @@ export function CloudyOutfits({ userId, initial, look, editing, onClose, onEditC
           {(conflict || (view === "list" && !gallery)) &&
             <button type="button" className="cw-button" onClick={reload}>{t("Neu laden", "Reload")}</button>}
         </div>}
+          </GalleryPage>
+        </AnimatePresence>
+      </div>
     </ClosetDialog>
   );
 }

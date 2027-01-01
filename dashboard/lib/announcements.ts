@@ -43,6 +43,17 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "cloudy-wardrobe-slides",
+    label: "Channel Log · Cloudy’s outfit transitions",
+    summary: "Preview a random look and browse your saved outfits.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "01.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Try a new look for Cloudy" },
+      { type: "text", text: "Choose **Random look** in https://cloudtix.vercel.app/dashboard/cloudy. The actions slide into view. Discard the preview to slide them back, or save the outfit for later." },
+      { type: "text", text: "Open **My outfits** and select a look. Its details slide in from the right. **Back** brings the list back from the left. Pause motion for instant changes." },
+    ],
+  },
+  {
     id: "cloudy-wardrobe-skies",
     label: "Channel Log · Cloudy’s new skies",
     summary: "See two real cloudscapes and step through the new wardrobe portals.",

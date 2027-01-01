@@ -38,6 +38,8 @@ Mit **Animationen → Reduziert** bleibt Cloudys Mimik erhalten. Die Wolken steh
 3. Mit **Anziehen** übernimmt Cloudy den Look. **Zurück** oder `Escape` beendet die Anprobe und stellt die Auswahl vor dem Öffnen des Schranks wieder her.
 4. Über **Outfit speichern** gibst du der Kombination einen Namen mit bis zu 40 Zeichen. Cloudy behält dabei seinen getragenen Look. In deinem Konto ist Platz für 50 Outfits.
 
+Unter **Meine Outfits** schiebst du mit einem Tipp auf einen Look die Liste nach links. Über den Zurück-Pfeil kommst du wieder zur Liste. Mit der Pausentaste im Schrank wechselst du sofort zwischen den Ansichten.
+
 Unter **Meine Outfits** markierst du Favoriten mit dem Herz. Öffne ein Outfit, um es anzuprobieren, zu bearbeiten, zu teilen oder zu löschen. Beim Bearbeiten kannst du die Teile wechseln und unter **Änderungen sichern** auch den Namen ändern. Bestätige das Löschen erst, wenn du den Eintrag wirklich entfernen möchtest.
 
 **Teilen** erstellt einen Code für die gewählten Teile. Name und Konto bleiben privat. Andere können den Code unter **Meine Outfits → Code eingeben** einfügen, den Look anprobieren und eine eigene Kopie speichern. Die Kopie bleibt erhalten, wenn du das Original löschst.

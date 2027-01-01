@@ -1,6 +1,7 @@
 "use client";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import "./cloudy-closet.css";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, Dices, GalleryVerticalEnd, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
@@ -106,6 +107,7 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
   const [draft, setDraft] = useState<CloudyLook | null>(null);
   const [editing, setEditing] = useState<SavedOutfit | null>(null);
   const [modal, setModal] = useState<"list" | "save" | "photos" | null>(null);
+  const [saved, setSaved] = useState(0);
   const [cheer, setCheer] = useState(0);
   const root = useRef<HTMLElement>(null);
   const entry = useRef<{ id: ClosetPart; look: CloudyLook | null } | null>(null);
@@ -194,6 +196,12 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
   };
   const randomLabel = t("Zufälliger Look", "Random look");
   const resetLabel = t("Zurücksetzen", "Reset");
+  const timing = { duration: animate ? .28 : 0, ease: [.22, .78, .24, 1] as const };
+  const actionMotion = {
+    layout: animate ? "position" as const : false,
+    initial: { opacity: 0, x: 18 }, animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: 18, pointerEvents: "none" as const }, transition: timing,
+  };
   const motionLabel = animateFace ? t("Bewegung pausieren", "Pause motion") : t("Bewegung fortsetzen", "Resume motion");
   const creditLabel = t("Bildnachweise", "Photo credits");
   const cancelLabel = editing ? t("Bearbeitung abbrechen", "Cancel editing") : t("Vorschau verwerfen", "Discard preview");
@@ -281,34 +289,51 @@ function Studio({ cloudy }: { cloudy: ReturnType<typeof useCloudy> }) {
           </div>
         </div>
       </div>
-      <div className="cw-tray">
-        <div className="cw-look">
+      <motion.div className="cw-tray" layout={animate} transition={timing}>
+        <motion.div className="cw-look" layout={animate ? "position" : false} transition={timing}>
           <button type="button" className="cw-icon cw-info" aria-haspopup="dialog" aria-label={creditLabel}
             title={creditLabel} onClick={() => setModal("photos")}><Info size={20} aria-hidden /></button>
           <div className="cw-status" role="status" aria-atomic="true">
+            <motion.div className="cw-description" key={describeLook(look, l) + saved + String(!!editing)}
+              initial={animate ? { opacity: 0, y: changed ? 10 : -10 } : false}
+              animate={{ opacity: 1, y: 0 }} transition={timing}>
             <strong>{!ready ? t("Cloudy lädt …", "Loading Cloudy…")
               : saving ? t("Wird angezogen …", "Changing…")
               : editing ? t("Bearbeiten · ", "Editing · ") + editing.name
               : changed ? t("Vorschau", "Preview") : t("Aktueller Look", "Current look")}</strong>
             {ready && <span>{describeLook(look, l)}</span>}
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
         <div className="cw-actions">
-          {!part && (changed || editing) && <button type="button" className="cw-icon" aria-label={cancelLabel} title={cancelLabel}
-            onClick={() => { setEditing(null); leave(null); }}><X size={19} aria-hidden /></button>}
-          <button type="button" className={editing || !changed ? "cw-button cw-primary" : "cw-button"}
+          <AnimatePresence initial={false} mode="popLayout">
+          {!part && (changed || editing) && <motion.button key="cancel" {...actionMotion} type="button" className="cw-icon" aria-label={cancelLabel} title={cancelLabel}
+            onClick={() => { setEditing(null); leave(null); }}><X size={19} aria-hidden /></motion.button>}
+          <motion.button key="save" layout={animate ? "position" : false} transition={timing} type="button" className={editing || !changed ? "cw-button cw-primary" : "cw-button"}
             disabled={locked || !userId} aria-haspopup="dialog" onClick={() => setModal("save")}>
-            <Bookmark size={17} aria-hidden />{editing ? t("Änderungen sichern", "Save changes") : t("Outfit speichern", "Save outfit")}
-          </button>
-          {!editing && changed && <button type="button" className="cw-button cw-primary" disabled={locked} onClick={() => void wear()}>
+            <span className="cw-saved-icon"><Bookmark size={17} aria-hidden /></span>{editing ? t("Änderungen sichern", "Save changes") : t("Outfit speichern", "Save outfit")}
+          </motion.button>
+          {!editing && changed && <motion.button key="wear" {...actionMotion} type="button" className="cw-button cw-primary" disabled={locked} onClick={() => void wear()}>
             <Check size={18} aria-hidden />{t("Anziehen", "Wear it")}
-          </button>}
+          </motion.button>}
+          </AnimatePresence>
         </div>
-      </div>
+      </motion.div>
       {modal === "photos" && <PhotoCredits language={l} onClose={() => setModal(null)} />}
-      {userId && modal && modal !== "photos" && <CloudyOutfits userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
+      {userId && modal && modal !== "photos" && <CloudyOutfits animate={animate} userId={userId} initial={modal} look={look} editing={modal === "save" ? editing : null}
         onClose={() => setModal(null)} onEditConflict={() => setEditing(null)}
-        onSaved={() => { setModal(null); setEditing(null); leave(changed ? look : null); }}
+        onSaved={() => {
+          setSaved(count => count + 1);
+          setModal(null);
+          setEditing(null);
+          leave(changed ? look : null);
+          if (animate) requestAnimationFrame(() => {
+            root.current?.querySelector('.cw-actions')?.animate(
+              [{ opacity: .5, translate: "0 10px" }, { opacity: 1, translate: "0 0" }],
+              { duration: 300, easing: "cubic-bezier(.22,.78,.24,1)" },
+            );
+          });
+        }}
         onPreview={(next, edit) => {
           setModal(null); setEditing(edit ?? null); preview(next);
           requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".cw-door[data-position='0']")?.focus({ preventScroll: true }));

@@ -448,3 +448,11 @@ html[data-theme="light"] .ct-user-dashboard .cw-stage {
 @keyframes cw-enter { from { transform: translateY(12px) scale(.975); opacity: 0; } }
 @keyframes cw-sheet-in { from { transform: translateY(12px); opacity: 0; } }
 @keyframes cw-veil { from { opacity: 0; } }
+
+.ct-user-dashboard .cw-actions { position: relative; }
+.ct-user-dashboard .cw-description { display: grid; gap: 2px; min-width: 0; }
+.ct-user-dashboard .cw-pages { position: relative; overflow: clip; overflow-clip-margin: 5px; }
+.ct-user-dashboard .cw-page[inert] { position: absolute; inset: 0 0 auto; pointer-events: none; }
+@container wardrobe (max-width: 395px) {
+  .ct-user-dashboard .cw-actions .cw-saved-icon { display: none; }
+}
