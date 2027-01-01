@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { isSkyPreview } from "@/lib/home-sky";
 import { isLegalPath } from "@/lib/legal-content/paths";
+import { isTeamPath } from "@/lib/team-paths";
 import { isClosetPath } from "@/lib/cloudy-closet";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
@@ -571,8 +572,8 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {/* Legal pages and the wardrobe show their own Cloudy. */}
-      {available && ready && enabled && !pathname.startsWith("/auth/") && !isLegalPath(pathname) && !isClosetPath(pathname) && !isSkyPreview(pathname) && <Scene key={owner} />}
+      {/* Legal pages, the team pages and the wardrobe show their own Cloudy. */}
+      {available && ready && enabled && !pathname.startsWith("/auth/") && !isLegalPath(pathname) && !isClosetPath(pathname) && !isTeamPath(pathname) && !isSkyPreview(pathname) && <Scene key={owner} />}
     </Context.Provider>
   );
 }

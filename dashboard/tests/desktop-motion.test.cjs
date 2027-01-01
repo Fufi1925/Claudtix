@@ -26,7 +26,7 @@ test("dashboard motion queries include desktop and restrict reduction to touch d
   const path = require("node:path");
   function check(dir) {
     for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-      if (/voice/i.test(entry.name) || dir.endsWith("components") && entry.name === "legal") continue;
+      if (/voice/i.test(entry.name) || dir.endsWith("components") && ["legal", "team"].includes(entry.name)) continue;
       const file = path.join(dir, entry.name);
       if (entry.isDirectory()) { check(file); continue; }
       if (!file.endsWith(".css")) continue;

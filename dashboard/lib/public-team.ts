@@ -55,35 +55,43 @@ export function publicTeam(): TeamMember[] {
   }
 }
 
-export async function teamProfile(
-  id: string,
-): Promise<{ name: string | null; avatar: string | null } | null> {
-  const base =
-    backendApiBaseUrl();
-  try {
-    const response = await backendFetch(`${base}/bot/profiles?ids=${id}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-      headers: process.env.DASHBOARD_API_KEY
-        ? { Authorization: `Bearer ${process.env.DASHBOARD_API_KEY}` }
-        : {},
-    });
-    if (!response.ok) return null;
-    return (await response.json())?.profiles?.[id] || null;
-  } catch {
-    return null;
-  }
+export type TeamProfiles = Record<string, { name: string | null; avatar: string | null }>;
+
+const headers = (): Record<string, string> => process.env.DASHBOARD_API_KEY
+  ? { Authorization: `Bearer ${process.env.DASHBOARD_API_KEY}` }
+  : {};
+
+/** The bot answers for at most ten people at once. */
+const PROFILE_BATCH = 10;
+
+/**
+ * Real Discord avatars. Display names there change often and may be a single dot,
+ * so the page shows the name kept in the team list. Only the bot knows the avatar hash, so an
+ * address cannot be built from the id. Without an answer the page shows initials.
+ */
+export async function teamProfiles(ids: string[]): Promise<TeamProfiles> {
+  const batches = Array.from({ length: Math.ceil(ids.length / PROFILE_BATCH) }, (_, i) =>
+    ids.slice(i * PROFILE_BATCH, (i + 1) * PROFILE_BATCH));
+  const answers = await Promise.all(batches.map(async (batch): Promise<TeamProfiles> => {
+    try {
+      const response = await backendFetch(`${backendApiBaseUrl()}/bot/profiles?ids=${batch.join(",")}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+        headers: headers(),
+      });
+      return response.ok ? (await response.json())?.profiles || {} : {};
+    } catch {
+      return {};
+    }
+  }));
+  return Object.assign({}, ...answers);
 }
 export async function teamActivity(): Promise<Record<string, number>> {
-  const base =
-    backendApiBaseUrl();
   try {
-    const response = await backendFetch(`${base}/bot/growth`, {
+    const response = await backendFetch(`${backendApiBaseUrl()}/bot/growth`, {
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
-      headers: process.env.DASHBOARD_API_KEY
-        ? { Authorization: `Bearer ${process.env.DASHBOARD_API_KEY}` }
-        : {},
+      headers: headers(),
     });
     if (!response.ok) return {};
     const data = await response.json();
@@ -95,5 +103,25 @@ export async function teamActivity(): Promise<Record<string, number>> {
     );
   } catch {
     return {};
+  }
+}
+
+export type OpenTeamRole = { key: string; label: string; short: string; questions: number };
+/** Open roles come from the bot only. Without an answer there are none to show. */
+export async function openTeamRoles(): Promise<OpenTeamRole[]> {
+  try {
+    const response = await backendFetch(`${backendApiBaseUrl()}/webapply/roles`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+      headers: headers(),
+    });
+    if (!response.ok) return [];
+    const roles = (await response.json())?.roles;
+    return Array.isArray(roles)
+      ? roles.filter((role) => role?.open === true && typeof role.key === "string")
+        .map(({ key, label, short, questions }) => ({ key, label, short, questions }))
+      : [];
+  } catch {
+    return [];
   }
 }

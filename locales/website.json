@@ -4373,5 +4373,11 @@
 ["{server_membercount} members", "{server_membercount} members", "{server_membercount} Mitglieder"],
 ["CLAUDEX KI", "CLAUDEX AI", "CLAUDEX-KI"],
 ["CLOUDTIX · CLAUDEX KI", "CLOUDTIX · CLAUDEX AI", "CLOUDTIX · CLAUDEX-KI"],
-["of", "of", "von"]
+["of", "of", "von"],
+["Decision", "Decision", "Entscheidung"],
+["Review", "Review", "Prüfen"],
+["No application in the answer.", "The response contains no application.", "Die Antwort enthält keine Bewerbung."],
+["No roles in the answer.", "The response contains no roles.", "Die Antwort enthält keine Rollen."],
+["The answer contains no application.", "The response contains no application.", "Die Antwort enthält keine Bewerbung."],
+["The answer to question {1} is too short. Please write at least {2} characters.", "The answer to question {1} is too short. Write at least {2} characters.", "Die Antwort auf Frage {1} ist zu kurz. Schreibe mindestens {2} Zeichen."]
 ]

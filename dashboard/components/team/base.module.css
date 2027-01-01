@@ -1,0 +1,100 @@
+/* Shared by "Team" and "Join the team": colours, type, buttons. Both themes are
+   defined here, so the light-theme compiler leaves this folder alone. */
+.page {
+  --ink: #f5f5f7;
+  --ink-2: #a9a9af;
+  --surface: #141415;
+  --surface-2: #242426;
+  --field: #0f0f10;
+  --line: #ffffff24;
+  --control-line: #7c7c83;
+  --action: #f5f5f7;
+  --on-action: #111113;
+  --ok: #4cd573;
+  --warn: #ffb340;
+  --bad: #ff6961;
+  --focus: #7db8ff;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --spring: cubic-bezier(.34, 1.4, .5, 1);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.47;
+  -webkit-font-smoothing: antialiased;
+}
+:global(:root[data-theme="light"]) .page {
+  --ink: #1d1d1f;
+  --ink-2: #5a5a61;
+  --surface: #ffffff;
+  --surface-2: #e5e8ee;
+  --field: #ffffff;
+  --line: #1d1d1f24;
+  --control-line: #80848e;
+  --action: #1d1d1f;
+  --on-action: #ffffff;
+  --ok: #187a38;
+  --warn: #945000;
+  --bad: #c0242a;
+  --focus: #1b62b8;
+}
+.page *, .page *::before, .page *::after { box-sizing: border-box; }
+:where(.page) :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+:where(.page) :is(ul, ol) { list-style: none; }
+:where(.page) button { font: inherit; letter-spacing: inherit; -webkit-tap-highlight-color: transparent; }
+.page :is(a, button, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.container {
+  width: min(1120px, 100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 48px) 0 calc(112px + env(safe-area-inset-bottom, 0px));
+}
+.title { font-size: clamp(2.125rem, 1.4rem + 3.4vw, 4rem); line-height: 1.06; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.page .title { letter-spacing: -.025em; }
+.lead { max-width: 34em; color: var(--ink-2); font-size: clamp(1.0625rem, 1rem + .35vw, 1.3125rem); line-height: 1.42; text-wrap: pretty; }
+.page .lead { margin-top: 14px; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .25s var(--spring), background-color .2s, opacity .2s;
+}
+.button svg { flex: none; transition: transform .3s var(--spring); }
+.button:active { transform: scale(.96); transition-duration: .08s; }
+.button[aria-disabled="true"] { opacity: .62; cursor: default; }
+.primary { background: var(--action); color: var(--on-action); }
+.danger { background: var(--bad); color: #fff; }
+:global(:root:not([data-theme="light"])) .danger { color: #1a0403; }
+.plain { padding-inline: 12px; background: transparent; }
+@media (hover: hover) {
+  .button:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--surface-2) 84%, var(--ink)); }
+  .primary:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--action) 88%, var(--on-action)); }
+  .danger:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--bad) 88%, var(--ink)); }
+  .plain:not([aria-disabled="true"]):hover { background: var(--surface-2); }
+  .button:hover svg[data-move="right"] { transform: translateX(3px); }
+  .button:hover svg[data-move="left"] { transform: translateX(-3px); }
+  .button:hover svg[data-move="up"] { transform: translate(2px, -2px); }
+}
+.spinner { animation: turn .9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.skeleton { display: block; border-radius: 10px; background: var(--surface-2); animation: wait 1.5s ease-in-out infinite alternate; }
+@keyframes wait { to { opacity: .45; } }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .button, .button svg { transition: none; }
+  .button:active, .button:hover svg { transform: none !important; }
+  .skeleton { animation: none; }
+  .spinner { animation-duration: 2.4s; }
+}

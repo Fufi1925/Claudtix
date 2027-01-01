@@ -522,7 +522,7 @@ BASES += ['5ff9acf3ea4f6a66e88f211922d9760a876edf24', '02e4dd4402f044df7d526eda2
 # Überarbeiteter Übersetzungskatalog und deutsche Slash-Beschreibungen.
 FILES += ['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
           'bot/utils/self_test_process.py']
-BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b']
+BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1575201f23dd6ce8']
 
 # Actions refreshes these three generated files after checkout. Pin only the
 # exact bytes published for 5ff9acf3 (infynix-cpu-5ff9acf3, cpu-update.zip).

@@ -4,8 +4,11 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const catalog = require('../lib/application-copy.json');
-const { applicationQuestion, applicationRole, applicationDraftKey, applicationError } = require('../lib/application-copy.ts');
+const { applicationQuestion, applicationRole, applicationError } = require('../lib/application-copy.ts');
+const { applicationDraftKey } = require('../lib/team-application.ts');
 const { publicPageDesign } = require('../lib/public-page-design.ts');
+
+const plain = (text) => text.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 
 test('every current backend application question has an English translation in the same order', () => {
   const code = 'import ast,json,sys\nt=ast.parse(open(sys.argv[1]).read())\nv=next(n.value for n in t.body if isinstance(n,ast.AnnAssign) and getattr(n.target,"id",None)=="ROLES")\nprint(json.dumps(ast.literal_eval(v)))';
@@ -14,10 +17,12 @@ test('every current backend application question has an English translation in t
   for (const [key, role] of Object.entries(roles)) {
     assert.equal(catalog[key].questions.length, role.questions.length);
     role.questions.forEach((question, index) => {
-      assert.equal(catalog[key].questions[index].de, question);
+      assert.equal(plain(catalog[key].questions[index].de), plain(question));
       assert.equal(applicationQuestion(question, 'en'), catalog[key].questions[index].en);
       assert.notEqual(applicationQuestion(question, 'en'), question);
-      assert.equal(applicationQuestion(question, 'de'), question);
+      // The bot stores "fuer"; people read "für".
+      assert.equal(applicationQuestion(question, 'de'), catalog[key].questions[index].de);
+      assert.doesNotMatch(applicationQuestion(question, 'de'), /\b(fuer|ungefaehr|koennen|laeuft|wuerdest|haeltst|loest)\b/);
       count++;
     });
     assert.notEqual(applicationRole({ ...role, short: role.short }, 'en').short, role.short);
@@ -26,8 +31,8 @@ test('every current backend application question has an English translation in t
 });
 test('legacy German umlauts are supported; language changes do not mutate questions or user text', () => {
   const question = catalog.moderator.questions[3];
-  const legacy = question.de.replace(/fuer/g, 'für').replace(/haeltst/g, 'hältst');
-  assert.equal(applicationQuestion(legacy, 'en'), question.en);
+  assert.equal(applicationQuestion(question.de, 'en'), question.en);
+  assert.equal(applicationQuestion(plain(question.de), 'en'), question.en);
   const original = JSON.stringify(catalog);
   for (const role of Object.values(catalog)) for (const q of role.questions) {
     applicationQuestion(q.de, 'en'); applicationQuestion(q.de, 'de');
