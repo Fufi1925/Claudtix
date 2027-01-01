@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Mitglieder → Begrüßung öffnen.
+1. Community → Begrüßung öffnen.
 2. Kanal wählen.
 3. Text, Bild und Platzhalter anpassen.
 4. Mit „In den Kanal senden“ testen.
@@ -43,7 +43,7 @@ Zugehörige Befehle: `greet`, `greet autodelete`, `greet channel`, `greet config
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 

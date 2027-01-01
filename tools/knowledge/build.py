@@ -304,7 +304,7 @@ def build_general(facts):
     for group, items in groups.items():
         lines = [f"**{item['label']}**: {item['description']} {item['effect'] or ''}".strip() + f" Standard: {item['default']}." +
                  (f" Bereich {item['minimum']} bis {item['maximum']}." if item["kind"] == "number" and item["maximum"] else "") + (f" Auswahl: {', '.join(item['choices'])}." if item["choices"] else "") for item in items]
-        rows.append({"id": "einstellungen-" + slug(group), "kind": "setting", "module": "settings", "path": "Dashboard → Server auswählen → Server → Einstellungen", "audience": "public", "stale": False,
+        rows.append({"id": "einstellungen-" + slug(group), "kind": "setting", "module": "settings", "path": "Dashboard → Server auswählen → Allgemein → Einstellungen", "audience": "public", "stale": False,
                      "title": f"Allgemeine Einstellungen: {group}", "title_en": f"General settings: {group}", "keywords": ["einstellung", "setting", group.lower()], "sections": {"Einstellungen": bullets(lines)}, "en": ""})
     permissions = {}
     for item in facts["permissions"]:

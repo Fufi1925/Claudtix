@@ -44,7 +44,7 @@ Jede Nachricht hat ein animiertes Banner in der Sprache des Mitglieds. Rot steht
 
 ## Protokolle
 
-Unter **Statistik & Logs → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.
+Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.
 
 ## Notfall, Jail und mehr
 

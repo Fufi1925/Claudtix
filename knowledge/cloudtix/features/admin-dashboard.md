@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Werkzeuge → Server-Werkzeuge öffnen.
+1. Allgemein → Mehr → Server-Werkzeuge öffnen.
 
 ### Bedienung
 
@@ -33,7 +33,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Werkzeuge → Server-Werkzeuge
+Dashboard → Server auswählen → Allgemein → Mehr → Server-Werkzeuge
 
 ### Häufige Fehler
 
@@ -49,4 +49,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Werkzeuge → Server-Werkzeuge öffnen.
+- Allgemein → Mehr → Server-Werkzeuge öffnen.

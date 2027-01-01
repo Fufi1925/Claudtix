@@ -25,7 +25,7 @@ Add bonus invites to a member.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -34,7 +34,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -1684,7 +1684,7 @@ Configure the invite log channel.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -1692,7 +1692,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -1735,7 +1735,7 @@ Show tracked invite statistics.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -1743,7 +1743,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -1784,7 +1784,7 @@ Show the invite leaderboard.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -1792,7 +1792,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -2284,7 +2284,7 @@ Reset tracked invite counts.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -2292,7 +2292,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -2335,7 +2335,7 @@ Set a member invite total.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Einladungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Einladungen ein.
 
 ### Bedienung
 
@@ -2344,7 +2344,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 
@@ -2488,7 +2488,7 @@ Manage sticky messages for this server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht ein.
 
 ### Bedienung
 
@@ -2498,7 +2498,7 @@ Unterbefehle: `stickymessage edit`, `stickymessage list`, `stickymessage remove`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 
@@ -2538,7 +2538,7 @@ Edit a sticky message.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht ein.
 
 ### Bedienung
 
@@ -2546,7 +2546,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 
@@ -2586,7 +2586,7 @@ List configured sticky messages.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht ein.
 
 ### Bedienung
 
@@ -2594,7 +2594,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 
@@ -2635,7 +2635,7 @@ Remove a sticky message.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht ein.
 
 ### Bedienung
 
@@ -2643,7 +2643,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 
@@ -2683,7 +2683,7 @@ Create a sticky message.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht ein.
 
 ### Bedienung
 
@@ -2691,7 +2691,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 

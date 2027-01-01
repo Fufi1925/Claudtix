@@ -12,35 +12,78 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - This server's status could not be loaded.
 - Der Bot antwortet gerade nicht. Die Einstellungen sind trotzdem gespeichert. Versuche es gleich noch einmal.
   - The bot is not responding right now. Your settings are saved anyway. Try again in a moment.
-- Mitglieder
-  - Members
-- Kanäle
-  - Channels
-- Rollen
-  - Roles
-- Bot beigetreten
-  - Bot joined
-- Serverübersicht
-  - Server overview
-- Verwalte deine Community und behalte ihre Aktivität im Blick.
-  - Manage your community and keep track of its activity.
-- Deine Serverzahlen
-  - Your server in numbers
 - Modulstatus
   - Module status
-- Module verwalten
-  - Manage modules
+- Verwalten
+  - Manage
 - Aktive Module
   - Active modules
 - Schutz
   - Protection
 - Community
-- Support
-- Team
+- Support & Team
+  - Support & team
 - Werkzeuge
   - Tools
 - Präfix
   - Prefix
+- Willkommen zurück
+  - Welcome back
+- Sichere deine Einstellungen als Datei oder übernimm sie von einem anderen Server.
+  - Save your settings as a file or bring them over from another server.
+- Zurück zur Übersicht
+  - Back to overview
+- Tickets öffnen
+  - Open tickets
+- Einstellungen
+  - Settings
+- Export / Import
+- Deine Serverzahlen
+  - Your server numbers
+- Mitglieder
+  - Members
+- unverändert
+  - unchanged
+- in 14 Tagen
+  - in 14 days
+- Der Verlauf erscheint nach ein paar Tagen.
+  - The trend appears after a few days.
+- Kanäle
+  - Channels
+- Kategorien
+  - categories
+- Kanälen
+  - channels
+- Rollen
+  - Roles
+- Aktionen
+  - Actions
+- in 7 Tagen
+  - in 7 days
+- Aktionen pro Tag
+  - Actions per day
+- Unbekannt
+  - Unknown
+- Der Status konnte nicht abgefragt werden.
+  - The status could not be queried.
+- Offline
+- Der Bot ist gerade nicht mit Discord verbunden.
+  - The bot is currently not connected to Discord.
+- Träge
+  - Sluggish
+- Online
+- Aktualisiert.
+  - Updated.
+- Das Kopieren ist fehlgeschlagen.
+  - Copying failed.
+- Dein ausgewählter Server
+  - Your selected server
+- Server-ID kopieren
+  - Copy server ID
+- Serverdaten aktualisieren
+  - Refresh server data
+- Zahlen und Status neu laden
+  - Reload figures and status
 - CLOUDTIX / KONFIGURATION
   - CLOUDTIX / SETTINGS
 - Dialog schließen
@@ -169,7 +212,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Some settings could not be imported.
 - Deine übrigen Einstellungen bleiben erhalten.
   - Your other settings are unchanged.
-- CloudTIX
 - Aktivität im Verlauf
   - Activity over time
 - Aktivität wird geladen
@@ -182,3 +224,9 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Activity by type
 - Meistgenutzte Befehle
   - Most-used commands
+- Starke Tage
+  - Busy days
+- Am meisten los ist am
+  - The busiest day is
+- Aktionen im Schnitt je Wochentag
+  - Average actions per weekday

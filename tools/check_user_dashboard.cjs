@@ -85,7 +85,18 @@ const queueApi={
   operationsState:()=>({actor_id:guild.owner_id,can_manage:true,manager:true,packages:[],members:{},specialties:[],appointment:[],bookings:[]})
 };
 let premiumSlots=[];
+const rule=(key,label,description,threshold,unit,enabled,punishment,has_window=false)=>({key,label,description,threshold,threshold_label:unit,threshold_min:1,threshold_max:100,enabled,punishment,duration:10,window:10,has_window,defaults:{enabled:true,threshold,punishment,duration:10,window:10}});
+const automod={enabled:true,warnings:[],ignored_roles:[],ignored_channels:[],rules:[rule('spam','Spam','Viele Nachrichten in kurzer Zeit',5,'Nachrichten',true,'mute',true),rule('invites','Einladungen','Links zu anderen Servern',1,'Einladung',true,'delete'),rule('mentions','Massen-Erwähnungen','Viele Mitglieder auf einmal gepingt',6,'Erwähnungen',true,'kick'),rule('emoji','Emoji-Flut','Zu viele Emojis in einer Nachricht',12,'Emojis',true,'warn'),rule('links','Links','Links zu fremden Seiten',2,'Links',false,'delete'),rule('caps','Großschreibung','Nachrichten fast nur in Großbuchstaben',18,'Zeichen',false,'mute')]};
+const topic=(category_id,name)=>({category_id,name,emoji:'',staff_roles:[],button_style:2,discord_category_id:null,settings:{}});
+const ticketPanels={open_tickets:3,premium_configurable:true,server:{},panels:[{panel_id:7,name:'Hilfe',channel_id:'333333333333333333',message_id:null,posted:false,panel_type:'button',embed_title:'Wobei brauchst du Hilfe?',embed_description:'Such dir ein Thema aus, dann öffnet sich dein Ticket.',ticket_questions:[],settings:{},categories:[topic(1,'Allgemeine Frage'),topic(2,'Mitglied melden'),topic(3,'Bewerbung')]}]};
+const workspaceApi={
+  getGuildHistory:()=>({members:[417,418,418,420,null,421,423,424,425,425,427,428]}),
+  getBotStatus:()=>({latency:typeof window!=='undefined'&&window.testBotOffline?-1:42}),
+  getAutomod:()=>structuredClone(automod),updateAutomod:(_id,draft)=>{for(const item of automod.rules)Object.assign(item,draft.rules?.[item.key]||{});return structuredClone(automod)},
+  getTicketPanels:()=>structuredClone(ticketPanels),updateTicketPanel:(_id,_panel,value)=>{Object.assign(ticketPanels.panels[0],value);return {}},
+};
 const known={
+ ...workspaceApi,
  getMyPremium:()=>({premium:{premium:true,lifetime:true,slots:premiumSlots,server_time:Date.now()/1000,slot_cooldowns:[]}}),
  premiumCodeServers:()=>({servers:[guild]}),
  getBoostPremium:()=>({plans:[],orders:[],enabled:false}),
@@ -95,7 +106,7 @@ const known={
    premiumSlots=[{slot_no:1,guild_id:id,guild_name:guild.name,premium_active:true,assigned_at:Date.now()/1000}];
    return {guild_name:guild.name,slot_no:1};
  },
- ...editorApi,...queueApi,...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:typeof window!=='undefined'&&window.location.pathname.endsWith('/ai'),key_configured:true}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{music:true,absences:true,automod:false}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getBotStatus:()=>({latency:42}),getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
+ ...editorApi,...queueApi,...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:typeof window!=='undefined'&&window.location.pathname.endsWith('/ai'),key_configured:true}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{automod:true,antinuke:true,verification:true,logging:true,honeypot:false,leveling:true,tickets:true,welcome:false,music:true,absences:true}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
 export const api=new Proxy(known,{get(target,key){if(key==='then')return undefined;return async(...args)=>{if(typeof window!=='undefined'){(window as any).testCalls??=[];(window as any).testCalls.push({method:key,args})}return key in target?target[key](...args):{};};}});
 `);
 fs.writeFileSync(path.join(fixture, 'app/[[...route]]/page.tsx'), `'use client';
@@ -119,7 +130,7 @@ import {AutoRoleForm} from '@/components/dashboard/autorole-form';
 import {SupportQueuePanel} from '@/components/dashboard/support-queue-panel';
 import {OwnershipTransferPanel} from '@/components/dashboard/ownership-transfer-panel';
 import Layout from '@/app/dashboard/layout';import Overview from '@/app/dashboard/guild/[guildId]/page';
-import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';import {GuildTabFrame} from '@/components/dashboard/guild-tab-frame';import {GuildHeader} from '@/components/dashboard/guild-header';
+import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';import {GuildTabFrame} from '@/components/dashboard/guild-tab-frame';import {GuildStatusNotice} from '@/components/dashboard/guild-status-notice';import {AutomodPanel} from '@/components/dashboard/automod-panel';import {TicketHub} from '@/components/dashboard/ticket-hub';
 import {PremiumPanel} from '@/components/dashboard/premium-panel';
 import {ServerPremiumPanel} from '@/components/dashboard/server-premium-panel';
 import {ServerHomeHeader} from '@/components/dashboard/server-home';import {GuildGrid} from '@/components/dashboard/guild-grid';import {GuildSettingsForm} from '@/components/dashboard/guild-settings-form';
@@ -132,7 +143,7 @@ if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administr
 if(route==='/dashboard/premium')return <Layout><DashboardTabFrame title="Premium" description="Test"><PremiumPanel/></DashboardTabFrame></Layout>;
 if(route.endsWith('/premium'))return <Layout><ServerPremiumPanel guildId={id}/></Layout>;
 if(route==='/dashboard/guilds')return <Layout><div className="sh-home"><ServerHomeHeader inviteUrl="https://discord.com"/><GuildGrid connected={[{...guild,id:'666666666666666666',name:'Größte Community',hasBot:true,owner:true,memberCount:900},{...guild,banner:"abcdef0123456789abcdef0123456789",hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></div></Layout>;
-return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/tickets')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
+return <Layout><div className="cloudtix-workspace-guild-content ct-guild-arrival space-y-6"><GuildStatusNotice/><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/ticket-notify')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/automod')?<AutomodPanel guildId={id}/>:route.endsWith('/tickets')?<TicketHub guildId={id}/>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -156,7 +167,14 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.goto(base + '/dashboard/guild/' + gid); await page.locator('.cloudtix-workspace-stat').first().waitFor();
   assert.equal(await page.getByRole('link',{name:'Übertragung',exact:true}).count(),0,'ordinary users see no transfer navigation');
   const typography = await page.locator('#dashboard-tab-title').evaluate(e => ({ size: parseFloat(getComputedStyle(e).fontSize), weight: getComputedStyle(e).fontWeight, text: e.textContent }));
-  assert(typography.size <= 40, JSON.stringify(typography)); assert.equal(typography.weight, '600'); assert.equal(typography.text, 'Serverübersicht');
+  assert(typography.size <= 56, JSON.stringify(typography)); assert.equal(typography.weight, '650'); assert.match(typography.text, /^Willkommen zurück/);
+  await page.getByText('Auf CloudTIX Testgemeinschaft warten 3 offene Tickets.',{exact:true}).waitFor();
+  assert.equal(await page.locator('.ct-hero [data-cloudy-seat]').count(),1);
+  assert.equal(await page.locator('.ct-status-notice').count(),0,'a healthy bot needs no notice');
+  // 16 % transparent sidebar, and the sky really loads behind it.
+  assert.equal(await page.locator('#cloudtix-workspace-navigation').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(14, 14, 15, 0.84)');
+  const sky=await page.locator('.ct-workspace-sky').evaluate(e=>getComputedStyle(e).backgroundImage.match(/images[^"]+webp/)[0]);
+  assert.equal((await page.request.get(base+'/'+sky)).status(),200);
   const chart = page.locator('.ct-overview-activity svg[role="img"]'); await chart.waitFor();
   const mainWidth = await page.locator('.ct-overview-activity > section').first().evaluate(e => e.getBoundingClientRect().width);
   const secondaryWidth = await page.locator('.ct-overview-activity > section').last().evaluate(e => e.getBoundingClientRect().width);
@@ -165,7 +183,10 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.evaluate(() => document.fonts.load('450 40px "CloudTIX Workspace"'));
   assert(await page.evaluate(() => document.fonts.check('450 40px "CloudTIX Workspace"')));
   assert((await page.locator('#dashboard-tab-title').evaluate(e => getComputedStyle(e).fontFamily)).includes('CloudTIX Workspace'));
-  assert.equal(await page.locator('.ct-server-identity-art').count(), 1);
+  assert.equal(await page.locator('.ct-metric').count(), 4);
+  assert.equal(await page.locator('.ct-metric').first().locator('.ct-metric-bars i').count(), 11, 'days without a measurement draw no bar');
+  assert.equal(await page.locator('.ct-activity-ring circle').count(), 2);
+  assert.equal(await page.locator('.ct-weekdays > div').count(), 7);
   await chart.focus(); await page.keyboard.press('Home');
   await page.waitForFunction(() => document.querySelector('.ct-chart-point-value')?.textContent.includes('4'));
   const firstPoint = await page.locator('.ct-chart-point-value').textContent();
@@ -192,19 +213,27 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   await page.getByRole('button', { name: 'Benachrichtigungen', exact: true }).click();
   await page.getByText('Keine neuen Benachrichtigungen', { exact: true }).waitFor(); await page.keyboard.press('Escape');
-  const collapse = page.getByRole('button', { name: /Seitenleiste einklappen/ });
+  const collapse = page.getByRole('button', { name: /(Seitenleiste|Sidebar) einklappen/ });
   await collapse.click(); await page.waitForFunction(() => document.querySelector('.cloudtix-workspace-navigation').getBoundingClientRect().width < 100);
-  await page.getByRole('button', { name: /Seitenleiste ausklappen/ }).click();
-  const navSearch = page.getByRole('textbox', { name: 'Dashboard-Bereiche durchsuchen' });
-  await navSearch.fill('verifizierung');
-  const pin = page.getByRole('button', { name: 'Verifizierung anheften', exact: true });
-  await pin.click();
-  await navSearch.fill('');
+  await page.getByRole('button', { name: /(Seitenleiste|Sidebar) ausklappen/ }).click();
+  // The search field sits in the top bar and only offers pages of this server's navigation.
+  const sidebar = page.locator('#cloudtix-workspace-navigation');
+  await page.keyboard.press('/');
+  const navSearch = page.getByRole('textbox', { name: 'Seiten und Server suchen' });
+  assert(await navSearch.evaluate(node => node === document.activeElement));
+  await navSearch.fill('nachtmodus');
+  await page.getByRole('button', { name: /Nachtmodus/ }).last().waitFor();
+  await page.keyboard.press('Escape'); await navSearch.fill(''); await page.keyboard.press('Escape');
+  await sidebar.getByRole('link', { name: /^Verifizierung/ }).first().hover();
+  await sidebar.getByRole('button', { name: 'Verifizierung anheften', exact: true }).first().click();
   await page.locator('.cloudtix-workspace-favorites').getByRole('link', { name: /Verifizierung/ }).waitFor();
-  await page.getByRole('button', { name: 'Sicherheit', exact: true }).click();
-  await page.getByRole('button', { name: 'Team', exact: true }).click();
-  assert.equal(await page.getByRole('button', {name:'Sicherheit', exact:true}).getAttribute('aria-expanded'), 'true');
-  assert.equal(await page.getByRole('button', {name:'Team', exact:true}).getAttribute('aria-expanded'), 'true');
+  for (const area of ['Sicherheit', 'Support & Team']) {
+    await sidebar.getByRole('button', { name: new RegExp('^' + area + ': \\d+ weitere anzeigen$') }).click();
+    await sidebar.getByRole('button', { name: area + ': weniger anzeigen', exact: true }).waitFor();
+  }
+  await sidebar.getByRole('link', { name: /^Jail/ }).waitFor();
+  assert.equal(await sidebar.getByRole('link', { name: 'AutoMod, an', exact: true }).count(), 1);
+  assert.equal(await sidebar.getByRole('link', { name: 'Honeypot, aus', exact: true }).count(), 1);
   await page.goto(base + '/dashboard/guild/' + gid + '/verification/pull');
   await page.locator('[data-module-check]').waitFor();
   assert.equal(await page.locator('.cloudtix-workspace-nav-link[aria-current="page"]').count(), 1);
@@ -366,6 +395,31 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.locator('.ct-tab-primary-button').click();
   await page.waitForFunction(() => window.testCalls.some(call => call.method === 'updateGuildBehaviour'));
   const normal = await page.locator('main').evaluate(e => e.getBoundingClientRect().x); assert(normal >= 264);
+  // AutoMod: limit and action sit on the rule, and nothing is written before saving.
+  await page.goto(base + '/dashboard/guild/' + gid + '/automod');
+  await page.getByText('4 von 6 Regeln sind an',{exact:true}).waitFor();
+  const limit=page.getByRole('spinbutton',{name:'Spam: Grenzwert',exact:true});
+  await limit.fill('9');
+  assert.equal(await page.evaluate(()=>window.testCalls.filter(c=>c.method==='updateAutomod').length),0);
+  await page.locator('.ct-tab-primary-button').click();
+  await page.waitForFunction(()=>window.testCalls.some(c=>c.method==='updateAutomod'&&c.args[1].rules.spam.threshold===9));
+  // Tickets: one section at a time, drafts survive switching, the preview follows the draft.
+  await page.goto(base + '/dashboard/guild/' + gid + '/tickets');
+  const sections=page.getByRole('navigation',{name:'Ticket-Einstellungen'});
+  await sections.getByRole('button',{name:'Nachrichten',exact:true}).click();
+  assert.equal(await page.locator('[id^="ticket-settings-"]:is(section):visible').count(),1);
+  const headline=page.locator('#ticket-settings-messages').locator('textarea,[contenteditable="true"]').first();
+  await headline.fill('Neue Überschrift');
+  await page.locator('[data-discord-preview] h4',{hasText:'Neue Überschrift'}).waitFor();
+  await sections.getByRole('button',{name:'Öffnungszeiten',exact:true}).click();
+  await sections.getByRole('button',{name:'Nachrichten',exact:true}).click();
+  assert.equal((await headline.evaluate(el=>el.value??el.innerText)).trim(),'Neue Überschrift');
+  await page.locator('.ct-tab-primary-button').click();
+  await page.waitForFunction(()=>window.testCalls.some(c=>c.method==='updateTicketPanel'&&c.args[2].embed_title==='Neue Überschrift'));
+  await page.addInitScript(()=>{window.testBotOffline=sessionStorage.getItem('testBotOffline')==='1'});
+  await page.evaluate(()=>sessionStorage.setItem('testBotOffline','1'));await page.reload();
+  await page.locator('.ct-status-notice').getByText(/nicht mit Discord verbunden/).waitFor();
+  await page.evaluate(()=>sessionStorage.removeItem('testBotOffline'));
   await page.goto(base + '/dashboard/guild/' + gid + '/absences');
   await page.getByText('CloudTIX Testgemeinschaft', { exact: true }).first().waitFor();
   await page.getByRole('checkbox', { name: /Grund abfragen|Ask for a reason/ }).waitFor();
@@ -383,7 +437,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.goto(base+'/dashboard/guild/'+gid+'/transfer');
   const ownerLink=page.getByRole('link',{name:'Übertragung',exact:true});await ownerLink.waitFor();
   assert.equal(await ownerLink.getAttribute('href'),'/dashboard/guild/'+gid+'/transfer');
-  assert.equal(await page.locator('.ct-nav-shortcuts .cloudtix-workspace-nav-link').first().textContent(),'Übertragung');
+  assert.equal(await page.locator('.ct-nav-area .cloudtix-workspace-nav-link').first().textContent(),'Übertragung');
   await page.getByText('Bisheriger Inhaber',{exact:true}).waitFor();
   const ownershipWrites=()=>page.evaluate(()=>window.testCalls.filter(c=>c.method==='transferGuildOwnership').length);
   await page.getByPlaceholder('Mitglied suchen oder ID einfügen').fill('333333333333333333');
@@ -469,7 +523,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   // CSS isolation: imported user styles must have no effect without the root marker.
   await page.goto(base + '/dashboard/admin'); await page.locator('#dashboard-tab-title').waitFor();
   assert.equal(await page.locator('[data-user-dashboard="true"]').count(), 0);
-  const adminSize = await page.locator('#dashboard-tab-title').evaluate(e => parseFloat(getComputedStyle(e).fontSize)); assert(adminSize > 36);
+  const adminSize = await page.locator('#dashboard-tab-title').evaluate(e => parseFloat(getComputedStyle(e).fontSize)); assert(adminSize < 46, "the sky heading of the user dashboard must not reach the admin area"); assert.equal(await page.locator(".ct-workspace-sky").count(), 0);
   // The same portal is rendered for both areas, attached to document.body.
   for(const user of [false,true]){
     if(user)await page.goto(base+'/dashboard/guild/'+gid+'/design');
@@ -489,7 +543,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '/dashboard/guild/' + gid);
   await page.locator('.cloudtix-workspace-stat').first().waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-  await page.getByRole('button', { name: 'Navigation öffnen', exact: true }).click(); await page.locator('.cloudtix-workspace-navigation.is-open').waitFor();
+  await page.locator('[data-cloudy-nav-toggle]').click(); await page.locator('.cloudtix-workspace-navigation.is-open').waitFor();
   await page.getByRole('button', { name: 'Navigation schließen', exact: true }).last().click();
   await page.getByRole('button',{name:'Export / Import',exact:true}).click();
   await page.getByRole('button',{name:'Exportieren',exact:true}).click();
@@ -521,7 +575,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await queuePicker.getByRole('combobox').fill('Team 8');
   await page.keyboard.press('Enter');
   await queueTab('hours').click();
-  const clock = queuePanel.locator('[data-date-queuePicker] button').nth(1);
+  const clock = queuePanel.locator('[data-date-picker] button').nth(1);
   await clock.click();
   const timeFields=queuePicker.getByRole('spinbutton');
   await timeFields.first().fill('24');
@@ -534,7 +588,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.match(await clock.innerText(),/24:00/);
   await queueTab('appointments').click();
   const appointment=queuePanel.locator('form').filter({has:page.locator('[name="start"]')}).first();
-  const date=appointment.locator('[data-date-queuePicker] button').first();
+  const date=appointment.locator('[data-date-picker] button').first();
   await appointment.locator('[name="title"]').fill('Beratung');
   await appointment.locator('button[type="submit"]').click();
   await queuePicker.getByRole('alert').waitFor();
@@ -726,7 +780,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   // The reminders endpoint accepts partial values in seconds. A slow write
   // must not eat the following switch click or a second digit on mobile.
   await page.setViewportSize({width:320,height:760});
-  await page.goto(base+'/dashboard/guild/'+gid+'/tickets');
+  await page.goto(base+'/dashboard/guild/'+gid+'/ticket-notify');
   const creator=page.getByRole('switch',{name:'Ersteller erinnern'});
   const staff=page.getByRole('switch',{name:'Team erinnern'});
   const delay=page.getByRole('textbox',{name:/Wartezeit/}).first();

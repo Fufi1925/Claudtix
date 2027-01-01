@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Befehle & KI → Eigene Befehle öffnen.
+1. Support & Team → Mehr → Eigene Befehle öffnen.
 2. Befehl anlegen und Auslöser wählen.
 3. Schritte hinzufügen, etwa Antwort oder Rolle.
 4. Speichern.
@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Befehle & KI → Eigene Befehle
+Dashboard → Server auswählen → Support & Team → Mehr → Eigene Befehle
 
 ### Häufige Fehler
 
@@ -63,7 +63,7 @@ Dashboard → Server auswählen → Befehle & KI → Eigene Befehle
 
 ### Beispiele
 
-- Befehle & KI → Eigene Befehle öffnen.
+- Support & Team → Mehr → Eigene Befehle öffnen.
 
 ## Eigene Befehle: Eigene Befehle
 

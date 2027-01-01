@@ -34,7 +34,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Befehle & KI → KI-Assistent öffnen.
+1. Support & Team → Mehr → KI-Assistent öffnen.
 2. Den Wunsch beschreiben.
 3. Den Vorschlag prüfen und bestätigen.
 
@@ -44,7 +44,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Befehle & KI → KI-Assistent
+Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
 ### Häufige Fehler
 

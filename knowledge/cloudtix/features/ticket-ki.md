@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Support → Tickets öffnen und oben den Tab „Ticket-KI“ wählen.
+1. Support & Team → Tickets öffnen und oben den Tab „Ticket-KI“ wählen.
 2. Wissen eintragen, eine Textdatei hochladen oder den Server einlesen lassen und den Entwurf prüfen.
 3. Im Testchat Fragen stellen.
 4. Den Assistenten und die gewünschten Ticket-Kategorien einschalten und speichern.
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets → Ticket-KI
+Dashboard → Server auswählen → Support & Team → Tickets → Ticket-KI
 
 ### Häufige Fehler
 
@@ -60,4 +60,4 @@ Dashboard → Server auswählen → Support → Tickets → Ticket-KI
 
 ### Beispiele
 
-- Support → Tickets öffnen und oben den Tab „Ticket-KI“ wählen.
+- Support & Team → Tickets öffnen und oben den Tab „Ticket-KI“ wählen.

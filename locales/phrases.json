@@ -5162,5 +5162,15 @@
 ["Limit, Privatsphäre, Region und Thread", "Limit, privacy, region and thread"],
 ["Raum", "Channel"],
 ["Sprachzeit, aktive Mitglieder und Stoßzeiten deiner Sprachkanäle.", "Voice time, active members and peak times of your voice channels."],
-["Übernehmen, übertragen oder löschen", "Claim, transfer or delete"]
+["Übernehmen, übertragen oder löschen", "Claim, transfer or delete"],
+["Starke Tage", "Busy days"],
+["Aktionen im Schnitt je Wochentag", "Average actions per weekday"],
+["Modul oder Seite suchen", "Search modules and pages"],
+["Bot dabei seit", "Bot here since"],
+["Am meisten los ist am", "The busiest day is"],
+["Support & Team", "Support & team"],
+["Verwalten", "Manage"],
+["Min.", "min"],
+["Export / Import", "Export / Import"],
+["innerhalb", "within"]
 ]

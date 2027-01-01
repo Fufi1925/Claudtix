@@ -106,7 +106,7 @@
     }
    ],
    "digest": "5949e30ebe04248d",
-   "stale": false
+   "stale": true
   },
   {
    "id": "automod-mobile",
@@ -128,7 +128,7 @@
     }
    ],
    "digest": "5949e30ebe04248d",
-   "stale": false
+   "stale": true
   },
   {
    "id": "autorole-desktop",
@@ -806,7 +806,7 @@
     }
    ],
    "digest": "95f7e780bfa993ac",
-   "stale": false
+   "stale": true
   },
   {
    "id": "verification-desktop",

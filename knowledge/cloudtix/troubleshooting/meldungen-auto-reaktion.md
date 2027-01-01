@@ -7,11 +7,11 @@
 - Bereich: Auto-Reaktion
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
-- Weg: Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+- Weg: Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ## Hinweis des Bots: The trigger '…' does not exist.
 
 - Bereich: Auto-Reaktion
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
-- Weg: Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+- Weg: Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion

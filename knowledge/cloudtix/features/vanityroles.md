@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Rollen → Vanity-Rollen öffnen.
+1. Community → Mehr → Vanity-Rollen öffnen.
 2. Text im Status und Rolle eintragen.
 3. Optional einen Protokoll-Kanal wählen und anlegen.
 4. „Abgleichen“ drücken, wenn Mitglieder den Text schon vorher im Status hatten.
@@ -40,7 +40,7 @@ Zugehörige Befehle: `vanity`, `vanity add`, `vanity remove`, `vanity sync`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Vanity-Rollen
+Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Häufige Fehler
 

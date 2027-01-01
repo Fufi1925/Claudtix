@@ -32,7 +32,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Mitglieder → Discord-Nickname öffnen.
+1. Community → Mehr → Discord-Nickname öffnen.
 2. Rolle wählen und Zusatz davor oder dahinter eintragen.
 3. Speichern.
 4. Den Fortschritt unter „Übernahme in Discord“ prüfen.
@@ -43,7 +43,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Discord-Nickname
+Dashboard → Server auswählen → Community → Mehr → Discord-Nickname
 
 ### Häufige Fehler
 
@@ -67,4 +67,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Anleitung
 
-Unter **Mitglieder → Discord-Nickname** gibst du Rollen einen festen Aufbau für Spitznamen. Der Bot gleicht bestehende Mitglieder im Hintergrund ab. Serverinhaber und Personen mit gleicher oder höherer Rolle als der Bot kann Discord nicht umbenennen lassen.
+Unter **Community → Mehr → Discord-Nickname** gibst du Rollen einen festen Aufbau für Spitznamen. Der Bot gleicht bestehende Mitglieder im Hintergrund ab. Serverinhaber und Personen mit gleicher oder höherer Rolle als der Bot kann Discord nicht umbenennen lassen.

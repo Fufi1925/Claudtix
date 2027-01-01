@@ -25,7 +25,8 @@ export function GuildTabFrame({
   const route =
     pathname.split(`/dashboard/guild/${guildId}`)[1]?.replace(/^\//, "") || "";
   const details = GUILD_TAB_DETAILS[route];
-  if (isMonochromeGuild(guildId) && route === "") return <>{children}</>;
+  // Die Übersicht bringt ihre eigene Begrüßung mit.
+  if (route === "") return isMonochromeGuild(guildId) ? <>{children}</> : <div data-user-tab="">{children}</div>;
   if (!details) return <div data-user-tab={route}>{children}</div>;
   const root = `/dashboard/guild/${guildId}`;
   const navigationAction =
@@ -41,13 +42,7 @@ export function GuildTabFrame({
             label: en ? "Set up leveling" : "Level-System einstellen",
             icon: ArrowRight,
           }
-        : route === ""
-          ? {
-              href: `${root}/settings`,
-              label: en ? "Open server settings" : "Server-Einstellungen öffnen",
-              icon: ArrowRight,
-            }
-          : null;
+        : null;
   const content = (
     <DashboardTabFrame
       key={pathname}

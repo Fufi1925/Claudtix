@@ -36,4 +36,4 @@ Wähle anschließend unter **Roblox & RP → Case-Menü** einen eigenen Textkana
 
 ## Discord-Kontrolle
 
-Mitglieder nennen in einem Kanal ihren Roblox-Namen und bestätigen ihr Profil. Danach prüft dein Team die Karte und nimmt an oder lehnt ab. Eingerichtet wird das unter **Roblox & RP → Discord Kontrolle**.
+Mitglieder nennen in einem Kanal ihren Roblox-Namen und bestätigen ihr Profil. Danach prüft dein Team die Karte und nimmt an oder lehnt ab. Eingerichtet wird das unter **Support & Team → Mehr → Discord Kontrolle**.

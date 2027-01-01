@@ -2,20 +2,20 @@
 
 import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import React, { useEffect, useRef, useState } from "react";
-import { isOfficialSupportGuild } from "@/lib/official-server";
-import { SupportSections } from "./support-sections";
+import { workspaceAreas } from "@/lib/workspace-navigation-areas";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Clock3,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsUpDown,
   Gem,
   Home,
   LifeBuoy,
+  PanelLeft,
   Pin,
   Search,
   X,
@@ -111,9 +111,16 @@ export function WorkspaceNavigation({
   const active = (href: string) =>
     pathname === href ||
     (href !== base && href !== "/dashboard" && pathname.startsWith(`${href}/`));
-  const activeGroup = items.find(
-    (item) => "items" in item && item.items.some((link) => active(link.href)),
-  )?.name;
+  const groups = items.filter(
+    (item): item is WorkspaceNavigationGroup => "items" in item,
+  );
+  const areas = guildId ? workspaceAreas(groups, base) : [];
+  // Nur aufklappen, wenn die offene Seite nicht schon oben im Bereich steht.
+  const activeArea = areas.find(
+    (area) =>
+      !area.featured.some((link) => active(link.href)) &&
+      area.more.some((group) => group.items.some((link) => active(link.href))),
+  )?.id;
 
   useEffect(() => {
     const load = () => {
@@ -148,9 +155,9 @@ export function WorkspaceNavigation({
     return () => window.removeEventListener("storage", sync);
   }, [storageKey, collapseKey, onCollapsedChange]);
   useEffect(() => {
-    if (activeGroup)
-      setExpanded({ [activeGroup]: true });
-  }, [activeGroup, pathname]);
+    if (activeArea)
+      setExpanded((current) => ({ ...current, [activeArea]: true }));
+  }, [activeArea, pathname]);
   useEffect(() => {
     setQuery("");
   }, [guildId, pathname]);
@@ -193,6 +200,12 @@ export function WorkspaceNavigation({
       if (!mobileOpen && !window.matchMedia("(min-width: 1024px)").matches)
         return;
       event.preventDefault();
+      // Auf Serverseiten steht die Suche am Rechner oben in der Leiste.
+      const field = document.querySelector<HTMLInputElement>("[data-workspace-search] input");
+      if (!mobileOpen && field?.getClientRects().length) {
+        field.focus();
+        return;
+      }
       onCollapsedChange(false);
       requestAnimationFrame(() => search.current?.focus());
     };
@@ -370,10 +383,9 @@ export function WorkspaceNavigation({
   const primary = visible.filter(
     (item): item is Destination => !("items" in item),
   );
-  const sections = visible.filter(
-    (item): item is WorkspaceNavigationGroup => "items" in item,
-  );
-  const pilot = isOfficialSupportGuild(guildId);
+  const help = guildId ? primary.find((item) => item.href === `${base}/help`) : undefined;
+  const overview = guildId ? primary.find((item) => item.href === base) : undefined;
+  const extras = guildId ? primary.filter((item) => item !== help && item !== overview) : [];
   const searchResults = allLinks.filter(matches);
 
   // Keep the current destination in view when returning to a long menu.
@@ -440,7 +452,7 @@ export function WorkspaceNavigation({
             }
           }}
           title={label(item.name)}
-          aria-label={`${label(item.name)}${favorite ? text(" (Favorit)", " (Favourite)") : ""}`}
+          aria-label={`${label(item.name)}${favorite ? text(" (Favorit)", " (Favourite)") : ""}${key && state !== undefined ? `, ${state ? text("an", "on") : text("aus", "off")}` : ""}`}
           className={`cloudtix-workspace-nav-link ${child ? "is-child" : ""} ${favorite ? "is-favorite" : ""}`}
           aria-current={selected ? "page" : undefined}
         >
@@ -451,18 +463,10 @@ export function WorkspaceNavigation({
           </span>
           {Number(item.notification || 0) > 0 ? (
             <b className="cloudtix-workspace-notice">{item.notification}</b>
-          ) : key ? (
-            <i
-              className="cloudtix-workspace-module-dot"
-              data-enabled={state === undefined ? "unknown" : String(state)}
-              title={
-                state === true
-                  ? text("Aktiviert", "Enabled")
-                  : state === false
-                    ? text("Deaktiviert", "Disabled")
-                    : text("Status nicht verfügbar", "Status unavailable")
-              }
-            />
+          ) : key && state !== undefined ? (
+            <span className="ct-nav-state" data-enabled={state}>
+              {state ? text("An", "On") : text("Aus", "Off")}
+            </span>
           ) : item.highlight && !quick ? (
             <Gem size={12} className="cloudtix-workspace-premium-mark" />
           ) : null}
@@ -481,9 +485,9 @@ export function WorkspaceNavigation({
     );
   };
 
-  const renderSectionLinks = (item: WorkspaceNavigationGroup) => item.items.map((link, linkIndex) => (
+  const renderLinks = (links: Destination[]) => links.map((link, linkIndex) => (
       <React.Fragment key={link.href}>
-        {link.section && item.items[linkIndex - 1]?.section !== link.section && (
+        {link.section && links[linkIndex - 1]?.section !== link.section && (
           <p className="ct-nav-subheading" data-no-translate>{label(link.section)}</p>
         )}
         {navLink(link)}
@@ -495,6 +499,22 @@ export function WorkspaceNavigation({
             .map((child) => navLink(child, true))}
       </React.Fragment>
     ));
+  const collapseButton = (icon: React.ReactNode) => (
+    <button type="button" data-cloudy-nav-expand className="cloudtix-workspace-collapse"
+      onClick={toggleCollapsed} aria-label={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}
+      aria-expanded={!collapsed} title={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}>
+      {icon}
+    </button>
+  );
+  const toggleArea = (id: string, open: boolean) => {
+    if (collapsed && window.matchMedia("(min-width: 1024px)").matches) {
+      onCollapsedChange(false);
+      try { localStorage.setItem(collapseKey, "false"); } catch {}
+      setExpanded((current) => ({ ...current, [id]: true }));
+      return;
+    }
+    setExpanded((current) => ({ ...current, [id]: !open }));
+  };
   return (
     <>
       {mobileOpen && (
@@ -508,7 +528,7 @@ export function WorkspaceNavigation({
       )}
       <aside
         data-cloudy-tour="navigation"
-        data-support-sidebar={pilot || undefined}
+        data-guild-nav={guildId ? true : undefined}
         data-account-nav={!guildId || undefined}
         ref={panel}
         id="cloudtix-workspace-navigation"
@@ -518,46 +538,29 @@ export function WorkspaceNavigation({
         aria-label={text("Dashboard-Navigation", "Dashboard navigation")}
       >
         <div className="ct-nav-header">
-          <Link href={guildId ? base : "/dashboard/guilds"} className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX">
-            <img src={BRAND_LOGO} alt="" width={34} height={34} />
-            <span>CloudTIX<small>{guildId ? "Server-Workspace" : "Dein Workspace"}</small></span>
-          </Link>
-          <button type="button" data-cloudy-nav-expand className="cloudtix-workspace-collapse"
-            onClick={toggleCollapsed} aria-label={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}
-            aria-expanded={!collapsed} title={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}>
-            {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-          </button>
+          {guildId ? (
+            <Link href="/dashboard/guilds" onClick={onClose} className="ct-nav-server"
+              title={text("Server wechseln", "Switch server")}>
+              {guild?.icon ? <img src={guild.icon} alt="" width={38} height={38} /> : <b aria-hidden="true">{(guild?.name || "S").slice(0, 1).toUpperCase()}</b>}
+              <span data-no-translate>
+                <CloudyServerName guildId={guildId}>{guild?.name || translateWebsiteText("Server wird geladen …", language)}</CloudyServerName>
+                <small>{text("Server wechseln", "Switch server")}</small>
+              </span>
+              <ChevronsUpDown size={16} aria-hidden="true" />
+            </Link>
+          ) : (
+            <>
+              <Link href="/dashboard/guilds" className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX">
+                <img src={BRAND_LOGO} alt="" width={34} height={34} />
+                <span>CloudTIX<small>Dein Workspace</small></span>
+              </Link>
+              {collapseButton(collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />)}
+            </>
+          )}
           <button type="button" data-cloudy-nav-close className="cloudtix-workspace-nav-close" onClick={onClose} aria-label={text("Navigation schließen", "Close navigation")}>
             <X size={20} />
           </button>
         </div>
-        {guildId && (
-          pilot ? <Link aria-label={text("Server wechseln", "Switch server")} className="support-switch" href="/dashboard/guilds" onClick={onClose} title={text("Server wechseln", "Switch server")}>
-            <img src={guild?.icon || BRAND_LOGO} width={26} height={26} alt=""/>
-            <span data-no-translate>{guild?.name || "CloudTIX Support"}</span><ChevronDown size={16}/>
-          </Link> : <div className="cloudtix-workspace-server-switch">
-            <Link
-              href="/dashboard/guilds"
-              onClick={onClose}
-              title="Server wechseln"
-            >
-              <ArrowLeft size={13} />
-              <span>Server wechseln</span>
-              <ArrowUpRight size={12} />
-            </Link>
-            <div>
-              {guild?.icon ? (
-                <img src={guild.icon} alt="" width={34} height={34} />
-              ) : (
-                <b>{(guild?.name || "S").slice(0, 1).toUpperCase()}</b>
-              )}
-              <span data-no-translate>
-                <CloudyServerName guildId={guildId}>{guild?.name || translateWebsiteText("Server wird geladen …", language)}</CloudyServerName>
-                <small>{translateWebsiteText("Serververwaltung", language)}</small>
-              </span>
-            </div>
-          </div>
-        )}
         <label className="cloudtix-workspace-nav-search">
           <Search size={17} />
           <input
@@ -608,9 +611,9 @@ export function WorkspaceNavigation({
               </section>
             ) : (
               <>
-                {primary.length > 0 && (
+                {!guildId && primary.length > 0 && (
                   <section className="ct-nav-primary" aria-label={text("Schnellzugriff", "Quick access")}>
-                    {guildId ? <div className="ct-nav-shortcuts">{(pilot ? primary.filter(item => item.href === base) : primary).map((item) => navLink(item, false, false, true))}</div> :
+                    {
                       [false, true].map((management) => {
                         const links = primary.filter(item => ["/dashboard/admin", "/dashboard/transfer"].includes(item.href) === management);
                         if (!links.length) return null;
@@ -631,67 +634,35 @@ export function WorkspaceNavigation({
                     </details>}
                   </section>
                 )}
-                {pilot ? <>
-                  <SupportSections key={pathname} sections={sections} activeGroup={activeGroup} text={text} label={label}
-                    expandSidebar={() => { if (collapsed && window.innerWidth >= 1024) toggleCollapsed(); }}
-                    renderLinks={renderSectionLinks} />
-                  <div className="support-bottom">{primary.filter(item => item.href !== base).map(item => navLink(item, false, false, true))}</div>
-                </> : <>
-                {sections.length > 0 && (
-                  <p className="cloudtix-workspace-nav-caption">
-                    {text("Bereiche", "Sections")}
-                  </p>
-                )}
-                {sections.map((item, index) => {
-                  const open = Boolean(expanded[item.name]);
-                  const Icon = item.icon || item.items[0]?.icon || Home;
-                  const id = `workspace-nav-group-${index}`;
+                {areas.map((area) => {
+                  const open = Boolean(expanded[area.id]);
+                  const id = `workspace-nav-group-${area.id}`;
+                  const count = area.more.reduce((total, group) => total + group.items.length, 0);
+                  const first = area.id === "general" ? [...extras, ...(overview ? [overview] : [])] : [];
                   return (
-                    <div
-                      className={`cloudtix-workspace-nav-group ${open ? "is-expanded" : ""}`}
-                      data-current={item.name === activeGroup}
-                      key={item.name}
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        aria-controls={id}
-                        title={item.description ? label(item.description) : label(item.name)}
-                        aria-label={label(item.name)}
-                        data-cloudy-nav-group
-                        className="cloudtix-workspace-nav-group-title"
-                        onClick={() => {
-                          if (collapsed && window.matchMedia("(min-width: 1024px)").matches) {
-                            onCollapsedChange(false);
-                            try { localStorage.setItem(collapseKey, "false"); } catch {}
-                            setExpanded({ [item.name]: true });
-                          } else {
-                            setExpanded(current => ({ ...current, [item.name]: !open }));
-                          }
-                          if (!open) requestAnimationFrame(() => {
-                            const group = document.getElementById(id)?.parentElement;
-                            group?.scrollIntoView({ block: "nearest", behavior: "instant" });
-                          });
-                        }}
-                      >
-                        <Icon size={16} />
-                        <span className="ct-nav-group-copy" data-no-translate>
-                          <span>{label(item.name)}</span>
-
-                        </span>
-                        <span className="ct-group-count" aria-hidden="true">{item.items.length}</span>
-                        <ChevronDown
-                          size={14}
-                          className={open ? "is-open" : ""}
-                        />
-                      </button>
-                      <div id={id} className="cloudtix-workspace-nav-items" hidden={!open}>
-                        {renderSectionLinks(item)}
-                      </div>
+                    <div className={`cloudtix-workspace-nav-group ct-nav-area ${open ? "is-expanded" : ""}`} data-area={area.id} key={area.id}>
+                      <p className="ct-nav-area-title" data-no-translate>{label(area.name)}</p>
+                      {renderLinks([...first, ...area.featured])}
+                      {count > 0 && <>
+                        <button type="button" data-cloudy-nav-group className="ct-nav-more" aria-expanded={open} aria-controls={id}
+                          aria-label={`${label(area.name)}: ${open ? text("weniger anzeigen", "show less") : text(`${count} weitere anzeigen`, `show ${count} more`)}`}
+                          onClick={() => toggleArea(area.id, open)}>
+                          <ChevronDown size={16} aria-hidden="true" />
+                          <span>{open ? text("Weniger", "Less") : text("Mehr", "More")}</span>
+                          <small aria-hidden="true">{count}</small>
+                        </button>
+                        <div id={id} className="cloudtix-workspace-nav-items" hidden={!open}>
+                          {area.more.map((group) => (
+                            <React.Fragment key={group.name}>
+                              <p className="ct-nav-subheading" data-no-translate>{label(group.name)}</p>
+                              {renderLinks(group.items)}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      </>}
                     </div>
                   );
                 })}
-                </>}
                 {recent.length > 0 && (
                   <details className="ct-nav-recent">
                     <summary className="ct-nav-history-toggle">
@@ -708,17 +679,26 @@ export function WorkspaceNavigation({
           </nav>
         </div>
         <footer className="cloudtix-workspace-nav-footer">
-          <Link className="cloudtix-workspace-account" href="/konto" onClick={onClose}
-            aria-label="Mein Konto öffnen" title={`${userName} · ${role}${premium ? " · Premium" : ""}`}>
-            <span><b data-no-translate>{userName}</b><small>{role}{premium ? " · Premium" : ""}</small></span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-          <div className="ct-nav-footer-links">
-            <a href={supportInvite} target="_blank" rel="noopener noreferrer" aria-label="Support auf Discord" title="Support auf Discord">
-              <LifeBuoy size={16} /><span>Support</span>
-            </a>
-            <Link href="/" onClick={onClose} aria-label="Zur Website" title="Zur Website"><Home size={16} /><span>Website</span></Link>
-          </div>
+          {guildId ? (
+            <div className="ct-nav-foot-row">
+              {help && navLink(help, false, false, true)}
+              {collapseButton(<PanelLeft size={18} />)}
+            </div>
+          ) : (
+            <>
+            <Link className="cloudtix-workspace-account" href="/konto" onClick={onClose}
+              aria-label="Mein Konto öffnen" title={`${userName} · ${role}${premium ? " · Premium" : ""}`}>
+              <span><b data-no-translate>{userName}</b><small>{role}{premium ? " · Premium" : ""}</small></span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+            <div className="ct-nav-footer-links">
+              <a href={supportInvite} target="_blank" rel="noopener noreferrer" aria-label="Support auf Discord" title="Support auf Discord">
+                <LifeBuoy size={16} /><span>Support</span>
+              </a>
+              <Link href="/" onClick={onClose} aria-label="Zur Website" title="Zur Website"><Home size={16} /><span>Website</span></Link>
+            </div>
+            </>
+          )}
         </footer>
       </aside>
     </>

@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Werkzeuge → Owner-Konsole öffnen.
+1. Allgemein → Mehr → Owner-Konsole öffnen.
 
 ### Bedienung
 
@@ -33,7 +33,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Werkzeuge → Owner-Konsole
+Dashboard → Server auswählen → Allgemein → Mehr → Owner-Konsole
 
 ### Häufige Fehler
 
@@ -49,4 +49,4 @@ Keine Angabe im Quellstand.
 
 ### Beispiele
 
-- Werkzeuge → Owner-Konsole öffnen.
+- Allgemein → Mehr → Owner-Konsole öffnen.

@@ -43,6 +43,23 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2027-01-dashboard-sky",
+    label: "Channel Log · Dashboard under the sky",
+    summary: "New server pages with a night sky, a shorter sidebar, and quicker settings.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "01.01.2027",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Your dashboard, now under the sky\nEvery server page has a new look: night clouds in dark mode, a blue sky in light mode, and calm cards on top." },
+      { type: "divider" },
+      { type: "text", text: "{{emoji:check}} **Shorter sidebar**\nFour areas show the pages you use most, including whether a module is on. Everything else is one click away under **More**. Press `/` to search." },
+      { type: "text", text: "{{emoji:moderator}} **AutoMod and settings**\nSet the limit and the action right on each rule. Server settings now use two columns, so you scroll less." },
+      { type: "text", text: "{{emoji:ticket}} **Tickets**\nOpen one section at a time and see your panel the way members see it in Discord while you edit." },
+      { type: "text", text: "{{emoji:profile}} **Overview**\nSee open tickets, member growth, activity by type, and your busiest weekday at a glance." },
+    ],
+  },
+  {
     id: "languages-reviewed",
     label: "Channel Log · Clearer English and German",
     summary: "Reviewed wording for the bot, dashboard and slash commands.",

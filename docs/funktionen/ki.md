@@ -17,7 +17,7 @@ Die Ticket-KI ist unter [Tickets](tickets.md#ticket-ki) beschrieben, Cloudy unte
 
 ## Claudex
 
-Claudex antwortet in einem eigenen Kanal und kennt auf Wunsch deine Quellen. Du richtest ihn unter **Befehle & KI → KI-Chat** ein.
+Claudex antwortet in einem eigenen Kanal und kennt auf Wunsch deine Quellen. Du richtest ihn unter **Support & Team → Mehr → KI-Chat** ein.
 
 - Kontingent: **400 Antworten pro Tag** und **12.000 pro Monat** je Premium-Server. Fehler und Ablehnungen kosten nichts.
 - Mehr Kontingent beantragst du direkt im Dashboard.

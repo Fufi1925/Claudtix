@@ -99,7 +99,13 @@ const ADMIN_TABS: SearchTarget[] = [
  * Command palette for the header search box, which was previously a
  * decorative input with no behaviour. Opens with Ctrl/Cmd+K.
  */
-export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
+export type SearchPage = { label: string; href: string; icon: React.ElementType; group: string; keywords?: string };
+
+/**
+ * `pages` sind die Seiten des offenen Servers aus der Seitenleiste. Damit
+ * findet die Suche genau das, was das Konto dort auch öffnen darf.
+ */
+export function GlobalSearch({ sidebar = false, pages }: { sidebar?: boolean; pages?: SearchPage[] } = {}) {
   const { language } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
@@ -170,7 +176,11 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
     const all = [...TARGETS, ...ADMIN_TABS, ...serverTargets];
     const needle = query.trim().toLowerCase();
 
-    const usable = all.filter((t) => !t.guildScoped || guildId);
+    const known = new Set((pages || []).map((page) => page.href));
+    const usable: SearchTarget[] = [
+      ...(pages || []).map((page) => ({ ...page, keywords: (page.keywords || "").toLowerCase() })),
+      ...all.filter((t) => (!t.guildScoped || guildId) && !known.has(t.href.replace("{g}", guildId ?? ""))),
+    ];
     if (!needle) return usable.slice(0, 8);
 
     return usable
@@ -185,7 +195,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
           translateWebsiteText(t.group, "en").toLowerCase().includes(needle)
       )
       .slice(0, 10);
-  }, [query, guildId, servers]);
+  }, [query, guildId, servers, pages]);
 
   useEffect(() => setCursor(0), [query]);
 
@@ -262,7 +272,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        placeholder={sidebar ? "Suchen" : "Seiten durchsuchen …"}
+        placeholder={pages ? "Modul oder Seite suchen" : sidebar ? "Suchen" : "Seiten durchsuchen …"}
         className={cn(
           "w-full text-xs font-semibold text-slate-200 outline-none transition-colors placeholder:text-slate-600",
           sidebar
@@ -273,7 +283,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
       <kbd className={cn(
         "pointer-events-none absolute right-3 text-[9px] font-black tracking-wider text-slate-500",
         sidebar ? "rounded px-1 py-0.5" : "rounded-lg border border-white/[.08] bg-black/20 px-2 py-1"
-      )}>⌘ K</kbd>
+      )}>{pages ? "/" : "⌘ K"}</kbd>
 
       <PopoverLayer
         anchor={boxRef}

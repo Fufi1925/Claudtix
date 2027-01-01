@@ -6,13 +6,9 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
 import { WebsiteSelect } from "@/components/ui/website-select";
 
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Bell, Brush, Check, Command, Gauge, Info, Loader2, Lock, Music, RotateCcw,
-  Save, Search, Shield, Terminal,
-} from "lucide-react";
+import { Brush, Check, Command, Loader2, Lock, Music, RotateCcw, Save, Search, Shield, Terminal } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
@@ -131,13 +127,7 @@ export function GuildSettingsForm({
     });
   }, [settings, query, activeGroup]);
 
-  const changedCount = settings.filter(
-    (s) => String(draft[s.key] ?? "") !== String(s.default ?? "")
-  ).length;
-
-  // Distinct from changedCount above: that one counts "differs from the
-  // default", this one counts "not saved yet", which is what the save bar
-  // has to report.
+  // Counts what is not saved yet, which is what the save bar has to report.
   const unsavedCount =
     settings.filter((s) => String(draft[s.key] ?? "") !== String(s.value ?? ""))
       .length + (prefix !== initialPrefix ? 1 : 0);
@@ -159,15 +149,16 @@ export function GuildSettingsForm({
     const update = (v: any) => setDraft({ ...draft, [setting.key]: v });
 
     if (setting.kind === "bool") {
-      return <Switch checked={Boolean(value)} onCheckedChange={update} />;
+      return <Switch aria-label={setting.label} checked={Boolean(value)} onCheckedChange={update} />;
     }
 
     if (setting.kind === "choice") {
       return (
         <WebsiteSelect
+          aria-label={setting.label}
           value={String(value ?? setting.default)}
           onChange={(e) => update(e.target.value)}
-          className="appearance-none cloudtix-workspace-field bg-[#0b0b0b] border border-white/10 rounded-xl px-3 py-2 pr-9 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M19%209l-7%207-7-7%22/%3E%3C/svg%3E')] bg-[length:1.1rem] bg-[right_0.6rem_center] bg-no-repeat cursor-pointer min-w-[130px]"
+          className="ct-settings-select"
         >
           {setting.choices.map((choice) => (
             <option key={choice} value={choice}>
@@ -186,7 +177,8 @@ export function GuildSettingsForm({
           max={setting.max || undefined}
           value={String(value ?? setting.default)}
           onChange={(e) => update(Number(e.target.value))}
-          className="w-24 bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2 text-sm text-white text-right focus:outline-none focus:ring-1 focus:ring-primary"
+          aria-label={setting.label}
+          className="ct-settings-short"
         />
       );
     }
@@ -194,9 +186,10 @@ export function GuildSettingsForm({
     if (CHANNEL_FIELDS.has(setting.key)) {
       return (
         <WebsiteSelect
+          aria-label={setting.label}
           value={String(value ?? "")}
           onChange={(e) => update(e.target.value)}
-          className="appearance-none cloudtix-workspace-field bg-[#0b0b0b] border border-white/10 rounded-xl px-3 py-2 pr-9 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M19%209l-7%207-7-7%22/%3E%3C/svg%3E')] bg-[length:1.1rem] bg-[right_0.6rem_center] bg-no-repeat cursor-pointer min-w-[180px]"
+          className="ct-settings-select"
         >
           <option value="">Disabled</option>
           {channels.map((c) => (
@@ -211,9 +204,10 @@ export function GuildSettingsForm({
     if (ROLE_FIELDS.has(setting.key)) {
       return (
         <WebsiteSelect
+          aria-label={setting.label}
           value={String(value ?? "")}
           onChange={(e) => update(e.target.value)}
-          className="appearance-none cloudtix-workspace-field bg-[#0b0b0b] border border-white/10 rounded-xl px-3 py-2 pr-9 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M19%209l-7%207-7-7%22/%3E%3C/svg%3E')] bg-[length:1.1rem] bg-[right_0.6rem_center] bg-no-repeat cursor-pointer min-w-[180px]"
+          className="ct-settings-select"
         >
           <option value="">Everyone</option>
           {roles.map((r) => (
@@ -234,152 +228,83 @@ export function GuildSettingsForm({
         value={String(value ?? "")}
         onChange={(e) => update(e.target.value)}
         placeholder={setting.key === "disabled_commands" ? "ban, kick, play" : "Empty"}
-        className="w-56 bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
+        aria-label={setting.label}
+        className="ct-settings-text"
       />
     );
   };
 
+  const needle = query.trim().toLowerCase();
+  const prefixGroup = groups.includes("Commands") ? "Commands" : groups[0];
+  const showPrefix = (activeGroup === "all" || activeGroup === prefixGroup) &&
+    (!needle || ["prefix", "präfix", "command"].some((word) => word.includes(needle)));
+  const sections = (activeGroup === "all" ? groups : [activeGroup])
+    .map((group) => ({ group, items: visible.filter((s) => s.group === group), prefix: group === prefixGroup && showPrefix }))
+    .filter((section) => section.items.length || section.prefix);
+  // Die Karten füllen zwei Spalten, jeweils die kürzere zuerst.
+  const columns: (typeof sections)[] = [[], []];
+  const heights = [0, 0];
+  sections.forEach((section) => {
+    const column = heights[1] < heights[0] ? 1 : 0;
+    columns[column].push(section);
+    heights[column] += section.items.length + Number(section.prefix) + 1;
+  });
+
   return (
-    <div className="space-y-6">
-      {/* Header with prefix and save */}
-      <div className="glass border border-white/5 rounded-[2rem] p-5 sm:p-8">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
-          <div className="flex-1">
-            <h2 className="text-xl font-black text-white">Server settings</h2>
-            <p className="text-sm text-slate-400 mt-1">
-              {settings.length} options · {changedCount} changed from default
-            </p>
+    <div className="ct-settings">
+      <DashboardPrimaryAction><button onClick={save} disabled={saving || !dirty}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : dirty ? <Save className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+        {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
+      </button></DashboardPrimaryAction>
 
-            <div className="mt-6 max-w-xs">
-              <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-                Command prefix
-              </span>
-              <div className="flex items-center gap-3 mt-2">
-                <input
-                  aria-label="Präfix"
-                  value={prefix}
-                  onChange={(e) => setPrefix(e.target.value)}
-                  maxLength={10}
-                  className="w-28 bg-white/[0.03] border border-white/5 rounded-xl px-4 py-2.5 text-lg text-white font-mono font-bold text-center focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                <span className="text-xs text-slate-500">
-                  e.g. <code className="text-slate-400">{prefix || ">"}help</code>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <DashboardPrimaryAction><button
-            onClick={save}
-            disabled={saving || !dirty}
-            className="flex items-center gap-2 px-8 py-4 bg-primary rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 shrink-0"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
-          </button></DashboardPrimaryAction>
-        </div>
-      </div>
-
-      {/* Filter */}
-      <div className="flex flex-col lg:flex-row gap-4">
-        <label className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search settings..."
-            className="w-full bg-white/[0.03] border border-white/5 rounded-2xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+      <div className="ct-settings-bar">
+        <nav className="cloudtix-settings-tabs" aria-label="Settings">
+          {["all", ...groups].map((group) => (
+            <button key={group} type="button" aria-pressed={activeGroup === group} onClick={() => setActiveGroup(group)}>
+              {group === "all" ? "All" : group}
+            </button>
+          ))}
+        </nav>
+        <label className="ct-settings-search">
+          <Search size={17} aria-hidden="true" />
+          <input aria-label="Search settings..." value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search settings..." />
         </label>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {["all", ...groups].map((group) => {
-          const Icon = GROUP_ICONS[group] || Command;
-          return (
-            <button
-              key={group}
-              onClick={() => setActiveGroup(group)}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
-                activeGroup === group
-                  ? "bg-primary text-white"
-                  : "bg-white/[0.03] text-slate-400 hover:text-white hover:bg-white/[0.06]"
-              )}
-            >
-              {group !== "all" && <Icon className="h-3.5 w-3.5" />}
-              {group === "all" ? `All (${settings.length})` : group}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Settings grouped */}
-      {(activeGroup === "all" ? groups : [activeGroup]).map((group) => {
-        const items = visible.filter((s) => s.group === group);
-        if (!items.length) return null;
-        const Icon = GROUP_ICONS[group] || Command;
-
-        return (
-          <div key={group} className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl overflow-hidden">
-            <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Icon className="h-5 w-5 text-primary" />
-                <h3 className="font-black text-white">{group}</h3>
-              </div>
-              <button
-                onClick={() => resetGroup(group)}
-                className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:text-slate-300 transition-colors"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Defaults
-              </button>
-            </div>
-
-            <div className="divide-y divide-white/5">
-              {items.map((setting) => {
-                const changed = String(draft[setting.key] ?? "") !== String(setting.default ?? "");
-                return (
-                  <div
-                    key={setting.key}
-                    className="px-8 py-5 flex items-start justify-between gap-6 hover:bg-white/[0.01] transition-colors"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-white">{setting.label}</span>
-                        {changed && (
-                          <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded">
-                            changed
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-400 mt-1">{setting.description}</p>
-                      <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">
-                        {setting.effect}
-                      </p>
+      <div className="ct-settings-columns" data-single={sections.length === 1 || undefined}>
+        {columns.map((column, index) => column.length > 0 && <div key={index}>
+          {column.map(({ group, items, prefix: withPrefix }) => {
+            const Icon = GROUP_ICONS[group] || Command;
+            return (
+              <section key={group} className="ct-settings-card" data-group={group}>
+                <header>
+                  <Icon size={19} aria-hidden="true" />
+                  <h2>{group}</h2>
+                  <button type="button" onClick={() => resetGroup(group)}><RotateCcw size={14} aria-hidden="true" />Defaults</button>
+                </header>
+                {withPrefix && <div className="ct-settings-row">
+                  <div><b>Command prefix</b><p>e.g. <code>{prefix || ">"}help</code></p></div>
+                  <input aria-label="Präfix" value={prefix} onChange={(e) => setPrefix(e.target.value)} maxLength={10} className="ct-settings-short" />
+                </div>}
+                {items.map((setting) => (
+                  <div key={setting.key} className="ct-settings-row" title={setting.kind === "bool" ? setting.effect : undefined}>
+                    <div>
+                      <b>{setting.label}</b>
+                      <p>{setting.description}</p>
+                      {setting.kind !== "bool" && !CHANNEL_FIELDS.has(setting.key) && !ROLE_FIELDS.has(setting.key) && setting.effect && <p>{setting.effect}</p>}
                     </div>
-
-                    <div className="shrink-0 pt-0.5">{renderField(setting)}</div>
+                    <div className="ct-settings-control" data-kind={setting.kind}>{renderField(setting)}</div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-
-      {visible.length === 0 && (
-        <p className="text-center text-slate-500 py-12">No settings match your search.</p>
-      )}
-
-      <div className="flex gap-3 p-5 bg-white/[0.02] border border-white/5 rounded-3xl">
-        <Info className="h-5 w-5 text-slate-500 shrink-0" />
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Every option here changes how the bot behaves on this server — the text under
-          each one says exactly what it does. Changes apply immediately after saving,
-          no restart needed.
-        </p>
+                ))}
+              </section>
+            );
+          })}
+        </div>)}
       </div>
+
+      {sections.length === 0 && (
+        <p className="ct-settings-empty">No settings match your search.</p>
+      )}
 
       {/* The header save button scrolls out of sight on a long list, so an
           unsaved change would be easy to lose. This bar follows along and

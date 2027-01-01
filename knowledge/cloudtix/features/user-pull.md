@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Sicherheit → Nutzer Pull öffnen.
+1. Sicherheit → Mehr → Nutzer Pull öffnen.
 2. Zielserver und Umfang prüfen.
 3. Den Vorgang bestätigen und den Fortschritt abwarten.
 
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Sicherheit → Nutzer Pull
+Dashboard → Server auswählen → Sicherheit → Mehr → Nutzer Pull
 
 ### Häufige Fehler
 
@@ -59,7 +59,7 @@ Dashboard → Server auswählen → Sicherheit → Nutzer Pull
 
 ### Beispiele
 
-- Sicherheit → Nutzer Pull öffnen.
+- Sicherheit → Mehr → Nutzer Pull öffnen.
 
 ## User Pull: User Pull
 

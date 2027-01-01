@@ -54,6 +54,16 @@ def navigation():
             result[""] = {"name": "Übersicht", "group": "", "keywords": [], "conditional": False}
         if line.strip() == "] },":
             group = ""
+    # In der Seitenleiste zaehlt der Bereich. Seltene Seiten stehen unter „Mehr“.
+    areas = re.findall(r'name: "([^"]+)",\s+groups: \[([^\]]*)\],\s+featured: \[([^\]]*)\]', read("dashboard/lib/workspace-navigation-areas.ts"))
+    for route, item in result.items():
+        for name, groups, featured in areas:
+            if f'"{route}"' in featured:
+                item["group"] = name
+                break
+            if item["group"] and f'"{item["group"]}"' in groups:
+                item["group"] = f"{name} → Mehr"
+                break
     # Die Website zeigt manche Namen uebersetzt an; hier zaehlt, was Nutzer sehen.
     shown = json.loads(read("knowledge/_data/navigation.json")) if (ROOT / "knowledge/_data/navigation.json").is_file() else {}
     for route, item in result.items():

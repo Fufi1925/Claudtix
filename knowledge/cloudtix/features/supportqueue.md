@@ -32,7 +32,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Support → Support-Warteraum öffnen und einschalten.
+1. Support & Team → Mehr → Support-Warteraum öffnen und einschalten.
 2. Sprachkanal wählen.
 3. Unter „Benachrichtigungen“ Textkanal und Teamrolle festlegen.
 4. Optional Öffnungszeiten eintragen und speichern.
@@ -43,7 +43,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Support-Warteraum
+Dashboard → Server auswählen → Support & Team → Mehr → Support-Warteraum
 
 ### Häufige Fehler
 
@@ -66,7 +66,7 @@ Dashboard → Server auswählen → Support → Support-Warteraum
 
 ### Beispiele
 
-- Support → Support-Warteraum öffnen und einschalten.
+- Support & Team → Mehr → Support-Warteraum öffnen und einschalten.
 
 ## Support-Warteraum: Support-Warteraum
 

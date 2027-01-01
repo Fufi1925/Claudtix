@@ -523,7 +523,8 @@ BASES += ['5ff9acf3ea4f6a66e88f211922d9760a876edf24', '02e4dd4402f044df7d526eda2
 FILES += ['bot/utils/guild_i18n.py', 'bot/utils/guild_translations.json', 'bot/utils/dm_translations.json',
           'bot/utils/self_test_process.py']
 BASES += ['67b45566c703fcea82440fc66b71fe27e4c5006b', '7ec328eba3ddf0f3c7f55e1c1575201f23dd6ce8',
-          'a148eb040f02bd837531739edd5271a5a468168a']
+          'a148eb040f02bd837531739edd5271a5a468168a', 'ece5b36ff965473ce8bc3faca8f4678a4b27aeca',
+         '605d577278c45e86dc80fab362dcccdacd3cb709']
 
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
@@ -546,6 +547,18 @@ PUBLISHED = {
         'bot/assets/support_ai/knowledge-1.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
         'bot/assets/support_ai/knowledge-2.json.gz': '9d57149161e3889ef2c0bb5c1e59dbda4f344780031eece7b0c960d105cf07b0',
         'dashboard/public/cloudy-knowledge.json': '09e5f985528a975c854a12689cd44294eb63660567977f99d78c252e2715f3e1',
+    },
+    'ece5b36f': {
+        'bot/assets/support_ai/knowledge.json.gz': 'd734dcee5f25eace0fbab496fbdff0e392670f9d9ca37096db74cd75a48632ad',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'f136aaf2a1e596537feba24c9aa206657af2085957f84e0e0e9921af7917a13a',
+        'bot/assets/support_ai/knowledge-2.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
+        'dashboard/public/cloudy-knowledge.json': '6c2453190dec03f16129b91bd6f6c52444f5ce8d53c6a25f43165a7f812fb8bc',
+    },
+    '605d5772': {
+        'bot/assets/support_ai/knowledge.json.gz': 'd734dcee5f25eace0fbab496fbdff0e392670f9d9ca37096db74cd75a48632ad',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'f136aaf2a1e596537feba24c9aa206657af2085957f84e0e0e9921af7917a13a',
+        'bot/assets/support_ai/knowledge-2.json.gz': '6f9cfa14565ad5b54c7ae0ac26fccf1078992fe175ce1e78d7b204ab19347d8a',
+        'dashboard/public/cloudy-knowledge.json': '6c2453190dec03f16129b91bd6f6c52444f5ce8d53c6a25f43165a7f812fb8bc',
     },
 }
 

@@ -14,7 +14,41 @@ interface ActivityData {
   commands: { command: string; uses: number }[];
   complete: boolean;
 }
-const COLORS = ["#98b5df", "#c5abcd", "#d8b27f", "#9b97d9"] as const;
+// Dieselbe Farbe bedeutet in allen Diagrammen dasselbe.
+const TONES: Record<string, string> = {
+  Befehle: "var(--tone-blue, #98b5df)",
+  "Panel-Aktionen": "var(--tone-yellow, #d8b27f)",
+  Moderation: "var(--tone-pink, #c5abcd)",
+};
+const toneOf = (label: string) => TONES[label] || "var(--tone-rest, #8e8e96)";
+
+/** Ring aus echten Anteilen. Sehr kleine Anteile bleiben als Strich sichtbar. */
+function Donut({ types, total }: { types: { label: string; count: number }[]; total: number }) {
+  const length = 2 * Math.PI * 42, gap = types.length > 1 ? 3 : 0;
+  const sizes = types.map(type => Math.max(type.count / total * length - gap, 2));
+  const scale = (length - gap * types.length) / sizes.reduce((sum, size) => sum + size, 0);
+  let offset = 0;
+  return <svg viewBox="0 0 100 100" className="ct-activity-ring" aria-hidden="true">
+    {types.map((type, index) => {
+      const size = sizes[index] * scale, start = offset;
+      offset += size + gap;
+      return <circle key={type.label} cx="50" cy="50" r="42" fill="none" stroke={toneOf(type.label)} strokeWidth="8"
+        strokeDasharray={`${size} ${length - size}`} strokeDashoffset={-start} />;
+    })}
+  </svg>;
+}
+
+/** Durchschnitt je Wochentag aus den gemessenen Tagen, Montag zuerst. */
+export function weekdayAverages(days: string[], daily: (number | null)[]) {
+  const sums = Array.from({ length: 7 }, () => ({ total: 0, count: 0 }));
+  days.forEach((day, index) => {
+    const value = daily[index];
+    if (typeof value !== "number" || !Number.isFinite(value)) return;
+    const slot = sums[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7];
+    slot.total += value; slot.count += 1;
+  });
+  return sums.map(slot => slot.count ? slot.total / slot.count : 0);
+}
 export function ServerActivity({
   guildId,
   children,
@@ -52,6 +86,11 @@ export function ServerActivity({
   }, [guildId, days]);
   const total = data?.total ?? 0;
   const types = (data?.types || []).filter(type => type.count > 0);
+  const week = weekdayAverages(data?.days || [], data?.daily || []);
+  const best = week.indexOf(Math.max(...week));
+  // Der 1. Januar 2024 war ein Montag.
+  const weekday = (index: number, style: "long" | "short") =>
+    new Date(Date.UTC(2024, 0, 1 + index)).toLocaleDateString(websiteLocale(), { weekday: style, timeZone: "UTC" });
   const unavailable = error
     ? "Aktivität konnte nicht geladen werden."
     : loading
@@ -90,7 +129,7 @@ export function ServerActivity({
           ) : data && total ? (
             <LineChart
               name="Erfasste Aktionen"
-              farbe="var(--user-chart-accent, #9cace1)"
+              farbe="var(--tone-blue, #9cace1)"
               hoehe={320}
               appearance="workspace"
               daten={data.days.map((day, i) => ({
@@ -112,22 +151,22 @@ export function ServerActivity({
         </section>
         <section className="ct-overview-card ct-activity-breakdown">
           <div className="ct-card-heading"><div><h2>Aktivität nach Typ</h2><p>In den letzten {days} Tagen</p></div></div>
-          <div className="ct-activity-total"><strong>{total.toLocaleString(websiteLocale())}</strong><span>Erfasste Aktionen</span></div>
-          <div className="ct-activity-stacked" role="img" aria-label={`${total} erfasste Aktionen`}>
-            {types.map((type, i) => <span key={type.label} style={{ flexBasis: `${total ? type.count / total * 100 : 0}%`, background: COLORS[i % COLORS.length] }} />)}
-          </div>
-          <div className="ct-activity-type-list">
-            {types.map((type, i) => <div key={type.label}>
-              <span className="ct-activity-type-name"><i style={{ background: COLORS[i % COLORS.length] }} />{type.label}</span>
-              <strong>{type.count.toLocaleString(websiteLocale())}</strong>
-              <small>{total ? Math.round(type.count / total * 100) : 0}%</small>
-            </div>)}
-          </div>
+          {total > 0 && <div className="ct-activity-split">
+            <div className="ct-activity-donut" role="img" aria-label={`${total} erfasste Aktionen`}>
+              <Donut types={types} total={total} />
+              <div className="ct-activity-total"><strong>{total.toLocaleString(websiteLocale())}</strong><span>Aktionen</span></div>
+            </div>
+            <div className="ct-activity-type-list">
+              {types.map((type) => <div key={type.label}>
+                <span className="ct-activity-type-name"><i style={{ background: toneOf(type.label) }} />{type.label}</span>
+                <strong>{type.count.toLocaleString(websiteLocale())}</strong>
+              </div>)}
+            </div>
+          </div>}
           {!total && <p className="ct-muted">{unavailable}</p>}
         </section>
       </div>
-      <div className="ct-overview-grid">
-        {children}
+      <div className="ct-overview-grid ct-overview-trio">
         <section className="ct-overview-card">
           <div className="ct-card-heading">
             <div>
@@ -157,6 +196,18 @@ export function ServerActivity({
                   : "In diesem Zeitraum wurde noch kein Befehl genutzt."}
             </p>
           )}
+        </section>
+        {children}
+        <section className="ct-overview-card">
+          <div className="ct-card-heading"><div>
+            <h2>Starke Tage</h2>
+            <p>{total ? <>Am meisten los ist am <span>{weekday(best, "long")}</span>.</> : unavailable}</p>
+          </div></div>
+          {total > 0 && <div className="ct-weekdays" role="img" aria-label="Aktionen im Schnitt je Wochentag">
+            {week.map((value, index) => <div key={index} data-best={index === best || undefined}>
+              <i style={{ height: `${Math.max(value / week[best] * 100, 3)}%` }} /><small>{weekday(index, "short")}</small>
+            </div>)}
+          </div>}
         </section>
       </div>
     </>

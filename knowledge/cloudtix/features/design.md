@@ -26,7 +26,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Server → Bot-Design öffnen.
+1. Allgemein → Bot-Design öffnen.
 2. Bilder und Texte anpassen und Vorschau prüfen.
 3. Speichern.
 
@@ -36,7 +36,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Bot-Design
+Dashboard → Server auswählen → Allgemein → Bot-Design
 
 ### Häufige Fehler
 
@@ -52,4 +52,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Server → Bot-Design öffnen.
+- Allgemein → Bot-Design öffnen.

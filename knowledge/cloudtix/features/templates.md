@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Vorlagen → Community-Vorlagen öffnen und eine Vorlage ansehen.
+1. Allgemein → Mehr → Community-Vorlagen öffnen und eine Vorlage ansehen.
 2. Auswählen, was übernommen wird.
 3. Die Prüfung lesen. Sie gilt 15 Minuten.
 4. Bestätigen und starten.
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Vorlagen → Community-Vorlagen
+Dashboard → Server auswählen → Allgemein → Mehr → Community-Vorlagen
 
 ### Häufige Fehler
 
@@ -56,7 +56,7 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Vorlagen → Community-Vorlagen öffnen und eine Vorlage ansehen.
+- Allgemein → Mehr → Community-Vorlagen öffnen und eine Vorlage ansehen.
 
 ## Community-Vorlagen: Community-Vorlagen
 

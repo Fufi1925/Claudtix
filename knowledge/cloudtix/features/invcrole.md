@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Voice & Musik → Sprach-Rolle öffnen.
+1. Support & Team → Mehr → Sprach-Rolle öffnen.
 2. Rollen wählen und bei Bedarf auf einzelne Kanäle begrenzen.
 3. Einschalten und speichern.
 
@@ -39,7 +39,7 @@ Zugehörige Befehle: `vcrole`, `vcrole add`, `vcrole config`, `vcrole remove`, `
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 
@@ -57,4 +57,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Voice & Musik → Sprach-Rolle öffnen.
+- Support & Team → Mehr → Sprach-Rolle öffnen.

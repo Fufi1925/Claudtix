@@ -12,7 +12,7 @@ Richte Ticket-Panels ein und lege fest, wer welche Anfragen bearbeitet.
 
 Mitglieder öffnen über Knöpfe oder ein Auswahlmenü ein Ticket. Der Bot legt dafür einen eigenen privaten Kanal in der gewählten Discord-Kategorie an. Sehen können ihn die Person, die ihn geöffnet hat, die eingestellten Teamrollen und Administratoren.
 
-Tickets hat eine gemeinsame Arbeitsansicht: Das erste Panel öffnet direkt. Wähle unter Panels und Kategorien das Panel oder eine Kategorie; am Handy die Auswahl erst aufklappen. Basis und Rechte, Kategorien, Nutzerauswahl, Nachrichten und Bilder, Öffnungszeiten, Formulare, Textbausteine, Bewertungen, Automationen, Übernahme, Protokolle und Benachrichtigungen sind aufklappbare Bereiche auf derselben Seite. Alle öffnen zeigt alle verfügbaren Felder. Änderungen speichern betrifft die aktuelle Auswahl. Panel senden ist eine getrennte Aktion im Panelkopf. Benachrichtigungen speichern ihre DM-Einstellungen sofort. Ticket-KI ist ein eigener Premium-Bereich.
+Tickets hat eine gemeinsame Arbeitsansicht: Das erste Panel öffnet direkt. Wähle unter Panels und Kategorien das Panel oder eine Kategorie; am Handy die Auswahl erst aufklappen. Basis und Rechte, Kategorien, Nutzerauswahl, Nachrichten und Bilder, Öffnungszeiten, Formulare, Textbausteine, Bewertungen, Automationen, Übernahme, Protokolle und Benachrichtigungen sind Reiter auf derselben Seite; beim Wechsel bleiben deine Eingaben erhalten. Rechts zeigt die Vorschau das Panel wie in Discord. Änderungen speichern oben betrifft die aktuelle Auswahl. Panel senden ist eine getrennte Aktion im Panelkopf. Benachrichtigungen speichern ihre DM-Einstellungen sofort. Ticket-KI ist ein eigener Premium-Bereich.
 
 ### Voraussetzungen
 
@@ -33,7 +33,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Dashboard öffnen, Server auswählen und Support → Tickets öffnen.
+1. Dashboard öffnen, Server auswählen und Support & Team → Tickets öffnen.
 2. Neues Panel wählen oder ein vorhandenes Panel anklicken.
 3. Unter „Basis und Rechte“ die Teamrollen festlegen.
 4. Mindestens eine Ticket-Kategorie anlegen und ihr eine vorhandene Discord-Kategorie zuweisen.
@@ -49,7 +49,7 @@ Zugehörige Befehle: `ticket`, `ticket claim`, `ticket close`, `ticket create`, 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 

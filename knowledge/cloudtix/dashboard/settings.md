@@ -14,5 +14,3 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Embed colour
 - Präfix
   - Prefix
-- Jede Option hier ändert das Verhalten des Bots auf diesem Server. Der Text darunter beschreibt genau, was sie bewirkt. Änderungen gelten direkt nach dem Speichern, ein Neustart ist nicht nötig.
-  - Every option here changes how the bot behaves on this server. The text below each one describes exactly what it does. Changes apply right after saving, and no restart is needed.

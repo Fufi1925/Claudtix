@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Support → Bewerbungen öffnen.
+1. Support & Team → Bewerbungen öffnen.
 2. Kategorien mit eigenen Fragen anlegen.
 3. Prüfkanal und Prüferrollen wählen.
 4. Speichern und das Menü senden.
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Bewerbungen
+Dashboard → Server auswählen → Support & Team → Bewerbungen
 
 ### Häufige Fehler
 
@@ -60,4 +60,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Support → Bewerbungen öffnen.
+- Support & Team → Bewerbungen öffnen.

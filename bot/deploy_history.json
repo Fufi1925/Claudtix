@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "605d577278c45e86dc80fab362dcccdacd3cb709",
+   "at": "1798770069",
+   "subject": "Infynix-Startdatei akzeptiert wieder den zuletzt ausgelieferten Stand",
+   "body": "Die start.py aus infynix-cpu-a148eb04 brach auf Servern mit dem Paket\n67b45566 ab: „Quelldatei weicht vom vorgesehenen Stand ab“ bei\nknowledge.json.gz. GitHub erzeugt diese Wissensdatei beim Paketbau neu, ihre\nausgelieferte Fassung fehlte in der Liste bekannter Stände. Die Prüfsummen der\nPakete 5ff9acf3, 67b45566 und a148eb04 sind jetzt eingetragen.\n\nBenutzung: start.py aus dem neuesten Infynix-Release verwenden. Die Datei aus\na148eb04 nicht mehr nutzen.\n\nGeprüft: Neue start.py lokal gebaut und auf neun nachgestellte frühere\nAuslieferungen angewendet, alle erfolgreich. Mit der alten start.py liess sich\nder Abbruch bei 67b45566 nachstellen. test_cpu_update.py mit neuer Prüfung,\ntest_security_entry.py und test_tls_bootstrap.py ausgeführt. Nicht auf dem\nechten Infynix-Server getestet.\n\n```diff\n- start.py brach auf Servern mit dem Paket 67b45566 ab\n- Ausgelieferte Wissensdateien waren nur für 5ff9acf3 eingetragen\n+ start.py aktualisiert auch von 67b45566 und a148eb04 aus\n+ Ein Test prüft die eingetragenen Auslieferungen bei jedem Paketbau\n```\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PPbwgHSfQPVeYHAU2rQyWD"
+  },
+  {
    "commit": "ece5b36ff965473ce8bc3faca8f4678a4b27aeca",
    "at": "1798769550",
    "subject": "Animationen laufen auf jeder Seite und jedem Gerät",

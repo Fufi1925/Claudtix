@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Server → Benutzerdefinierter Bot öffnen.
+1. Allgemein → Mehr → Benutzerdefinierter Bot öffnen.
 2. Anwendung im Discord Developer Portal anlegen.
 3. Die drei Schalter Presence, Server Members und Message Content aktivieren und den Bot einladen.
 4. Den Token im Dashboard eintragen, niemals in einem Chat oder Ticket.
@@ -39,7 +39,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Benutzerdefinierter Bot
+Dashboard → Server auswählen → Allgemein → Mehr → Benutzerdefinierter Bot
 
 ### Häufige Fehler
 
@@ -57,7 +57,7 @@ Dashboard → Server auswählen → Server → Benutzerdefinierter Bot
 
 ### Beispiele
 
-- Server → Benutzerdefinierter Bot öffnen.
+- Allgemein → Mehr → Benutzerdefinierter Bot öffnen.
 
 ## Benutzerdefinierter Bot: Eigene Bots
 

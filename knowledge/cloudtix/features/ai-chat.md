@@ -33,7 +33,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Befehle & KI → KI-Chat öffnen.
+1. Support & Team → Mehr → KI-Chat öffnen.
 2. Kanal wählen und einschalten.
 3. Optional Quellen hinzufügen.
 4. Speichern.
@@ -44,7 +44,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Befehle & KI → KI-Chat
+Dashboard → Server auswählen → Support & Team → Mehr → KI-Chat
 
 ### Häufige Fehler
 
@@ -69,7 +69,7 @@ Dashboard → Server auswählen → Befehle & KI → KI-Chat
 
 ### Anleitung
 
-Claudex antwortet in einem eigenen Kanal und kennt auf Wunsch deine Quellen. Du richtest ihn unter **Befehle & KI → KI-Chat** ein.
+Claudex antwortet in einem eigenen Kanal und kennt auf Wunsch deine Quellen. Du richtest ihn unter **Support & Team → Mehr → KI-Chat** ein.
 
 - Kontingent: **400 Antworten pro Tag** und **12.000 pro Monat** je Premium-Server. Fehler und Ablehnungen kosten nichts.
 - Mehr Kontingent beantragst du direkt im Dashboard.

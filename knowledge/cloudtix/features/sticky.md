@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Nachrichten → Sticky-Nachricht öffnen.
+1. Community → Mehr → Sticky-Nachricht öffnen.
 2. Kanal wählen und Nachricht gestalten.
 3. Unter „Verhalten einstellen“ Verzögerung und Abstand festlegen.
 4. Speichern.
@@ -42,7 +42,7 @@ Zugehörige Befehle: `stickymessage`, `stickymessage edit`, `stickymessage list`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
+Dashboard → Server auswählen → Community → Mehr → Sticky-Nachricht
 
 ### Häufige Fehler
 
@@ -60,7 +60,7 @@ Dashboard → Server auswählen → Nachrichten → Sticky-Nachricht
 
 ### Beispiele
 
-- Nachrichten → Sticky-Nachricht öffnen.
+- Community → Mehr → Sticky-Nachricht öffnen.
 
 ## Sticky-Nachricht: Sticky-Nachrichten
 

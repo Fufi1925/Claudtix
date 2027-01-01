@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Werkzeuge → Sicherung öffnen.
+1. Allgemein → Mehr → Sicherung öffnen.
 2. Backup erstellen.
 3. Zum Wiederherstellen das Backup wählen und den Modus festlegen.
 4. Den Hinweis lesen und bestätigen.
@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Werkzeuge → Sicherung
+Dashboard → Server auswählen → Allgemein → Mehr → Sicherung
 
 ### Häufige Fehler
 
@@ -62,7 +62,7 @@ Dashboard → Server auswählen → Werkzeuge → Sicherung
 
 ### Beispiele
 
-- Werkzeuge → Sicherung öffnen.
+- Allgemein → Mehr → Sicherung öffnen.
 
 ## Sicherung: Backups
 

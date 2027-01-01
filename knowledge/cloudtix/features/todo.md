@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → To-do öffnen.
+1. Support & Team → Mehr → To-do öffnen.
 2. Aufgabenkanal wählen und festlegen, wer Aufgaben erstellen darf.
 3. Speichern.
 4. Mit /todo eine Aufgabe erstellen.
@@ -42,7 +42,7 @@ Zugehörige Befehle: `todo`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → To-do
+Dashboard → Server auswählen → Support & Team → Mehr → To-do
 
 ### Häufige Fehler
 

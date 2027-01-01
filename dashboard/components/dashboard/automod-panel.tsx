@@ -6,12 +6,10 @@ import {
   Activity,
   AlertTriangle,
   AtSign,
-  ChevronDown,
   Hash,
   Link as LinkIcon,
-  Loader2,
   MessageSquare,
-  Save,
+  RotateCcw,
   Search,
   Shield,
   Smile,
@@ -23,7 +21,6 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { WebsiteSelect } from "@/components/ui/website-select";
-import { AnimatedCollapse } from "@/components/ui/animated-collapse";
 import { filterRules, ruleDefaults, validateRules } from "@/lib/security-rules";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
@@ -42,7 +39,6 @@ import {
 import {
   SecurityCard as Card,
   SecurityField as Field,
-  SecurityMetrics,
   SecurityTabs,
   SecurityWarnings as Warnings,
 } from "@/components/dashboard/security-workspace";
@@ -79,7 +75,6 @@ const PUNISHMENTS: Record<string, { label: string; hint: string }> = {
 };
 
 function RuleCard({ rule, draft, onChange, master, busy }: any) {
-  const [open, setOpen] = useState(false);
   const Icon = ICONS[rule.key] || Shield;
   const value = (field: string) =>
     draft?.[field] !== undefined ? draft[field] : rule[field];
@@ -88,7 +83,9 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
   const active = enabled && master;
   return (
     <article
-      className={`cloudtix-security-rule ${enabled ? "is-enabled" : ""}`}
+      className={`cloudtix-security-rule ct-rule ${enabled ? "is-enabled" : ""}`}
+      data-rule={rule.key}
+      data-paused={enabled && !active ? true : undefined}
     >
       <header className="cloudtix-security-rule-heading">
         <span className="cloudtix-security-rule-icon">
@@ -98,6 +95,16 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
           <h3>{rule.label}</h3>
           <p>{rule.description}</p>
         </div>
+        <button
+          type="button"
+          className="ct-rule-reset"
+          title="Standardwerte übernehmen"
+          aria-label="Standardwerte übernehmen"
+          disabled={busy}
+          onClick={() => onChange(ruleDefaults(rule))}
+        >
+          <RotateCcw size={16} aria-hidden="true" />
+        </button>
         <InlineToggle
           ariaLabel={rule.label}
           label=""
@@ -106,110 +113,66 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
           onCheckedChange={(enabled: boolean) => onChange({ enabled })}
         />
       </header>
-      <div className="cloudtix-security-rule-status">
-        <span className="cloudtix-settings-badge">
-          <i data-active={active} />
-          {active ? "Eingeschaltet" : enabled ? "Pausiert" : "Ausgeschaltet"}
-        </span>
-        {enabled && (
-          <span>
-            Ab {value("threshold") ?? rule.defaults.threshold}{" "}
-            {rule.threshold_label}
-          </span>
-        )}
-        {enabled && (
-          <span>
-            {PUNISHMENTS[punishment]?.label ?? punishment}
-            {punishment === "mute" && ` · ${value("duration")} Min.`}
-          </span>
-        )}
-      </div>
-      <button
-        type="button"
-        className="cloudtix-security-rule-edit ct-collapse-trigger"
-        aria-expanded={open}
-        aria-controls={`automod-rule-${rule.key}`}
-        onClick={() => setOpen(!open)}
-      >
-        <span>Grenzwerte & Aktion</span>
-        <ChevronDown size={15} className={open ? "rotate-180" : ""} />
-      </button>
-      <AnimatedCollapse open={open} id={`automod-rule-${rule.key}`}>
-      <fieldset
-        disabled={busy || !open}
-        className="cloudtix-security-rule-fields"
-      >
-        <Field
-          label="Aktion bei einem Verstoß"
-          hint={PUNISHMENTS[punishment]?.hint}
-        >
-          <WebsiteSelect
-            aria-label={`${rule.label}: Aktion`}
-            value={punishment}
-            onChange={(e) => onChange({ punishment: e.target.value })}
-            className="cloudtix-security-input"
-          >
-            {Object.entries(PUNISHMENTS).map(([id, spec]) => (
-              <option key={id} value={id}>
-                {spec.label}
-              </option>
-            ))}
-          </WebsiteSelect>
-        </Field>
-        <div className="cloudtix-security-number-fields">
-          <Field
-            label={`Grenzwert · ${rule.threshold_label}`}
-            hint={`${rule.threshold_min} bis ${rule.threshold_max}`}
-          >
+      <fieldset disabled={busy} className="ct-rule-fields">
+        <label className="ct-rule-limit">
+          <span>Ab</span>
+          <input
+            aria-label={`${rule.label}: Grenzwert`}
+            type="number"
+            min={rule.threshold_min}
+            max={rule.threshold_max}
+            step={1}
+            title={`${rule.threshold_min} bis ${rule.threshold_max}`}
+            value={value("threshold") ?? rule.defaults.threshold}
+            onChange={(e) => onChange({ threshold: Number(e.target.value) })}
+          />
+          <span>{rule.threshold_label}</span>
+        </label>
+        {rule.has_window && (
+          <label className="ct-rule-limit">
+            <span>innerhalb</span>
             <input
-              aria-label={`${rule.label}: Grenzwert`}
+              aria-label={`${rule.label}: Zeitfenster in Sekunden`}
               type="number"
-              min={rule.threshold_min}
-              max={rule.threshold_max}
+              min={2}
+              max={120}
               step={1}
-              className="cloudtix-security-input"
-              value={value("threshold") ?? rule.defaults.threshold}
-              onChange={(e) => onChange({ threshold: Number(e.target.value) })}
+              title="2 bis 120 Sekunden"
+              value={value("window") ?? 10}
+              onChange={(e) => onChange({ window: Number(e.target.value) })}
             />
-          </Field>
-          {punishment === "mute" && (
-            <Field label="Timeout · Minuten" hint="Bis zu 7 Tage">
-              <input
-                aria-label={`${rule.label}: Timeout in Minuten`}
-                type="number"
-                min={1}
-                max={10080}
-                step={1}
-                className="cloudtix-security-input"
-                value={value("duration") ?? rule.defaults.duration}
-                onChange={(e) => onChange({ duration: Number(e.target.value) })}
-              />
-            </Field>
-          )}
-          {rule.has_window && (
-            <Field label="Zeitfenster · Sekunden" hint="2 bis 120 Sekunden">
-              <input
-                aria-label={`${rule.label}: Zeitfenster in Sekunden`}
-                type="number"
-                min={2}
-                max={120}
-                step={1}
-                className="cloudtix-security-input"
-                value={value("window") ?? 10}
-                onChange={(e) => onChange({ window: Number(e.target.value) })}
-              />
-            </Field>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => onChange(ruleDefaults(rule))}
-          className="cloudtix-security-text-button justify-self-start"
+            <span>Sek.</span>
+          </label>
+        )}
+        <WebsiteSelect
+          aria-label={`${rule.label}: Aktion`}
+          title={PUNISHMENTS[punishment]?.hint}
+          value={punishment}
+          onChange={(e) => onChange({ punishment: e.target.value })}
+          className="ct-rule-select"
         >
-          Standardwerte übernehmen
-        </button>
+          {Object.entries(PUNISHMENTS).map(([id, spec]) => (
+            <option key={id} value={id}>
+              {spec.label}
+            </option>
+          ))}
+        </WebsiteSelect>
+        {punishment === "mute" && (
+          <label className="ct-rule-limit">
+            <input
+              aria-label={`${rule.label}: Timeout in Minuten`}
+              type="number"
+              min={1}
+              max={10080}
+              step={1}
+              title="Bis zu 7 Tage"
+              value={value("duration") ?? rule.defaults.duration}
+              onChange={(e) => onChange({ duration: Number(e.target.value) })}
+            />
+            <span>Min.</span>
+          </label>
+        )}
       </fieldset>
-      </AnimatedCollapse>
     </article>
   );
 }
@@ -297,84 +260,31 @@ export function AutomodPanel({
             Grenzen und die Reaktion.
           </p>
         </div></DashboardHeadingContent>
-        <div className="cloudtix-security-heading-actions">
-          <div className="cloudtix-security-master">
-            <span>AutoMod aktivieren</span>
-            <InlineToggle
-              label=""
-              ariaLabel="AutoMod aktivieren"
-              checked={master}
-              disabled={p.busy}
-              onCheckedChange={(v: boolean) => p.set("enabled", v)}
-            />
-          </div>
-          <button
-            type="button"
-            className="cloudtix-workspace-action"
-            disabled={!p.dirty || p.busy || !!invalid}
-            onClick={save}
-          >
-            {p.busy ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Save size={15} />
-            )}
-            Speichern
-          </button>
-        </div>
       </header>
-      <SecurityMetrics
-        items={[
-          {
-            label: "Hauptschalter",
-            value: master ? "An" : "Aus",
-            icon: Shield,
-            note: p.dirty
-              ? "Entwurf · noch nicht gespeichert"
-              : "Gespeicherte Einstellung",
-          },
-          {
-            label: "Eingeschaltete Regeln",
-            value: `${activeNow} / ${rules.length}`,
-            icon: SlidersHorizontal,
-            note: master
-              ? "Regeln nach deiner Konfiguration"
-              : "Pausiert, solange AutoMod aus ist",
-          },
-          {
-            label: "Eigene Ausnahmen",
-            value:
-              (p.value("ignored_roles") || []).length +
-              (p.value("ignored_channels") || []).length,
-            icon: Users,
-            note: "Ausgenommene Rollen und Kanäle",
-          },
-        ]}
-      />
       <Warnings items={p.data?.warnings} />
-      <SecurityTabs
-        value={view}
-        onChange={setView}
-        items={[
-          ["rules", "Regeln", SlidersHorizontal],
-          ["exceptions", language === "en" ? "Exceptions and logs" : "Ausnahmen & Logs", Users],
-          ["live", "Live-Status", Activity],
-        ]}
-        label="AutoMod-Bereiche"
-      />
-      <div hidden={view !== "rules"} className="space-y-5">
-        <div className="cloudtix-security-subheading">
-          <div>
-            <h2>Nachrichten filtern</h2>
-            <p>
-              Schalte Regeln einzeln ein und öffne die Einstellungen für
-              Grenzwerte und Aktionen.
-            </p>
-          </div>
-          <span className="cloudtix-settings-badge">
-            {visibleRules.length} Regeln
-          </span>
+      <div className="ct-tab-tools">
+        <SecurityTabs
+          value={view}
+          onChange={setView}
+          items={[
+            ["rules", "Regeln", SlidersHorizontal],
+            ["exceptions", language === "en" ? "Exceptions and logs" : "Ausnahmen & Logs", Users],
+            ["live", "Live-Status", Activity],
+          ]}
+          label="AutoMod-Bereiche"
+        />
+        <div className="cloudtix-security-master">
+          <span>AutoMod aktivieren</span>
+          <InlineToggle
+            label=""
+            ariaLabel="AutoMod aktivieren"
+            checked={master}
+            disabled={p.busy}
+            onCheckedChange={(v: boolean) => p.set("enabled", v)}
+          />
         </div>
+      </div>
+      <div hidden={view !== "rules"} className="space-y-5">
         {!master && (
           <div className="cloudtix-settings-running">
             <Shield size={18} />
@@ -385,6 +295,7 @@ export function AutomodPanel({
           </div>
         )}
         <div className="cloudtix-security-toolbar">
+          <p className="ct-rule-count" data-no-translate>{(language === "en" ? "{on} of {all} rules are on" : "{on} von {all} Regeln sind an").replace("{on}", String(activeNow)).replace("{all}", String(rules.length))}</p>
           <div className="cloudtix-settings-search">
             <Search size={16} />
             <input

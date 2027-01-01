@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Roblox & RP → Case-Menü · Beta
+Dashboard → Server auswählen → Support & Team → Mehr → Case-Menü · Beta
 
 ### Häufige Fehler
 

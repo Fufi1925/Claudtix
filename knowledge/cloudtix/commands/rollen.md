@@ -24,7 +24,7 @@ Create a reaction role.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Reaktions-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen ein.
 
 ### Bedienung
 
@@ -35,7 +35,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Rea
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Reaktions-Rollen
+Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
 
 ### Häufige Fehler
 
@@ -77,7 +77,7 @@ Enable or disable DM messages for reaction roles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Reaktions-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen ein.
 
 ### Bedienung
 
@@ -85,7 +85,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Rea
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Reaktions-Rollen
+Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
 
 ### Häufige Fehler
 
@@ -127,7 +127,7 @@ Set up custom role commands.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -137,7 +137,7 @@ Unterbefehle: `setup create`, `setup delete`, `setup list`, `setup reqrole`, `se
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -179,7 +179,7 @@ Create a custom role command.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -188,7 +188,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eig
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -233,7 +233,7 @@ Delete a custom role command.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -241,7 +241,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eig
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -286,7 +286,7 @@ List the custom role commands.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -294,7 +294,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -336,7 +336,7 @@ Which role may use the custom role commands
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -344,7 +344,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eig
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -388,7 +388,7 @@ Delete every custom role command.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Eigene Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Eigene Rollen ein.
 
 ### Bedienung
 
@@ -396,7 +396,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -439,7 +439,7 @@ Rolle für Werbung im Status.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Vanity-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen ein.
 
 ### Bedienung
 
@@ -449,7 +449,7 @@ Unterbefehle: `vanity add`, `vanity remove`, `vanity sync`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Vanity-Rollen
+Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Häufige Fehler
 
@@ -490,7 +490,7 @@ Auslöser anlegen.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Vanity-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen ein.
 
 ### Bedienung
 
@@ -500,7 +500,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Van
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Vanity-Rollen
+Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Häufige Fehler
 
@@ -543,7 +543,7 @@ Auslöser entfernen.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Vanity-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen ein.
 
 ### Bedienung
 
@@ -551,7 +551,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Van
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Vanity-Rollen
+Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Häufige Fehler
 
@@ -597,7 +597,7 @@ would otherwise wait until they next edited it.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Vanity-Rollen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen ein.
 
 ### Bedienung
 
@@ -605,7 +605,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Vanity-Rollen
+Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Häufige Fehler
 

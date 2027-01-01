@@ -6,9 +6,9 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-1302f58d` |
+| Version | `2027.01.01-5a8ff982` |
 | Einträge | 1814 |
-| Zeilen Markdown | 50448 |
+| Zeilen Markdown | 50470 |
 | Zu prüfen | 6 |
 
 ## Inhalt
@@ -263,6 +263,8 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.01-5a8ff982`: 1814 Einträge, 0 neu, 1136 geändert, 0 entfernt
+- `2027.01.01-692833e8`: 1814 Einträge, 0 neu, 94 geändert, 0 entfernt
 - `2027.01.01-1302f58d`: 1814 Einträge, 0 neu, 45 geändert, 0 entfernt
 - `2027.01.01-d2948f1c`: 1814 Einträge, 0 neu, 46 geändert, 0 entfernt
 - `2027.01.01-831c5ca6`: 1814 Einträge, 0 neu, 77 geändert, 0 entfernt

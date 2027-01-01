@@ -25,7 +25,7 @@ export default async function GuildSettingsPage(props: { params: Promise<{ guild
     .map((r) => ({ id: String(r.id), name: r.name }));
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <Settings2 className="h-6 w-6 text-primary" />

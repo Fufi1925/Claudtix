@@ -4,6 +4,8 @@ import { translateWebsiteText } from "./dom-translations";
 // Navigation labels need their feature context: voice is not website language,
 // and giveaways are competitions rather than promotional gifts.
 const labels: Array<[string, string, string]> = [
+  ["Allgemein", "Allgemein", "General"],
+  ["Support & Team", "Support & Team", "Support & team"],
   ["Statistik & Logs", "Statistik & Logs", "Stats & logs"],
   ["Vorlagen", "Vorlagen", "Templates"],
   ["Moderation", "Moderation", "Moderation"],

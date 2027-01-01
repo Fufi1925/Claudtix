@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → Abmeldung öffnen.
+1. Support & Team → Mehr → Abmeldung öffnen.
 2. Kanal wählen und einschalten.
 3. Entscheiden, ob Grund und Dauer abgefragt werden.
 4. Speichern und „Panel senden“.
@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Abmeldung
+Dashboard → Server auswählen → Support & Team → Mehr → Abmeldung
 
 ### Häufige Fehler
 
@@ -66,7 +66,7 @@ Dashboard → Server auswählen → Team → Abmeldung
 
 ### Anleitung
 
-1. **Dashboard → Team → Abmeldung** öffnen, Kanal wählen und einschalten.
+1. **Dashboard → Support & Team → Mehr → Abmeldung** öffnen, Kanal wählen und einschalten.
 2. Entscheiden, ob **Grund** und **Dauer** abgefragt werden.
 3. **Panel senden**.
 

@@ -1248,7 +1248,7 @@ Configure the server emergency system.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1258,7 +1258,7 @@ Unterbefehle: `emergency authorise`, `emergency disable`, `emergency enable`, `e
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1299,7 +1299,7 @@ Manage members authorised to trigger emergency actions.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1309,7 +1309,7 @@ Unterbefehle: `emergency authorise add`, `emergency authorise list`, `emergency 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1349,7 +1349,7 @@ Authorise a member for emergency actions.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1357,7 +1357,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1398,7 +1398,7 @@ List authorised emergency members.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1406,7 +1406,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1446,7 +1446,7 @@ Remove a member emergency authorisation.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1454,7 +1454,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1494,7 +1494,7 @@ Disable the emergency system.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1502,7 +1502,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1542,7 +1542,7 @@ Enable the configured emergency system.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1550,7 +1550,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1590,7 +1590,7 @@ Manage emergency access roles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1600,7 +1600,7 @@ Unterbefehle: `emergency role add`, `emergency role list`, `emergency role remov
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1640,7 +1640,7 @@ Add an emergency access role.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1648,7 +1648,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1689,7 +1689,7 @@ List emergency access roles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1697,7 +1697,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1737,7 +1737,7 @@ Remove an emergency access role.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1745,7 +1745,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1786,7 +1786,7 @@ Restore settings saved before the emergency restrictions.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1794,7 +1794,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -1837,7 +1837,7 @@ Activate the configured emergency restrictions.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Notfall ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Notfall ein.
 
 ### Bedienung
 
@@ -1845,7 +1845,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -2030,7 +2030,7 @@ Manages Nightmode feature
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Nachtmodus ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus ein.
 
 ### Bedienung
 
@@ -2040,7 +2040,7 @@ Unterbefehle: `nightmode disable`, `nightmode enable`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Nachtmodus
+Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus
 
 ### Häufige Fehler
 
@@ -2080,7 +2080,7 @@ Disable nightmode
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Nachtmodus ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus ein.
 
 ### Bedienung
 
@@ -2088,7 +2088,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Nachtmodus
+Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus
 
 ### Häufige Fehler
 
@@ -2130,7 +2130,7 @@ Enable nightmode
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Nachtmodus ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus ein.
 
 ### Bedienung
 
@@ -2138,7 +2138,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Nachtmodus
+Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus
 
 ### Häufige Fehler
 

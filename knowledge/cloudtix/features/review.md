@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Werkzeuge → Prüfen & Freigeben öffnen.
+1. Allgemein → Mehr → Prüfen & Freigeben öffnen.
 2. Mitglied und Kanal auswählen.
 3. Das Ergebnis lesen.
 
@@ -35,7 +35,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Werkzeuge → Prüfen & Freigeben
+Dashboard → Server auswählen → Allgemein → Mehr → Prüfen & Freigeben
 
 ### Häufige Fehler
 

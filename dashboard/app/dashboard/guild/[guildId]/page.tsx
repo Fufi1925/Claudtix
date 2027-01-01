@@ -1,7 +1,9 @@
 "use client";
+import { OverviewHero } from "@/components/dashboard/overview-hero";
+import { OverviewMetrics } from "@/components/dashboard/overview-metrics";
 import { isMonochromeGuild } from "@/lib/monochrome-workspace";
 import { MonochromeOverview } from "@/components/dashboard/monochrome-overview";
-import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
+import { GuildHeader } from "@/components/dashboard/guild-header";
 
 /** Compact server overview and configuration transfer. */
 
@@ -9,19 +11,10 @@ import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import {
-  Activity,
-  Bot,
-  FileJson,
-  Hash,
-  Loader2,
-  Shield,
-  Users,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-panel";
-import { ServerIdentityArt } from "@/components/dashboard/server-identity-art";
 import { ServerActivity } from "@/components/dashboard/server-activity";
 import { CloudySetupCurtain } from "@/components/cloudy/cloudy-dashboard-motion";
 
@@ -69,10 +62,12 @@ export default function GuildOverviewPage(
   const { data: session } = useSession();
   const [data, setData] = useState<StatusPayload | null>(null);
   const [premium, setPremium] = useState<any>(null);
+  const [icon, setIcon] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"overview" | "backup">("overview");
 
   useEffect(() => {
+    api.getGuildDetails(params.guildId).then((guild: any) => setIcon(guild?.icon || null)).catch(() => setIcon(null));
     Promise.all([
       api.getModuleStatus(params.guildId).then(setData),
       api.getServerPremium(params.guildId).then(setPremium),
@@ -103,28 +98,11 @@ export default function GuildOverviewPage(
     );
   }
 
-  const kennzahlen = [
-    {
-      label: "Mitglieder",
-      wert: data.guild.member_count.toLocaleString(websiteLocale()),
-      icon: Users,
-    },
-    { label: "Kanäle", wert: data.guild.channel_count, icon: Hash },
-    { label: "Rollen", wert: data.guild.role_count, icon: Shield },
-    {
-      label: "Bot beigetreten",
-      wert: data.guild.bot_joined_at
-        ? new Date(data.guild.bot_joined_at * 1000).toLocaleDateString(
-            websiteLocale(),
-          )
-        : "Unbekannt",
-      icon: Bot,
-    },
-  ];
-
   const completion = Math.max(0, Math.min(100, data.completion));
   const openModules = () => {
     if (isMonochromeGuild(params.guildId)) { window.dispatchEvent(new Event("cloudtix-mono-open-search")); return; }
+    const field = document.querySelector<HTMLInputElement>("[data-workspace-search] input");
+    if (field?.getClientRects().length) { field.focus(); return; }
     const panel = document.getElementById("cloudtix-workspace-navigation");
     if (!panel) return;
     if (window.matchMedia("(min-width: 1024px)").matches) {
@@ -152,48 +130,14 @@ export default function GuildOverviewPage(
   return (
     <div className="cloudtix-workspace-server-overview">
       <CloudySetupCurtain guildId={params.guildId} onStart={openModules} />
-      <header className="cloudtix-workspace-page-heading">
-        <DashboardHeadingContent><div>
-          <h1>Serverübersicht</h1>
-          <p>Verwalte deine Community und behalte ihre Aktivität im Blick.</p>
-        </div></DashboardHeadingContent>
-        <div className="cloudtix-workspace-segmented">
-          {(
-            [
-              ["overview", "Übersicht", Activity],
-              ["backup", "Export / Import", FileJson],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tab === id}
-              onClick={() => setTab(id)}
-            >
-              <Icon size={14} />
-              {label}
-            </button>
-          ))}
-        </div>
-      </header>
+      <OverviewHero guildId={params.guildId} guildName={data.guild.name} userName={session?.user?.name}
+        backup={tab === "backup"} onBackup={(open) => setTab(open ? "backup" : "overview")} />
       {tab === "backup" ? (
         <ConfigTransferPanel key={params.guildId} guildId={params.guildId} />
       ) : (
         <>
-          <section
-            className="cloudtix-workspace-stat-grid"
-            aria-label="Deine Serverzahlen"
-          >
-            {kennzahlen.map((metric) => (
-              <div key={metric.label} className={cn("cloudtix-workspace-stat", metric.label === "Mitglieder" && "ct-members-stat")}>
-                <metric.icon size={18} />
-                <span>{metric.label}</span>
-                <strong>{metric.wert}</strong>
-                {metric.label === "Mitglieder" && <ServerIdentityArt name={data.guild.name} />}
-                {metric.label === "Kanäle" && <small>{data.guild.category_count} Kategorien</small>}
-              </div>
-            ))}
-          </section>
+          <OverviewMetrics guildId={params.guildId} members={data.guild.member_count} channels={data.guild.channel_count}
+            categories={data.guild.category_count} roles={data.guild.role_count} />
           <ServerActivity guildId={params.guildId}>
             <section className="ct-overview-card">
               <div className="ct-card-heading">
@@ -210,7 +154,7 @@ export default function GuildOverviewPage(
                   onClick={openModules}
                   aria-controls="cloudtix-workspace-navigation"
                 >
-                  Module verwalten
+                  Verwalten
                 </button>
               </div>
               <div
@@ -261,10 +205,9 @@ export default function GuildOverviewPage(
                     ],
                   },
                   {
-                    name: "Support",
-                    keys: ["tickets", "applications", "supportqueue"],
+                    name: "Support & Team",
+                    keys: ["tickets", "applications", "supportqueue", "teamlist", "teamupdate", "todo"],
                   },
-                  { name: "Team", keys: ["teamlist", "teamupdate", "todo"] },
                   {
                     name: "Werkzeuge",
                     keys: [
@@ -288,7 +231,7 @@ export default function GuildOverviewPage(
                     <div key={group.name}>
                       <strong>{group.name}</strong>
                       <span>
-                        {active}/{items.length}
+                        {active} / {items.length}
                       </span>
                       <progress
                         max={Math.max(items.length, 1)}
@@ -300,6 +243,8 @@ export default function GuildOverviewPage(
               </div>
             </section>
           </ServerActivity>
+          <GuildHeader guild={{ ...data.guild, id: params.guildId, icon, owner_id: String(data.guild.owner_id ?? "") }}
+            isOwner={Boolean(data.guild.owner_id) && String(data.guild.owner_id) === String((session?.user as any)?.id ?? "")} />
           <div className="cloudtix-workspace-note flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link href={`/dashboard/guild/${params.guildId}/premium`}>
               {premium?.tester_access
@@ -311,6 +256,10 @@ export default function GuildOverviewPage(
                     : "CloudTIX Free"}{" "}
               · Tarif verwalten
             </Link>
+            {data.guild.bot_joined_at && <span>
+              Bot dabei seit{" "}
+              <strong className="ml-2 font-medium text-slate-300">{new Date(data.guild.bot_joined_at * 1000).toLocaleDateString(websiteLocale())}</strong>
+            </span>}
             <span>
               Präfix <code className="ml-2 text-slate-200">{data.prefix}</code>
             </span>

@@ -25,7 +25,7 @@ Boost message configuration commands
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -35,7 +35,7 @@ Unterbefehle: `boost autodel`, `boost channel`, `boost config`, `boost embed`, `
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -75,7 +75,7 @@ Set auto-delete timer for boost messages (0 to disable)
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -83,7 +83,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -125,7 +125,7 @@ Manage boost notification channels
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -135,7 +135,7 @@ Unterbefehle: `boost channel add`, `boost channel remove`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -175,7 +175,7 @@ Add a boost notification channel
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -183,7 +183,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -225,7 +225,7 @@ Remove a boost notification channel
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -233,7 +233,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -275,7 +275,7 @@ View current boost configuration
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -283,7 +283,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -323,7 +323,7 @@ Toggle embed formatting for boost messages
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -331,7 +331,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -371,7 +371,7 @@ Set boost message image
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -379,7 +379,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -421,7 +421,7 @@ Set boost message content
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -429,7 +429,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -469,7 +469,7 @@ Toggle pinging the booster
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -477,7 +477,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -517,7 +517,7 @@ Reset boost configuration
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -525,7 +525,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -565,7 +565,7 @@ Test how the boost message will look
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -573,7 +573,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -613,7 +613,7 @@ Set boost message thumbnail
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -621,7 +621,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -663,7 +663,7 @@ Manage boost roles
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -673,7 +673,7 @@ Unterbefehle: `boostrole add`, `boostrole config`, `boostrole remove`, `boostrol
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -713,7 +713,7 @@ Add a boost role
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -721,7 +721,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -763,7 +763,7 @@ View boost role configuration
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -771,7 +771,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -811,7 +811,7 @@ Remove a boost role
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -819,7 +819,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -861,7 +861,7 @@ Reset boost role configuration
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Booster ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Booster ein.
 
 ### Bedienung
 
@@ -869,7 +869,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 

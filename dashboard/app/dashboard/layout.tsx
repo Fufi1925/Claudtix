@@ -56,7 +56,7 @@ import "@/components/dashboard/design-profile.css";
 import "@/components/dashboard/dashboard-page-header.css";
 import { isOfficialSupportGuild } from "@/lib/official-server";
 import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";
-import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
+import { WorkspaceNavigation, type WorkspaceNavigationItem } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { MonochromeWorkspace } from "@/components/dashboard/monochrome-workspace";
 import { isMonochromeGuildPath } from "@/lib/monochrome-workspace";
@@ -67,6 +67,7 @@ import "@/components/dashboard/user-reference.css";
 import "@/components/dashboard/user-interactions.css";
 import "@/components/dashboard/user-sidebar.css";
 import "@/components/dashboard/server-home.css";
+import "@/components/dashboard/workspace-sky.css";
 import "@/components/dashboard/premium-design.css";
 import { ServerHomeLoading } from "@/components/dashboard/server-home";
 import { AdminShell, type AdminAccess } from "@/components/dashboard/admin-shell";
@@ -373,6 +374,12 @@ function DashboardLayoutContent({
           : []),
       ];
 
+  const searchPages = currentGuildId
+    ? (mainSidebarItems as WorkspaceNavigationItem[]).flatMap((item) => "items" in item
+        ? item.items.map((link) => ({ label: link.name, href: link.href, icon: link.icon, group: item.name, keywords: link.keywords }))
+        : [{ label: item.name, href: item.href, icon: item.icon, group: "Server", keywords: item.keywords }])
+    : undefined;
+
   if (isAdminRoute) return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={null}>
       <AdminShell chrome={{
@@ -402,7 +409,7 @@ function DashboardLayoutContent({
 
   return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
-    <div data-user-dashboard="true" className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", "cloudtix-workspace-shell ct-user-dashboard", navigationCollapsed && "is-nav-collapsed")}>
+    <div data-user-dashboard="true" className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", "cloudtix-workspace-shell ct-user-dashboard", currentGuildId && "ct-sky-workspace", navigationCollapsed && "is-nav-collapsed")}>
       <DashboardDetailsMotion />
       <RoleImpactReviewHost />
       <CoinPanel />
@@ -413,6 +420,7 @@ function DashboardLayoutContent({
       </div>
 
       <WorkspaceDotField />
+      {currentGuildId && <div className="ct-workspace-sky" aria-hidden="true" />}
       <WorkspaceNavigation
         items={mainSidebarItems}
         userId={sessionUserId || "guest"}
@@ -445,7 +453,9 @@ function DashboardLayoutContent({
           </button>
 
           <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : (language === "de" ? "Übersicht" : "Overview")}</CloudyServerName></Link>
-          <GlobalSearch />
+          {currentGuildId
+            ? <div className="ct-sky-search" data-workspace-search><GlobalSearch pages={searchPages} /></div>
+            : <GlobalSearch />}
 
           <div className="ct-bar-actions relative flex items-center">
             <DashboardPreferences desktop />
@@ -529,6 +539,7 @@ function DashboardLayoutContent({
                     <User className="h-5 w-5 text-blue-500/50" />
                   )}
                 </div>
+                {currentGuildId && <span data-no-translate className="ct-bar-name">{session?.user?.name}</span>}
                 <ChevronDown
                   className={cn("h-4 w-4 text-slate-600 transition-transform block", isProfilOpen && "rotate-180")}
                 />

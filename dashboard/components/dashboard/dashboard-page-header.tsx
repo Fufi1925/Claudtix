@@ -85,12 +85,13 @@ export function DashboardSaveAction({ onSave, busy, count, blocked, feedback, cl
   const status = feedback || localFeedback;
   const { language } = useLanguage();
   const en = language === "en";
+  const t = (de: string, enText: string) => en ? enText : de;
   const saving = busy || status.pending;
   return <DashboardPrimaryAction priority={count || status.saved ? 50 : 20} fallbackOnly={fallbackOnly} keepInline={keepInline}>
     <button type="button" onClick={status.submit} disabled={!count || saving || !!blocked}
       className={className} data-save-confirmed={status.saved} title={blocked || (!count ? (en ? "No unsaved changes" : "Keine ungespeicherten Änderungen") : undefined)} aria-busy={!!saving}>
-      {status.saved ? <Check size={16} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-      <span aria-live="polite">{status.saved ? (en ? "Saved" : "Gespeichert") : saving ? (en ? "Saving …" : "Speichert …") : (en ? "Save changes" : "Änderungen speichern")}</span>
+      {status.saved ? <Check size={16} className="ct-save-check" /> : !count && !saving ? <Check size={16} /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+      <span aria-live="polite">{status.saved ? (en ? "Saved" : "Gespeichert") : saving ? (en ? "Saving …" : "Speichert …") : !count ? t("Alles gespeichert", "All saved") : (en ? "Save changes" : "Änderungen speichern")}</span>
     </button>
   </DashboardPrimaryAction>;
 }

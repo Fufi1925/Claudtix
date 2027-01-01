@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Server → Dashboard-Zugriff öffnen.
+1. Allgemein → Mehr → Dashboard-Zugriff öffnen.
 2. Rolle oder Mitglied hinzufügen.
 
 ### Bedienung
@@ -34,7 +34,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Dashboard-Zugriff
+Dashboard → Server auswählen → Allgemein → Mehr → Dashboard-Zugriff
 
 ### Häufige Fehler
 
@@ -52,4 +52,4 @@ Dashboard → Server auswählen → Server → Dashboard-Zugriff
 
 ### Beispiele
 
-- Server → Dashboard-Zugriff öffnen.
+- Allgemein → Mehr → Dashboard-Zugriff öffnen.

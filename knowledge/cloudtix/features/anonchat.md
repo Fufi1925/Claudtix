@@ -30,7 +30,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Community → Anonymer Chat öffnen.
+1. Community → Mehr → Anonymer Chat öffnen.
 2. Kanal hinzufügen.
 3. Regeln für Rollen, Kontoalter, Links und Bilder festlegen.
 4. Speichern und „In Discord testen“.
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Anonymer Chat
+Dashboard → Server auswählen → Community → Mehr → Anonymer Chat
 
 ### Häufige Fehler
 
@@ -59,4 +59,4 @@ Dashboard → Server auswählen → Community → Anonymer Chat
 
 ### Beispiele
 
-- Community → Anonymer Chat öffnen.
+- Community → Mehr → Anonymer Chat öffnen.

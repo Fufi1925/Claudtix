@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → Aktivitäts-Check öffnen.
+1. Support & Team → Mehr → Aktivitäts-Check öffnen.
 2. Kanal, Rollen, Titel und Dauer festlegen.
 3. Speichern.
 4. „Check starten“.
@@ -42,7 +42,7 @@ Zugehörige Befehle: `activity cancel`, `activity end`, `activity list`, `activi
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Aktivitäts-Check
+Dashboard → Server auswählen → Support & Team → Mehr → Aktivitäts-Check
 
 ### Häufige Fehler
 

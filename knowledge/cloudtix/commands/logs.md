@@ -24,7 +24,7 @@ Main logging command group. Works with both slash (/) and prefix (!) commands.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -34,7 +34,7 @@ Unterbefehle: `log config`, `log export`, `log ignore`, `log reset`, `log search
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -74,7 +74,7 @@ Fully interactive configuration menu.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -82,7 +82,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -122,7 +122,7 @@ Export log data for the specified number of days.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -130,7 +130,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -172,7 +172,7 @@ Manage ignore lists.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -182,7 +182,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -222,7 +222,7 @@ Reset logging configuration for the guild.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -230,7 +230,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -270,7 +270,7 @@ Search through logs with comprehensive filtering options.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -280,7 +280,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -322,7 +322,7 @@ Enhanced interactive setup with improved user experience.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -330,7 +330,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -372,7 +372,7 @@ Display comprehensive logging status.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -380,7 +380,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -420,7 +420,7 @@ Send test log messages.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -428,7 +428,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -468,7 +468,7 @@ Toggle logging categories on/off.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Logs → Protokolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Allgemein → Mehr → Protokolle ein.
 
 ### Bedienung
 
@@ -477,7 +477,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Statistik & Lo
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 

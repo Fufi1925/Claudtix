@@ -1081,7 +1081,7 @@ Restrict a member using the configured jail system.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Jail ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Jail ein.
 
 ### Bedienung
 
@@ -1091,7 +1091,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Jail
+Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 
@@ -1133,7 +1133,7 @@ Show a member jail history.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Jail ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Jail ein.
 
 ### Bedienung
 
@@ -1141,7 +1141,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Jail
+Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 
@@ -2771,7 +2771,7 @@ Release a member from jail.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Moderation → Jail ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Sicherheit → Mehr → Jail ein.
 
 ### Bedienung
 
@@ -2779,7 +2779,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Moderation →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Jail
+Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 

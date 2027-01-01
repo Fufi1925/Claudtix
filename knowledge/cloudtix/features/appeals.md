@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Moderation → Einsprüche öffnen.
+1. Sicherheit → Mehr → Einsprüche öffnen.
 2. Einen offenen Einspruch einer unabhängigen Person zuweisen.
 3. Die Entscheidung mit Begründung festhalten.
 
@@ -38,7 +38,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Einsprüche
+Dashboard → Server auswählen → Sicherheit → Mehr → Einsprüche
 
 ### Häufige Fehler
 

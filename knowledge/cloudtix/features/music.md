@@ -36,7 +36,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 1. Einen Sprachkanal betreten.
 2. >play und den Titel schreiben.
-3. Im Dashboard unter Voice & Musik → Musik Stammkanal, Bibliothek und Autostart einstellen.
+3. Im Dashboard unter Support & Team → Musik Stammkanal, Bibliothek und Autostart einstellen.
 
 ### Bedienung
 
@@ -44,7 +44,7 @@ Zugehörige Befehle: `autoplay`, `clearqueue`, `disconnect`, `join`, `loop`, `no
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 

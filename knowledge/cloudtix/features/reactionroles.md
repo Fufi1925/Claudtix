@@ -32,7 +32,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 1. In Discord den Entwicklermodus einschalten: Benutzereinstellungen → Erweitert → Entwicklermodus.
 2. Rechtsklick auf die Nachricht und „Nachrichten-ID kopieren“.
-3. Im Dashboard Rollen → Reaktions-Rollen öffnen.
+3. Im Dashboard Community → Mehr → Reaktions-Rollen öffnen.
 4. Kanal, Nachrichten-ID, Emoji und Rolle eintragen und hinzufügen.
 
 ### Bedienung
@@ -41,7 +41,7 @@ Zugehörige Befehle: `createrr`, `dmrr`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Reaktions-Rollen
+Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
 
 ### Häufige Fehler
 

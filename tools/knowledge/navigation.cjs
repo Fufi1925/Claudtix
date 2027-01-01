@@ -19,7 +19,7 @@ const { start } = require('../support_ai_harness.cjs');
       await page.waitForFunction(() => document.querySelectorAll('.cloudtix-workspace-navigation a').length > 40, null, { timeout: 8000 });
       await page.waitForTimeout(700);
       for (const [route, label] of await page.evaluate(() => [...document.querySelectorAll('.cloudtix-workspace-navigation a[href^="/dashboard/guild/111111111111111111"]')]
-        .map(link => [link.getAttribute('href').split('/').slice(4).join('/'), link.textContent.trim()]))) {
+        .map(link => [link.getAttribute('href').split('/').slice(4).join('/'), (link.querySelector('.ct-nav-link-copy') || link).textContent.trim()]))) {
         if (!label || /^CloudTIX/.test(label) || /^(Sprache|Language):/.test(label)) continue;
         (result[route] ??= {})[language] ??= label === label.toUpperCase() && label.length > 4 ? label[0] + label.slice(1).toLowerCase() : label;
       }

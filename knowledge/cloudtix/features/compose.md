@@ -30,7 +30,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Nachrichten → Eigene Nachricht öffnen.
+1. Community → Mehr → Eigene Nachricht öffnen.
 2. Bausteine hinzufügen und Vorschau prüfen.
 3. Kanal und Absender wählen.
 4. Senden.
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
+Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
 
 ### Häufige Fehler
 
@@ -58,7 +58,7 @@ Dashboard → Server auswählen → Nachrichten → Eigene Nachricht
 
 ### Beispiele
 
-- Nachrichten → Eigene Nachricht öffnen.
+- Community → Mehr → Eigene Nachricht öffnen.
 
 ## Eigene Nachricht: Eigene Nachricht
 

@@ -36,7 +36,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Premium
+Dashboard → Server auswählen → Allgemein → Premium
 
 ### Häufige Fehler
 

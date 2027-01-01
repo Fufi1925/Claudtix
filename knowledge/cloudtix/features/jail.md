@@ -30,7 +30,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Moderation → Jail öffnen.
+1. Sicherheit → Mehr → Jail öffnen.
 2. „Automatisch einrichten“ wählen oder Jail-Rolle und Jail-Kanal selbst auswählen.
 3. Mod-Rolle festlegen, die einsperren darf.
 4. Optional einen Protokoll-Kanal wählen und speichern.
@@ -41,7 +41,7 @@ Zugehörige Befehle: `jail`, `jailhistory`, `unjail`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Jail
+Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ### Häufige Fehler
 

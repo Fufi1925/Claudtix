@@ -6,7 +6,7 @@ Beantwortet Tickets auf dem offiziellen CloudTIX Support-Server mit geprüftem W
 
 ## Einschalten
 
-1. Im Dashboard des Support-Servers **Support → Beta Ticket-KI** öffnen.
+1. Im Dashboard des Support-Servers **Support & Team → Mehr → Beta Ticket-KI** öffnen.
 2. Im **Testbereich** ein paar typische Fragen stellen.
 3. Unter **Einstellungen** Kategorien und internen Kanal wählen.
 4. **Beta aktiv** einschalten.

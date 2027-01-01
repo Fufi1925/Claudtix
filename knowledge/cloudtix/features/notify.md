@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Nachrichten → Benachrichtigungen öffnen.
+1. Community → Mehr → Benachrichtigungen öffnen.
 2. Den @Namen des YouTube-Kanals eintragen.
 3. Discord-Kanal und optional eine Rolle wählen.
 4. Hinzufügen und „Testmeldung“ drücken.
@@ -39,7 +39,7 @@ Zugehörige Befehle: `yt`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Benachrichtigungen
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 

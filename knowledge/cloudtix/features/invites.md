@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Statistik & Logs → Einladungen öffnen.
+1. Allgemein → Mehr → Einladungen öffnen.
 
 ### Bedienung
 
@@ -37,7 +37,7 @@ Zugehörige Befehle: `addinvites`, `invitelogging`, `invites`, `invitesleaderboa
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungen
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungen
 
 ### Häufige Fehler
 

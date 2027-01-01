@@ -23,7 +23,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Nachrichten → Auto-Reaktion öffnen.
+1. Community → Mehr → Auto-Reaktion öffnen.
 2. Auslösendes Wort und Emojis eintragen.
 3. Speichern.
 
@@ -33,7 +33,7 @@ Zugehörige Befehle: `react`, `react add`, `react list`, `react remove`, `react 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 

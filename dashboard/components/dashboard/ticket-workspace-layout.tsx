@@ -3,27 +3,20 @@
 import { createContext, useContext, useState } from "react";
 import { ChevronDown, ChevronRight, FolderOpen, Plus, Search, Ticket } from "lucide-react";
 import styles from "./ticket-workspace.module.css";
-import { AnimatedCollapse } from "@/components/ui/animated-collapse";
 
-export const TicketSectionContext = createContext({
-  expanded: {} as Record<string, boolean>,
-  toggle: (_id: string) => { },
-});
+/** Der gerade gewählte Bereich. Die übrigen bleiben eingehängt und behalten ihre Eingaben. */
+export const TicketSectionContext = createContext("general");
 
 export function TicketSettingsGroup({ id, title, summary, children }: {
   id: string; title: string; summary: React.ReactNode; children: React.ReactNode;
 }) {
-  const { expanded, toggle } = useContext(TicketSectionContext);
-  const open = !!expanded[id];
-  return <section id={`ticket-settings-${id}`} className={styles.group} data-open={open}>
-    <h3>
-      <button type="button" className={styles.groupHeading} aria-expanded={open}
-        aria-controls={`ticket-settings-${id}-body`} onClick={() => toggle(id)}>
-        <span><span className={styles.groupTitle}>{title}</span><span className={styles.groupSummary}>{summary}</span></span>
-        <ChevronDown size={18} className={open ? styles.chevronOpen : ""} />
-      </button>
-    </h3>
-    <AnimatedCollapse open={open} id={`ticket-settings-${id}-body`}><div className={styles.groupBody}>{children}</div></AnimatedCollapse>
+  const open = useContext(TicketSectionContext) === id;
+  return <section id={`ticket-settings-${id}`} className={styles.group} hidden={!open} aria-labelledby={`ticket-settings-${id}-title`}>
+    <header className={styles.groupHeading}>
+      <h3 id={`ticket-settings-${id}-title`} className={styles.groupTitle}>{title}</h3>
+      <p className={styles.groupSummary}>{summary}</p>
+    </header>
+    <div className={styles.groupBody}>{children}</div>
   </section>;
 }
 

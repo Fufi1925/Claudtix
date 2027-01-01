@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → Schichtsystem öffnen.
+1. Support & Team → Schichtsystem öffnen.
 2. Kanal und Teamrollen wählen.
 3. Optional ein Schichtprotokoll festlegen.
 4. Speichern und das Schichtpanel veröffentlichen.
@@ -42,7 +42,7 @@ Zugehörige Befehle: `activity cancel`, `activity end`, `activity list`, `activi
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -79,4 +79,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 Im Panel gibt es außerdem Pausen, eigene Statistik, Wochenübersicht und Historie. Schichten überstehen einen Neustart des Bots. Verliert jemand die Teamrolle oder den Server, endet die Schicht automatisch.
 
-Unter **Team → Schichtsystem** legst du ein eigenes **Schichtprotokoll** fest. Im Dashboard planst du Termine, Tausch, Übergaben und Ziele.
+Unter **Support & Team → Schichtsystem** legst du ein eigenes **Schichtprotokoll** fest. Im Dashboard planst du Termine, Tausch, Übergaben und Ziele.

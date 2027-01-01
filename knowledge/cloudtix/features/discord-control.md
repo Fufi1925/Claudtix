@@ -32,7 +32,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Roblox & RP → Discord Kontrolle öffnen.
+1. Support & Team → Mehr → Discord Kontrolle öffnen.
 2. Kanal und Teamrollen wählen.
 3. Einschalten und speichern.
 
@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Roblox & RP → Discord Kontrolle
+Dashboard → Server auswählen → Support & Team → Mehr → Discord Kontrolle
 
 ### Häufige Fehler
 
@@ -60,13 +60,13 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Roblox & RP → Discord Kontrolle öffnen.
+- Support & Team → Mehr → Discord Kontrolle öffnen.
 
 ## Discord Kontrolle: Discord-Kontrolle
 
 ### Anleitung
 
-Mitglieder nennen in einem Kanal ihren Roblox-Namen und bestätigen ihr Profil. Danach prüft dein Team die Karte und nimmt an oder lehnt ab. Eingerichtet wird das unter **Roblox & RP → Discord Kontrolle**.
+Mitglieder nennen in einem Kanal ihren Roblox-Namen und bestätigen ihr Profil. Danach prüft dein Team die Karte und nimmt an oder lehnt ab. Eingerichtet wird das unter **Support & Team → Mehr → Discord Kontrolle**.
 
 ## Discord Kontrolle: Felder und Grenzwerte
 

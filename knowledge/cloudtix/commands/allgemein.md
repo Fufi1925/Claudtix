@@ -24,7 +24,7 @@ Cancel a check without counting nonresponders
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -32,7 +32,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -74,7 +74,7 @@ End an activity check and publish the summary
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -82,7 +82,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -124,7 +124,7 @@ List open checks and their IDs
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -132,7 +132,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -172,7 +172,7 @@ Show everyone who responded and who has not responded
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -180,7 +180,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -222,7 +222,7 @@ Start a button-based activity check for your team
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -232,7 +232,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3008,7 +3008,7 @@ Browse your saved shift history
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3016,7 +3016,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3056,7 +3056,7 @@ Show every team member currently on-shift
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3064,7 +3064,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3104,7 +3104,7 @@ End your team shift
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3112,7 +3112,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3152,7 +3152,7 @@ Start your team shift
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3160,7 +3160,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3200,7 +3200,7 @@ Publish shift buttons and a live on-shift overview
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3208,7 +3208,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3248,7 +3248,7 @@ Start a break in your current shift
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3256,7 +3256,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3296,7 +3296,7 @@ End your break and continue active duty
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3304,7 +3304,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3344,7 +3344,7 @@ View private shift statistics; team leaders can select a member
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3352,7 +3352,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -3392,7 +3392,7 @@ View daily duty time and archived weeks
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schichtsystem ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Schichtsystem ein.
 
 ### Bedienung
 
@@ -3400,7 +3400,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Schic
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Schichtsystem
+Dashboard → Server auswählen → Support & Team → Schichtsystem
 
 ### Häufige Fehler
 
@@ -4021,7 +4021,7 @@ Erstelle eine Aufgabe für eine zugewiesene Abteilung.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → To-do ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → To-do ein.
 
 ### Bedienung
 
@@ -4031,7 +4031,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → To-do
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → To-do
+Dashboard → Server auswählen → Support & Team → Mehr → To-do
 
 ### Häufige Fehler
 
@@ -4412,7 +4412,7 @@ Open YouTube search for a title or artist: yt <query>.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Benachrichtigungen ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
 
 ### Bedienung
 
@@ -4420,7 +4420,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Benachrichtigungen
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 

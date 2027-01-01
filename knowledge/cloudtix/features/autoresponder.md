@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Nachrichten → Autoresponder öffnen.
+1. Community → Mehr → Autoresponder öffnen.
 2. Stichwort und Antwort eintragen.
 3. Speichern.
 
@@ -38,7 +38,7 @@ Zugehörige Befehle: `autoresponder`, `autoresponder config`, `autoresponder cre
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 

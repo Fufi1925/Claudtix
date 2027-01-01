@@ -119,7 +119,7 @@ Main command group for the ticket system.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -129,7 +129,7 @@ Unterbefehle: `ticket claim`, `ticket close`, `ticket create`, `ticket lock`, `t
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 
@@ -170,7 +170,7 @@ Claim the ticket to notify others that you are handling it.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -178,7 +178,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 
@@ -221,7 +221,7 @@ Close the current ticket channel.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -229,7 +229,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 
@@ -272,7 +272,7 @@ Open a ticket for yourself or another member.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -281,7 +281,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Support → Ti
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 
@@ -324,7 +324,7 @@ Lock the ticket, preventing the user from sending messages.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -332,7 +332,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 
@@ -375,7 +375,7 @@ Unlock the ticket, allowing the user to send messages again.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Support → Tickets ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Tickets ein.
 
 ### Bedienung
 
@@ -383,7 +383,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Tickets
+Dashboard → Server auswählen → Support & Team → Tickets
 
 ### Häufige Fehler
 

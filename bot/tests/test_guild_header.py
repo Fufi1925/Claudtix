@@ -144,8 +144,14 @@ def test_layout_wiring():
     path = os.path.join(DASH, "app/dashboard/guild/[guildId]/layout.tsx")
     src = read(path)
 
-    check("the layout renders the component", "<GuildHeader" in src)
-    check("it imports it", "@/components/dashboard/guild-header" in src)
+    # Die Karte steht seit dem Umbau unten auf der Übersicht. Über den Tabs
+    # meldet sich nur noch ein Hinweis, wenn der Bot nicht erreichbar ist.
+    page = read(os.path.join(DASH, "app/dashboard/guild/[guildId]/page.tsx"))
+    check("the overview renders the component", "<GuildHeader" in page)
+    check("it imports it", "@/components/dashboard/guild-header" in page)
+    check("ownership on the overview uses the signed-in user",
+          "String(data.guild.owner_id) === String((session?.user" in page)
+    check("the layout warns when the bot is unreachable", "<GuildStatusNotice" in src)
     check("ownership is compared against the signed-in user",
           "String(guild.owner_id) === String(access.userId" in src,
           "a static label calls everyone the owner")

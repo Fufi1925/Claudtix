@@ -32,7 +32,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Support → Beta Ticket-KI öffnen.
+1. Support & Team → Mehr → Beta Ticket-KI öffnen.
 2. Einstellungen prüfen und im Testbereich eine Anfrage stellen.
 3. Beta Ticket-KI einschalten.
 
@@ -42,7 +42,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Support → Beta Ticket-KI
+Dashboard → Server auswählen → Support & Team → Mehr → Beta Ticket-KI
 
 ### Häufige Fehler
 
@@ -58,4 +58,4 @@ Dashboard → Server auswählen → Support → Beta Ticket-KI
 
 ### Beispiele
 
-- Support → Beta Ticket-KI öffnen.
+- Support & Team → Mehr → Beta Ticket-KI öffnen.

@@ -27,7 +27,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Werkzeuge → Speedrun öffnen.
+1. Allgemein → Mehr → Speedrun öffnen.
 2. Vorlage wählen und den Hinweis lesen.
 3. Starten und den Fortschritt abwarten.
 
@@ -37,7 +37,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Werkzeuge → Speedrun
+Dashboard → Server auswählen → Allgemein → Mehr → Speedrun
 
 ### Häufige Fehler
 
@@ -53,7 +53,7 @@ Dashboard → Server auswählen → Werkzeuge → Speedrun
 
 ### Beispiele
 
-- Werkzeuge → Speedrun öffnen.
+- Allgemein → Mehr → Speedrun öffnen.
 
 ## Speedrun: Speedrun
 

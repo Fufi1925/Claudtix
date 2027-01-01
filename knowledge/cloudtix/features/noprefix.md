@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Befehle & KI → Kein Präfix öffnen.
+1. Support & Team → Mehr → Kein Präfix öffnen.
 2. Mitglied oder Rolle hinzufügen und die Dauer wählen.
 
 ### Bedienung
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Befehle & KI → Kein Präfix
+Dashboard → Server auswählen → Support & Team → Mehr → Kein Präfix
 
 ### Häufige Fehler
 
@@ -58,4 +58,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Befehle & KI → Kein Präfix öffnen.
+- Support & Team → Mehr → Kein Präfix öffnen.

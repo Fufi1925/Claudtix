@@ -34,7 +34,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Statistik & Logs → Protokolle öffnen.
+1. Sicherheit → Logs öffnen.
 2. Eine Voreinstellung wählen oder einzelne Arten einschalten.
 3. Je Bereich einen Kanal wählen.
 4. Speichern und den Kanal testen.
@@ -45,7 +45,7 @@ Zugehörige Befehle: `log`, `log config`, `log export`, `log ignore`, `log reset
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Protokolle
+Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
 ### Häufige Fehler
 
@@ -67,10 +67,10 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Statistik & Logs → Protokolle öffnen.
+- Sicherheit → Logs öffnen.
 
 ## Protokolle: Protokolle
 
 ### Anleitung
 
-Unter **Statistik & Logs → Protokolle** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.
+Unter **Sicherheit → Logs** legst du je Bereich einen Kanal fest: Nachrichten, Beitritt und Austritt, Moderation, Sprachkanäle, Kanäle, Rollen, Emojis, Reaktionen und Server. Erfasst werden auch Aktionen, die jemand direkt in Discord ausführt.

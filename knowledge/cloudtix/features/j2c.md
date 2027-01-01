@@ -30,7 +30,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Voice & Musik → Temporäre Sprachkanäle öffnen.
+1. Support & Team → Mehr → Temporäre Sprachkanäle öffnen.
 2. Lobby-Kanal, Kategorie und Textkanal für das Bedienfeld wählen.
 3. Name und Platzgrenze festlegen.
 4. Speichern und das Bedienfeld senden.
@@ -41,7 +41,7 @@ Zugehörige Befehle: `j2creset`, `j2csetup`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle
+Dashboard → Server auswählen → Support & Team → Mehr → Temporäre Sprachkanäle
 
 ### Häufige Fehler
 
@@ -59,4 +59,4 @@ Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle
 
 ### Beispiele
 
-- Voice & Musik → Temporäre Sprachkanäle öffnen.
+- Support & Team → Mehr → Temporäre Sprachkanäle öffnen.

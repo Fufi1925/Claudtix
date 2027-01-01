@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Mitglieder → Abschied öffnen.
+1. Community → Mehr → Abschied öffnen.
 2. Kanal wählen und Text anpassen.
 3. Einschalten und speichern.
 
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Abschied
+Dashboard → Server auswählen → Community → Mehr → Abschied
 
 ### Häufige Fehler
 
@@ -59,7 +59,7 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Mitglieder → Abschied öffnen.
+- Community → Mehr → Abschied öffnen.
 
 ## Abschied: Felder und Grenzwerte
 

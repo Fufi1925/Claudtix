@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Statistik & Logs → Server-Statistiken öffnen.
+1. Allgemein → Server-Statistiken öffnen.
 2. Die gewünschten Zähler einschalten.
 3. Optional unter „Kategorie“ eine vorhandene Discord-Kategorie wählen.
 4. Speichern. Der Bot legt die Kanäle an.
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Server-Statistiken
+Dashboard → Server auswählen → Allgemein → Server-Statistiken
 
 ### Häufige Fehler
 

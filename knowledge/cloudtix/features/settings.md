@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Server → Einstellungen öffnen.
+1. Allgemein → Einstellungen öffnen.
 2. Option ändern und speichern.
 
 ### Bedienung
@@ -34,7 +34,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Einstellungen
+Dashboard → Server auswählen → Allgemein → Einstellungen
 
 ### Häufige Fehler
 
@@ -50,4 +50,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Server → Einstellungen öffnen.
+- Allgemein → Einstellungen öffnen.

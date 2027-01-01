@@ -26,11 +26,11 @@ Aussehen, Zähler, Online-Status, Fußzeile und Sprache sind einstellbar. Am End
 
 Im Panel gibt es außerdem Pausen, eigene Statistik, Wochenübersicht und Historie. Schichten überstehen einen Neustart des Bots. Verliert jemand die Teamrolle oder den Server, endet die Schicht automatisch.
 
-Unter **Team → Schichtsystem** legst du ein eigenes **Schichtprotokoll** fest. Im Dashboard planst du Termine, Tausch, Übergaben und Ziele.
+Unter **Support & Team → Schichtsystem** legst du ein eigenes **Schichtprotokoll** fest. Im Dashboard planst du Termine, Tausch, Übergaben und Ziele.
 
 ## Abmeldungen
 
-1. **Dashboard → Team → Abmeldung** öffnen, Kanal wählen und einschalten.
+1. **Dashboard → Support & Team → Mehr → Abmeldung** öffnen, Kanal wählen und einschalten.
 2. Entscheiden, ob **Grund** und **Dauer** abgefragt werden.
 3. **Panel senden**.
 
@@ -62,7 +62,7 @@ Eigene Karten für Beförderung, Rückstufung, Ausschluss, Verwarnung und Beitri
 
 ## Nicknames nach Rolle
 
-Unter **Mitglieder → Discord-Nickname** gibst du Rollen einen festen Aufbau für Spitznamen. Der Bot gleicht bestehende Mitglieder im Hintergrund ab. Serverinhaber und Personen mit gleicher oder höherer Rolle als der Bot kann Discord nicht umbenennen lassen.
+Unter **Community → Mehr → Discord-Nickname** gibst du Rollen einen festen Aufbau für Spitznamen. Der Bot gleicht bestehende Mitglieder im Hintergrund ab. Serverinhaber und Personen mit gleicher oder höherer Rolle als der Bot kann Discord nicht umbenennen lassen.
 
 ## Aufgaben
 

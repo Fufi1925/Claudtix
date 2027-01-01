@@ -24,7 +24,7 @@ Jemanden zurückstufen: alte Rolle runter, neue drauf.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-Update ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Team-Update ein.
 
 ### Bedienung
 
@@ -39,7 +39,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 
@@ -81,7 +81,7 @@ Jemanden neu ins Team aufnehmen.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-Update ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Team-Update ein.
 
 ### Bedienung
 
@@ -95,7 +95,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 
@@ -137,7 +137,7 @@ Jemanden aus dem Team nehmen: alle Teamrollen runter.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-Update ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Team-Update ein.
 
 ### Bedienung
 
@@ -150,7 +150,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 
@@ -192,7 +192,7 @@ Ein Teammitglied verwarnen — mit Akte und optionaler Folge.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-Update ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Team-Update ein.
 
 ### Bedienung
 
@@ -205,7 +205,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 
@@ -247,7 +247,7 @@ Jemanden im Team befördern: neue Rolle drauf, alte runter.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-Update ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Team-Update ein.
 
 ### Bedienung
 
@@ -262,7 +262,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Team → Team-
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 

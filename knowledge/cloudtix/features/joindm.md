@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Mitglieder → Beitritts-DM öffnen.
+1. Community → Mehr → Beitritts-DM öffnen.
 2. Überschrift, Text und optional einen Knopf mit Link eintragen.
 3. Verzögerung und Mindest-Kontoalter festlegen.
 4. Testnachricht an dich selbst schicken und speichern.
@@ -39,7 +39,7 @@ Zugehörige Befehle: `joindm`, `joindm message`, `joindm off`, `joindm on`, `joi
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 
@@ -57,7 +57,7 @@ Dashboard → Server auswählen → Mitglieder → Beitritts-DM
 
 ### Beispiele
 
-- Mitglieder → Beitritts-DM öffnen.
+- Community → Mehr → Beitritts-DM öffnen.
 
 ## Beitritts-DM: Felder und Grenzwerte
 

@@ -30,7 +30,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → Team-Update öffnen.
+1. Support & Team → Mehr → Team-Update öffnen.
 2. Kanal und Rollen wählen.
 3. Je Aktion Text und Bilder anpassen.
 4. Vorlage speichern.
@@ -41,7 +41,7 @@ Zugehörige Befehle: `downrank`, `teamanfang`, `teamkick`, `teamwarn`, `uprank`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Team-Update
+Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 
 ### Häufige Fehler
 
@@ -61,7 +61,7 @@ Dashboard → Server auswählen → Team → Team-Update
 
 ### Beispiele
 
-- Team → Team-Update öffnen.
+- Support & Team → Mehr → Team-Update öffnen.
 
 ## Team-Update: Team-Update
 

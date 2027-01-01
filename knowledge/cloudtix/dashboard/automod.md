@@ -25,20 +25,16 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Ban
 - Entfernt das Mitglied und verhindert einen erneuten Beitritt.
   - Removes the member and prevents them from rejoining.
-- Grenzwerte & Aktion
-  - Limits & action
-- Aktion bei einem Verstoß
-  - Action on a violation
-- Timeout · Minuten
-  - Timeout · Minutes
-- Bis zu 7 Tage
-  - Up to 7 days
-- Zeitfenster · Sekunden
-  - Time window · Seconds
-- 2 bis 120 Sekunden
-  - 2 to 120 seconds
 - Standardwerte übernehmen
   - Apply defaults
+- 2 bis 120 Sekunden
+  - 2 to 120 seconds
+- Sek.
+  - sec.
+- Bis zu 7 Tage
+  - Up to 7 days
+- Min.
+  - min
 - AutoMod konnte nicht geladen werden
   - AutoMod could not be loaded
 - Erneut versuchen
@@ -52,22 +48,10 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 - AutoMod
 - Stoppe Spam, unerwünschte Links und Massenerwähnungen. Du bestimmst die Grenzen und die Reaktion.
   - Stop spam, unwanted links and mass mentions. You choose the limits and the response.
-- AutoMod aktivieren
-  - Enable AutoMod
-- Hauptschalter
-  - Main switch
-- Eingeschaltete Regeln
-  - Enabled rules
-- Eigene Ausnahmen
-  - Your exceptions
-- Ausgenommene Rollen und Kanäle
-  - Exempt roles and channels
 - AutoMod-Bereiche
   - AutoMod sections
-- Nachrichten filtern
-  - Filter messages
-- Schalte Regeln einzeln ein und öffne die Einstellungen für Grenzwerte und Aktionen.
-  - Enable rules individually and open their settings for limits and actions.
+- AutoMod aktivieren
+  - Enable AutoMod
 - AutoMod ist ausgeschaltet. Deine Regeln bleiben gespeichert und du kannst sie vorbereiten.
   - AutoMod is off. Your rules are saved and can be prepared in advance.
 - Regel suchen

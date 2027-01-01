@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Moderation → Nachtmodus öffnen.
+1. Sicherheit → Mehr → Nachtmodus öffnen.
 2. Kanäle hinzufügen.
 3. Uhrzeiten und Zeitzone einstellen.
 4. „Zeitplan aktiv“ einschalten und speichern.
@@ -40,7 +40,7 @@ Zugehörige Befehle: `nightmode`, `nightmode disable`, `nightmode enable`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Nachtmodus
+Dashboard → Server auswählen → Sicherheit → Mehr → Nachtmodus
 
 ### Häufige Fehler
 

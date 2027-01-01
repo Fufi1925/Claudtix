@@ -118,3 +118,48 @@
   :global(.ct-user-dashboard) .sectionNav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   :global(.ct-user-dashboard) .sectionNav button { min-width:0; }
 }
+
+/* Bereiche als Reiter, rechts Auswahl und Discord-Vorschau. */
+:global(.ct-user-dashboard) .layout { grid-template-columns:minmax(0,1fr) 340px; gap:20px; }
+.editor { order:0; grid-template-columns:minmax(0,1fr); }
+.side { display:grid; gap:20px; min-width:0; order:1; }
+:global(.ct-user-dashboard) .sidebar { position:static; }
+.side .tree { max-height:320px; }
+:global(.ct-user-dashboard) .groups { grid-template-columns:minmax(0,1fr); }
+.group[hidden] { display:none; }
+:global(.ct-user-dashboard) .group { border:0; background:transparent; overflow:visible; }
+:global(.ct-user-dashboard) .groupHeading { display:block; padding:4px 4px 16px; }
+.groupHeading:hover { background:transparent; }
+:global(.ct-user-dashboard) .groupTitle { font-size:1.25rem; font-weight:600; letter-spacing:-.02em; }
+.groupSummary { margin-top:3px; }
+:global(.ct-user-dashboard) .groupBody { grid-template-columns:minmax(0,1fr); padding:0; gap:18px; }
+:global(.ct-user-dashboard) .section { border-radius:var(--user-radius); background:var(--user-card); padding:22px 24px; }
+:global(.ct-user-dashboard) .section h4 { font-size:1rem; }
+:global(.ct-user-dashboard) .sectionNav { display:flex; flex-wrap:wrap; width:max-content; max-width:100%; gap:3px; padding:4px; border:1px solid var(--user-line); border-radius:16px; background:var(--user-card); }
+:global(.ct-user-dashboard) .sectionNav button { border:0; border-radius:12px; padding:0 14px; color:var(--user-secondary); font-weight:500; }
+:global(.ct-user-dashboard) .sectionNav button:hover { color:var(--user-text); }
+:global(.ct-user-dashboard) .sectionNav button[aria-pressed="true"] { background:var(--user-selected) !important; color:var(--user-text) !important; }
+:global(.ct-user-dashboard) :is(.panelLink,.categoryLink)[aria-current] { background:var(--user-selected) !important; color:var(--user-text) !important; }
+:global(.ct-user-dashboard) .search input { border:0 !important; background:transparent !important; box-shadow:none !important; }
+.preview { min-width:0; }
+.preview > h3 { margin:0 4px 10px; font-size:.875rem; font-weight:500; color:var(--user-secondary); }
+.previewNote { padding:18px; border:1px solid var(--user-line); border-radius:var(--user-radius); background:var(--user-card); color:var(--user-secondary); font-size:.875rem; line-height:1.55; }
+/* Discords eigene Farben, unabhängig vom Design der Website. */
+.discord { display:grid; gap:10px; padding:20px; border-radius:20px; background:#313338; color:#dbdee1; font-size:.9375rem; line-height:1.45; overflow-wrap:anywhere; }
+.discord h4 { font-size:1.0625rem; font-weight:650; color:#fff; }
+.discord p { white-space:pre-wrap; max-height:15em; overflow:auto; }
+.discord img { max-height:180px; border-radius:10px; object-fit:contain; }
+.discordButton, .discordSelect { display:flex; align-items:center; justify-content:space-between; min-height:42px; padding:8px 14px; border-radius:9px; color:#fff; font-weight:550; }
+.discordSelect { background:#1e1f22; color:#b5bac1; }
+@media (max-width:1400px) { :global(.ct-user-dashboard) .layout { grid-template-columns:minmax(0,1fr) 290px; } }
+@media (max-width:1200px) {
+  :global(.ct-user-dashboard) .layout { grid-template-columns:minmax(0,1fr); }
+  .side { display:contents; }
+  :global(.ct-user-dashboard) .sidebar { order:-1; }
+  .preview { order:2; }
+}
+@media (max-width:640px) {
+  :global(.ct-user-dashboard) .sectionNav { display:flex; flex-wrap:nowrap; width:auto; overflow-x:auto; scrollbar-width:none; }
+  :global(.ct-user-dashboard) .sectionNav button { flex:none; }
+  :global(.ct-user-dashboard) .section { padding:18px; }
+}

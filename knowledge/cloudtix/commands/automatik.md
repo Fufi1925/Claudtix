@@ -25,7 +25,7 @@ Manage autoresponders in the server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Autoresponder ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Autoresponder ein.
 
 ### Bedienung
 
@@ -35,7 +35,7 @@ Unterbefehle: `autoresponder config`, `autoresponder create`, `autoresponder del
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 
@@ -75,7 +75,7 @@ List all autoresponders in the server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Autoresponder ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Autoresponder ein.
 
 ### Bedienung
 
@@ -83,7 +83,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 
@@ -125,7 +125,7 @@ Create a new autoresponder.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Autoresponder ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Autoresponder ein.
 
 ### Bedienung
 
@@ -134,7 +134,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 
@@ -178,7 +178,7 @@ Delete an existing autoresponder.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Autoresponder ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Autoresponder ein.
 
 ### Bedienung
 
@@ -186,7 +186,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 
@@ -230,7 +230,7 @@ Edit an existing autoresponder.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Autoresponder ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Autoresponder ein.
 
 ### Bedienung
 
@@ -239,7 +239,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Autoresponder
+Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Häufige Fehler
 
@@ -283,7 +283,7 @@ Configure automatic roles for joining members or bots.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -293,7 +293,7 @@ Unterbefehle: `autorole bots`, `autorole config`, `autorole humans`, `autorole r
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -335,7 +335,7 @@ Setup autoroles for bots
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -345,7 +345,7 @@ Unterbefehle: `autorole bots add`, `autorole bots remove`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -385,7 +385,7 @@ Add role to bot Autoroles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -393,7 +393,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Aut
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -437,7 +437,7 @@ Remove a role from bot Autoroles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -445,7 +445,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Aut
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -489,7 +489,7 @@ Shows the current autorole configuration
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -497,7 +497,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -539,7 +539,7 @@ Setup autoroles for human
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -549,7 +549,7 @@ Unterbefehle: `autorole humans add`, `autorole humans remove`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -589,7 +589,7 @@ Add role to list of human Autoroles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -597,7 +597,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Aut
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -641,7 +641,7 @@ Remove a role from human Autoroles.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -649,7 +649,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Aut
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -693,7 +693,7 @@ Clear autorole config in the Guild
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -703,7 +703,7 @@ Unterbefehle: `autorole reset all`, `autorole reset bots`, `autorole reset human
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -743,7 +743,7 @@ Clear all autorole configuration in the Guild
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -751,7 +751,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -793,7 +793,7 @@ Clear autorole configuration for bots
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -801,7 +801,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -843,7 +843,7 @@ Clear autorole configuration for humans
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Rollen → Auto-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Rolle ein.
 
 ### Bedienung
 
@@ -851,7 +851,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -894,7 +894,7 @@ Lists all subcommands of autoreact group.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Auto-Reaktion ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion ein.
 
 ### Bedienung
 
@@ -904,7 +904,7 @@ Unterbefehle: `react add`, `react list`, `react remove`, `react reset`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 
@@ -947,7 +947,7 @@ Adds a trigger and its emojis to the autoreact.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Auto-Reaktion ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion ein.
 
 ### Bedienung
 
@@ -956,7 +956,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 
@@ -1001,7 +1001,7 @@ Lists all the triggers and their emojis in the autoreact module.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Auto-Reaktion ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion ein.
 
 ### Bedienung
 
@@ -1009,7 +1009,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 
@@ -1052,7 +1052,7 @@ Removes a trigger and its emojis from the autoreact.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Auto-Reaktion ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion ein.
 
 ### Bedienung
 
@@ -1060,7 +1060,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten �
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 
@@ -1104,7 +1104,7 @@ Resets all the triggers and their emojis in the autoreact module.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Nachrichten → Auto-Reaktion ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion ein.
 
 ### Bedienung
 
@@ -1112,7 +1112,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Nachrichten → Auto-Reaktion
+Dashboard → Server auswählen → Community → Mehr → Auto-Reaktion
 
 ### Häufige Fehler
 

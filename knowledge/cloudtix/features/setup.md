@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Server → Einrichtung öffnen.
+1. Allgemein → Einrichtung öffnen.
 2. Sprache und Präfix wählen und übernehmen.
 
 ### Bedienung
@@ -34,7 +34,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Server → Einrichtung
+Dashboard → Server auswählen → Allgemein → Einrichtung
 
 ### Häufige Fehler
 
@@ -50,4 +50,4 @@ Dashboard → Server auswählen → Server → Einrichtung
 
 ### Beispiele
 
-- Server → Einrichtung öffnen.
+- Allgemein → Einrichtung öffnen.

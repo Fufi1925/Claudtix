@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Vorlagen → Vorlage hochladen öffnen.
+1. Allgemein → Mehr → Vorlage hochladen öffnen.
 2. Server einlesen.
 3. Inhalte, Name und Sichtbarkeit festlegen.
 4. Veröffentlichen.
@@ -36,7 +36,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Vorlagen → Vorlage hochladen
+Dashboard → Server auswählen → Allgemein → Mehr → Vorlage hochladen
 
 ### Häufige Fehler
 
@@ -52,4 +52,4 @@ Keine Angabe im Quellstand.
 
 ### Beispiele
 
-- Vorlagen → Vorlage hochladen öffnen.
+- Allgemein → Mehr → Vorlage hochladen öffnen.

@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Moderation → Notfall öffnen.
+1. Sicherheit → Mehr → Notfall öffnen.
 2. Unter „Berechtigte Konten“ festlegen, wer den Notfall auslösen darf.
 3. Im Ernstfall „Notfallmodus aktivieren“ und bestätigen.
 4. Danach die Rechte wiederherstellen.
@@ -40,7 +40,7 @@ Zugehörige Befehle: `emergency`, `emergency authorise`, `emergency authorise ad
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Moderation → Notfall
+Dashboard → Server auswählen → Sicherheit → Mehr → Notfall
 
 ### Häufige Fehler
 
@@ -58,7 +58,7 @@ Dashboard → Server auswählen → Moderation → Notfall
 
 ### Beispiele
 
-- Moderation → Notfall öffnen.
+- Sicherheit → Mehr → Notfall öffnen.
 
 ## Notfall: Notfall, Jail und mehr
 

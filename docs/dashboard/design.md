@@ -59,6 +59,20 @@ Unter [`/neue-homepage`](https://cloudtix.vercel.app/neue-homepage) steht ein we
 
 Zum Übernehmen bindet `app/page.tsx` die Komponente `HomepageSky` ein.
 
+## Serverseiten unter dem Himmel
+
+Alle Seiten eines Servers liegen unter einem Himmel: nachts dunkel mit Sternen, im hellen Design blau mit Wolken. Karten sind fast schwarz beziehungsweise weiß. Farbe steckt nur in Daten und Zuständen.
+
+- **Seitenleiste:** vier Bereiche mit den häufigsten Seiten, der Rest steht unter **Mehr**. Sie ist zu 16 % durchsichtig. **An** und **Aus** zeigen den gespeicherten Modulstatus. Zuordnung in `lib/workspace-navigation-areas.ts`; neue Gruppen ohne Zuordnung landen unter „Allgemein“.
+- **Suche:** am Rechner oben in der Leiste oder mit der Taste `/`, am Handy im Menü.
+- **Übersicht:** Begrüßung, offene Tickets, Kennzahlen und Aktivität. Cloudy landet auf dem Platz mit `data-cloudy-seat`. Der Bot erfasst Aktivität je Tag, Art und Befehl, nicht je Modul oder Uhrzeit. Solche Diagramme erst ergänzen, wenn es die Daten gibt.
+- **Tabs:** oben Titel, ein Satz und Speichern, darunter die Unterbereiche, dann ruhige Gruppen. Links steht, was eine Einstellung tut, rechts stellst du sie ein.
+- **Tickets:** immer ein Bereich offen, Eingaben bleiben beim Wechsel erhalten. Rechts siehst du das Panel wie in Discord.
+- **Botstatus:** Ein Hinweis über den Tabs erscheint nur, wenn der Bot nicht oder langsam erreichbar ist. Status und Server-ID stehen unten auf der Übersicht.
+- **Dateien:** `components/dashboard/workspace-sky.css`, Bilder in `public/images/workspace-sky/` (dieselben Fotos wie auf der neuen Homepage mit Himmel). Studio-Server, Admin-Bereich und Website bleiben unberührt.
+
+Der Stand davor ist Commit `605d5772`. Nach Änderungen `node tools/check_user_dashboard.cjs` und `node tools/check_user_sidebar.cjs` ausführen.
+
 ## Serverauswahl
 
 `/dashboard/guilds` begrüßt dich passend zur Uhrzeit deines Geräts.

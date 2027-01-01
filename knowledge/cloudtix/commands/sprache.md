@@ -24,7 +24,7 @@ Reset join-to-create settings.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Temporäre Sprachkanäle ein.
 
 ### Bedienung
 
@@ -32,7 +32,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle
+Dashboard → Server auswählen → Support & Team → Mehr → Temporäre Sprachkanäle
 
 ### Häufige Fehler
 
@@ -72,7 +72,7 @@ Configure the join-to-create voice channel.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Temporäre Sprachkanäle ein.
 
 ### Bedienung
 
@@ -80,7 +80,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Temporäre Sprachkanäle
+Dashboard → Server auswählen → Support & Team → Mehr → Temporäre Sprachkanäle
 
 ### Häufige Fehler
 
@@ -120,7 +120,7 @@ Voice role setup
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle ein.
 
 ### Bedienung
 
@@ -130,7 +130,7 @@ Unterbefehle: `vcrole add`, `vcrole config`, `vcrole remove`, `vcrole toggle`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 
@@ -170,7 +170,7 @@ Add a role that voice members receive
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle ein.
 
 ### Bedienung
 
@@ -178,7 +178,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 
@@ -221,7 +221,7 @@ Show the setup
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle ein.
 
 ### Bedienung
 
@@ -229,7 +229,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 
@@ -270,7 +270,7 @@ Remove a voice role
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle ein.
 
 ### Bedienung
 
@@ -278,7 +278,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 
@@ -320,7 +320,7 @@ Switch voice roles on or off
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle ein.
 
 ### Bedienung
 
@@ -328,7 +328,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Sprach-Rolle
+Dashboard → Server auswählen → Support & Team → Mehr → Sprach-Rolle
 
 ### Häufige Fehler
 

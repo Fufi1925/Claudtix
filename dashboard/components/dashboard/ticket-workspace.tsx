@@ -8,8 +8,8 @@ import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { DateTimePicker } from "./date-time-picker";
 import { MessageColorPicker } from "./design-color-picker";
-import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
+import { TicketPanelPreview } from "./ticket-panel-preview";
 import { DashboardPrimaryAction, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -163,7 +163,7 @@ function Section({ title, hint, children, columns = false }: any) {
     </section>
   );
 }
-function Navigation({ items, onChange }: any) {
+function Navigation({ items, value, onChange }: any) {
   return (
     <nav
       aria-label="Ticket-Einstellungen"
@@ -173,6 +173,7 @@ function Navigation({ items, onChange }: any) {
         <button
           key={id}
           type="button"
+          aria-pressed={value === id}
           onClick={() => onChange(id)}
         >
           {label}
@@ -505,22 +506,9 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     [newChannel, setNewChannel] = useState(""),
     [copyFrom, setCopyFrom] = useState(""),
     [serverDraft, setServerDraft] = useState<any>(null);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({ general: true });
+  const [section, setSection] = useState("general");
   const actionPending = useRef(false);
-  const [requestedSection, setRequestedSection] = useState<string | null>(null);
   const selectedPanelId = draft?.panel_id;
-  const selectedCategoryId = category?.category_id;
-  const jump = (id: string) => { setExpanded(current => ({ ...current, [id]: true })); setRequestedSection(id); };
-  useEffect(() => {
-    if (!requestedSection || !selectedPanelId) return;
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(`ticket-settings-${requestedSection}`)?.scrollIntoView({
-        block: "start", behavior: window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches ? "auto" : "smooth",
-      });
-      setRequestedSection(null);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [requestedSection, selectedPanelId, selectedCategoryId]);
   const load = useCallback(async () => {
     try {
       const result = await api.getTicketPanels(guildId);
@@ -621,22 +609,20 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     action();
     return true;
   };
-  const openPanel = (panel: any, section?: string, selectedCategory: any = null) =>
+  const openPanel = (panel: any, target?: string, selectedCategory: any = null) =>
     safeNavigate(() => {
       setDraft(structuredClone(panel));
       setBase(structuredClone(panel));
       setCategory(structuredClone(selectedCategory));
       setCategoryBase(structuredClone(selectedCategory));
-      if (section) jump(section);
-      else setExpanded(current => ({ ...current, general: true }));
+      setSection(target || "general");
       setServerDraft(data.server);
     });
-  const openCategory = (selected: any, section?: string) =>
+  const openCategory = (selected: any, target?: string) =>
     safeNavigate(() => {
       setCategory(structuredClone(selected));
       setCategoryBase(structuredClone(selected));
-      if (section) jump(section);
-      else setExpanded(current => ({ ...current, general: true }));
+      setSection(target || "general");
     });
   const run = async (action: () => Promise<any>) => {
     if (actionPending.current) return null;
@@ -743,7 +729,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
         );
         setCategory(c);
         setCategoryBase(structuredClone(c));
-        setExpanded(current => ({ ...current, general: true }));
+        setSection("general");
       }
       setDialog(null);
       setNewName("");
@@ -846,12 +832,14 @@ export function TicketPanels({ guildId }: { guildId: string }) {
             <span><strong>{data.panels.reduce((total: number, panel: any) => total + panel.categories.length, 0)}</strong> · <span>Kategorien</span></span>
             <span><strong>{data.open_tickets}</strong> · <span>Offene Tickets</span></span>
           </div>
-          <button className={BUTTON} onClick={() => safeNavigate(() => setDialog("panel"))}><Plus size={16} />Neues Panel</button>
         </div>
         <div className={styles.layout}>
-          <TicketWorkspaceNavigation panels={data.panels} selectedPanel={draft?.panel_id} selectedCategory={category?.category_id}
-            disabled={busy} onSelect={(panel, selected) => openPanel(panel, undefined, selected)}
-            onCreate={() => safeNavigate(() => setDialog("panel"))} />
+          <div className={styles.side}>
+            <TicketWorkspaceNavigation panels={data.panels} selectedPanel={draft?.panel_id} selectedCategory={category?.category_id}
+              disabled={busy} onSelect={(panel, selected) => openPanel(panel, undefined, selected)}
+              onCreate={() => safeNavigate(() => setDialog("panel"))} />
+            {draft && !category && <TicketPanelPreview panel={draft} />}
+          </div>
           <div className={styles.editor}>
             {!draft ? (
               <section className={styles.empty}>
@@ -884,7 +872,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       <p className="mb-1 text-xs text-slate-400">{category ? "Kategorie bearbeiten" : "Panel bearbeiten"}</p>
                       <h2 data-no-translate className="break-words text-lg font-semibold text-white">{category?.name || draft.name}</h2>
                     </div>
-                    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} feedback={saveFeedback} keepInline fallbackOnly={false} className={`${BUTTON} ct-user-action`} />
+                    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} feedback={saveFeedback} />
                     <button
                       disabled={busy}
                       className={`${BUTTON} text-rose-300`}
@@ -977,13 +965,8 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                   </div>
                   {!category && !draft.categories.length && <p className="mt-3 text-xs text-amber-300">Erstelle mindestens eine Kategorie, bevor du das Panel sendest.</p>}
                 </section>
-                <div className={styles.toolbar}>
-                  <p>Alle Einstellungen an einem Ort. Öffne die Bereiche, die du brauchst.</p>
-                  <button type="button" onClick={() => setExpanded(Object.fromEntries((category ? categoryTabs : tabs).map(([id]) => [id, true])))}>Alle öffnen</button>
-                  <button type="button" onClick={() => setExpanded({})}>Alle schließen</button>
-                </div>
-                <Navigation items={category ? categoryTabs : tabs} onChange={jump} />
-                <TicketSectionContext.Provider value={{ expanded, toggle: id => setExpanded(current => ({ ...current, [id]: !current[id] })) }}>
+                <Navigation items={category ? categoryTabs : tabs} value={section} onChange={setSection} />
+                <TicketSectionContext.Provider value={section}>
                   <fieldset disabled={busy} className={styles.groups}>
                     <TicketSettingsGroup id="general" title="Basis und Rechte" summary={category ? "Kategorie, Teamrollen und Berechtigungen" : "Zugriff, Ticketlimits und Teamrollen"}>
                       <Section columns

@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Roblox & RP → Roblox-Nicknames öffnen und einschalten.
+1. Support & Team → Mehr → Roblox-Nicknames öffnen und einschalten.
 2. Kanal wählen.
 3. „Speichern & Panel aktualisieren“.
 
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Roblox & RP → Roblox-Nicknames
+Dashboard → Server auswählen → Support & Team → Mehr → Roblox-Nicknames
 
 ### Häufige Fehler
 
@@ -59,7 +59,7 @@ Dashboard → Server auswählen → Roblox & RP → Roblox-Nicknames
 
 ### Beispiele
 
-- Roblox & RP → Roblox-Nicknames öffnen und einschalten.
+- Support & Team → Mehr → Roblox-Nicknames öffnen und einschalten.
 
 ## Roblox-Nicknames: Roblox-Nicknames
 

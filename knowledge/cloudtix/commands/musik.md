@@ -24,7 +24,7 @@ Toggles autoplay mode.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -32,7 +32,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -72,7 +72,7 @@ Clears the queue.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -80,7 +80,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -121,7 +121,7 @@ Disconnects the bot from the voice channel.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -129,7 +129,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -170,7 +170,7 @@ Joins the voice channel.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -178,7 +178,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -218,7 +218,7 @@ Toggles loop mode.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -226,7 +226,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -267,7 +267,7 @@ Shows the info about current playing song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -275,7 +275,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -315,7 +315,7 @@ Pauses the current song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -323,7 +323,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -364,7 +364,7 @@ Plays a song or playlist.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -372,7 +372,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -412,7 +412,7 @@ Shows the current queue.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -420,7 +420,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -460,7 +460,7 @@ Replays the current song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -468,7 +468,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -508,7 +508,7 @@ Resumes the paused song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -516,7 +516,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -556,7 +556,7 @@ Searches music from multiple platforms.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -564,7 +564,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -606,7 +606,7 @@ Seeks to a specific percentage of the song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -614,7 +614,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -656,7 +656,7 @@ Shuffles the queue.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -664,7 +664,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -704,7 +704,7 @@ Skips the current song.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -712,7 +712,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -752,7 +752,7 @@ Stops the current song and clears the queue.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -760,7 +760,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 
@@ -801,7 +801,7 @@ Sets the volume of the player.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik → Musik ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Support & Team → Musik ein.
 
 ### Bedienung
 
@@ -809,7 +809,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Voice & Musik 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Musik
+Dashboard → Server auswählen → Support & Team → Musik
 
 ### Häufige Fehler
 

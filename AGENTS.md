@@ -218,6 +218,19 @@ Beispiel:
 - Gestaltung und Quellenangabe für unslop (CC BY 4.0) stehen in
   `docs/dashboard/design.md`.
 
+# Serverseiten unter dem Himmel
+
+- Auf Nutzerwunsch nach freigegebenem Bild umgebaut. Regeln und Dateien stehen in
+  `docs/dashboard/design.md` unter „Serverseiten unter dem Himmel“, der Stand
+  davor ist Commit `605d5772`.
+- Gestaltung nur in `workspace-sky.css` unter `.ct-sky-workspace`. Ein Himmel je
+  Seite, Karten bleiben neutral, Farbe nur für Daten und Zustände. Die
+  Seitenleiste bleibt zu 16 % durchsichtig.
+- Diagramme zeigen nur erfasste Werte. Cloudy gibt es nur einmal: Er landet auf
+  `data-cloudy-seat`, keine zweite Figur daneben setzen.
+- Nach Änderungen `node tools/check_user_dashboard.cjs` und
+  `node tools/check_user_sidebar.cjs` ausführen.
+
 # Admin-Dashboard
 
 - Auf Nutzerwunsch vollständig neu gebaut. Der Stand davor ist Commit

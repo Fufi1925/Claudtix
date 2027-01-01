@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Community → Booster öffnen.
+1. Community → Mehr → Booster öffnen.
 2. Kanal und Nachricht festlegen.
 3. Optional Belohnungs-Rollen wählen und speichern.
 4. Mit „Vorschau senden“ prüfen.
@@ -39,7 +39,7 @@ Zugehörige Befehle: `boost`, `boost autodel`, `boost channel`, `boost channel a
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Booster
+Dashboard → Server auswählen → Community → Mehr → Booster
 
 ### Häufige Fehler
 
@@ -59,4 +59,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Community → Booster öffnen.
+- Community → Mehr → Booster öffnen.

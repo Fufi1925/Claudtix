@@ -169,7 +169,7 @@ Shows all the greet commands.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -179,7 +179,7 @@ Unterbefehle: `greet autodelete`, `greet channel`, `greet config`, `greet edit`,
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -220,7 +220,7 @@ Sets the auto-delete duration for the welcome message.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -228,7 +228,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -272,7 +272,7 @@ Sets the channel where welcome messages will be sent.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -280,7 +280,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -322,7 +322,7 @@ Shows the current welcome configuration.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -330,7 +330,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -372,7 +372,7 @@ Edits the current welcome message settings for the server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -380,7 +380,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -423,7 +423,7 @@ Resets and deletes the current welcome configuration for the server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -431,7 +431,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -473,7 +473,7 @@ Configures a welcome message for new members joining the server.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -481,7 +481,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -523,7 +523,7 @@ Sends a test welcome message to preview the setup.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Begrüßung ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Begrüßung ein.
 
 ### Bedienung
 
@@ -531,7 +531,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Begrüßung
+Dashboard → Server auswählen → Community → Begrüßung
 
 ### Häufige Fehler
 
@@ -573,7 +573,7 @@ Private Willkommensnachricht.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Beitritts-DM ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Beitritts-DM ein.
 
 ### Bedienung
 
@@ -583,7 +583,7 @@ Unterbefehle: `joindm message`, `joindm off`, `joindm on`, `joindm test`
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 
@@ -624,7 +624,7 @@ Text festlegen.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Beitritts-DM ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Beitritts-DM ein.
 
 ### Bedienung
 
@@ -632,7 +632,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder →
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 
@@ -675,7 +675,7 @@ Join-DM ausschalten.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Beitritts-DM ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Beitritts-DM ein.
 
 ### Bedienung
 
@@ -683,7 +683,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 
@@ -724,7 +724,7 @@ Join-DM einschalten.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Beitritts-DM ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Beitritts-DM ein.
 
 ### Bedienung
 
@@ -732,7 +732,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 
@@ -772,7 +772,7 @@ Sich selbst die DM schicken.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Mitglieder → Beitritts-DM ein.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Beitritts-DM ein.
 
 ### Bedienung
 
@@ -780,7 +780,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Mitglieder → Beitritts-DM
+Dashboard → Server auswählen → Community → Mehr → Beitritts-DM
 
 ### Häufige Fehler
 

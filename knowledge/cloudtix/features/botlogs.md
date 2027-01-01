@@ -25,7 +25,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Statistik & Logs → Bot-Logs öffnen.
+1. Allgemein → Mehr → Bot-Logs öffnen.
 
 ### Bedienung
 
@@ -33,7 +33,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Bot-Logs
+Dashboard → Server auswählen → Allgemein → Mehr → Bot-Logs
 
 ### Häufige Fehler
 
@@ -49,4 +49,4 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Statistik & Logs → Bot-Logs öffnen.
+- Allgemein → Mehr → Bot-Logs öffnen.

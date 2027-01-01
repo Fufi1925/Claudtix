@@ -24,7 +24,7 @@ Für die Ansicht reicht der Zugriff auf das Dashboard.
 
 ### Einrichtung
 
-1. Voice & Musik → Voice Stats öffnen.
+1. Support & Team → Mehr → Voice Stats öffnen.
 2. Den Bereich einschalten.
 3. Zeitraum wählen und Auswertung ansehen.
 
@@ -34,7 +34,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Voice & Musik → Voice Stats
+Dashboard → Server auswählen → Support & Team → Mehr → Voice Stats
 
 ### Häufige Fehler
 
@@ -52,4 +52,4 @@ Dashboard → Server auswählen → Voice & Musik → Voice Stats
 
 ### Beispiele
 
-- Voice & Musik → Voice Stats öffnen.
+- Support & Team → Mehr → Voice Stats öffnen.

@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Roblox & RP → RP-Assistent öffnen.
+1. Support & Team → Mehr → RP-Assistent öffnen.
 2. Quellen verbinden.
 3. Teamrollen und einen privaten Fragekanal wählen.
 4. Eine Testprobe auswerten und einschalten.
@@ -40,7 +40,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Roblox & RP → RP-Assistent
+Dashboard → Server auswählen → Support & Team → Mehr → RP-Assistent
 
 ### Häufige Fehler
 
@@ -58,7 +58,7 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Roblox & RP → RP-Assistent öffnen.
+- Support & Team → Mehr → RP-Assistent öffnen.
 
 ## RP-Assistent: RP-Assistent
 

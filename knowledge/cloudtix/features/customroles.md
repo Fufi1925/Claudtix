@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Rollen → Eigene Rollen öffnen.
+1. Community → Mehr → Eigene Rollen öffnen.
 2. Befehlsname und Rolle wählen und „Anlegen“.
 3. Unter „Wer darf das benutzen?“ die berechtigte Rolle festlegen.
 
@@ -39,7 +39,7 @@ Zugehörige Befehle: `setup`, `setup create`, `setup delete`, `setup list`, `set
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Eigene Rollen
+Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Häufige Fehler
 
@@ -59,4 +59,4 @@ Dashboard → Server auswählen → Rollen → Eigene Rollen
 
 ### Beispiele
 
-- Rollen → Eigene Rollen öffnen.
+- Community → Mehr → Eigene Rollen öffnen.

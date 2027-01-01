@@ -31,7 +31,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Team → Teamliste öffnen und einen Kanal wählen.
+1. Support & Team → Mehr → Teamliste öffnen und einen Kanal wählen.
 2. Rollen den Ebenen zuordnen.
 3. Speichern und „Liste veröffentlichen“.
 
@@ -41,7 +41,7 @@ Die Bedienung erfolgt im Dashboard.
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Team → Teamliste
+Dashboard → Server auswählen → Support & Team → Mehr → Teamliste
 
 ### Häufige Fehler
 
@@ -60,7 +60,7 @@ Dashboard → Server auswählen → Team → Teamliste
 
 ### Beispiele
 
-- Team → Teamliste öffnen und einen Kanal wählen.
+- Support & Team → Mehr → Teamliste öffnen und einen Kanal wählen.
 
 ## Teamliste: Teamliste
 

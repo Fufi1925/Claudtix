@@ -28,7 +28,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Rollen → Auto-Rolle öffnen.
+1. Community → Mehr → Auto-Rolle öffnen.
 2. Rollen für Mitglieder und bei Bedarf für Bots auswählen.
 3. Speichern.
 
@@ -38,7 +38,7 @@ Zugehörige Befehle: `autorole`, `autorole bots`, `autorole bots add`, `autorole
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Rollen → Auto-Rolle
+Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 
 ### Häufige Fehler
 
@@ -58,7 +58,7 @@ Dashboard → Server auswählen → Rollen → Auto-Rolle
 
 ### Beispiele
 
-- Rollen → Auto-Rolle öffnen.
+- Community → Mehr → Auto-Rolle öffnen.
 
 ## Auto-Rolle: Felder und Grenzwerte
 

@@ -29,7 +29,7 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 
 ### Einrichtung
 
-1. Statistik & Logs → Einladungs-Log öffnen.
+1. Allgemein → Mehr → Einladungs-Log öffnen.
 2. Kanal wählen und speichern.
 
 ### Bedienung
@@ -38,7 +38,7 @@ Zugehörige Befehle: `addinvites`, `invitelogging`, `invites`, `invitesleaderboa
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Statistik & Logs → Einladungs-Log
+Dashboard → Server auswählen → Allgemein → Mehr → Einladungs-Log
 
 ### Häufige Fehler
 
@@ -58,7 +58,7 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 
 ### Beispiele
 
-- Statistik & Logs → Einladungs-Log öffnen.
+- Allgemein → Mehr → Einladungs-Log öffnen.
 
 ## Einladungs-Log: Felder und Grenzwerte
 
