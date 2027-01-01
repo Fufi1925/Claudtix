@@ -47,6 +47,22 @@ const count = (text: string) => Array.from(text).length;
 const limitText = (text: string, limit: number) =>
   Array.from(text).slice(0, limit).join("");
 
+async function uploadDesignImage(guildId: string, field: "avatar" | "banner", image: string) {
+  const comma = image.indexOf(",");
+  const type = image.slice(5, image.indexOf(";"));
+  const encoded = image.slice(comma + 1);
+  const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+  const size = encoded.length / 4 * 3 - padding;
+  const upload_id = crypto.randomUUID();
+  const chunkSize = 3 * 1024 * 1024; // Base64 characters: 2.25 MiB of image data.
+  for (let offset = 0, index = 0; offset < encoded.length; offset += chunkSize, index++) {
+    await api.designImageChunk(guildId, {
+      upload_id, field, type, size, index, chunk: encoded.slice(offset, offset + chunkSize),
+    });
+  }
+  return { upload_id };
+}
+
 function ImageField({
   title,
   value,
@@ -253,6 +269,14 @@ export function DesignPanel({ guildId }: { guildId: string }) {
     setBusy(scope === "logo" ? `logo-${logoId}` : scope);
     const request = revision.current;
     try {
+      if (data.limits.image_bytes > 8 * 1024 * 1024) {
+        for (const field of ["avatar", "banner"] as const) {
+          if (typeof payload[field] === "string" && (payload[field] as string).startsWith("data:")) {
+            payload[field] = await uploadDesignImage(guildId, field, payload[field] as string);
+            if (revision.current !== request) return;
+          }
+        }
+      }
       const response: GuildDesign = await api.designSave(guildId, payload);
       if (revision.current !== request) return;
       if (scope === "all") loadDraft(response);

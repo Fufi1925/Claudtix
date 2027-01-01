@@ -2,6 +2,10 @@
 
 # Design & Sprache
 
+## Serverprofil des Bots
+
+Unter **Design** lassen sich Logo und Banner als PNG, JPEG, GIF oder WebP auswählen. Für die Discord-ID `1033826242270609449` beträgt die Grenze 50 MB je Bild, für andere Konten 8 MB. Discord prüft das Bild beim Speichern zusätzlich und kann es ablehnen.
+
 ## Gestaltung
 
 Das Dashboard wirkt ruhig, präzise und freundlich: Graphitflächen, dezente Linien und klare Abstände. Schrift ist Geist, Zahlen stehen in Geist Mono.

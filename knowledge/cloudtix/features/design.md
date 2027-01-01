@@ -4,6 +4,8 @@
 
 ## Bot-Design
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Passe Namen, Logo, Banner und Profiltext des Bots für diesen Server an.

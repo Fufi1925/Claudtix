@@ -2041,6 +2041,11 @@ export const api = {
 
   // ── Design: wie der Bot auf diesem Server aussieht ───────────────
   design: (guildId: string) => request<any>(`/design/${guildId}`),
+  designImageChunk: (guildId: string, data: unknown) =>
+    request<{ complete: boolean }>(`/design/${guildId}/image-chunk`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   designSave: (guildId: string, data: any) =>
     request<any>(`/design/${guildId}`, {
       method: "POST",
