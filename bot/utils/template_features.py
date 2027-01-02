@@ -118,8 +118,17 @@ def prepare_row(key, table, row, *, premium):
         if not premium:
             for kind in server_stats_store.PREMIUM_KINDS:
                 row[f"{kind}_enabled"] = 0
-    if table == "server_stats_custom" and not premium:
-        raise ValueError("Eigene Rollen-Zähler benötigen Premium auf dem Zielserver.")
+    if table == "server_stats_custom":
+        from utils import server_stats_store
+
+        row["channel_id"] = None
+        if row.get("source", "members") in server_stats_store.PREMIUM_SOURCES and not premium:
+            raise ValueError("Online-Statistiken benötigen Premium auf dem Zielserver.")
+        # Without its role a statistic would suddenly count everybody.
+        if row.get("role_id") is None or row["role_id"] and "filters" in row and not server_stats_store.read_filters(row["filters"])["roles"]:
+            raise ValueError("Die gezählte Rolle einer Statistik gibt es auf diesem Server nicht.")
+    if table == "server_stats_styles" and not premium:
+        raise ValueError("Eigene Zählertexte benötigen Premium auf dem Zielserver.")
     if table == "support_queue" and not premium:
         row["show_banner"] = 1
     if table == "support_queue":
@@ -241,7 +250,7 @@ async def write_row(db, table, row, identities, *, premium):
             if count >= MAX_CATEGORIES:
                 raise ValueError("Das Limit für Bewerbungskategorien ist erreicht.")
     if table == "server_stats_custom":
-        from utils.server_stats_store import MAX_CUSTOM_COUNTERS
+        from utils.server_stats_store import FREE_CUSTOM_COUNTERS, MAX_CUSTOM_COUNTERS
 
         count = (
             await (
@@ -257,8 +266,8 @@ async def write_row(db, table, row, identities, *, premium):
                 (row["guild_id"], row["id"]),
             )
         ).fetchone()
-        if not existing and count >= MAX_CUSTOM_COUNTERS:
-            raise ValueError("Das Limit für eigene Rollen-Zähler ist erreicht.")
+        if not existing and count >= (MAX_CUSTOM_COUNTERS if premium else FREE_CUSTOM_COUNTERS):
+            raise ValueError("Das Limit für eigene Statistiken ist erreicht.")
     if table == "custom_commands":
         from utils.custom_commands import (
             FREE_MAX_COMMANDS,
@@ -307,6 +316,10 @@ async def refresh_runtime(bot, guild_id, keys):
         cog = bot.get_cog("StickyMessageListener")
         if cog and hasattr(cog, "refresh"):
             await cog.refresh(guild_id)
+    if "server-stats" in keys:
+        cog, guild = bot.get_cog("ServerStats"), bot.get_guild(guild_id)
+        if cog and guild:
+            cog.schedule(guild)
     if "custom-commands" in keys:
         cog = bot.get_cog("CustomCommandsService")
         if cog:

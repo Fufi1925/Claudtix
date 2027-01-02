@@ -450,7 +450,7 @@ class Outage(Base):
         self.assertFalse(engine.provider_state()["available"])
 
     async def test_invalid_output_is_retried(self):
-        self.model("kein json", answer())
+        self.model("kein json", answer("Öffne **Sicherheit → AutoMod**."))
         self.assertEqual((await engine.respond("Automod prüft keine Emojis")).action, "answer")
 
     async def test_storage_failure_during_a_message_does_not_crash(self):

@@ -8,6 +8,8 @@ on:
       - bot/database/resilience.py
       - bot/database/store.py
       - bot/utils/server_stats_store.py
+      - bot/utils/server_stats_service.py
+      - bot/utils/ai_server_stats.py
       - bot/utils/message_style.py
       - bot/utils/bot_duties.py
       - bot/utils/bot_bridge.py

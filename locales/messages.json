@@ -6327,5 +6327,11 @@
 ["{0} Mitglieder tragen **{1}** nicht mehr im Status. {2} ist weg.", "{0} members no longer have **{1}** in their status. {2} is gone.", "{0} Mitglieder tragen **{1}** nicht mehr im Status. {2} ist weg."],
 ["CloudTIX · Vanity im Status", "CloudTIX · Vanity in the status", "CloudTIX · Vanity im Status"],
 ["CloudTIX · Vanity nicht mehr im Status", "CloudTIX · Vanity no longer in the status", "CloudTIX · Vanity nicht mehr im Status"],
-["CloudTIX: Sprachrollen wurden entfernt", "CloudTIX: Voice channel roles were removed", "CloudTIX: Sprachrollen wurden entfernt"]
+["CloudTIX: Sprachrollen wurden entfernt", "CloudTIX: Voice channel roles were removed", "CloudTIX: Sprachrollen wurden entfernt"],
+["CloudTIX: Kanal zurückgegeben", "CloudTIX: channel handed back", "CloudTIX: Kanal zurückgegeben"],
+["CloudTIX: Kategorie für Statistiken", "CloudTIX: category for statistics", "CloudTIX: Kategorie für Statistiken"],
+["CloudTIX: Reihenfolge der Statistiken geändert", "CloudTIX: order of the statistics changed", "CloudTIX: Reihenfolge der Statistiken geändert"],
+["CloudTIX: Statistik ausgeschaltet", "CloudTIX: statistic switched off", "CloudTIX: Statistik ausgeschaltet"],
+["CloudTIX: Statistikkanal angelegt", "CloudTIX: statistic channel created", "CloudTIX: Statistikkanal angelegt"],
+["Bot benötigt Kanalzugriff, Verbinden und Kanäle verwalten.", "The bot needs channel access, Connect and Manage Channels.", "Bot benötigt Kanalzugriff, Verbinden und Kanäle verwalten."]
 ]

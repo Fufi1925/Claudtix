@@ -6,16 +6,49 @@ Funktionen, die deinen Server lebendig machen.
 
 ## Server-Statistiken
 
-Sprachkanäle zeigen Mitglieder, Online-Zahlen und mehr als Namen.
+Gesperrte Sprachkanäle zeigen Zahlen deines Servers als Namen, zum Beispiel `👤 Nutzer: 428`.
 
-- **Kategorie:** Wähle unter **Server Stats** eine vorhandene Discord-Kategorie und speichere. Neue Zähler entstehen dort, vorhandene ziehen einmalig um. Je Kategorie erlaubt Discord 50 Kanäle.
-- Neue Zähler in einer privaten Kategorie sehen nur Mitglieder, die auch die Kategorie sehen. Umgezogene Kanäle behalten ihre Sichtbarkeit.
-- **Eigener Text und Emoji** sowie **eigene Rollen-Zähler** (bis zu 20) benötigen Premium.
-- Kanalnamen können nur normale Emojis zeigen, keine Discord-Custom-Emojis.
-- Discord erlaubt nur wenige Umbenennungen. Neue Zahlen erscheinen deshalb manchmal verzögert.
-- Du kannst die Kanäle frei verschieben. Der Bot ändert nur den Namen.
+1. **Dashboard → Server-Statistiken** öffnen und Zahlen wählen.
+2. Ort wählen: neue Kategorie, vorhandene Kategorie oder ohne.
+3. **Statistiken anlegen**. Die Kanäle stehen sofort in Discord.
 
-Der Bot braucht **Kanäle verwalten** und **Verbinden**.
+Weitere Zahlen kommen mit einem Tipp dazu. Der Schalter in der Zeile entfernt den Kanal wieder.
+
+### Eigene Statistiken
+
+Zähle Mitglieder mit einer Rolle, alle im Sprachkanal, Neue der letzten 24 Stunden, Emojis oder Sticker.
+
+| | Kostenlos | Premium |
+|---|---|---|
+| Eigene Statistiken | 3 | 13 |
+| Mitglieder, Bots, Boosts | ja | ja |
+| Online, Rollen, Kanäle | nein | ja |
+| Eigener Name für fertige Statistiken | nein | ja |
+
+- **Filter:** mehrere Rollen, ausgenommene Rollen, nur Menschen, nur Bots oder beide.
+- **Platzhalter im Namen:** `{count}`, `{percent}`, `{total}` und `{server}`. Ohne Platzhalter steht die Zahl am Ende.
+- **Vorhandener Kanal:** Statt eines neuen kannst du einen leeren Sprachkanal nutzen. Niemand kann ihm dann beitreten. Löschst du die Statistik, bekommt er Namen und Rechte zurück.
+- **Premium endet:** Nichts wird gelöscht. Die ersten drei in deiner Reihenfolge laufen weiter, die übrigen zeigen einen Strich, bis wieder ein Platz frei ist.
+
+### Erweiterte Einstellungen
+
+| Einstellung | Wirkung |
+|---|---|
+| **Kategorie** | Alle Statistikkanäle ziehen beim Speichern einmal um. Je Kategorie erlaubt Discord 50 Kanäle. |
+| **Aktualisieren** | So schnell wie möglich oder in festen Abständen. Discord erlaubt je Kanal zwei neue Namen in zehn Minuten. |
+| **Zahlenformat** | `12345`, `12.345` oder `12,3 Tsd.` |
+| **Wenn jemand einen Kanal löscht** | Neu anlegen oder die Statistik ausschalten |
+| **Kanäle selbst reparieren** | Stellt Zugriff und Beitrittssperre nach geänderten Rechten wieder her |
+| **Reihenfolge in Discord übernehmen** | Beim Sortieren im Dashboard ziehen die Kanäle mit |
+
+### Wenn etwas nicht stimmt
+
+- **Strich statt Zahl:** Die Statistik pausiert. Der Grund steht in der Zeile.
+- **Alte Zahl:** Die Zeile nennt, wann die neue folgt.
+- **Kanal gesperrt:** Der Bot braucht **Kanäle verwalten** und **Verbinden**, für die Beitrittssperre auch **Mitglieder verschieben**. Danach **Jetzt prüfen** drücken.
+- Kanalnamen zeigen nur normale Emojis, keine Custom-Emojis.
+
+Regeln und Grenzen stehen nur in `bot/utils/server_stats_service.py`. Dashboard, KI-Verbindung und Hintergrunddienst verwenden dieselben Funktionen.
 
 ## Partnerschaften
 

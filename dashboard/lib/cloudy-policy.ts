@@ -50,6 +50,7 @@ const WRITES: ReadonlyArray<{
   { method: "PATCH", path: new RegExp(`^/automod/${ID}$`), module: () => "automod" },
   { method: "PATCH", path: new RegExp(`^/leveling/${ID}$`), module: () => "leveling" },
   { method: "PATCH", path: new RegExp(`^/verify/${ID}$`), module: () => "verification" },
+  { method: "PATCH", path: new RegExp(`^/server-stats/${ID}$`), module: () => "server-stats" },
   { method: "PATCH", path: new RegExp(`^/guilds/${ID}/(welcome|autorole)$`), module: (match) => match[2] },
   { method: "POST", path: new RegExp(`^/guilds/${ID}/prefix$`), module: () => "prefix" },
 ];
@@ -104,6 +105,8 @@ export function cloudyWriteTarget(value: unknown): CloudyWriteTarget | null {
       if (!rule || !validCloudyValue(rule, next as CloudyChangeValue)) return null;
       // Switching something off stops it for the whole server.
       if (field === "enabled" && next !== true) harmless = false;
+      // A statistic that is switched off takes its Discord channel with it.
+      if (moduleKey === "server-stats" && next !== true) harmless = false;
       if (rule.kind === "role" || rule.kind === "roles") harmless = false;
     }
     return { guildId: match[1], module: moduleKey, fields: fields.map(([key]) => key), harmless };

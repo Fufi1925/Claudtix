@@ -1,107 +1,290 @@
-"""Sprachkanäle mit aktuellen Mitgliederzahlen.
+"""Keeps the statistic channels up to date.
 
-Aktualisiert ereignisgesteuert, aber gebündelt: Bei einem Raid sollen nicht
-hundert Kanaländerungen in derselben Sekunde an Discord gehen. Ein
-zehnminütiger Abgleich korrigiert verpasste Gateway-Ereignisse und erstellt
-versehentlich gelöschte aktivierte Kanäle neu.
+An event only marks its server, and only if the server counts what changed. One
+task per server collects these marks, so a raid does not become a hundred
+requests. Discord allows two renames per channel in ten minutes; the task waits
+for the next free moment and then writes the latest number. A check every ten
+minutes catches missed events and ended Premium.
+
+The rules are in utils/server_stats_service.py.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections import OrderedDict
 import time
 
 import discord
 from discord.ext import commands, tasks
 
 from core import Cog, universitybot
-from utils import command_stats
+from utils import server_stats_service as service
 from utils import server_stats_store as store
 from utils.runtime_faults import Faults
 
+COLLECT = 15          # seconds in which changes of one server are collected
+BUSY = 60             # the same for presence and voice, which change all the time
+LONGEST_PAUSE = 7200  # upper end of the growing pause for a channel Discord refuses
+
 
 class ServerStats(Cog):
+    # Unknown until the first read, so nothing is missed right after the start.
+    _watch: dict[int, dict[str, set]] | None = None
+
     def __init__(self, client: universitybot):
         self.client = client
-        self._pending: dict[int, asyncio.Task] = {}
-        self._dirty: set[int] = set()
-        self._locks: dict[int, asyncio.Lock] = {}
-        self._faults = Faults()
-        self._rename_after = OrderedDict()
+        self._prepare()
+        from utils import guild_modules
+        guild_modules.on_change("server-stats", self._switched)
         self.refresh_loop.start()
 
+    def _prepare(self):
+        """In-memory state only. Everything that has to survive a restart is in the store."""
+        self._pending: dict[int, asyncio.Task] = {}
+        self._dirty: dict[int, int] = {}
+        self._locks: dict[int, asyncio.Lock] = {}
+        self._faults = Faults()
+        self._failures: dict[int, tuple[int, float]] = {}
+        self._deleting: set[int] = set()
+        self._asked: dict[int, float] = {}
+        self.problems: dict[int, dict[str, str]] = {}
+
     def cog_unload(self):
+        from utils import guild_modules
+        guild_modules.off_change("server-stats", self._switched)
         self.refresh_loop.cancel()
         for task in self._pending.values():
             task.cancel()
         self._pending.clear()
         self._dirty.clear()
 
-    @staticmethod
-    def counts(guild: discord.Guild) -> dict[str, int]:
-        members = list(getattr(guild, "members", ()) or ())
-        bots = sum(1 for member in members if member.bot)
-        humans = len(members) - bots
-        # Mit aktiviertem Members-Intent ist der Cache vollständig und gibt
-        # zugleich die einzige belastbare Aufteilung Mensch/Bot her. Die
-        # Boost-Zahl kommt direkt aus dem Guild-Objekt von Discord.
-        boosts = int(getattr(guild, "premium_subscription_count", 0) or 0)
-        online = sum(
-            1 for member in members
-            if not member.bot and str(getattr(member, "status", "offline")) != "offline"
-        )
-        # @everyone ist technisch eine Rolle, wird Nutzern aber nicht als
-        # eigene Serverrolle angezeigt und deshalb nicht mitgezählt.
-        roles = max(0, len(getattr(guild, "roles", ()) or ()) - 1)
-        channels = len(getattr(guild, "channels", ()) or ())
-        return {
-            "humans": humans,
-            "bots": bots,
-            "boosts": boosts,
-            "online": online,
-            "roles": roles,
-            "channels": channels,
-        }
+    def _switched(self, guild_id: int, enabled: bool) -> None:
+        guild = self.client.get_guild(guild_id)
+        if enabled and guild is not None:
+            self.client.loop.call_soon_threadsafe(self.schedule, guild)
 
-    async def global_counts(self) -> dict[str, int]:
-        """Botweite Live-Zahlen, ausschließlich für den Main-Support-Server."""
-        from utils.global_stats import global_counts
-        return await global_counts(self.client)
+    # ── one server ──────────────────────────────────────────────────
+
+    def _lock(self, guild_id: int) -> asyncio.Lock:
+        return self._locks.setdefault(guild_id, asyncio.Lock())
 
     async def sync_guild(self, guild: discord.Guild) -> dict:
-        async with self._locks.setdefault(guild.id, asyncio.Lock()):
+        async with self._lock(guild.id):
             return await self._sync_guild(guild)
 
-    async def configure_guild(self, guild, updates, custom, actor, styles=None, move=False, category_id=None):
-        async with self._locks.setdefault(guild.id, asyncio.Lock()):
-            await store.save(guild.id, updates)
-            if custom is not None:
-                await store.save_custom(guild.id, custom, actor)
-            if styles is not None:
-                await store.save_styles(guild.id, styles, actor)
-            if move:
-                await store.set_category(guild.id, category_id)
-            result = await self._sync_guild(guild)
-            if move:
+    async def refresh_now(self, guild) -> dict:
+        """Somebody asked for it: look again at channels that are in a pause, but not on every click."""
+        if time.monotonic() < self._asked.get(guild.id, 0):
+            return {}
+        self._asked[guild.id] = time.monotonic() + 5
+        for channel_id in self._watched(guild.id)["channels"]:
+            self._failures.pop(channel_id, None)
+        return await self.sync_guild(guild)
+
+    async def configure(self, guild, body: dict, premium: bool, actor: str) -> dict:
+        """Check, save and apply one change. Reading and writing share the lock."""
+        async with self._lock(guild.id):
+            plan = service.plan(guild, await store.load(guild.id), body, premium)
+            if plan["new_category"]:
+                from utils import guild_locale
+                name = "📊 Statistiken" if guild_locale.language(guild.id) == "de" else "📊 Statistics"
+                try:
+                    plan["category"] = await guild.create_category(name, position=0, reason="CloudTIX: Kategorie für Statistiken")
+                except discord.HTTPException as error:
+                    self._report(("category", guild.id), error, "category")
+                    raise service.StatsError("Discord hat die neue Kategorie abgelehnt. Wähle eine vorhandene.", "Discord refused the new category. Choose an existing one.", 502) from None
+            await store.write(guild.id, switches=plan["switches"], styles=plan["styles"], custom=plan["custom"], options=plan["options"],
+                              premium_by=plan["premium_by"], category=plan["category"] if plan["category"] is ... else getattr(plan["category"], "id", None), actor=actor)
+            if plan["adopt"]:
+                await self._adopt(guild, await store.load(guild.id), plan["adopt"])
+            self._failures = {key: value for key, value in self._failures.items() if guild.get_channel(key) is None}
+            result = await self._sync_guild(guild, direct=True)
+            if plan["category"] is not ...:
                 result["unmoved"] = await self._move_counters(guild)
+            if plan["arrange"]:
+                await self._arrange(guild)
+            await self._read_watch()
+            if result.get("retry_in"):
+                self.schedule(guild)
+        return {**result, "created_id": plan["created"]}
+
+    async def _sync_guild(self, guild: discord.Guild, direct: bool = False) -> dict:
+        from utils import guild_modules
+        result = {"created": [], "deleted": [], "errors": [], "retry_in": 0, "waiting": False}
+        # Without this check an outage would look like deleted channels.
+        if getattr(guild, "unavailable", False) or not guild_modules.is_enabled(guild.id, "server-stats"):
             return result
+        data = await store.load(guild.id)
+        settings, options = data["settings"], data["options"]
+        if not data["custom"] and not data["removed"] and not any(settings[f"{kind}_enabled"] or settings[f"{kind}_channel_id"] for kind in store.KINDS):
+            self.problems.pop(guild.id, None)
+            return result
+        if guild.me is None:
+            raise RuntimeError("Der Bot ist auf diesem Server noch nicht bereit.")
+        rows, _ = await service.rows(self.client, guild, data)
+        problems: dict[str, str] = {}
+        category, free = store.category_of(guild, settings, data["custom"]), 0
+
+        for entry in data["removed"]:
+            if await self._remove(guild, f"custom:{entry['id']}", entry["channel_id"], data, result):
+                await store.finish_custom_removal(guild.id, entry["id"])
+        for row in rows:
+            key, channel_id = row["key"], row["channel_id"]
+            if row["state"] == "off":
+                if channel_id and not await self._remove(guild, key, channel_id, data, result):
+                    problems[key] = "channel_error"
+                continue
+            try:
+                channel = await self._find(guild, channel_id)
+            except discord.HTTPException:
+                problems[key] = "blocked"  # Hidden is not deleted. Keep the ID instead of adding a second channel.
+                result["errors"].append(channel_id)
+                continue
+            if channel is not None:
+                wait = await self._update_counter(channel, row["label"], result["errors"], options, direct) if row["label"] else 0
+                result["retry_in"] = min(filter(None, (result["retry_in"], wait)), default=0)
+                free += not wait
+                if channel.id in result["errors"]:
+                    problems[key] = "blocked"
+            elif channel_id and row["state"] != "active":
+                await self._save_channel(guild.id, key, None)
+            elif channel_id and options["on_deleted"] == "disable":
+                await store.switch_off(guild.id, key)
+                result["deleted"].append(key)
+            elif row["state"] == "active" and row["label"]:
+                # A paused statistic without a channel waits. An unknown number would be a wrong name.
+                problem = await self._create(guild, key, row["label"], category, result)
+                if problem:
+                    problems[key] = problem
+        self.problems[guild.id] = problems
+        result["waiting"] = bool(result["retry_in"]) and not free
+        if result["deleted"] or result["created"]:
+            await self._read_watch()
+        return result
+
+    @staticmethod
+    async def _find(guild, channel_id):
+        """The channel, or None if Discord confirms that it is gone."""
+        if not channel_id:
+            return None
+        channel = guild.get_channel(channel_id)
+        if channel is None:
+            try:
+                channel = await guild.fetch_channel(channel_id)
+            except (discord.NotFound, discord.InvalidData):
+                return None
+        return channel if isinstance(channel, discord.VoiceChannel) else None
+
+    async def _save_channel(self, guild_id: int, key: str, channel_id: int | None) -> None:
+        if key in store.KINDS:
+            await store.set_channel(guild_id, key, channel_id)
+        else:
+            await store.set_custom_channel(guild_id, key.removeprefix("custom:"), channel_id)
+
+    async def _create(self, guild, key: str, name: str, category, result: dict) -> str | None:
+        if not guild.me.guild_permissions.manage_channels:
+            return "no_manage"
+        # Nobody uses these channels to talk. The bot needs Connect to rename a voice channel.
+        overwrites = {guild.default_role: discord.PermissionOverwrite(connect=False),
+                      guild.me: discord.PermissionOverwrite(view_channel=True, connect=True, manage_channels=True)}
+        try:
+            channel = await guild.create_voice_channel(name, **self._placement(category, overwrites), reason="CloudTIX: Statistikkanal angelegt")
+        except discord.HTTPException as error:
+            self._report(("create", guild.id, key), error, f"Kanal für {key}")
+            result["errors"].append(key)
+            return "channel_error"
+        self._fault_log().success(("create", guild.id, key))
+        await self._save_channel(guild.id, key, channel.id)
+        result["created"].append(key)
+        return None
+
+    async def _remove(self, guild, key: str, channel_id, data: dict, result: dict) -> bool:
+        """Delete our own channel, hand back one the server chose itself."""
+        channel = guild.get_channel(channel_id) if channel_id else None
+        if isinstance(channel, discord.VoiceChannel):
+            try:
+                if channel.id in data["adopted"]:
+                    await self._hand_back(channel, data["adopted"][channel.id])
+                else:
+                    self._deleting.add(channel.id)
+                    await channel.delete(reason="CloudTIX: Statistik ausgeschaltet")
+            except discord.NotFound:
+                pass
+            except discord.HTTPException as error:
+                self._deleting.discard(channel.id)
+                result["errors"].append(channel.id)
+                self._report(("channel", channel.id), error, f"Kanal {channel.id}")
+                return False
+            result["deleted"].append(key)
+        if channel_id:
+            if channel_id in data["adopted"]:
+                await store.set_adopted(guild.id, channel_id, None)
+            await self._save_channel(guild.id, key, None)
+        return True
+
+    # ── channels the server chose itself ────────────────────────────
+
+    async def _adopt(self, guild, data: dict, wishes: dict) -> None:
+        saved = {**{kind: data["settings"][f"{kind}_channel_id"] for kind in store.KINDS}, **{f"custom:{entry['id']}": entry["channel_id"] for entry in data["custom"]}}
+        for key, channel in wishes.items():
+            old = saved.get(key)
+            if (channel.id if channel else None) == old or (channel is None and old not in data["adopted"]):
+                continue  # Already there, or already a channel of its own.
+            if not await self._remove(guild, key, old, data, {"deleted": [], "errors": []}):
+                continue
+            if channel is not None:
+                before = {"name": channel.name, "connect": {str(getattr(target, "id", target)): rule.connect for target, rule in channel.overwrites.items() if rule.connect}}
+                await store.set_adopted(guild.id, channel.id, before)
+                await self._save_channel(guild.id, key, channel.id)
+
+    async def _hand_back(self, channel, before: dict) -> None:
+        """Name and join permissions as they were before the statistic."""
+        for target, rule in list(channel.overwrites.items()):
+            if target == channel.guild.me:
+                continue
+            allowed = (before.get("connect") or {}).get(str(target.id))
+            if rule.connect is False and (allowed or target == channel.guild.default_role):
+                rule.connect = allowed
+                await channel.set_permissions(target, overwrite=rule, reason="CloudTIX: Kanal zurückgegeben")
+        if before.get("name") and channel.name != before["name"]:
+            await channel.edit(name=before["name"], reason="CloudTIX: Kanal zurückgegeben")
+
+    # ── places ──────────────────────────────────────────────────────
 
     async def _move_counters(self, guild) -> int:
         """Move managed counters once after an explicit choice. Later manual moves stay."""
-        settings = await store.get(guild.id)
-        custom = await store.custom_entries(guild.id)
-        category = store.category_of(guild, settings, custom)
+        data = await store.load(guild.id)
+        category = store.category_of(guild, data["settings"], data["custom"])
         failed = 0
-        for channel in store.counter_channels(guild, settings, custom):
+        for channel in store.counter_channels(guild, data["settings"], data["custom"]):
             if not isinstance(channel, discord.VoiceChannel) or channel.category_id == getattr(category, "id", None):
                 continue
             try:
                 await channel.edit(category=category, reason="CloudTIX: Kategorie der Server-Stats geändert")
-            except discord.HTTPException as exc:
+            except discord.HTTPException as error:
                 failed += 1
-                print(f"[server_stats] Kanal {channel.id}: Verschieben fehlgeschlagen ({type(exc).__name__})")
+                self._report(("move", channel.id), error, f"Kanal {channel.id} verschieben")
         return failed
+
+    async def _arrange(self, guild) -> None:
+        """Put the channels of each category in the saved order, with one request per category."""
+        data = await store.load(guild.id)
+        pairs = [(kind, data["settings"][f"{kind}_channel_id"]) for kind in store.KINDS] + [(f"custom:{entry['id']}", entry["channel_id"]) for entry in data["custom"]]
+        wanted = [channel for channel in map(guild.get_channel, filter(None, service.in_order(pairs, data["options"]["order"]))) if isinstance(channel, discord.VoiceChannel)]
+        for category_id in {channel.category_id for channel in wanted}:
+            ours = [channel for channel in wanted if channel.category_id == category_id]
+            siblings = sorted((c for c in guild.channels if c.category_id == category_id and c.type in (discord.ChannelType.voice, discord.ChannelType.stage_voice)),
+                              key=lambda c: (c.position, c.id))
+            turn = iter(ours)
+            goal = [next(turn) if channel in ours else channel for channel in siblings]
+            if goal == siblings:
+                continue
+            try:
+                # The same bulk request discord.py uses for channel.move().
+                await guild._state.http.bulk_channel_update(guild.id, [{"id": channel.id, "position": index} for index, channel in enumerate(goal)],
+                                                            reason="CloudTIX: Reihenfolge der Statistiken geändert")
+            except discord.HTTPException as error:
+                self._report(("order", guild.id), error, "order")
 
     @staticmethod
     def _placement(category, overwrites: dict) -> dict:
@@ -119,7 +302,28 @@ class ServerStats(Cog):
             merged.setdefault(target, discord.PermissionOverwrite()).update(**{k: v for k, v in own if v is not None})
         return {"overwrites": merged, "category": category}
 
-    async def _rename_counter(self, channel, wanted: str) -> None:
+    # ── names and access ────────────────────────────────────────────
+
+    async def _update_counter(self, channel, wanted: str, errors: list, options: dict, direct: bool) -> float:
+        """Seconds until Discord accepts the new name, 0 when nothing is left to do."""
+        failures, until = self._failures.get(channel.id, (0, 0.0))
+        if until > time.monotonic() and not direct:
+            errors.append(channel.id)
+            return 0
+        try:
+            wait = await self._rename_counter(channel, wanted, spacing=0 if direct else options["interval"] * 60, repair=options["auto_repair"])
+        except (discord.HTTPException, RuntimeError) as error:
+            # Keep the ID: inaccessible is different from deleted. One blocked
+            # counter must not prevent the remaining channels from updating.
+            errors.append(channel.id)
+            self._failures[channel.id] = (failures + 1, time.monotonic() + min(LONGEST_PAUSE, 300 * 2 ** failures))
+            self._report(("channel", channel.id), error, f"Kanal {channel.id}")
+            return 0
+        self._failures.pop(channel.id, None)
+        self._fault_log().success(("channel", channel.id))
+        return wait
+
+    async def _rename_counter(self, channel, wanted: str, *, spacing: float = 0, repair: bool = True) -> float:
         """Keep the saved channel and its placement, even after a category move.
 
         A category permission sync can remove this bot's channel access. Repair
@@ -133,8 +337,8 @@ class ServerStats(Cog):
             # Connect is denied. Check the explicit overwrite permission
             # before that implicit voice-channel restriction instead.
             explicit = discord.abc.GuildChannel.permissions_for(channel, me)
-            if not explicit.manage_roles:
-                raise RuntimeError("Statistikkanal: Bot benötigt Kanalzugriff, Verbinden und Kanäle verwalten; die Kategorie verweigert diese Rechte.")
+            if not repair or not explicit.manage_roles:
+                raise RuntimeError("Bot benötigt Kanalzugriff, Verbinden und Kanäle verwalten.")
             overwrite = channel.overwrites_for(me)
             overwrite.view_channel = True
             overwrite.manage_channels = True
@@ -143,314 +347,235 @@ class ServerStats(Cog):
                 me, overwrite=overwrite,
                 reason="CloudTIX: Zugriff auf eigenen Statistikkanal nach Kategorieänderung wiederherstellen",
             )
-        await self._protect_counter(channel)
-        if channel.name != wanted:
-            # Discord permits very few channel renames in a rolling window.
-            # Gateway bursts keep the latest count; periodic refresh retries
-            # it without holding a task inside Discord's long 429 sleep.
-            if not hasattr(self, "_rename_after"):
-                self._rename_after = OrderedDict()
-            now = time.monotonic()
-            recent = [stamp for stamp in self._rename_after.get(channel.id, ()) if now - stamp < 610]
-            if len(recent) >= 2:
-                return
-            self._rename_after[channel.id] = [*recent, now]
-            self._rename_after.move_to_end(channel.id)
-            while len(self._rename_after) > 4096:
-                self._rename_after.popitem(last=False)
-            from utils.discord_updates import rename_counter
-            await rename_counter(channel, wanted, reason="Server-Stats aktualisiert")
+        if repair:
+            await self._protect_counter(channel)
+        if channel.name == wanted:
+            return 0
+        from utils.discord_updates import rename_counter
+        if await rename_counter(channel, wanted, reason="Server-Stats aktualisiert", spacing=spacing):
+            return 0
+        return max(1, await store.rename_wait(channel.id, spacing))
 
-    async def _protect_counter(self,channel):
+    async def _protect_counter(self, channel):
         """Only managed counters: deny member/role bypasses, preserve visibility."""
-        guild=channel.guild;me=guild.me
-        targets=dict(channel.overwrites)
-        targets.setdefault(guild.default_role,channel.overwrites_for(guild.default_role))
-        for target,overwrite in targets.items():
-            if getattr(target,'id',None)==me.id:continue
-            if overwrite.connect is True or target==guild.default_role and overwrite.connect is not False:
-                overwrite.connect=False
-                await channel.set_permissions(target,overwrite=overwrite,reason='CloudTIX: Statistikkanal ist nur eine Anzeige')
-        own=channel.overwrites_for(me)
+        guild = channel.guild
+        me = guild.me
+        targets = dict(channel.overwrites)
+        targets.setdefault(guild.default_role, channel.overwrites_for(guild.default_role))
+        for target, overwrite in targets.items():
+            if getattr(target, "id", None) == me.id:
+                continue
+            if overwrite.connect is True or target == guild.default_role and overwrite.connect is not False:
+                overwrite.connect = False
+                await channel.set_permissions(target, overwrite=overwrite, reason="CloudTIX: Statistikkanal ist nur eine Anzeige")
+        own = channel.overwrites_for(me)
         if own.connect is not True or own.view_channel is not True or own.manage_channels is not True:
-            own.connect=True;own.view_channel=True;own.manage_channels=True
-            await channel.set_permissions(me,overwrite=own,reason='CloudTIX: Bot-Zugriff zum Aktualisieren des Statistikkanals')
+            own.connect = own.view_channel = own.manage_channels = True
+            await channel.set_permissions(me, overwrite=own, reason="CloudTIX: Bot-Zugriff zum Aktualisieren des Statistikkanals")
         # Administrator bypasses all Discord overwrites. Disconnect any
         # occupant, including admins and bots, instead of claiming otherwise.
-        for member in list(channel.members):await self._remove_counter_member(member,channel)
+        for member in list(channel.members):
+            await self._remove_counter_member(member, channel)
 
-    async def _remove_counter_member(self,member,channel):
-        current=getattr(getattr(member,'voice',None),'channel',None)
-        if current is None or current.id!=channel.id:return
-        try:await member.move_to(None,reason='CloudTIX: Statistikkanäle können nicht als Sprachkanäle verwendet werden')
-        except discord.HTTPException as error:
-            if not hasattr(self,'_faults'):self._faults=Faults()
-            if self._faults.failed(('counter-join',channel.id,member.id),(type(error).__name__,getattr(error,'status',None))):
-                print(f'[server_stats] Statistikkanal {channel.id}: Mitglieder verschieben erforderlich ({type(error).__name__})')
-
-    async def _update_counter(self, channel, wanted: str, errors: list) -> None:
-        if not hasattr(self, '_faults'):
-            self._faults = Faults()
+    async def _remove_counter_member(self, member, channel):
+        current = getattr(getattr(member, "voice", None), "channel", None)
+        if current is None or current.id != channel.id:
+            return
         try:
-            await self._rename_counter(channel, wanted)
-            self._faults.success(('channel', channel.id))
-        except (discord.HTTPException, RuntimeError) as exc:
-            # Keep the ID: inaccessible is different from deleted. One blocked
-            # counter must not prevent the remaining channels from updating.
-            errors.append(channel.id)
-            key = ('channel', channel.id)
-            if self._faults.failed(key, (type(exc).__name__, getattr(exc, 'status', None), str(exc))):
-                print(f"[server_stats] Kanal {channel.id}: {exc}")
+            await member.move_to(None, reason="CloudTIX: Statistikkanäle können nicht als Sprachkanäle verwendet werden")
+        except discord.HTTPException as error:
+            self._report(("counter-join", channel.id, member.id), error, f"Kanal {channel.id}, Mitglieder verschieben")
 
-    async def _sync_guild(self, guild: discord.Guild) -> dict:
-        from utils import feature_gates, guild_modules, guild_locale
-        if not guild_modules.is_enabled(guild.id, "server-stats"):
-            return {"counts": self.counts(guild), "created": [], "deleted": []}
-        settings = await store.get(guild.id)
-        styles = await store.counter_styles(guild.id)
-        defaults = store.default_styles(guild_locale.language(guild.id))
-        premium_actors = {}
-        counts = self.counts(guild)
-        is_main_support = guild.id == store.MAIN_SUPPORT_GUILD_ID
-        kinds = store.KINDS if is_main_support else store.LOCAL_KINDS
-        if is_main_support:
-            counts.update(await self.global_counts())
-        created: list[str] = []
-        deleted: list[str] = []
-        errors: list[int] = []
-        custom = await store.custom_entries(guild.id, include_deleted=True)
-        if not custom and not any(settings.get(f"{kind}_enabled") or settings.get(f"{kind}_channel_id") for kind in kinds):
-            return {"counts": counts, "created": created, "deleted": deleted, "errors": errors}
+    def _fault_log(self) -> Faults:
+        if not hasattr(self, "_faults"):
+            self._faults = Faults()
+        return self._faults
 
-        me = guild.me
-        if me is None:
-            raise RuntimeError("Der Bot ist auf diesem Server noch nicht bereit.")
+    def _report(self, key, error: Exception, what: str) -> None:
+        """Say it once, and again only when it changed."""
+        from database.resilience import report_unavailable, unavailable
+        if unavailable(error):
+            report_unavailable()
+        elif self._fault_log().failed(key, (type(error).__name__, getattr(error, "status", None), str(error))):
+            print(f"[server_stats] {what}: {error}")
 
-        # Niemand soll diese Zähler als normale Sprachkanäle verwenden.
-        # Der Bot braucht eine eigene Connect-Ausnahme zum Umbenennen.
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(connect=False),
-            # Voice-channel renames require Connect even though the bot never
-            # joins these counters. Preserve the lock for everyone else.
-            guild.me: discord.PermissionOverwrite(view_channel=True, connect=True, manage_channels=True),
-        }
+    # ── when to look ────────────────────────────────────────────────
 
-        category = store.category_of(guild, settings, custom)
+    def _watched(self, guild_id: int) -> dict[str, set]:
+        return (self._watch or {}).get(guild_id) or {"needs": set(), "channels": set()}
 
-        for kind in kinds:
-            enabled = settings[f"{kind}_enabled"]
-            saved_id = settings[f"{kind}_channel_id"]
-            channel = guild.get_channel(saved_id) if saved_id else None
-            if channel is not None and not isinstance(channel, discord.VoiceChannel):
-                channel = None
+    async def _read_watch(self) -> None:
+        self._watch = await store.watched()
 
-            if not enabled:
-                if channel is not None:
-                    try:
-                        await channel.delete(reason="Server-Stats im Dashboard deaktiviert")
-                    except discord.NotFound:
-                        pass
-                    except discord.HTTPException as exc:
-                        errors.append(channel.id)
-                        print(f"[server_stats] Kanal {channel.id}: {exc}")
-                        continue
-                    deleted.append(kind)
-                if saved_id:
-                    await store.set_channel(guild.id, kind, None)
-                continue
+    def _counts(self, guild_id: int, *needs: str) -> bool:
+        return self._watch is None or bool(self._watched(guild_id)["needs"].intersection(needs))
 
-            # Beim Kanal-Zähler gehört der Zählerkanal selbst zur späteren
-            # Gesamtzahl. Vor dem Erstellen rechnen wir ihn deshalb bereits ein.
-            if kind == "channels":
-                counts[kind] = len(guild.channels) + (1 if channel is None else 0)
-            style = styles.get(kind)
-            if style:
-                actor = style["configured_by"]
-                if actor not in premium_actors:
-                    premium_actors[actor] = feature_gates.has_premium_access(guild.id, actor)
-                if not premium_actors[actor]:
-                    style = None
-            wanted = store.custom_channel_name(style or defaults[kind], counts[kind])
-            if channel is None:
-                if not me.guild_permissions.manage_channels:
-                    raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
-                channel = await guild.create_voice_channel(
-                    wanted,
-                    **self._placement(category, overwrites),
-                    reason="Server-Stats im Dashboard aktiviert",
-                )
-                await store.set_channel(guild.id, kind, channel.id)
-                created.append(kind)
-            else:
-                await self._update_counter(channel, wanted, errors)
-
-        role_counts = None
-        for entry in custom:
-            channel = guild.get_channel(entry["channel_id"]) if entry["channel_id"] else None
-            if channel is not None and not isinstance(channel, discord.VoiceChannel):
-                channel = None
-            premium = feature_gates.has_premium_access(guild.id, entry["configured_by"])
-            role = guild.get_role(entry["role_id"])
-            active = entry["enabled"] and not entry["deleted"] and premium and role is not None
-            if not active:
-                if channel is not None:
-                    try:
-                        await channel.delete(reason="CloudTIX: Rollen-Zähler deaktiviert oder nicht verfügbar")
-                    except discord.NotFound:
-                        pass
-                    except discord.HTTPException as exc:
-                        errors.append(channel.id)
-                        print(f"[server_stats] Kanal {channel.id}: {exc}")
-                        continue
-                    deleted.append(f"custom:{entry['id']}")
-                if entry["channel_id"]:
-                    await store.set_custom_channel(guild.id, entry["id"], None)
-                if entry["deleted"]:
-                    await store.finish_custom_removal(guild.id, entry["id"])
-                continue
-            if role_counts is None:
-                role_counts = await store.role_counts(guild)
-            wanted = store.custom_channel_name(entry, role_counts[role.id])
-            if channel is None:
-                if not me.guild_permissions.manage_channels:
-                    raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
-                channel = await guild.create_voice_channel(wanted, **self._placement(category, overwrites),
-                    reason="CloudTIX: Eigener Premium-Rollen-Zähler")
-                await store.set_custom_channel(guild.id, entry["id"], channel.id)
-                created.append(f"custom:{entry['id']}")
-            else:
-                await self._update_counter(channel, wanted, errors)
-
-        return {"counts": counts, "created": created, "deleted": deleted, "errors": errors}
-
-    def schedule(self, guild: discord.Guild) -> None:
-        self._dirty.add(guild.id)
+    def schedule(self, guild: discord.Guild, delay: int = COLLECT) -> None:
+        """Mark a server. One task per server does the work, never two."""
+        self._dirty[guild.id] = min(delay, self._dirty.get(guild.id, delay))
         old = self._pending.get(guild.id)
         if old is not None and not old.done():
             return
+        self._pending[guild.id] = asyncio.create_task(self._work(guild))
 
-        async def later():
-            try:
-                # Bündelt schnelle Join-/Leave-Wellen in eine Änderung.
-                while guild.id in self._dirty:
-                    await asyncio.sleep(15)
-                    self._dirty.discard(guild.id)
-                    await self.sync_guild(guild)
-                    self._faults.success(guild.id)
-            except asyncio.CancelledError:
-                return
-            except Exception as exc:
-                from database.resilience import unavailable, report_unavailable
-                if unavailable(exc):
-                    report_unavailable()
-                elif self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
-                    print(f"[server_stats] {guild.id}: {exc}")
-            finally:
-                if self._pending.get(guild.id) is asyncio.current_task():
-                    self._pending.pop(guild.id, None)
+    async def _work(self, guild) -> None:
+        try:
+            pause, waiting = 0, False
+            while guild.id in self._dirty or pause:
+                waited, goal = 0, pause or self._dirty.get(guild.id, COLLECT)
+                # While Discord accepts no name at all, a new number only replaces
+                # the one that is waiting. Otherwise it goes out after a minute.
+                while waited < goal and not (pause and not waiting and waited >= BUSY and guild.id in self._dirty):
+                    await asyncio.sleep(COLLECT)
+                    waited += COLLECT
+                self._dirty.pop(guild.id, None)
+                if self.client.get_guild(guild.id) is None:
+                    return  # Left, or another bot handles the server now.
+                result = await self.sync_guild(guild)
+                pause, waiting = result.get("retry_in", 0), result.get("waiting", False)
+                self._fault_log().success(guild.id)
+        except asyncio.CancelledError:
+            return
+        except Exception as error:
+            self._report(guild.id, error, str(guild.id))
+        finally:
+            if self._pending.get(guild.id) is asyncio.current_task():
+                self._pending.pop(guild.id, None)
 
-        self._pending[guild.id] = asyncio.create_task(later())
+    def _mark(self, guild, *needs: str, delay: int = COLLECT) -> None:
+        if guild is not None and self._counts(guild.id, *needs):
+            self.schedule(guild, delay)
 
-    def schedule_main_support(self) -> None:
-        guild = self.client.get_guild(store.MAIN_SUPPORT_GUILD_ID)
-        if guild is not None:
-            self.schedule(guild)
+    def _mark_main(self, *needs: str) -> None:
+        """The support server also shows numbers of the whole bot."""
+        if self._counts(store.MAIN_SUPPORT_GUILD_ID, *needs):
+            guild = self.client.get_guild(store.MAIN_SUPPORT_GUILD_ID)
+            if guild is not None:
+                self.schedule(guild, BUSY)
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):
-        self.schedule(member.guild)
-        self.schedule_main_support()
+        self._mark(member.guild, "humans", "bots", "custom_members", "custom_joined")
+        self._mark_main("global_users")
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):
-        self.schedule(member.guild)
-        self.schedule_main_support()
+        self._mark(member.guild, "humans", "bots", "online", "custom_members", "custom_joined", "custom_online")
+        self._mark_main("global_users")
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild):
-        self.schedule_main_support()
+        self._mark_main("global_servers", "global_users")
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild):
-        self.schedule_main_support()
+        self._mark_main("global_servers", "global_users")
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx: commands.Context):
-        self.schedule_main_support()
+        self._mark_main("global_commands")
 
     @commands.Cog.listener()
     async def on_app_command_completion(self, interaction: discord.Interaction, command):
-        self.schedule_main_support()
+        self._mark_main("global_commands")
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
-        # Boost- und Rollenänderungen betreffen Zähler. Andere Änderungen
-        # wie ein neuer Nickname benötigen keinen Abgleich.
-        if before.premium_since != after.premium_since or before.roles != after.roles:
-            self.schedule(after.guild)
+        # A new nickname changes no number.
+        if before.roles != after.roles:
+            self._mark(after.guild, "member_roles")
+        if before.premium_since != after.premium_since:
+            self._mark(after.guild, "boosts")
+
+    @commands.Cog.listener()
+    async def on_guild_update(self, before: discord.Guild, after: discord.Guild):
+        if before.premium_subscription_count != after.premium_subscription_count:
+            self._mark(after, "boosts")
+
+    @commands.Cog.listener()
+    async def on_guild_emojis_update(self, guild, before, after):
+        self._mark(guild, "custom_emojis")
+
+    @commands.Cog.listener()
+    async def on_guild_stickers_update(self, guild, before, after):
+        self._mark(guild, "custom_stickers")
 
     @commands.Cog.listener()
     async def on_guild_role_create(self, role: discord.Role):
-        self.schedule(role.guild)
+        self._mark(role.guild, "roles")
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role):
-        self.schedule(role.guild)
+        self._mark(role.guild, "roles", "member_roles")
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel: discord.abc.GuildChannel):
-        self.schedule(channel.guild)
+        self._mark(channel.guild, "channels")
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel):
-        self.schedule(channel.guild)
+        if channel.id in self._deleting:
+            self._deleting.discard(channel.id)
+            self._mark(channel.guild, "channels")
+        elif self._watch is None or channel.id in self._watched(channel.guild.id)["channels"]:
+            self.schedule(channel.guild)
+        else:
+            self._mark(channel.guild, "channels")
 
     @commands.Cog.listener()
     async def on_guild_channel_update(self, before, after):
         # Name-only edits include our own updates. Do not feed those back into
         # the scheduler. Moves and permission syncs need an immediate recheck.
-        if (before.category_id != after.category_id
-                or before.overwrites != after.overwrites):
+        if before.category_id == after.category_id and before.overwrites == after.overwrites:
+            return
+        category = getattr(after, "type", None) == discord.ChannelType.category
+        if self._watch is None or category and self._watched(after.guild.id)["channels"] or after.id in self._watched(after.guild.id)["channels"]:
             self.schedule(after.guild)
 
     @commands.Cog.listener()
     async def on_guild_role_update(self, before, after):
-        if before.permissions != after.permissions:
+        if before.permissions != after.permissions and (self._watch is None or self._watched(after.guild.id)["channels"]):
             self.schedule(after.guild)
 
     @commands.Cog.listener()
     async def on_presence_update(self, before, after):
-        if not after.bot and (str(before.status) == "offline") != (str(after.status) == "offline"):
-            self.schedule(after.guild)
+        if (str(before.status) == "offline") != (str(after.status) == "offline"):
+            self._mark(after.guild, *(("custom_online",) if after.bot else ("online", "custom_online")), delay=BUSY)
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self,member,before,after):
-        channel=after.channel
-        if channel is None or getattr(before.channel,'id',None)==channel.id:return
-        from utils.custom_bots import owns
-        if not owns(member.guild.id,getattr(getattr(self.client,'user',None),'id',None)):return
+    async def on_voice_state_update(self, member, before, after):
+        channel = after.channel
+        if (before.channel is None) != (channel is None):
+            self._mark(member.guild, "custom_voice", delay=BUSY)
+        if channel is None or getattr(before.channel, "id", None) == channel.id:
+            return
         from utils import bot_settings
-        legacy={bot_settings.get_int('stats_server_channel'),bot_settings.get_int('stats_user_channel')}
-        if channel.id in legacy or await store.manages_counter(member.guild.id,channel.id):await self._remove_counter_member(member,channel)
+        from utils.custom_bots import owns
+        if not owns(member.guild.id, getattr(getattr(self.client, "user", None), "id", None)):
+            return
+        legacy = {bot_settings.get_int("stats_server_channel"), bot_settings.get_int("stats_user_channel")}
+        ours = await store.manages_counter(member.guild.id, channel.id) if self._watch is None else channel.id in self._watched(member.guild.id)["channels"]
+        if channel.id in legacy or ours:
+            await self._remove_counter_member(member, channel)
 
     @tasks.loop(minutes=10)
     async def refresh_loop(self):
         from utils import guild_modules
-        for guild_id in await store.enabled_guild_ids():
-            if not guild_modules.is_enabled(guild_id, "server-stats"):
-                continue
-            guild = self.client.get_guild(guild_id)
-            if guild is None:
+        try:
+            await self._read_watch()
+        except Exception as error:
+            self._report("watch", error, "watch")
+            return
+        for guild_id in list(self._watch or ()):
+            guild = self.client.get_guild(guild_id)  # None while another bot handles this server.
+            if guild is None or not guild_modules.is_enabled(guild_id, "server-stats") or guild_id in self._pending:
                 continue
             try:
-                await self.sync_guild(guild)
-                self._faults.success(guild.id)
-            except Exception as exc:
-                from database.resilience import unavailable, report_unavailable
-                if unavailable(exc):
-                    report_unavailable()
-                elif self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
-                    print(f"[server_stats] Abgleich {guild_id}: {exc}")
+                if (await self.sync_guild(guild)).get("retry_in"):
+                    self.schedule(guild)
+                self._fault_log().success(guild.id)
+            except Exception as error:
+                self._report(guild.id, error, str(guild_id))
             await asyncio.sleep(0)
 
     @refresh_loop.before_loop

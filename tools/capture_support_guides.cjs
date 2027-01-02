@@ -14,7 +14,7 @@ const folder = path.resolve(__dirname, '../bot/assets/support_ai/guides');
 const SAVE = ['Änderungen speichern', 'Speichern', 'Save changes'];
 // text: sichtbare Beschriftung des Bedienelements, das markiert wird.
 const GUIDES = [
-  ['server-stats', 'Server-Statistiken einrichten', 'Set up server statistics', [['Ohne Kategorie', 'Kategorie wählen', 'Choose a category'], [SAVE, 'Speichern', 'Save']]],
+  ['server-stats', 'Server-Statistiken einrichten', 'Set up server statistics', [['Sortieren', 'Reihenfolge ändern', 'Change the order'], ['Eigene Statistik', 'Eigene Statistik anlegen', 'Create a custom statistic']]],
   ['tickets', 'Ticket-Panel einrichten und senden', 'Set up and send a ticket panel', [['general', 'Panel-Kanal wählen', 'Choose the panel channel'], ['Kategorie erstellen', 'Kategorie erstellen', 'Create a category'], ['Panel senden', 'Panel senden', 'Send the panel']]],
   ['welcome', 'Begrüßung einrichten', 'Set up the welcome message', [[SAVE, 'Speichern', 'Save']]],
   ['verification', 'Verifizierung einrichten', 'Set up verification', [[SAVE, 'Speichern', 'Save']]],
@@ -44,7 +44,7 @@ function locate(names) {
     return hit && (element.contains(hit) || hit.contains(element)) ? box : null;
   };
   for (const name of names) {
-    const found = [...document.querySelectorAll('.ct-tab-frame button, .ct-tab-frame a, .ct-tab-frame label, .ct-tab-frame input, .ct-tab-frame [role="combobox"], .ct-tab-frame select')]
+    const found = [...document.querySelectorAll(':is(.ct-tab-frame, .ct-event) :is(button, a, label, input, [role="combobox"], select)')]
       .filter(element => [element.innerText, element.getAttribute('aria-label'), element.placeholder].some(value => value && value.trim().split('\n')[0] === name))
       .map(visible).filter(Boolean).sort((a, b) => a.width * a.height - b.width * b.height)[0];
     if (found) return [found.left, found.top, found.width, found.height].map(Math.round);
@@ -76,7 +76,7 @@ function locate(names) {
           const box = link?.getBoundingClientRect();
           return box && box.width ? [box.left, box.top, box.width, box.height].map(Math.round) : null;
         }, module);
-        await page.evaluate(() => { const top = document.querySelector('.ct-tab-heading')?.getBoundingClientRect().top || 0; (document.scrollingElement).scrollBy(0, Math.max(0, top - 150)); document.querySelectorAll('main, [data-dashboard-scroll]').forEach(e => { if (e.scrollHeight > e.clientHeight + 40) e.scrollBy(0, Math.max(0, top - 150)); }); });
+        await page.evaluate(() => { const top = document.querySelector('.ct-tab-heading, .ct-event-hero')?.getBoundingClientRect().top || 0; (document.scrollingElement).scrollBy(0, Math.max(0, top - 150)); document.querySelectorAll('main, [data-dashboard-scroll]').forEach(e => { if (e.scrollHeight > e.clientHeight + 40) e.scrollBy(0, Math.max(0, top - 150)); }); });
         await page.waitForTimeout(120);
         const marks = nav ? [{ label: 'Bereich öffnen', label_en: 'Open this area', box: nav }] : [];
         for (const [text, label, labelEn] of wanted) {

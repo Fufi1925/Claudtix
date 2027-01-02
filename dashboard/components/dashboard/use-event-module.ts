@@ -53,6 +53,8 @@ export function useEventModule<State extends { settings: object; current: boolea
     enabled: control?.enabled !== false,
     value: state ? { ...state.settings, ...draft } as Settings : null,
     discard: () => setDraft({}),
+    /** An answer of the bot that already holds the new state. */
+    take: (data: any) => setState(latest.current.read(data)),
     save: () => void act("save", async () => {
       const result = await latest.current.save(draft, state!);
       if (result?.config?.version) setState(latest.current.read(result.config)); else await refresh();

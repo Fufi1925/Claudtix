@@ -6,119 +6,245 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Nutzer ohne Bots
-  - Users without bots
-- Zählt ausschließlich echte Mitglieder.
-  - Counts only real members.
-- Nur Bots
-  - Only bots
-- Zeigt, wie viele Bot-Konten auf dem Server sind.
-  - Shows how many bot accounts are on the server.
-- Server-Boosts
-  - Server boosts
-- Zeigt die aktuelle Anzahl der Server-Boosts.
-  - Shows the current number of server boosts.
-- Online-Nutzer
-  - Online users
-- Zählt alle Menschen, die gerade nicht offline sind.
-  - Counts everyone not currently offline.
-- Rollen
-  - Roles
-- Zählt alle Serverrollen außer @everyone.
-  - Counts all server roles except @everyone.
-- Kanäle
-  - Channels
-- Zählt alle Text-, Sprach-, Forum- und Kategoriekanäle.
-  - Counts all text, voice, forum and category channels.
-- Alle Server
-  - All servers
-- Zeigt live, auf wie vielen Servern der Bot aktiv ist.
-  - Shows the live number of servers where the bot is active.
-- Alle Nutzer
-  - All users
-- Ausgeführte Befehle
-  - Commands executed
-- Zeigt alle seit Beginn erfassten Präfix- und Slash-Befehle.
-  - Shows every prefix and slash command recorded since tracking began.
-- Serverstatistiken wurden aktualisiert.
-  - Server statistics were updated.
-- Serverstatistiken konnten nicht geladen werden
-  - Server statistics could not be loaded
-- Erneut versuchen
-  - Retry
-- SERVER / STATISTIKEN
-  - SERVER / STATISTICS
-- Serverstatistiken
+- So schnell wie möglich
+  - As soon as possible
+- Jede Stunde
+  - Every hour
+- Kategorie
+  - Category
+- Erweiterte Einstellungen
+  - Advanced settings
+- Kategorie, Abstand, Zahlenformat und Verhalten
+  - Category, interval, number format and behaviour
+- Beim Speichern ziehen alle Statistikkanäle einmal um.
+  - When you save, all statistic channels move there once.
+- Ohne Kategorie
+  - No category
+- Neue Kategorie anlegen
+  - Create a new category
+- Aktualisieren
+  - Update
+- Discord erlaubt je Kanal zwei neue Namen in zehn Minuten. Öfter geht es nicht.
+  - Discord allows two new names per channel in ten minutes. It cannot go faster.
+- Zahlenformat
+  - Number format
+- Gilt für alle Statistiken.
+  - Applies to all statistics.
+- Wenn jemand einen Kanal löscht
+  - When somebody deletes a channel
+- Der Kanal kommt kurz darauf zurück.
+  - The channel comes back shortly after.
+- Die Statistik schaltet sich aus und bleibt gespeichert.
+  - The statistic switches off and stays saved.
+- Neu anlegen
+  - Create it again
+- Statistik ausschalten
+  - Switch the statistic off
+- Kanäle selbst reparieren
+  - Repair channels automatically
+- Stellt den Zugriff des Bots und die Beitrittssperre wieder her, wenn Rechte geändert wurden.
+  - Restores the bot’s access and the join lock when permissions were changed.
+- Reihenfolge in Discord übernehmen
+  - Use the order in Discord
+- Sortierst du hier, ziehen die Kanäle in Discord mit.
+  - When you sort here, the channels in Discord follow.
+- Standard wiederherstellen
+  - Restore defaults
+- Server-Statistiken
   - Server statistics
-- Zeige aktuelle Serverzahlen als Sprachkanäle an. CloudTIX hält sie automatisch auf dem neuesten Stand.
-  - Display current server figures as voice channels. CloudTIX keeps them up to date automatically.
-- Mitglieder ohne Bots
-  - Members excluding bots
-- Menschen auf diesem Server
-  - People on this server
-- Verwaltete Statistikkanäle
-  - Managed statistics channels
-- Bereits vom Bot angelegte Kanäle
-  - Channels already created by the bot
-- Ausgewählte Zähler
-  - Selected counters
-- Die Grundlagen
-  - The basics
-- Mitglieder, Bots und Boosts · für jeden Server verfügbar.
-  - Members, bots and boosts · Available for every server.
-- Standard
-- Noch mehr Einblicke
-  - More insights
-- Online-Mitglieder, Rollen und Kanäle im Blick behalten.
-  - Keep track of online members, roles and channels.
-- Premium
-- Zusätzliche Zähler freischalten
-  - Unlock additional counters
-- Aktiviere Premium für diesen Server, um diese Statistiken zu verwenden.
-  - Enable Premium for this server to use these statistics.
-- Premium ansehen
-  - View Premium
-- Das CloudTIX-Netzwerk
-  - The CloudTIX network
-- Globale Zahlen · nur für den offiziellen Supportserver.
-  - Global figures · only for the official support server.
-- So sieht es auf Discord aus
-  - How it looks in Discord
-- Vorschau deiner Auswahl. Änderungen erscheinen nach dem Speichern.
-  - Preview of your selection. Changes appear after saving.
-- Wähle einen Zähler, um die Kanalvorschau zu sehen.
-- Neue Kanäle
-  - New channels
-- Kanäle entfernen
-  - Remove channels
-- Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.
-  - Channels with a dashed outline will be created. Existing channels receive the selected text and emoji when you save.
-- Automatisch aktuell
-  - Always up to date
-- Zahlen ohne Handarbeit
-  - Figures without manual work
-- CloudTIX aktualisiert die Kanalnamen automatisch mit den aktuellen Werten.
-  - CloudTIX updates channel names automatically with the current values.
-- Nur zum Anzeigen
-  - Display only
-- Die Sprachkanäle sind gesperrt, damit niemand ihnen beitritt.
-  - Voice channels are locked to prevent anyone from joining.
-- Sicher entfernen
-  - Remove safely
-- Beim Ausschalten wird ausschließlich der vom Bot verwaltete Statistikkanal entfernt.
-  - Turning this off removes only the statistics channel managed by the bot.
-- Eigener Text & Emoji
-  - Custom text & emoji
-- Zurücksetzen
-  - Reset
-- Text des Zählers
-  - Counter text
+- Wird geladen …
+  - Loading…
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Ausgeschaltet. Der Kanal ist entfernt.
+  - Switched off. The channel is removed.
+- Statistik ausschalten?
+  - Switch the statistic off?
+- Ausschalten
+  - Switch off
+- Ausgeschaltet. Die Statistik bleibt gespeichert.
+  - Switched off. The statistic stays saved.
+- Eingeschaltet.
+  - Switched on.
+- Löschen
+  - Delete
+- Die Statistik wird gelöscht. Der Kanal bleibt und bekommt seinen alten Namen zurück.
+  - The statistic is deleted. The channel stays and gets its former name back.
+- Die Statistik und ihr Kanal in Discord werden gelöscht.
+  - The statistic and its channel in Discord are deleted.
+- Gelöscht.
+  - Deleted.
+- Gespeichert.
+  - Saved.
+- Fertig. Die Kanäle stehen in Discord.
+  - Done. The channels are in Discord.
+- Alles geprüft.
+  - Everything checked.
+- Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.
+  - Show numbers of your server as channel names. CloudTIX keeps them up to date.
+- Ausgeschaltet. Die Kanäle bleiben, zeigen aber keine neuen Zahlen.
+  - Switched off. The channels stay but show no new numbers.
+- Noch zeigt kein Kanal eine Zahl.
+  - No channel shows a number yet.
+- 1 Statistik läuft in deinem Server.
+  - 1 statistic is running on your server.
+- Ich zähle gerade nicht.
+  - I’m not counting right now.
+- Such dir aus, was ich zählen soll.
+  - Pick what I should count.
+- Gleich geschafft. Wo sollen sie hin?
+  - Almost there. Where should they go?
+- Hier brauche ich deine Hilfe.
+  - I need your help here.
+- Was soll ich noch zählen?
+  - What else should I count?
+- Steht! Ich zähle weiter mit.
+  - It’s up! I’ll keep counting.
+- Ein Tipp genügt, dann zähle ich los.
+  - One tap and I start counting.
+- Jetzt prüfen
+  - Check now
+- Eigene Statistiken ohne Premium, Filter und die erweiterten Einstellungen erscheinen nach dem nächsten Update des Bots.
+  - Custom statistics without Premium, filters and the advanced settings appear after the next bot update.
+- Reihenfolge gespeichert.
+  - Order saved.
+- Kanal
+  - Channel
+- Niemand kann diesem Kanal dann beitreten. Beim Löschen der Statistik bekommt er Namen und Rechte zurück.
+  - Nobody can join this channel then. When the statistic is deleted, it gets its name and permissions back.
+- CloudTIX legt einen gesperrten Sprachkanal an.
+  - CloudTIX creates a locked voice channel.
+- Neuer Kanal (empfohlen)
+  - New channel (recommended)
+- Zurück zu deinen Statistiken
+  - Back to your statistics
+- Statistik bearbeiten
+  - Edit statistic
+- Eigene Statistik
+  - Custom statistic
+- Was soll gezählt werden?
+  - What should be counted?
+- Wer gerade online ist
+  - Who is online right now
+- Welche Rolle?
+  - Which role?
+- Nur mit dieser Rolle (freiwillig)
+  - Only with this role (optional)
+- Rolle wählen
+  - Choose a role
 - Emoji
-- Emoji auswählen
-  - Choose emoji
-- Ohne Emoji
-  - No emoji
-- Normale Emojis einfügen oder auswählen. Discord zeigt Custom-Emoji-Bilder in Kanalnamen nicht an.
-  - Paste or choose regular emojis. Discord cannot display custom emoji images in channel names.
-- Eigene Texte und Emojis sind mit Premium verfügbar. Ohne Premium wird der Standard angezeigt.
-  - Custom text and emojis require Premium. The default is displayed without Premium.
+- Name
+- Emoji vorschlagen
+  - Suggested emojis
+- Ohne
+  - None
+- Eigener Name und eigenes Emoji für diese Zahl gehören zu Premium.
+  - A name and emoji of your own for this number are part of Premium.
+- Platzhalter und Kanal
+  - Placeholders and channel
+- Filter, Platzhalter und Kanal
+  - Filters, placeholders and channel
+- Für alle, die es genauer wollen
+  - For those who want more control
+- Wen zählen?
+  - Who counts?
+- Nur Menschen
+  - People only
+- Nur Bots
+  - Bots only
+- Menschen und Bots
+  - People and bots
+- Mehrere Rollen
+  - Several roles
+- Eine davon genügt
+  - One of them is enough
+- Alle zusammen
+  - All of them
+- Nicht mitzählen
+  - Leave out
+- Wer eine dieser Rollen hat, zählt nicht.
+  - Anyone with one of these roles is not counted.
+- Niemanden
+  - Nobody
+- Platzhalter im Namen
+  - Placeholders in the name
+- Ohne Platzhalter steht die Zahl am Ende.
+  - Without a placeholder the number comes last.
+- Zahl
+  - Number
+- Anteil in %
+  - Share in %
+- Alle Mitglieder
+  - All members
+- Servername
+  - Server name
+- Speichern
+  - Save
+- Statistik erstellen
+  - Create statistic
+- Abbrechen
+  - Cancel
+- Statistik löschen
+  - Delete statistic
+- Der Kanal wird gleich angelegt.
+  - The channel is being created.
+- Neue Zahl in etwa 1 Minute
+  - New number in about 1 minute
+- eigenen Statistiken aktiv
+  - custom statistics active
+- eigenen Statistiken
+  - custom statistics
+- 1 pausiert
+  - 1 paused
+- gelöschter Rolle
+  - a deleted role
+- Deine Statistiken
+  - Your statistics
+- Ziehe die Zeilen oder nutze die Pfeile.
+  - Drag the rows or use the arrows.
+- So heißen die Kanäle in Discord.
+  - This is what the channels are called in Discord.
+- Fertig
+  - Done
+- Sortieren
+  - Sort
+- Noch keine Zahl ausgewählt. Tippe unten auf eine.
+  - No number chosen yet. Tap one below.
+- Mit einem Tipp hinzufügen
+  - Add with one tap
+- Vorschau in Discord
+  - Preview in Discord
+- Deine Kategorie
+  - Your category
+- Neue Kategorie ganz oben
+  - New category at the top
+- CloudTIX legt „Statistiken“ für dich an.
+  - CloudTIX creates “Statistics” for you.
+- Vorhandene Kategorie
+  - Existing category
+- Die Kanäle kommen zu den anderen.
+  - The channels join the others.
+- Du kannst sie später frei verschieben.
+  - You can move them freely later.
+- Welche Zahlen möchtest du zeigen?
+  - Which numbers do you want to show?
+- Wo sollen die Kanäle stehen?
+  - Where should the channels be?
+- Zahlen
+  - Numbers
+- Ort
+  - Place
+- Kategorie wählen
+  - Choose a category
+- Weiter
+  - Continue
+- Kanäle werden angelegt …
+  - Creating channels…
+- Statistiken anlegen
+  - Create statistics
+- Zurück
+  - Back
+- Selbst einrichten
+  - Set up myself
+- Wähle eine Zahl.
+  - Choose a number.

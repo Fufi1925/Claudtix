@@ -5242,5 +5242,6 @@
 ["Vom Server entfernt", "Removed from the server"],
 ["Im Timeout", "Timed out"],
 ["Keine, nur beobachtet", "None, only observed"],
-["Stelle eine Falle für Spam-Bots auf und bestimme, was mit ihnen passiert.", "Set a trap for spam bots and decide what happens to them."]
+["Stelle eine Falle für Spam-Bots auf und bestimme, was mit ihnen passiert.", "Set a trap for spam bots and decide what happens to them."],
+["Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.", "Show numbers of your server as channel names. CloudTIX keeps them up to date."]
 ]

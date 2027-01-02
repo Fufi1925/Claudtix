@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 const { fakeApi: jailApi, checkJail } = require('./check_jail.cjs');
 const { fakeApi: eventsApi, checkEvents } = require('./check_community_events.cjs');
 const { fakeApi: socialApi, checkSocial } = require('./check_roles_and_notifications.cjs');
+const { fakeApi: statsApi, checkStats } = require('./check_server_stats.cjs');
 const { fakeApi: honeypotApi, checkHoneypot } = require('./check_honeypot.cjs');
 const { fakeApi: customBotApi, checkCustomBot } = require('./check_custom_bot.cjs');
 const dashboard = path.resolve(__dirname, '../dashboard');
@@ -104,10 +105,11 @@ const workspaceApi={
 ${jailApi}
 ${eventsApi}
 ${socialApi}
+${statsApi}
 ${honeypotApi}
 ${customBotApi}
 const known={
- ...eventsApi,...socialApi,
+ ...eventsApi,...socialApi,...statsApi,
  ...jailApi,...honeypotApi,...customBotApi,
  ...workspaceApi,
  getMyPremium:()=>({premium:{premium:true,lifetime:true,slots:premiumSlots,server_time:Date.now()/1000,slot_cooldowns:[]}}),
@@ -147,7 +149,7 @@ import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';imp
 import {PremiumPanel} from '@/components/dashboard/premium-panel';
 import {ServerPremiumPanel} from '@/components/dashboard/server-premium-panel';
 import {ServerHomeHeader} from '@/components/dashboard/server-home';import {GuildGrid} from '@/components/dashboard/guild-grid';import {GuildSettingsForm} from '@/components/dashboard/guild-settings-form';
-import {VanityWorkspace} from '@/components/dashboard/vanity/vanity-workspace';import {SocialWorkspace} from '@/components/dashboard/social/social-workspace';import {BoosterWorkspace} from '@/components/dashboard/booster-workspace';import {InviteLogWorkspace} from '@/components/dashboard/invite-log-workspace';import {CustomBotWorkspace} from '@/components/dashboard/custom-bot/custom-bot-workspace';import {JailWorkspace} from '@/components/dashboard/jail-workspace';import {CloudyProvider} from '@/components/cloudy/cloudy-provider';import {HoneypotWorkspace} from '@/components/dashboard/honeypot/honeypot-workspace';import {AntiNukePanel} from '@/components/dashboard/antinuke-panel';import {BackupPanel} from '@/components/dashboard/backup-panel';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {DashboardTabFrame} from '@/components/dashboard/dashboard-page-header';
+import {StatsWorkspace} from '@/components/dashboard/server-stats/stats-workspace';import {VanityWorkspace} from '@/components/dashboard/vanity/vanity-workspace';import {SocialWorkspace} from '@/components/dashboard/social/social-workspace';import {BoosterWorkspace} from '@/components/dashboard/booster-workspace';import {InviteLogWorkspace} from '@/components/dashboard/invite-log-workspace';import {CustomBotWorkspace} from '@/components/dashboard/custom-bot/custom-bot-workspace';import {JailWorkspace} from '@/components/dashboard/jail-workspace';import {CloudyProvider} from '@/components/cloudy/cloudy-provider';import {HoneypotWorkspace} from '@/components/dashboard/honeypot/honeypot-workspace';import {AntiNukePanel} from '@/components/dashboard/antinuke-panel';import {BackupPanel} from '@/components/dashboard/backup-panel';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {DashboardTabFrame} from '@/components/dashboard/dashboard-page-header';
 const guild={id:'${gid}',name:'CloudTIX Testgemeinschaft',icon:null,owner_id:'${uid}',member_count:428,channel_count:24,role_count:16};
 export default function Page(){const route=usePathname();const id=route.split('/')[3]||'${gid}';const params=useMemo(()=>Promise.resolve({guildId:id}),[id]);
 if(route==='/dashboard/transfer')return <Layout><OwnershipTransferPanel/></Layout>;
@@ -156,7 +158,7 @@ if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administr
 if(route==='/dashboard/premium')return <Layout><DashboardTabFrame title="Premium" description="Test"><PremiumPanel/></DashboardTabFrame></Layout>;
 if(route.endsWith('/premium'))return <Layout><ServerPremiumPanel guildId={id}/></Layout>;
 if(route==='/dashboard/guilds')return <Layout><div className="sh-home"><ServerHomeHeader inviteUrl="https://discord.com"/><GuildGrid connected={[{...guild,id:'666666666666666666',name:'Größte Community',hasBot:true,owner:true,memberCount:900},{...guild,banner:"abcdef0123456789abcdef0123456789",hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></div></Layout>;
-return <Layout><div className="cloudtix-workspace-guild-content ct-guild-arrival space-y-6"><GuildStatusNotice/><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/custom-bot')?<CustomBotWorkspace guildId={id}/>:route.endsWith('/booster')?<BoosterWorkspace guildId={id}/>:route.endsWith('/vanityroles')?<VanityWorkspace guildId={id}/>:route.endsWith('/notify')?<SocialWorkspace guildId={id}/>:route.endsWith('/tracking')?<InviteLogWorkspace guildId={id}/>:route.endsWith('/honeypot')?<CloudyProvider><HoneypotWorkspace guildId={id}/></CloudyProvider>:route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/ticket-notify')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/jail')?<JailWorkspace guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/automod')?<AutomodPanel guildId={id}/>:route.endsWith('/tickets')?<TicketHub guildId={id}/>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
+return <Layout><div className="cloudtix-workspace-guild-content ct-guild-arrival space-y-6"><GuildStatusNotice/><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/custom-bot')?<CustomBotWorkspace guildId={id}/>:route.endsWith('/booster')?<BoosterWorkspace guildId={id}/>:route.endsWith('/server-stats')?<StatsWorkspace guildId={id}/>:route.endsWith('/vanityroles')?<VanityWorkspace guildId={id}/>:route.endsWith('/notify')?<SocialWorkspace guildId={id}/>:route.endsWith('/tracking')?<InviteLogWorkspace guildId={id}/>:route.endsWith('/honeypot')?<CloudyProvider><HoneypotWorkspace guildId={id}/></CloudyProvider>:route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/ticket-notify')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/jail')?<JailWorkspace guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/automod')?<AutomodPanel guildId={id}/>:route.endsWith('/tickets')?<TicketHub guildId={id}/>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -180,6 +182,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const only = process.env.CHECK_ONLY;
   if (!only || only === 'custom-bot') await checkCustomBot(page, base, gid);
   if (only === 'custom-bot') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"custom-bot":true}'); return; }
+  if (!only || only === 'stats') await checkStats(page, base, gid);
+  if (only === 'stats') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"stats":true}'); return; }
   if (!only || only === 'social') await checkSocial(page, base, gid);
   if (only === 'social') { assert.deepEqual(errors, []); assert.equal(nativeDialogs, 0); console.log('{"social":true}'); return; }
   if (!['jail', 'honeypot', 'rest'].includes(only)) await checkEvents(page, base, gid);

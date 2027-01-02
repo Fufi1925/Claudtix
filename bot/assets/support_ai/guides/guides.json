@@ -30,7 +30,7 @@
     }
    ],
    "digest": "67a2d8652cc0391a",
-   "stale": false
+   "stale": true
   },
   {
    "id": "antinuke-mobile",
@@ -52,7 +52,7 @@
     }
    ],
    "digest": "67a2d8652cc0391a",
-   "stale": false
+   "stale": true
   },
   {
    "id": "applications-desktop",
@@ -543,34 +543,34 @@
      "label_en": "Open this area",
      "box": [
       8,
-      439,
-      201,
+      331,
+      245,
       44
      ]
     },
     {
-     "label": "Kategorie wählen",
-     "label_en": "Choose a category",
+     "label": "Reihenfolge ändern",
+     "label_en": "Change the order",
      "box": [
-      330,
-      573,
-      453,
+      817,
+      468,
+      125,
       44
      ]
     },
     {
-     "label": "Speichern",
-     "label_en": "Save",
+     "label": "Eigene Statistik anlegen",
+     "label_en": "Create a custom statistic",
      "box": [
-      930,
-      163,
-      218,
-      46
+      950,
+      468,
+      171,
+      44
      ]
     }
    ],
-   "digest": "ed5cbb93246c3947",
-   "stale": false
+   "digest": "8dffd8670a0362ff",
+   "stale": true
   },
   {
    "id": "server-stats-mobile",
@@ -581,18 +581,28 @@
    "file": "server-stats-mobile.webp",
    "marks": [
     {
-     "label": "Speichern",
-     "label_en": "Save",
+     "label": "Reihenfolge ändern",
+     "label_en": "Change the order",
      "box": [
-      32,
-      514,
-      716,
-      92
+      66,
+      1046,
+      270,
+      88
+     ]
+    },
+    {
+     "label": "Eigene Statistik anlegen",
+     "label_en": "Create a custom statistic",
+     "box": [
+      352,
+      1046,
+      362,
+      88
      ]
     }
    ],
-   "digest": "ed5cbb93246c3947",
-   "stale": false
+   "digest": "8dffd8670a0362ff",
+   "stale": true
   },
   {
    "id": "setup-desktop",

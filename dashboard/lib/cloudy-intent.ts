@@ -101,6 +101,9 @@ export const CLOUDY_ACTION_FIELDS: Readonly<
     bots: { kind: "roles", max: 25 },
     humans: { kind: "roles", max: 25 },
   },
+  "server-stats": Object.fromEntries(
+    ["humans", "bots", "boosts", "online", "roles", "channels"].map((kind) => [`${kind}_enabled`, boolean]),
+  ),
   verification: {
     verification_channel_id: channel,
     log_channel_id: channel,

@@ -4,6 +4,8 @@
 
 ## Hilfe: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Entscheidung offen
@@ -190,3 +192,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Your rating
 - Was hat dir geholfen? Was können wir besser machen?
   - What helped you? What could we improve?
+- Aktualisieren
+  - Refresh
+- Konfiguration prüfen
+  - Check configuration

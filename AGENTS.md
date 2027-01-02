@@ -129,7 +129,7 @@ Beispiel:
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 - Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
-  Vanity-Rollen, Benachrichtigungen und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  Vanity-Rollen, Benachrichtigungen, Server-Statistiken und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -290,6 +290,16 @@ Beispiel:
   sichtbar lassen und begründen. Neue Plattformen als Klasse in `bot/utils/social_platforms.py`.
 - Nach Änderungen `bot/tests/test_vanity_roles.py`, `bot/tests/test_social_notifications.py` und
   `CHECK_ONLY=social node tools/check_user_dashboard.cjs` ausführen.
+
+# Server-Statistiken
+
+- Auf Nutzerwunsch neu gebaut. Der Stand davor ist Commit `c5f847f`. Anleitung: `docs/funktionen/community.md`.
+- Grenzen, Namen und Prüfungen nur in `bot/utils/server_stats_service.py`. Dashboard, KI-Verbindung und Hintergrunddienst
+  verwenden dieselben Funktionen; keine zweite Prüfung daneben bauen.
+- Kostenlos 3 eigene Statistiken, mit Premium 13. Überzählige nur pausieren, nie löschen.
+- Selbst gewählte Kanäle nie löschen, sondern mit altem Namen und alten Rechten zurückgeben. Nicht sichtbar heißt nicht gelöscht.
+- Nach Änderungen `bot/tests/test_server_stats.py`, `bot/tests/test_server_stats_styles.py`,
+  `bot/tests/test_ai_server_stats.py` und `CHECK_ONLY=stats node tools/check_user_dashboard.cjs` ausführen.
 
 # Keine Sprachrollen
 

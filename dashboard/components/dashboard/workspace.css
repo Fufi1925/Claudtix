@@ -508,29 +508,9 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .cloudtix-security-live-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #303030; border-radius: 12px; padding: 17px; font-size: 12px; }
 .cloudtix-security-live-row > div { display: flex; align-items: center; gap: 10px; }
 .cloudtix-security-live-row p { color: #888; font-size: 10px; margin-top: 5px; }
-.cloudtix-stats-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
-.cloudtix-stats-groups { display: grid; gap: 26px; min-width: 0; }
-.cloudtix-stats-items { display: grid; gap: 12px; margin-top: 17px; }
-.cloudtix-stats-item { display: grid; gap: 16px; border: 1px solid #303030; border-radius: 15px; background: #101010; padding: 21px; }
-.cloudtix-stats-item.is-selected { border-color: #555; }
-.cloudtix-stats-item > header { display: flex; align-items: start; gap: 12px; }
-.cloudtix-stats-item > header > div { flex: 1; min-width: 0; }
-.cloudtix-stats-item h3 { color: #ddd; font-size: 13px; }
-.cloudtix-stats-item p { margin-top: 6px; color: #888; font-size: 11px; line-height: 1.8; }
-.cloudtix-stats-item > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; border-top: 1px solid #292929; padding-top: 13px; color: #888; font-size: 10px; }
-.cloudtix-stats-item > footer > strong { color: #bbb; font-size: 13px; font-weight: 500; }
-.cloudtix-stats-preview { position: sticky; top: 100px; }
-.cloudtix-stats-channel-list { display: grid; gap: 8px; border: 1px solid #333; border-radius: 14px; background: #090909; padding: 17px 13px; }
-.cloudtix-stats-channel-list > p { color: #777; font-size: 9px; font-weight: 650; letter-spacing: .12em; margin-bottom: 7px; }
-.cloudtix-stats-channel { display: flex; align-items: center; gap: 9px; border-radius: 8px; padding: 10px 8px; color: #bbb; font-size: 12px; min-width: 0; }
-.cloudtix-stats-channel > svg { flex-shrink: 0; color: #777; }
-.cloudtix-stats-channel > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cloudtix-stats-channel:hover { background: #1b1b1b; }
-.cloudtix-stats-channel.is-pending { border: 1px dashed #444; }
 .cloudtix-stats-reports { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .cloudtix-security-page [hidden] { display: none !important; }
 .cloudtix-security-page button:disabled { cursor: not-allowed; opacity: .45; }
-@media(max-width: 1100px) { .cloudtix-stats-layout { grid-template-columns: 1fr; } .cloudtix-stats-preview { position: static; } }
 @media(max-width: 760px) {
   .cloudtix-security-rules, .cloudtix-security-permissions, .cloudtix-stats-reports { grid-template-columns: 1fr; }
   .cloudtix-security-heading-actions { width: 100%; }
@@ -542,7 +522,6 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
   .cloudtix-security-member { padding: 14px; }
   .cloudtix-security-member-header { flex-wrap: wrap; }
   .cloudtix-security-whitelist-editor { padding: 15px; }
-  .cloudtix-stats-item { padding: 18px; }
 }
 .cloudtix-security-page > .cloudtix-settings-warning { margin-top: 0; }
 .cloudtix-security-page .cloudtix-settings-warning:has(> svg) { display: flex; align-items: start; gap: 12px; }

@@ -80,6 +80,7 @@ class Everyday(Case):
         self.assertEqual(values(await self.ask("aktiviere tickets und welcome", area="tickets")), {"tickets.enabled": True, "welcome.enabled": True})
         self.assertEqual(values(await self.ask("Leveling und Counting ausschalten")), {"leveling.enabled": False, "counting.enabled": False})
         self.assertEqual(values(await self.ask("aktiviere tickets und deaktiviere welcome")), {"tickets.enabled": True, "welcome.enabled": False})
+        self.assertEqual(values(await self.ask("Schalte den Mitgliederzähler ein", area="server-stats")), {"server-stats.humans_enabled": True})
         self.assertEqual(values(await self.ask("setze min xp auf 5 und max xp auf 10", area="tickets")), {"leveling.min_xp": 5, "leveling.max_xp": 10})
         self.assertEqual(values(await self.ask('Setze die Willkommensnachricht auf "Hallo {user}"')), {"welcome.welcome_message": "Hallo {user}"})
 

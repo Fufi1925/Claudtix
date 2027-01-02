@@ -4,11 +4,13 @@
 
 ## Premium: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
 - Server-Design
   - Server design
-- Serverstatistiken
+- Server-Statistiken
   - Server statistics
 - Ticket-KI
   - Ticket AI

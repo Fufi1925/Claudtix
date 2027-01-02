@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "server-stats-rebuilt",
+    label: "Channel Log · Server statistics rebuilt",
+    summary: "A short setup, 3 free custom statistics and 13 with Premium.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_statistics}} Server statistics, rebuilt" },
+      { type: "text", text: "{{emoji:mono_yes}} **Ready in two steps**\nChoose your numbers and a place. CloudTIX creates the locked voice channels, also in a category of their own." },
+      { type: "text", text: "{{emoji:mono_role_check}} **Your own statistics**\nCount members with a role, people in voice, new members of the last 24 hours, emojis or stickers. Every server gets 3 for free and 13 with Premium. If Premium ends, nothing is deleted. Extra statistics pause until there is room again." },
+      { type: "text", text: "{{emoji:mono_message_edit}} **Your order, your format**\nSort your statistics and the Discord channels follow. Advanced settings cover the interval, number format, placeholders, existing channels and what happens when somebody deletes a channel." },
+      { type: "text", text: "{{emoji:mono_shield_check}} **Clear about delays**\nDiscord allows two new names per channel in ten minutes. The page tells you when the next number appears and what to fix when a channel is blocked." },
+      { type: "text", text: "{{emoji:mono_bot}} **Works with connected AIs**\nThe CloudTIX connection can read and change every setting. The same limits apply. Existing statistics were taken over." },
+    ],
+  },
+  {
     id: "vanity-and-notifications-rebuilt",
     label: "Channel Log · Vanity roles and notifications",
     summary: "Quiet vanity roles, YouTube, Twitch and TikTok in one place. Voice channel roles are gone.",

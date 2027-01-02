@@ -1081,7 +1081,8 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
 
         ("design", "Dashboard-Design", "guild_design.db", "guild_design", "", "design"),
         ("serverstats", "Server Stats", "server_stats.db", "server_stats",
-         "humans_enabled = 1 OR bots_enabled = 1 OR boosts_enabled = 1 OR online_enabled = 1 OR roles_enabled = 1 OR channels_enabled = 1", "server-stats"),
+         "humans_enabled = 1 OR bots_enabled = 1 OR boosts_enabled = 1 OR online_enabled = 1 OR roles_enabled = 1 OR channels_enabled = 1 "
+         "OR EXISTS(SELECT 1 FROM server_stats_custom c WHERE c.guild_id = server_stats.guild_id AND c.enabled = 1)", "server-stats"),
 
         ("antinuke", "Anti-Nuke", "anti.db", "antinuke", "status = 1", "antinuke"),
         ("automod", "AutoMod", "automod.db", "automod", "enabled = 1", "automod"),

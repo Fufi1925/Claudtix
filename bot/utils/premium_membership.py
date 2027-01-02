@@ -1,6 +1,7 @@
 """Account Premium with three server slots and a cooldown after release."""
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import time
@@ -363,7 +364,7 @@ def purge_premium_settings(guild_id: int) -> dict[str, int]:
     targets = {
         os.path.join("db", "guild_design.db"): [("guild_design", "guild_id")],
         os.path.join("db", "guild_backup.db"): [("backups", "guild_id"), ("backup_auto", "guild_id")],
-        os.path.join("db", "server_stats.db"): [("server_stats", "guild_id")],
+        os.path.join("db", "server_stats.db"): [("server_stats_styles", "guild_id")],
         os.path.join("db", "custom_commands.db"): [("custom_commands", "guild_id"), ("custom_command_marketplace", "source_guild_id")],
         os.path.join("db", "ticket.db"): [("ticket_ai_settings", "guild_id"), ("ticket_ai_knowledge", "guild_id"), ("ticket_ai_categories", "guild_id"), ("ticket_ai_scan_jobs", "guild_id")],
         os.path.join("db", "speedrun_access.db"): [("speedrun_access", "guild_id"), ("speedrun_access_log", "guild_id")],
@@ -384,14 +385,32 @@ def purge_premium_settings(guild_id: int) -> dict[str, int]:
                         continue
                     cur = db.execute(f'DELETE FROM "{table}" WHERE "{column}"=?', (gid,))
                     deleted[f"{os.path.basename(path)}:{table}"] = cur.rowcount
-                if path.endswith("server_stats.db") and "server_stats_custom" in existing:
-                    # Keep owned channel IDs until the statistics worker removes them.
-                    cur = db.execute("UPDATE server_stats_custom SET enabled=0,deleted=1 WHERE guild_id=?", (gid,))
-                    deleted["server_stats.db:server_stats_custom"] = cur.rowcount
+                if path.endswith("server_stats.db"):
+                    deleted |= _purge_statistics(db, gid, existing)
                 if path.endswith("verification.db") and "verification_config" in existing:
                     db.execute("UPDATE verification_config SET user_pull_enabled=0,user_pull_target_guild_id=NULL,user_pull_role_id=NULL WHERE guild_id=?", (gid,))
         except sqlite3.Error:
             continue
+    return deleted
+
+
+def _purge_statistics(db, gid: int, existing: set[str]) -> dict[str, int]:
+    """Only what needs Premium. Channel IDs stay until the statistics worker removed the channels."""
+    from utils.server_stats_store import FREE_CUSTOM_COUNTERS, PREMIUM_KINDS
+    deleted: dict[str, int] = {}
+    if "server_stats" in existing:
+        cur = db.execute(f"UPDATE server_stats SET {','.join(kind + '_enabled=0' for kind in PREMIUM_KINDS)} WHERE guild_id=?", (gid,))
+        deleted["server_stats.db:server_stats"] = cur.rowcount
+    if "server_stats_custom" in existing:
+        order = []
+        if "server_stats_options" in existing:
+            row = db.execute("SELECT data FROM server_stats_options WHERE guild_id=?", (gid,)).fetchone()
+            order = json.loads(row[0]).get("order", []) if row else []
+        ids = [row[0] for row in db.execute("SELECT id FROM server_stats_custom WHERE guild_id=? AND deleted=0 ORDER BY rowid", (gid,))]
+        ids.sort(key=lambda key: order.index(f"custom:{key}") if f"custom:{key}" in order else len(order))
+        for key in ids[FREE_CUSTOM_COUNTERS:]:
+            db.execute("UPDATE server_stats_custom SET enabled=0,deleted=1 WHERE guild_id=? AND id=?", (gid, key))
+        deleted["server_stats.db:server_stats_custom"] = len(ids[FREE_CUSTOM_COUNTERS:])
     return deleted
 
 

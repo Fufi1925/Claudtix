@@ -2043,6 +2043,10 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
+  refreshServerStats: (guildId: string) =>
+    request<any>(`/server-stats/${guildId}/refresh`, { method: "POST", body: "{}" }),
+  previewServerStat: (guildId: string, counter: any) =>
+    request<{ value: number }>(`/server-stats/${guildId}/preview`, { method: "POST", body: JSON.stringify({ counter }) }),
 
   // Sicherungen. `actor` setzt der Proxy aus der Sitzung.
   backupList: (guildId: string) => request<any>(`/backup/${guildId}`),

@@ -6,13 +6,13 @@
 
 ### Beschreibung
 
-Wähle die Kennzahlen für deine Discord-Kanäle und passe die Anzeige an.
+Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.
 
 ### Funktionsweise
 
 Sprachkanäle zeigen Zahlen wie Mitglieder, Bots, Boosts oder Online-Nutzer im Kanalnamen. Der Bot aktualisiert nur den Namen.
 
-Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar. Wähle eine vorhandene Discord-Kategorie und speichere. Vorhandene Zähler ziehen einmalig um. Pro Kategorie sind 50 Kanäle möglich.
+Server-Statistiken zeigen Zahlen als Namen gesperrter Sprachkanäle. Beim ersten Besuch wählst du die Zahlen und den Ort, CloudTIX legt die Kanäle an. Mitglieder, Bots und Boosts sind kostenlos, Online, Rollen und Kanäle gehören zu Premium. Mit Eigene Statistik zählst du zum Beispiel Mitglieder mit einer Rolle, im Sprachkanal oder neu seit 24 Stunden. Kostenlos sind 3 eigene Statistiken, mit Premium 13. Endet Premium, bleiben alle gespeichert und überzählige pausieren. Sortieren ändert die Reihenfolge. Kategorie, Abstand, Zahlenformat und das Verhalten bei gelöschten Kanälen stehen unter Erweiterte Einstellungen. Discord erlaubt je Kanal zwei neue Namen in zehn Minuten.
 
 ### Voraussetzungen
 
@@ -30,9 +30,9 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 ### Einrichtung
 
 1. Allgemein → Server-Statistiken öffnen.
-2. Die gewünschten Zähler einschalten.
-3. Optional unter „Kategorie“ eine vorhandene Discord-Kategorie wählen.
-4. Speichern. Der Bot legt die Kanäle an.
+2. Beim ersten Besuch Zahlen und Ort wählen, dann „Statistiken anlegen“.
+3. Weitere Zahlen mit einem Tipp hinzufügen.
+4. Über „Eigene Statistik“ zum Beispiel Mitglieder mit einer Rolle zählen.
 
 ### Bedienung
 
@@ -46,17 +46,22 @@ Dashboard → Server auswählen → Allgemein → Server-Statistiken
 
 - Die Zahlen ändern sich verzögert.
 - Es werden keine Kanäle angelegt.
+- Ein Kanal zeigt einen Strich statt einer Zahl.
+- Ein gelöschter Kanal kommt zurück.
 - Server-Statistiken reagiert überhaupt nicht.
 
 ### Problemlösungen
 
-- **Die Zahlen ändern sich verzögert.** Discord erlaubt nur wenige Umbenennungen pro Kanal. Neue Zahlen erscheinen deshalb manchmal erst nach einigen Minuten.
+- **Die Zahlen ändern sich verzögert.** Discord erlaubt je Kanal zwei neue Namen in zehn Minuten. Die Seite zeigt, wann die neue Zahl folgt.
 - **Es werden keine Kanäle angelegt.** Der Bot braucht „Kanäle verwalten“ und „Verbinden“. In der gewählten Kategorie muss Platz sein, Discord erlaubt 50 Kanäle.
+- **Ein Kanal zeigt einen Strich statt einer Zahl.** Die Statistik pausiert. Entweder sind alle Plätze belegt, Premium ist abgelaufen oder die gezählte Rolle wurde gelöscht. Der Eintrag bleibt gespeichert.
+- **Ein gelöschter Kanal kommt zurück.** Das ist der Standard. Unter „Erweiterte Einstellungen“ lässt sich die Statistik stattdessen ausschalten.
 - **Server-Statistiken reagiert überhaupt nicht.** Prüfe im Dashboard, ob der Bereich eingeschaltet und gespeichert ist. Ein ausgeschalteter Bereich ignoriert Knöpfe, Befehle und Ereignisse.
 
 ### Einschränkungen
 
-- Eigener Text, eigene Emojis und bis zu 20 Rollen-Zähler benötigen Premium.
+- Kostenlos sind 3 eigene Statistiken, mit Premium 13.
+- Online, Rollen und Kanäle sowie eigene Namen für fertige Statistiken benötigen Premium.
 - Kanalnamen zeigen nur normale Emojis.
 
 ### Beispiele
@@ -67,27 +72,33 @@ Dashboard → Server auswählen → Allgemein → Server-Statistiken
 
 ### Anleitung
 
-Sprachkanäle zeigen Mitglieder, Online-Zahlen und mehr als Namen.
+Gesperrte Sprachkanäle zeigen Zahlen deines Servers als Namen, zum Beispiel `👤 Nutzer: 428`.
 
-- **Kategorie:** Wähle unter **Server Stats** eine vorhandene Discord-Kategorie und speichere. Neue Zähler entstehen dort, vorhandene ziehen einmalig um. Je Kategorie erlaubt Discord 50 Kanäle.
-- Neue Zähler in einer privaten Kategorie sehen nur Mitglieder, die auch die Kategorie sehen. Umgezogene Kanäle behalten ihre Sichtbarkeit.
-- **Eigener Text und Emoji** sowie **eigene Rollen-Zähler** (bis zu 20) benötigen Premium.
-- Kanalnamen können nur normale Emojis zeigen, keine Discord-Custom-Emojis.
-- Discord erlaubt nur wenige Umbenennungen. Neue Zahlen erscheinen deshalb manchmal verzögert.
-- Du kannst die Kanäle frei verschieben. Der Bot ändert nur den Namen.
+1. **Dashboard → Server-Statistiken** öffnen und Zahlen wählen.
+2. Ort wählen: neue Kategorie, vorhandene Kategorie oder ohne.
+3. **Statistiken anlegen**. Die Kanäle stehen sofort in Discord.
 
-Der Bot braucht **Kanäle verwalten** und **Verbinden**.
+Weitere Zahlen kommen mit einem Tipp dazu. Der Schalter in der Zeile entfernt den Kanal wieder.
 
 ## Server-Statistiken: Felder und Grenzwerte
 
 ### Felder
 
+- `auto_repair`: Schalter an oder aus
 - `boosts`: Schalter an oder aus
 - `bots`: Schalter an oder aus
 - `category`: vorhandene Discord-Kategorie
 - `channels`: Schalter an oder aus
+- `enabled`: Schalter an oder aus
 - `humans`: Schalter an oder aus
+- `interval`: eigener Aufbau, im Dashboard bearbeiten
+- `number_format`: Auswahl aus plain, grouped, short
+- `on_deleted`: Auswahl aus recreate, disable
 - `online`: Schalter an oder aus
+- `order`: eigener Aufbau, im Dashboard bearbeiten
 - `role_counters`: eigener Aufbau, im Dashboard bearbeiten
 - `roles`: Schalter an oder aus
+- `statistics`: eigener Aufbau, im Dashboard bearbeiten
 - `styles`: eigener Aufbau, im Dashboard bearbeiten
+- `sync_order`: Schalter an oder aus
+- `use_channels`: eigener Aufbau, im Dashboard bearbeiten

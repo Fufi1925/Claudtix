@@ -374,7 +374,7 @@
 .ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-help-contact > div > span, .cloudtix-help-case-meta,
   .cloudtix-settings-included > span, .cloudtix-help-contact code, .cloudtix-backup-entry-facts, .cloudtix-backup-entry-heading p,
   .cloudtix-help-message time, .cloudtix-help-message small, .cloudtix-help-reply small,
-  .cloudtix-premium-duration > small, .cloudtix-stats-channel-list > p) {
+  .cloudtix-premium-duration > small) {
   font-size: .8125rem;
   line-height: 1.5;
   color: var(--user-secondary);

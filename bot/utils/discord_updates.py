@@ -44,11 +44,11 @@ async def message_update(channel_id):
             _held.reset(token)
 
 
-async def rename_counter(channel, wanted, *, reason):
+async def rename_counter(channel, wanted, *, reason, spacing=0):
     if channel.name == wanted:
         return False
     from utils.server_stats_store import reserve_rename
-    if not await reserve_rename(channel.id):
+    if not await reserve_rename(channel.id, spacing=spacing):
         return False
     await channel.edit(name=wanted, reason=reason)
     return True

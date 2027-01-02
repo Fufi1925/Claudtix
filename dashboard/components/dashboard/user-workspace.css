@@ -273,10 +273,6 @@ body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-s
 .ct-user-dashboard.ct-user-dashboard .cloudtix-settings-tabs button { padding:8px 12px; min-height:36px; font-size:13px; border-radius:8px; font-weight:500; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-settings-tabs button[aria-pressed="true"] { background:var(--user-raised); color:var(--user-text); box-shadow:none; }
 
-/* Statistics: counters form the editor; the real channel result stays a preview. */
-.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-item { padding:16px; border-radius:12px; }
-.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-item :is(p,small) { font-size:13px; line-height:1.6; }
-.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-preview { min-width:0; }
 /* Music: player and queue lead; connection options remain a separate group. */
 .ct-user-dashboard.ct-user-dashboard [data-user-tab="music"] .ct-music-summary { gap:16px; }
 .ct-user-dashboard.ct-user-dashboard [data-user-tab="music"] .ct-music-summary p:first-child { font-size:13px; color:var(--user-secondary); }
@@ -287,7 +283,7 @@ body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-s
 .ct-user-dashboard.ct-user-dashboard .cloudtix-premium-feature { padding:16px; border-radius:12px; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-premium-feature p { font-size:13px; line-height:1.6; }
 /* Real message editors retain their existing fields, content and previews. */
-.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-editor-layout,.cloudtix-welcome-layout,.cloudtix-stats-layout) { gap:24px; align-items:start; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-editor-layout,.cloudtix-welcome-layout) { gap:24px; align-items:start; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-form-grid,.cloudtix-security-fields) { gap:16px; }
 .ct-user-dashboard.ct-user-dashboard .ct-todo-module-state { padding:12px 16px; margin-bottom:24px; border:1px solid var(--user-line); border-radius:12px; background:var(--user-card); }
 .ct-user-dashboard.ct-user-dashboard .ct-todo-module-state p { font-size:13px; }
@@ -303,7 +299,7 @@ body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-s
 
 /* Small metadata belongs to the same scale as the surrounding form. */
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-badge,.cloudtix-premium-duration > p,.cloudtix-premium-duration > small,.cloudtix-workspace-server-switch small,.cloudtix-workspace-server-switch > a,.cloudtix-workspace-account small,.cloudtix-workspace-nav-footer > a,.cloudtix-workspace-nav-footer > button) { font-size:12px; letter-spacing:0; text-transform:none; }
-.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-check small,.cloudtix-settings-steps p,.cloudtix-help-quicklinks p,.cloudtix-help-steps p,.cloudtix-stats-item p,.cloudtix-stats-item > footer) { font-size:13px; line-height:1.65; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-check small,.cloudtix-settings-steps p,.cloudtix-help-quicklinks p,.cloudtix-help-steps p) { font-size:13px; line-height:1.65; color:var(--user-secondary); }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-steps > div > span,.cloudtix-settings-steps li > span,.cloudtix-help-steps li > span) { font-size:12px; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-help-quicklinks { gap:12px; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-help-layout { gap:24px; }

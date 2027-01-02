@@ -143,7 +143,7 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "sticky": ("Sticky-Nachrichten", "db/stickymessages.db", ("sticky_messages",)),
     "activity-check": ("Aktivitäts-Check", "db/team_operations.db", ("team_tool_settings",)),
     "shifts": ("Schichtsystem", "db/team_operations.db", ("team_tool_settings", "shift_roles")),
-    "server-stats": ("Server-Statistiken", "db/server_stats.db", ("server_stats", "server_stats_custom")),
+    "server-stats": ("Server-Statistiken", "db/server_stats.db", ("server_stats", "server_stats_custom", "server_stats_styles", "server_stats_options")),
     "custom-commands": ("Eigene Befehle", "db/custom_commands.db", ("custom_commands",)),
     "autoresponder": ("Auto-Antworten", "db/autoresponder.db", ("autoresponses",)),
     "booster": ("Booster", "db/boost.db", ("boost_config",)),

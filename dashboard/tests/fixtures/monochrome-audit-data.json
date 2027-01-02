@@ -548,7 +548,223 @@
     "created_at": "2026-01-01T00:00:00Z"
   },
   "getServerStats": {
-    "enabled": true,
+    "version": 2,
+    "server": "Testserver",
+    "language": "de",
+    "members": 2480,
+    "premium": false,
+    "configured": true,
+    "can_manage_channels": true,
+    "stats": [
+      {
+        "key": "humans",
+        "id": null,
+        "source": "humans",
+        "state": "active",
+        "enabled": true,
+        "premium": false,
+        "name": "Nutzer",
+        "emoji": "👤",
+        "value": 2473,
+        "label": "👤 Nutzer: 2473",
+        "channel_id": "601",
+        "channel_name": "👤 Nutzer: 2473",
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "bots",
+        "id": null,
+        "source": "bots",
+        "state": "off",
+        "enabled": false,
+        "premium": false,
+        "name": "Bots",
+        "emoji": "🤖",
+        "value": 7,
+        "label": "🤖 Bots: 7",
+        "channel_id": null,
+        "channel_name": null,
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "boosts",
+        "id": null,
+        "source": "boosts",
+        "state": "active",
+        "enabled": true,
+        "premium": false,
+        "name": "Boosts",
+        "emoji": "🚀",
+        "value": 8,
+        "label": "🚀 Boosts: 8",
+        "channel_id": "601",
+        "channel_name": "🚀 Boosts: 8",
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "online",
+        "id": null,
+        "source": "online",
+        "state": "off",
+        "enabled": false,
+        "premium": true,
+        "name": "Online",
+        "emoji": "🟢",
+        "value": 250,
+        "label": "🟢 Online: 250",
+        "channel_id": null,
+        "channel_name": null,
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "roles",
+        "id": null,
+        "source": "roles",
+        "state": "off",
+        "enabled": false,
+        "premium": true,
+        "name": "Rollen",
+        "emoji": "🎭",
+        "value": 24,
+        "label": "🎭 Rollen: 24",
+        "channel_id": null,
+        "channel_name": null,
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "channels",
+        "id": null,
+        "source": "channels",
+        "state": "off",
+        "enabled": false,
+        "premium": true,
+        "name": "Kanäle",
+        "emoji": "📚",
+        "value": 32,
+        "label": "📚 Kanäle: 32",
+        "channel_id": null,
+        "channel_name": null,
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      },
+      {
+        "key": "custom:team",
+        "id": "team",
+        "source": "members",
+        "state": "active",
+        "enabled": true,
+        "premium": false,
+        "name": "Team",
+        "emoji": "🛡️",
+        "value": 12,
+        "label": "🛡️ Team: 12",
+        "channel_id": "601",
+        "channel_name": "🛡️ Team: 12",
+        "own_channel": false,
+        "problem": null,
+        "waiting": 0,
+        "updated_at": null,
+        "roles": [
+          "901"
+        ],
+        "exclude": [],
+        "match": "any",
+        "people": "humans",
+        "missing_roles": []
+      }
+    ],
+    "options": {
+      "interval": 0,
+      "number_format": "plain",
+      "on_deleted": "recreate",
+      "auto_repair": true,
+      "sync_order": true,
+      "setup_done": true,
+      "order": []
+    },
+    "intervals": [
+      0,
+      10,
+      15,
+      30,
+      60,
+      360
+    ],
+    "slots": {
+      "limit": 3,
+      "free": 3,
+      "premium": 13,
+      "stored": 1,
+      "active": 1,
+      "paused": 0
+    },
+    "issues": [],
+    "problems": {},
+    "category_id": "71",
+    "category_name": "Infos",
+    "categories": [
+      {
+        "id": "71",
+        "name": "Infos",
+        "free": 40,
+        "usable": true
+      }
+    ],
+    "voice_channels": [],
+    "role_options": [
+      {
+        "id": "901",
+        "name": "Team",
+        "colour": 0
+      }
+    ],
     "counts": {
       "humans": 2473,
       "bots": 7,
@@ -557,11 +773,33 @@
       "roles": 24,
       "channels": 32
     },
-    "channels": [],
-    "stats": [],
-    "role_stats": [],
-    "premium": false,
-    "config": {}
+    "default_styles": {
+      "humans": {
+        "emoji": "👤",
+        "name": "Nutzer"
+      },
+      "bots": {
+        "emoji": "🤖",
+        "name": "Bots"
+      },
+      "boosts": {
+        "emoji": "🚀",
+        "name": "Boosts"
+      },
+      "online": {
+        "emoji": "🟢",
+        "name": "Online"
+      },
+      "roles": {
+        "emoji": "🎭",
+        "name": "Rollen"
+      },
+      "channels": {
+        "emoji": "📚",
+        "name": "Kanäle"
+      }
+    },
+    "global_stats_available": false
   },
   "honeypot": {
     "enabled": true,

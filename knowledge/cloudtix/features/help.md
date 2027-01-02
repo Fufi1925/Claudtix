@@ -4,6 +4,8 @@
 
 ## Hilfe
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Finde Hilfe zu CloudTIX und verfolge deine Supportanfragen.

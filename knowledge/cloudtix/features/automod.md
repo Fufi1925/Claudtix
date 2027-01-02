@@ -4,6 +4,8 @@
 
 ## AutoMod
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle die Filter und lege fest, wie der Bot auf Verstöße reagiert.
@@ -73,6 +75,8 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 - Links nur im Kanal #werbung erlauben: Link-Regel einschalten und #werbung als Ausnahme setzen.
 
 ## AutoMod: Automod
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

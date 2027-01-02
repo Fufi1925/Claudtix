@@ -464,8 +464,10 @@
 
 ### Funktionen
 
-- Lesen: Server-Stats Einstellungen
-- Ändern: Server-Stats einstellen
+- Lesen: Statistics, places, settings and checks
+- Ändern: Change statistics, their order or the settings
+- Ausführen: Count for a draft, without saving it
+- Ausführen: Look at every statistic channel again
 
 ## Schnittstelle: servers
 

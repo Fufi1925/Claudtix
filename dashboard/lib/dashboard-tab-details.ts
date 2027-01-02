@@ -77,8 +77,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
   ],
   "server-stats": [
     "Server-Statistiken",
-    "Wähle die Kennzahlen für deine Discord-Kanäle und passe die Anzeige an.",
-    "Choose which server metrics to display in Discord and how they appear.",
+    "Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.",
+    "Show numbers of your server as channel names. CloudTIX keeps them up to date.",
   ],
   "voice-stats": ["Voice Stats", "Sprachzeit, aktive Mitglieder und Stoßzeiten deiner Sprachkanäle."],
   "help": [

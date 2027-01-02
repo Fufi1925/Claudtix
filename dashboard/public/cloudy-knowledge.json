@@ -215,14 +215,14 @@
   },
   {
     "id": "server-stats",
-    "title": ["Server Stats", "Server Stats"],
+    "title": ["Server-Statistiken", "Server statistics"],
     "path": "/dashboard/guild/{guildId}/server-stats",
     "text": [
-      "Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar. Wähle eine vorhandene Discord-Kategorie und speichere. Vorhandene Zähler ziehen einmalig um. Pro Kategorie sind 50 Kanäle möglich.",
-      "Server Stats manages Discord counter channels. With Premium, add custom role counters: choose a name, Unicode emoji and existing role, then enable the counter. Its value counts members with that role. Save changes and check the displayed apply result; custom role counters require Premium. The standard statistic types remain separately selectable. Select an existing Discord category and save. Existing counters move once. Each category holds up to 50 channels."
+      "Server-Statistiken zeigen Zahlen als Namen gesperrter Sprachkanäle. Beim ersten Besuch wählst du die Zahlen und den Ort, CloudTIX legt die Kanäle an. Mitglieder, Bots und Boosts sind kostenlos, Online, Rollen und Kanäle gehören zu Premium. Mit Eigene Statistik zählst du zum Beispiel Mitglieder mit einer Rolle, im Sprachkanal oder neu seit 24 Stunden. Kostenlos sind 3 eigene Statistiken, mit Premium 13. Endet Premium, bleiben alle gespeichert und überzählige pausieren. Sortieren ändert die Reihenfolge. Kategorie, Abstand, Zahlenformat und das Verhalten bei gelöschten Kanälen stehen unter Erweiterte Einstellungen. Discord erlaubt je Kanal zwei neue Namen in zehn Minuten.",
+      "Server statistics show numbers as names of locked voice channels. On the first visit you choose the numbers and the place, CloudTIX creates the channels. Members, bots and boosts are free, online, roles and channels are part of Premium. With Custom statistic you count, for example, members with a role, in voice or new in 24 hours. 3 custom statistics are free, 13 with Premium. When Premium ends, all of them stay saved and the surplus is paused. Sort changes the order. Category, interval, number format and the behaviour for deleted channels are under Advanced settings. Discord allows two new names per channel in ten minutes."
     ],
-    "source": "dashboard/components/dashboard/server-stats-custom.tsx",
-    "keywords": ["eigene statistik", "rollenzähler", "rollen zählen", "role count", "custom server stats", "eigener zähler"]
+    "source": "dashboard/components/dashboard/server-stats/stats-workspace.tsx",
+    "keywords": ["eigene statistik", "rollenzähler", "rollen zählen", "role count", "custom server stats", "eigener zähler", "mitgliederzähler", "member counter"]
   },
   {
     "id": "honeypot",

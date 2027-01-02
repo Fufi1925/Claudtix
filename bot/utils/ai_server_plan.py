@@ -111,10 +111,12 @@ async def prepare(bot,d,args):
             elif spec=="discord_category":
                 if value is not None:
                     reference("category",value)
-            elif spec=="role_counters":
+            elif spec=="statistics":
                 for patch in value:
-                    if "role" in patch:
-                        reference("role",patch["role"])
+                    for name in [*([patch["role"]] if "role" in patch else []),*patch.get("roles",[]),*patch.get("exclude_roles",[])]:
+                        reference("role",name)
+                    if patch.get("channel"):
+                        reference("voice",patch["channel"])
             elif spec in ("roles","channels","roles_or_none","channels_or_none"):
                 for name in value:
                     reference("role" if spec.startswith("roles") else "text",name)
@@ -238,11 +240,12 @@ async def execute(bot,d,op):
                 step["changes"].pop("current",None)
                 if not step["changes"]:
                     continue
-            if step.get("module")=="server-stats" and kind=="settings" and "role_counters" in step["changes"]:
+            if step.get("module")=="server-stats" and kind=="settings" and {"statistics","role_counters"}&step["changes"].keys():
                 # A removal is done once and must not be replayed by a later repair.
-                kept=[p for p in step["changes"].pop("role_counters") if "remove" not in p]
-                if kept:
-                    step["changes"]["role_counters"]=kept
+                for field in {"statistics","role_counters"}&step["changes"].keys():
+                    kept=[p for p in step["changes"].pop(field) if "remove" not in p]
+                    if kept:
+                        step["changes"][field]=kept
                 if not step["changes"]:
                     continue
             saved[key]=step

@@ -103,6 +103,7 @@ jobs:
             utils/links.py \
             utils/storage.py \
             utils/social_store.py utils/social_platforms.py utils/social_service.py utils/vanity_store.py utils/vanity_service.py \
+            utils/server_stats_store.py utils/server_stats_service.py utils/ai_server_stats.py cogs/events/server_stats.py api/routes/server_stats.py \
             utils/voice_store.py \
             utils/feature_services.py \
             api/config_transfer.py \
@@ -114,7 +115,7 @@ jobs:
             tests/test_team_page.py \
             tests/test_status_bot.py \
             tests/test_storage.py \
-            tests/test_social_notifications.py tests/test_vanity_roles.py
+            tests/test_social_notifications.py tests/test_vanity_roles.py tests/test_server_stats.py
 
       - name: Every cog loads
         working-directory: bot

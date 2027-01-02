@@ -144,3 +144,7 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - No incidents yet
 - Erkannte Aktionen und ihre Ergebnisse erscheinen hier.
   - Detected actions and their results appear here.
+- Aktualisieren
+  - Refresh
+- Konfiguration prüfen
+  - Check configuration

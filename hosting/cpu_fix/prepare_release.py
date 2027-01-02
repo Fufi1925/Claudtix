@@ -587,10 +587,20 @@ FILES += [
 ]
 BASES += ['699fb971ea1736bc9bd1afd47225612c944e9926']
 
+# Server-Statistiken neu: gemeinsame Regeln und KI-Anbindung.
+FILES += ['bot/utils/ai_server_stats.py', 'bot/utils/server_stats_service.py']
+BASES += ['c5f847fd18254545914a071d91608d79ec87b44a']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    'c5f847fd': {
+        'bot/assets/support_ai/knowledge.json.gz': '4488b38f030dbc8ee3b4a20e73413a6c92c7887b99ba8e08fe74f78533e389e7',
+        'bot/assets/support_ai/knowledge-1.json.gz': '9dd917b66ac7896e9e6d4c60a89773da4d5290a7ebc5bc47ed0a1dcf098f4d93',
+        'bot/assets/support_ai/knowledge-2.json.gz': 'f042b01f48a97f965e348db372ea7a6f943d1bb32a9f6b076eeee0b432055018',
+        'dashboard/public/cloudy-knowledge.json': '9e6dc1d6f0018d4c728065bf0cb15df415245323dd6af6d85372416068c9223e',
+    },
     '699fb971': {
         'bot/assets/support_ai/knowledge.json.gz': 'f042b01f48a97f965e348db372ea7a6f943d1bb32a9f6b076eeee0b432055018',
         'bot/assets/support_ai/knowledge-1.json.gz': '873fde5d8a0ae777ac5bd739e35e56763cb29aa9e7b883a606321a13415f4ecc',

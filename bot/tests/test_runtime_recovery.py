@@ -81,16 +81,15 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
 
  async def test_counter_warning_resets_after_success_without_disabling_updates(self):
   from cogs.events import server_stats as counters
-  from utils.runtime_faults import Faults
   cog=counters.ServerStats.__new__(counters.ServerStats)
-  cog._dirty=set();cog._pending={};cog._faults=Faults()
+  cog._prepare();cog.client=SimpleNamespace(get_guild=lambda _:guild)
   guild=SimpleNamespace(id=7)
   cog.sync_guild=AsyncMock(side_effect=ValueError('manage channels missing'))
   with patch.object(counters.asyncio,'sleep',AsyncMock()),patch('builtins.print') as warning:
    for _ in range(3):
     cog.schedule(guild);await cog._pending[7]
    warning.assert_called_once()
-   cog.sync_guild.side_effect=None;cog.schedule(guild);await cog._pending[7]
+   cog.sync_guild.side_effect=None;cog.sync_guild.return_value={};cog.schedule(guild);await cog._pending[7]
    cog.sync_guild.side_effect=ValueError('manage channels missing');cog.schedule(guild);await cog._pending[7]
    self.assertEqual(warning.call_count,2);self.assertEqual(cog.sync_guild.await_count,5)
 

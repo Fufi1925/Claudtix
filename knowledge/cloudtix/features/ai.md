@@ -108,7 +108,7 @@ Zeig Mitglieder und Boosts als Server Stats in der Kategorie Infos.
 |---|---|
 | Nachrichten, Ticket-Panel, Begrüßung, Abschied, Sticky | Vollständige Components-V2-Designs aus Text, Bildern, Galerien, Abschnitten, Trennlinien und Link-Knöpfen |
 | Ticket-Panel | Bis zu 25 Ticket-Arten in einem Panel, alle in derselben Discord-Kategorie |
-| Server Stats | Zähler ein- und ausschalten, in eine vorhandene Discord-Kategorie legen, Text, Emoji und Rollen-Zähler ändern |
+| Server-Statistiken | Alles aus dem Dashboard: Zähler, eigene Statistiken mit Filtern, Kategorie, Reihenfolge, Abstand, Format und Verhalten. Es gelten dieselben Plätze |
 | Honeypot | Ein- und ausschalten, Kanal, Maßnahme, Warnung, Ausnahmen und Meldungen ändern, Zahlen lesen, Probleme finden, zurücksetzen |
 | Mehrere Panels | Zusammenführen, offene Tickets und Teamrollen bleiben erhalten |
 

@@ -394,6 +394,9 @@ CPU_FILES.update([
     'bot/utils/voice_store.py',
 ])
 
+# Server-Statistiken neu: gemeinsame Regeln und KI-Anbindung.
+CPU_FILES.update(['bot/utils/ai_server_stats.py', 'bot/utils/server_stats_service.py'])
+
 # Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
 CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
                'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py'}

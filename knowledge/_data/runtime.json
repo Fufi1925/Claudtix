@@ -13000,7 +13000,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "d53ba70afeacc4d0",
+ "fingerprint": "24edb2d983ca192b",
  "guild_settings": [
   {
    "choices": [],
@@ -13522,15 +13522,31 @@
    "enabled": "bool"
   },
   "server-stats": {
+   "auto_repair": "bool",
    "boosts": "bool",
    "bots": "bool",
    "category": "discord_category",
    "channels": "bool",
+   "enabled": "bool",
    "humans": "bool",
+   "interval": "stat_interval",
+   "number_format": [
+    "plain",
+    "grouped",
+    "short"
+   ],
+   "on_deleted": [
+    "recreate",
+    "disable"
+   ],
    "online": "bool",
-   "role_counters": "role_counters",
+   "order": "stat_order",
+   "role_counters": "statistics",
    "roles": "bool",
-   "styles": "counter_styles"
+   "statistics": "statistics",
+   "styles": "stat_styles",
+   "sync_order": "bool",
+   "use_channels": "stat_channels"
   },
   "sticky": {
    "auto_delete_after": [

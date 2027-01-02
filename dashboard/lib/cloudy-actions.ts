@@ -161,6 +161,7 @@ const pathFor = (id: string, module: string, enabled: boolean): string => {
     return `/guilds/${id}/modules/${module}`;
   if (module === "leveling") return `/leveling/${id}`;
   if (module === "verification") return `/verify/${id}`;
+  if (module === "server-stats") return `/server-stats/${id}`;
   return `/guilds/${id}/${module}`;
 };
 function readField(snapshot: Values, field: string): unknown {
@@ -208,6 +209,12 @@ const FIELD_NAMES: Record<string, [string, string]> = {
   cooldown_seconds: ["XP-Abstand in Sekunden", "XP cooldown in seconds"],
   channel_id: ["Kanal", "Channel"],
   welcome_message: ["Willkommenstext", "Welcome message"],
+  humans_enabled: ["Mitglieder", "Members"],
+  bots_enabled: ["Bots", "Bots"],
+  boosts_enabled: ["Boosts", "Boosts"],
+  online_enabled: ["Online", "Online"],
+  roles_enabled: ["Rollen", "Roles"],
+  channels_enabled: ["Kanäle", "Channels"],
 };
 
 export async function prepareCloudyActions(

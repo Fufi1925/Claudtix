@@ -50,7 +50,7 @@ Danach speicherst du die Eingangsbestätigung mit Datum und Uhrzeit. Sie kommt a
 | Nachrichten | 20 eigene Befehle statt 3 |
 | Tickets | Ticket-KI, eigene Eröffnungsformulare |
 | KI | Claudex mit 400 Antworten pro Tag |
-| Statistiken | Eigene Namen, Emojis und Rollen-Zähler |
+| Statistiken | 13 eigene Statistiken statt 3, Online, Rollen und Kanäle, eigene Namen |
 | Support | Eigene Musik im Warteraum |
 | Abmeldungen | Chat-Log im Kanal |
 | Roleplay | RP-Assistent und Case-Menü |

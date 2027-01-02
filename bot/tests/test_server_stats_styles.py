@@ -23,6 +23,7 @@ for name in ("command_stats", "feature_gates", "feature_audit", "guild_modules")
 sys.modules["utils.feature_gates"].has_premium_access = Mock(return_value=True)
 sys.modules["utils.feature_audit"].log_action = AsyncMock()
 sys.modules["utils.guild_modules"].is_enabled = Mock(return_value=True)
+sys.modules["utils.guild_modules"].get_enabled = AsyncMock(return_value=True)
 core = types.ModuleType("core")
 core.Cog = commands.Cog
 core.universitybot = object
@@ -58,6 +59,10 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         feature_gates.has_premium_access.return_value = True
         self.channel = Mock(spec=discord.VoiceChannel)
         self.channel.id = 123456789012345678
+        self.channel.type = discord.ChannelType.voice
+        self.channel.position = 0
+        self.channel.category = None
+        self.channel.category_id = None
         self.channel.name = "old counter"
         self.channel.edit = AsyncMock()
         self.channel.delete = AsyncMock()
@@ -83,7 +88,7 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.channel.overwrites_for=lambda target:__import__('copy').copy(self.channel.overwrites.get(target,discord.PermissionOverwrite()))
         self.channel.set_permissions=AsyncMock()
         self.cog = cog_module.ServerStats.__new__(cog_module.ServerStats)
-        self.cog._locks = {}
+        self.cog._prepare()
         self.cog.client = object()
         self.bot = types.SimpleNamespace(
             get_guild=lambda value: self.guild, get_cog=lambda value: self.cog
@@ -143,10 +148,10 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
 
     async def test_api_cannot_bypass_premium_or_guild_kind_restriction(self):
         feature_gates.has_premium_access.return_value = False
-        self.cog.configure_guild = AsyncMock()
+        before = await store.load(100)
         for kind in ("humans", "bots", "boosts"):
             with self.assertRaises(HTTPException) as raised:
-                await route._patch_settings(
+                await route.patch_settings(
                     100,
                     {
                         "actor": "500",
@@ -155,10 +160,10 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
                     self.bot,
                 )
             self.assertEqual(raised.exception.status_code, 403)
-        self.cog.configure_guild.assert_not_awaited()
+        self.assertEqual(await store.load(100), before)
         feature_gates.has_premium_access.return_value = True
         with self.assertRaises(HTTPException) as raised:
-            await route._patch_settings(
+            await route.patch_settings(
                 100,
                 {"counter_styles": {"global_servers": {"name": "VIP", "emoji": ""}}},
                 self.bot,
@@ -166,8 +171,8 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.status_code, 400)
 
     async def test_api_renames_existing_channel_without_recreating(self):
-        with patch.object(route, "_payload", AsyncMock(return_value={"ok": True})):
-            await route._patch_settings(
+        with patch.object(route.service, "overview", AsyncMock(return_value={"ok": True})):
+            await route.patch_settings(
                 100,
                 {
                     "actor": "500",
@@ -198,8 +203,8 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         await self.cog._sync_guild(self.guild)
         self.assertEqual(self.channel.edit.await_args.kwargs["name"], "👤 Nutzer: 0")
         self.assertIn("humans", await store.counter_styles(100))
-        with patch.object(route, "_payload", AsyncMock(return_value={})):
-            await route._patch_settings(
+        with patch.object(route.service, "overview", AsyncMock(return_value={})):
+            await route.patch_settings(
                 100, {"counter_styles": {"humans": None}}, self.bot
             )
         self.assertEqual(await store.counter_styles(100), {})
@@ -209,17 +214,13 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
             100, {"humans": {"name": "Unser Team", "emoji": "⭐"}}, "500"
         )
         guild_locale._languages[100] = "en"
-        result = await route._payload(
-            self.bot, self.guild, await store.get(100), premium=False
-        )
+        result = await route.service.overview(self.bot, self.guild, premium=False)
         self.assertEqual(result["default_styles"]["roles"]["name"], "Roles")
         self.assertEqual(
             result["counter_styles"], {"humans": {"name": "Unser Team", "emoji": "⭐"}}
         )
         guild_locale._languages[100] = "de"
-        result = await route._payload(
-            self.bot, self.guild, await store.get(100), premium=False
-        )
+        result = await route.service.overview(self.bot, self.guild, premium=False)
         self.assertEqual(result["default_styles"]["roles"]["name"], "Rollen")
         self.assertEqual(result["counter_styles"]["humans"]["name"], "Unser Team")
 
@@ -241,7 +242,8 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.channel.edit.await_args.kwargs["name"], "Crew: 1")
         self.guild.members.append(types.SimpleNamespace(bot=False, status="online"))
         fresh = cog_module.ServerStats.__new__(cog_module.ServerStats)
-        fresh._locks = {}
+        fresh._prepare()
+        fresh.client = object()
         await fresh._sync_guild(self.guild)
         self.assertEqual(self.channel.edit.await_args.kwargs["name"], "Crew: 2")
 
@@ -361,10 +363,10 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         create = AsyncMock(return_value=types.SimpleNamespace(id=900))
         with patch.object(discord.Guild, "create_voice_channel", create), \
                 patch.object(discord.CategoryChannel, "overwrites", inherited), \
-                patch.object(route, "_payload", AsyncMock(return_value={})):
+                patch.object(route.service, "overview", AsyncMock(return_value={})):
             await store.save(100, {"humans_enabled": False})
             await store.set_channel(100, "humans", None)
-            await route._patch_settings(100, {"bots_enabled": True, "category_id": "300"}, self.stats_bot(guild))
+            await route.patch_settings(100, {"bots_enabled": True, "category_id": "300"}, self.stats_bot(guild))
         sent = create.await_args.kwargs
         self.assertEqual(sent["category"].id, 300)
         # A private category stays private and nobody can join the counter.
@@ -389,16 +391,16 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
                 moves.append((channel.id, getattr(kwargs["category"], "id", None)))
                 channel.category_id = moves[-1][1]
 
-        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route, "_payload", AsyncMock(return_value={})):
+        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route.service, "overview", AsyncMock(return_value={})):
             bot = self.stats_bot(guild)
-            await route._patch_settings(100, {"category_id": "300"}, bot)
+            await route.patch_settings(100, {"category_id": "300"}, bot)
             self.assertEqual(moves, [(400, 300)])
             guild.get_channel(400).category_id = None  # moved by hand in Discord
             await self.cog._sync_guild(guild)
-            await route._patch_settings(100, {"humans_enabled": True}, bot)
+            await route.patch_settings(100, {"humans_enabled": True}, bot)
             self.assertEqual(moves, [(400, 300)])
             guild.get_channel(400).category_id = 300
-            await route._patch_settings(100, {"category_id": None}, bot)
+            await route.patch_settings(100, {"category_id": None}, bot)
             self.assertEqual(moves[-1], (400, None))
         self.assertEqual((await store.get(100))["category_id"], 0)
 
@@ -411,8 +413,8 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
             if "category" in kwargs:
                 raise discord.Forbidden(types.SimpleNamespace(status=403, reason="Forbidden"), "no")
 
-        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route, "_payload", AsyncMock(return_value={})):
-            result = await route._patch_settings(100, {"category_id": "300"}, self.stats_bot(guild))
+        with patch.object(discord.VoiceChannel, "edit", edit), patch.object(route.service, "overview", AsyncMock(return_value={})):
+            result = await route.patch_settings(100, {"category_id": "300"}, self.stats_bot(guild))
         self.assertIn("nicht verschoben", result["warning"])
 
     async def test_bad_or_full_category_saves_nothing(self):
@@ -420,11 +422,11 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         bot = self.stats_bot(guild)
         for value in ("401", "999", "abc", 300, "\u00b2"):
             with self.subTest(value=value), self.assertRaises(HTTPException) as raised:
-                await route._patch_settings(100, {"category_id": value}, bot)
+                await route.patch_settings(100, {"category_id": value}, bot)
             self.assertEqual(raised.exception.status_code, 400)
         full = [types.SimpleNamespace(id=i) for i in range(1000, 1050)]
         with patch.object(discord.CategoryChannel, "channels", full), self.assertRaises(HTTPException) as raised:
-            await route._patch_settings(100, {"bots_enabled": True, "category_id": "300"}, bot)
+            await route.patch_settings(100, {"bots_enabled": True, "category_id": "300"}, bot)
         self.assertIn("50", raised.exception.detail)
         settings = await store.get(100)
         self.assertIsNone(settings["category_id"])
@@ -582,9 +584,7 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [401])
         self.assertEqual((await store.get(100))["humans_channel_id"], 400)
         self.assertTrue(all(call.args[0]!=400 for call in state.http.edit_channel_permissions.await_args_list))
-        result = await route._payload(
-            self.bot, guild, await store.get(100), premium=False
-        )
+        result = await route.service.overview(self.bot, guild, premium=False)
         self.assertFalse(result["channels"]["humans"]["can_update"])
         self.assertEqual(result["channels"]["humans"]["category_id"], "300")
         self.assertTrue(result["warning"])
@@ -665,7 +665,7 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.cog.schedule.assert_not_called()
         after.status = "offline"
         await self.cog.on_presence_update(before, after)
-        self.cog.schedule.assert_called_once_with(self.guild)
+        self.cog.schedule.assert_called_once_with(self.guild, cog_module.BUSY)
 
 
 if __name__ == "__main__":

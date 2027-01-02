@@ -55,7 +55,18 @@ _FIELDS["verification"].update({
     "unverified_role_id": {"type": "reference", "entity": "role"},
 })
 
+_STAT_NAMES = {
+    "humans": ("mitglieder zahler", "mitgliederzahler", "nutzer zahler", "member counter"),
+    "bots": ("bot zahler", "botzahler", "bot counter"),
+    "boosts": ("boost zahler", "boostzahler", "boost counter"),
+    "online": ("online zahler", "onlinezahler", "online counter"),
+    "roles": ("rollen zahler", "rollenzahler", "role counter"),
+    "channels": ("kanal zahler", "kanalzahler", "channel counter"),
+}
+_FIELDS["server-stats"].update({f"{kind}_enabled": {"type": "boolean"} for kind in _STAT_NAMES})
+
 _FIELD_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
+    "server-stats": {f"{kind}_enabled": names for kind, names in _STAT_NAMES.items()},
     "prefix": {"prefix": ("prefix", "prafix", "prfix", "befehls prefix", "command prefix")},
     "leveling": {
         "min_xp": ("min xp", "minimum xp", "min_xp"),
