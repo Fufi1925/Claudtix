@@ -240,22 +240,6 @@ class InvcUpdate(BaseModel):
     role_id: Optional[str] = None
     enabled: Optional[bool] = None
 
-class ReactionRoleEntry(BaseModel):
-    message_id: str
-    emoji: str
-    role_id: str
-
-class RRConfig(BaseModel):
-    guild_id: str
-    dm_enabled: bool
-    roles: List[ReactionRoleEntry] = []
-
-class RRUpdate(BaseModel):
-    dm_enabled: Optional[bool] = None
-    add_role: Optional[ReactionRoleEntry] = None
-    remove_role_message_id: Optional[str] = None
-    remove_role_emoji: Optional[str] = None
-
 class InviteStat(BaseModel):
     user_id: str
     total: int
@@ -275,15 +259,6 @@ class VerificationUpdate(BaseModel):
     log_channel_id: Optional[str] = None
     verification_method: Optional[str] = None
     enabled: Optional[bool] = None
-
-class AutoRoleConfig(BaseModel):
-    guild_id: str
-    bots: List[str]
-    humans: List[str]
-
-class AutoRoleUpdate(BaseModel):
-    bots: Optional[List[str]] = None
-    humans: Optional[List[str]] = None
 
 class AntiNukeUpdate(BaseModel):
     status: Optional[bool] = None

@@ -1,26 +1,9 @@
-import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
-import React from "react";
-import { Smile } from "lucide-react";
-import { ReactionRolesPanel } from "@/components/dashboard/reactionroles-panel";
+import { RolePanelsWorkspace } from "@/components/dashboard/role-panels/role-panels-workspace";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default async function ReactionRolesPage(props: { params: Promise<{ guildId: string }> }) {
-  const params = await props.params;
-  return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <DashboardHeadingContent><div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Smile className="h-6 w-6 text-primary" />
-          Reaktions-Rollen
-        </h2>
-        <p className="text-slate-400 mt-1">
-          Auf ein Emoji klicken, Rolle bekommen.
-        </p>
-      </div></DashboardHeadingContent>
-
-      <ReactionRolesPanel guildId={params.guildId} />
-    </div>
-  );
+export default async function Page(props: { params: Promise<{ guildId: string }> }) {
+  const { guildId } = await props.params;
+  return <RolePanelsWorkspace key={guildId} guildId={guildId} />;
 }

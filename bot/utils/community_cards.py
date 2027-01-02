@@ -108,7 +108,7 @@ _ready: set[tuple] = set()
 @contextmanager
 def transaction(path: str, schema, marker: str, *, write=True):
     """One short transaction. Writers queue up at the start instead of failing halfway."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     db = sqlite3.connect(path, timeout=10)
     try:
         key = (os.path.realpath(path), marker, sqlite3.connect)

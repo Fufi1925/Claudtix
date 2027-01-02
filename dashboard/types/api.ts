@@ -263,17 +263,6 @@ export interface VerificationUpdate {
   enabled?: boolean | null;
 }
 
-export interface AutoRoleConfig {
-  guild_id: string;
-  bots: string[];
-  humans: string[];
-}
-
-export interface AutoRoleUpdate {
-  bots?: string[];
-  humans?: string[];
-}
-
 export interface AdminNodeStatus {
   name: string;
   status: string;

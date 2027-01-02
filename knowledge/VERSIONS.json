@@ -1,5 +1,15 @@
 [
  {
+  "version": "2027.01.02-33f93734",
+  "digest": "33f9373407b71401c8a31c2b0ad5c69d55ef458f239c579381d104bffd250329",
+  "date": "2027-01-02",
+  "entries": 1769,
+  "added": 14,
+  "removed": 20,
+  "changed": 39,
+  "stale": 24
+ },
+ {
   "version": "2027.01.02-97098ea0",
   "digest": "97098ea033d84bfad80fdc178b8fd5fb6cea6b1a1b3bedf0235b642861458df5",
   "date": "2027-01-02",

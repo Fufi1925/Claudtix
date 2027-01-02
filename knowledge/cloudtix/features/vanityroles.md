@@ -4,6 +4,8 @@
 
 ## Vanity-Rollen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Vergib eine Rolle, wenn Mitglieder deinen Server in ihrem Status erwähnen.
@@ -70,6 +72,8 @@ Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ## Vanity-Rollen: Vanity-Rollen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Mitglieder mit deinem Einladungslink im Discord-Status bekommen automatisch eine Rolle.
@@ -95,6 +99,8 @@ Mitglieder mit deinem Einladungslink im Discord-Status bekommen automatisch eine
 > Der Bot braucht **Rollen verwalten**, und seine Rolle muss über der vergebenen Rolle stehen.
 
 ## Vanity-Rollen: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

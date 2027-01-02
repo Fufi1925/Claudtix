@@ -4,6 +4,8 @@
 
 ## Benachrichtigungen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Wähle, wo der Bot neue Videos und Livestreams ankündigt und wen er erwähnt.
@@ -72,6 +74,8 @@ Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ## Benachrichtigungen: Benachrichtigungen
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 CloudTIX meldet neue Videos und Livestreams von YouTube, Twitch und TikTok.
@@ -98,6 +102,8 @@ Die Zugänge richtet der Betreiber ein, siehe [Soziale Plattformen]. Fehlt einer
 - Befehle mit Präfix: `setnotif add`, `setnotif list`, `setnotif remove`.
 
 ## Benachrichtigungen: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

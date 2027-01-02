@@ -262,8 +262,8 @@
 - Ändern: Update Ticket config
 - Lesen: Get Welcome config
 - Ändern: Update Welcome config
-- Lesen: Get AutoRole config
-- Ändern: Update AutoRole config
+- Lesen: Auto roles: lists, settings, problems and numbers
+- Ändern: Change auto roles. Only the sent fields change
 - Löschen: Delete Welcome config
 - Lesen: Get Tracking config
 - Ändern: Update Tracking config
@@ -351,11 +351,6 @@
 - Löschen: Revoke no-prefix
 - Ausführen: Grant no-prefix to a role
 - Löschen: Revoke from a role
-- Lesen: Reaction roles, grouped by message
-- Ausführen: Add a reaction role
-- Löschen: Remove a reaction role
-- Ändern: Reaction role settings
-- Ausführen: Check every entry
 
 ## Schnittstelle: moderation
 
@@ -459,6 +454,19 @@
 - Ausführen: Löschantrag während der Frist zurücknehmen
 - Lesen: Löschanträge verwalten
 - Ausführen: Löschantrag genehmigen oder ablehnen
+
+## Schnittstelle: reactionroles
+
+### Funktionen
+
+- Lesen: Role panels with roles, problems and links
+- Lesen: Latest messages of a channel to choose from
+- Ausführen: Create a panel and post it
+- Ändern: Settings for the whole server
+- Ausführen: Look at every message in Discord and repair reactions
+- Ändern: Change a panel. Only the sent fields change
+- Ausführen: Send the panel message again
+- Löschen: Delete a panel. Members keep their roles
 
 ## Schnittstelle: server_stats
 

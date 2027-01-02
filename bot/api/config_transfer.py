@@ -39,7 +39,7 @@ USER_DATA_TABLES = {
     "todo_tasks", "todo_send_jobs",
     "honeypot_daily", "honeypot_events",
 
-    "vanity_holders", "vanity_events",
+    "vanity_holders", "vanity_events", "autorole_queue", "autorole_days",
     "boost_events", "invite_joins",
 
     "anon_log",
@@ -114,6 +114,7 @@ MODULE_LABELS = {
     "anon_blocked": "Anonymous chat blocks",
     "broadcasts": "Admin broadcasts",
     "autorole": "Auto roles",
+    "reaction_panels": "Role panels",
     "autoreact": "Auto reactions",
     "roles": "Custom roles",
     "nickname_rules": "Nickname rules",

@@ -11,346 +11,173 @@
 # ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
-
 from __future__ import annotations
+
 import asyncio
-from utils.role_id_lists import parse_role_ids
-import json
+
 import discord
-from utils.emoji import CROSS, ICONS_WARNING, TICK
-import aiosqlite
-import logging
 from discord.ext import commands
-from typing import List, Dict
-from discord.ui import LayoutView, TextDisplay, Separator, Container
-from utils.Tools import *
-from utils.cv2 import CV2, build_container
-from utils.config import OWNER_IDS
 
+from utils import autorole_service as service, autorole_store as store, guild_locale
+from utils.Tools import blacklist_check, ignore_check
+from utils.panels import ACCENT, Panel, StatusCard
 
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="\x1b[38;5;197m[\x1b[0m%(asctime)s\x1b[38;5;197m]\x1b[0m -> \x1b[38;5;197m%(message)s\x1b[0m",
-    datefmt="%H:%M:%S",
-)
-
-DATABASE_PATH = 'db/autorole.db'
-
-class BasicView(discord.ui.View):
-    def __init__(self, ctx: commands.Context, timeout=60):
-        super().__init__(timeout=timeout)
-        self.ctx = ctx
-
-    async def interaction_check(self, interaction: discord.Interaction):
-        if interaction.user.id != self.ctx.author.id and interaction.user.id not in OWNER_IDS:
-            await interaction.response.send_message("Uh oh! That message doesn't belong to you.\nYou must run this command to interact with it.", ephemeral=True)
-            return False
-        return True
+NO_MENTIONS = discord.AllowedMentions.none()
+NAMES = {"humans": ("Mitglieder", "Members"), "bots": ("Bots", "Bots")}
 
 
 class AutoRole(commands.Cog):
+    """Roles for new members and new bots, by command. Same rules as in the dashboard."""
+
     def __init__(self, bot):
         self.bot = bot
-        asyncio.create_task(self.create_table())
-        self.color = 0xFF0000
 
-    async def create_table(self):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            await db.execute("""
-            CREATE TABLE IF NOT EXISTS autorole (
-                guild_id INTEGER PRIMARY KEY,
-                bots TEXT NOT NULL,
-                humans TEXT NOT NULL
-            )
-            """)
-            await db.commit()
+    @staticmethod
+    def _tr(ctx, de: str, en: str) -> str:
+        return en if guild_locale.language(ctx.guild.id) == "en" else de
 
-    async def get_autorole(self, guild_id: int) -> Dict[str, List[int]]:
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT bots, humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
-                row = await cursor.fetchone()
-                if row:
-                    bots, humans = row
-                    
-                    bots = [int(role_id) for role_id in bots.replace('[', '').replace(']', '').replace(' ', '').split(',') if role_id]
-                    humans = [int(role_id) for role_id in humans.replace('[', '').replace(']', '').replace(' ', '').split(',') if role_id]
-                      
-                    return {"bots": bots, "humans": humans}
-                else:
-                    return {"bots": [], "humans": []}
+    async def _say(self, ctx, title: tuple[str, str], text: tuple[str, str], tone: str):
+        await ctx.reply(view=StatusCard(self._tr(ctx, *title), self._tr(ctx, *text), tone=tone), allowed_mentions=NO_MENTIONS)
 
-    
+    async def _show(self, ctx) -> None:
+        settings = await asyncio.to_thread(store.load, ctx.guild.id)
+        lines = []
+        for group in store.GROUPS:
+            names = [f"<@&{role_id}>" if ctx.guild.get_role(role_id) else self._tr(ctx, "gelöschte Rolle", "deleted role") for role_id in settings[group]]
+            off = "" if settings[f"{group}_enabled"] else " · " + self._tr(ctx, "aus", "off")
+            lines.append(f"**{self._tr(ctx, *NAMES[group])}**{off}\n" + (" ".join(names) or self._tr(ctx, "Keine Rolle gewählt", "No role chosen")))
+        help_text = f"`{ctx.prefix}autorole humans add @role` · `{ctx.prefix}autorole bots add @role`"
+        await ctx.reply(view=Panel(self._tr(ctx, "Auto-Rollen", "Auto roles"), "\n\n".join(lines), help_text, accent=ACCENT["brand"]), allowed_mentions=NO_MENTIONS)
 
-    async def update_autorole(self, guild_id: int, data: Dict[str, List[int]]):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            bots = ','.join(map(str, data['bots']))
-            humans = ','.join(map(str, data['humans']))
-            
-            await db.execute("INSERT OR REPLACE INTO autorole (guild_id, bots, humans) VALUES (?, ?, ?)",
-                             (guild_id, bots, humans))
-            await db.commit()
+    async def _change(self, ctx, group: str, role: discord.Role, add: bool) -> None:
+        roles = (await asyncio.to_thread(store.load, ctx.guild.id))[group]
+        name = role.mention
+        if add and role.id in roles:
+            return await self._say(ctx, ("Nichts geändert", "Nothing changed"), (f"{name} ist hier schon eingetragen.", f"{name} is already set here."), "warning")
+        if not add and role.id not in roles:
+            return await self._say(ctx, ("Nichts geändert", "Nothing changed"), (f"{name} ist hier nicht eingetragen.", f"{name} is not set here."), "warning")
+        try:
+            await service.save(self.bot, ctx.guild, ctx.author, {
+                group: [*roles, role.id] if add else [item for item in roles if item != role.id], **({f"{group}_enabled": True} if add else {})})
+        except store.AutoroleError as error:
+            return await self._say(ctx, ("Nicht gespeichert", "Not saved"), (error.de, error.en), "error")
+        await self._say(ctx, ("Gespeichert", "Saved"), {
+            ("humans", True): (f"Neue Mitglieder bekommen {name}.", f"New members receive {name}."),
+            ("humans", False): (f"Neue Mitglieder bekommen {name} nicht mehr.", f"New members no longer receive {name}."),
+            ("bots", True): (f"Neue Bots bekommen {name}.", f"New bots receive {name}."),
+            ("bots", False): (f"Neue Bots bekommen {name} nicht mehr.", f"New bots no longer receive {name}."),
+        }[group, add], "success")
 
+    async def _reset(self, ctx, *groups: str) -> None:
+        settings = await asyncio.to_thread(store.load, ctx.guild.id)
+        if not any(settings[group] for group in groups):
+            return await self._say(ctx, ("Nichts geändert", "Nothing changed"), ("Es war keine Rolle eingetragen.", "No role was set."), "warning")
+        await service.save(self.bot, ctx.guild, ctx.author, {group: [] for group in groups})
+        await self._say(ctx, ("Rollen entfernt", "Roles removed"), (
+            "Neue Beitritte bekommen diese Rollen nicht mehr. Vergebene Rollen bleiben.",
+            "New arrivals no longer receive these roles. Roles already given stay."), "success")
 
-        
-                
-    @commands.group(name="autorole", invoke_without_command=True)
-    @commands.cooldown(1, 5, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
+    @commands.group(name="autorole", invoke_without_command=True, help="Shows the current autorole configuration")
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    @blacklist_check()
+    @ignore_check()
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole(self, ctx):
-        if ctx.subcommand_passed is None:
-            await ctx.send_help(ctx.command)
-            ctx.command.reset_cooldown(ctx)
-            
+        await self._show(ctx)
 
     @_autorole.command(name="config", help="Shows the current autorole configuration")
-    @commands.cooldown(1, 5, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
-    @commands.guild_only()
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _ar_config(self, ctx):
-        
-        data = await self.get_autorole(ctx.guild.id)
-        if data:
-            fetched_humans = [ctx.guild.get_role(role_id) for role_id in data["humans"] if ctx.guild.get_role(role_id)]
-            fetched_bots = [ctx.guild.get_role(role_id) for role_id in data["bots"] if ctx.guild.get_role(role_id)]
+        await self._show(ctx)
 
-            hums = "\n".join(role.mention for role in fetched_humans) or "None"
-            bos = "\n".join(role.mention for role in fetched_bots) or "None"
-
-            view = CV2(
-                f"Autorole Configuration for {ctx.guild.name}",
-                f"__Humans__\n{hums}",
-                f"__Bots__\n{bos}"
-            )
-            await ctx.send(view=view)
-        else:
-            view = CV2("Autorole Configuration", "No autorole configuration found in this Guild.")
-            await ctx.reply(view=view)
-
-
-
-    @_autorole.group(name="reset", help="Clear autorole config in the Guild")
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
-    @commands.guild_only()
+    @_autorole.group(name="reset", invoke_without_command=True, help="Clear autorole config in the Guild")
     @blacklist_check()
     @ignore_check()
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_reset(self, ctx):
-        if ctx.subcommand_passed is None:
-            await ctx.send_help(ctx.command)
-            ctx.command.reset_cooldown(ctx)
+        await ctx.send_help(ctx.command)
 
     @_autorole_reset.command(name="humans", help="Clear autorole configuration for humans")
     @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
-    @commands.guild_only()
     @blacklist_check()
     @ignore_check()
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_humans_reset(self, ctx):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT humans FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
-
-        if data and data[0]:
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", ('[]', ctx.guild.id))
-                await db.commit()
-            view = CV2(f"{TICK} Success", "Cleared all human autoroles in this Guild.")
-        else:
-            view = CV2(f"{CROSS} Error", "No Autoroles set for humans in this Guild.")
-
-        await ctx.reply(view=view)
+        await self._reset(ctx, "humans")
 
     @_autorole_reset.command(name="bots", help="Clear autorole configuration for bots")
     @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
-    @commands.guild_only()
     @blacklist_check()
     @ignore_check()
+    @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_bots_reset(self, ctx):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT bots FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
-
-        if data and data[0]:
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", ('[]', ctx.guild.id))
-                await db.commit()
-            view = CV2(f"{TICK} Success", "Cleared all bot autoroles in this Guild.")
-        else:
-            view = CV2(f"{CROSS} Error", "No Autoroles set for Bots in this Guild.")
-
-        await ctx.reply(view=view)
+        await self._reset(ctx, "bots")
 
     @_autorole_reset.command(name="all", help="Clear all autorole configuration in the Guild")
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_reset_all(self, ctx):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT humans, bots FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
+        await self._reset(ctx, *store.GROUPS)
 
-        if data and (data[0] or data[1]):
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("UPDATE autorole SET humans = ?, bots = ? WHERE guild_id = ?", ('[]', '[]', ctx.guild.id))
-                await db.commit()
-            view = CV2(f"{TICK} Success", "Cleared all autoroles in this Gudild.")
-        else:
-            view = CV2(f"{CROSS} Error", "No Autoroles set in this Guild.")
-
-        await ctx.reply(view=view)
-
-    @_autorole.group(name="humans", help="Setup autoroles for human")
+    @_autorole.group(name="humans", invoke_without_command=True, help="Setup autoroles for human")
     @blacklist_check()
     @ignore_check()
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_humans(self, ctx):
-        if ctx.subcommand_passed is None:
-            await ctx.send_help(ctx.command)
-            ctx.command.reset_cooldown(ctx)
+        await ctx.send_help(ctx.command)
 
     @_autorole_humans.command(name="add", help="Add role to list of human Autoroles.")
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_humans_add(self, ctx, *, role: discord.Role):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT humans FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
-        
-        if data:
-            humans = parse_role_ids(data[0])
-            if role.id in humans:
-                view = CV2(f"{ICONS_WARNING} Access Denied", f"{role.mention} is already in human autoroles.")
-            elif len(humans) >= 10:
-                view = CV2(f"{ICONS_WARNING} Access Denied", "You can only add upto 10 human autoroles.")
-            else:
-                humans.append(role.id)
-                async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (json.dumps(humans), ctx.guild.id))
-                    await db.commit()
-                view = CV2(f"{TICK} Success", f"{role.mention} has been added to human autoroles.")
-        else:
-            humans = [role.id]
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, json.dumps(humans), '[]'))
-                await db.commit()
-            view = CV2(f"{TICK} Success", f"{role.mention} has been added to human autoroles.")
-
-        await ctx.reply(view=view)
+        await self._change(ctx, "humans", role, True)
 
     @_autorole_humans.command(name="remove", help="Remove a role from human Autoroles.")
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_humans_remove(self, ctx, *, role: discord.Role):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT humans FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
+        await self._change(ctx, "humans", role, False)
 
-        if data:
-            humans = parse_role_ids(data[0])
-            if role.id not in humans:
-                view = CV2(f"{CROSS} Error", f"{role.mention} is not in human autoroles.")
-            else:
-                humans.remove(role.id)
-                async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (json.dumps(humans), ctx.guild.id))
-                    await db.commit()
-                view = CV2(f"{TICK} Success", f"{role.mention} has been removed from human autoroles.")
-        else:
-            view = CV2(f"{CROSS} Error", "No Autoroles set in this guild for humans.")
-
-        await ctx.reply(view=view)
-
-    @_autorole.group(name="bots", help="Setup autoroles for bots")
+    @_autorole.group(name="bots", invoke_without_command=True, help="Setup autoroles for bots")
     @blacklist_check()
     @ignore_check()
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_bots(self, ctx):
-        if ctx.subcommand_passed is None:
-            await ctx.send_help(ctx.command)
-            ctx.command.reset_cooldown(ctx)
+        await ctx.send_help(ctx.command)
 
     @_autorole_bots.command(name="add", help="Add role to bot Autoroles.")
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_bots_add(self, ctx, *, role: discord.Role):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT bots FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
-        
-        if data:
-            bots = parse_role_ids(data[0])
-            if role.id in bots:
-                view = CV2(f"{ICONS_WARNING} Access Denied", f"{role.mention} is already in bot autoroles.")
-            elif len(bots) >= 10:
-                view = CV2(f"{ICONS_WARNING} Access Denied", "You can only add upto 10 bot autoroles")
-            else:
-                bots.append(role.id)
-                async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (json.dumps(bots), ctx.guild.id))
-                    await db.commit()
-                view = CV2(f"{TICK} Success", f"{role.mention} has been added to bot autoroles.")
-        else:
-            bots = [role.id]
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, '[]', json.dumps(bots)))
-                await db.commit()
-            view = CV2(f"{TICK} Success", f"{role.mention} has been added to bot autoroles.")
-
-        await ctx.reply(view=view)
+        await self._change(ctx, "bots", role, True)
 
     @_autorole_bots.command(name="remove", help="Remove a role from bot Autoroles.")
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
-    @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def _autorole_bots_remove(self, ctx, *, role: discord.Role):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT bots FROM autorole WHERE guild_id = ?", (ctx.guild.id,)) as cursor:
-                data = await cursor.fetchone()
-
-        if data:
-            bots = parse_role_ids(data[0])
-            if role.id not in bots:
-                view = CV2(f"{CROSS} Error", f"{role.mention} is not in bot autoroles.")
-            else:
-                bots.remove(role.id)
-                async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (json.dumps(bots), ctx.guild.id))
-                    await db.commit()
-                view = CV2(f"{TICK} Success", f"{role.mention} has been removed from bot autoroles.")
-        else:
-            view = CV2(f"{CROSS} Error", "No Autoroles set in this guild for bots.")
-
-        await ctx.reply(view=view)
-        
-
+        await self._change(ctx, "bots", role, False)

@@ -4,43 +4,141 @@
 
 ## Auto-Rolle: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Autorolle
-  - Autorole
-- Rollen, die jedes neue Mitglied beim Beitritt automatisch bekommt.
-  - Roles every new member receives automatically on joining.
-- Höchstens 10 Rollen je Liste.
-  - At most 10 roles per list.
-- Rollen beim Beitritt
-  - Roles on join
-- Wähle für Mitglieder und Bots jeweils bis zu 10 Rollen.
-  - Choose up to 10 roles each for members and bots.
-- Für Mitglieder
-  - Members
-- Diese Rollen erhalten neue Mitglieder beim Beitritt.
-  - Assigned when a person joins.
-- Mitgliederrollen auswählen
-  - Choose member roles
-- Für Bots
-  - Bots
-- Diese Rollen erhalten neu hinzugefügte Bots.
-  - Assigned when a bot joins.
-- Bot-Rollen auswählen
-  - Choose bot roles
-- Vor dem Speichern
-  - Before you save
-- Prüfe die Rollenreihenfolge und die Berechtigungen auf deinem Server.
-  - Check role order and permissions on your server.
-- Reihenfolge:
-  - Order:
-- Die Bot-Rolle muss in den Servereinstellungen
-  - The bot role must, in the server settings,
-- Recht:
-  - Permission:
-- Der Bot braucht „Rollen verwalten“.
-  - The bot needs “Manage Roles”.
-- Verifizierung:
-  - Verification:
-- Verlangt dein Server eine Zustimmung zu den Regeln, erhält ein Mitglied Rollen erst danach.
-  - If your server requires members to accept the rules, they only receive roles afterwards.
+- 1 Rolle vergeben
+  - 1 role given
+- Letzte 30 Tage
+  - Last 30 days
+- Heute
+  - Today
+- Zuletzt:
+  - Most recent:
+- Autorollen
+  - Auto roles
+- Auto-Rollen werden geladen
+  - Loading auto roles
+- Teamrechte für alle?
+  - Team permissions for everyone?
+- Trotzdem speichern
+  - Save anyway
+- eine Rolle
+  - one role
+- Neue Mitglieder bekommen ihre Rolle von selbst, sobald sie beitreten.
+  - New members receive their role by themselves as soon as they join.
+- Ausgeschaltet. Deine Auswahl ist gespeichert.
+  - Switched off. Your selection is saved.
+- Gerade bekommt niemand automatisch eine Rolle.
+  - Nobody receives a role automatically right now.
+- Gute Wahl.
+  - Good choice.
+- Ist weg.
+  - It’s gone.
+- Geschafft. Ich begrüße jetzt alle mit ihrer Rolle.
+  - Done. I now greet everyone with their role.
+- Ich mache Pause. Vergebene Rollen bleiben.
+  - I’m taking a break. Given roles stay.
+- Hallo! Zwei Fragen, dann kümmere ich mich darum.
+  - Hi! Two questions, then I’ll take care of it.
+- So kann ich nicht alle Rollen vergeben.
+  - I cannot give all roles like this.
+- Erst nach der Regel-Zustimmung
+  - After accepting the rules
+- Konto mindestens 1 Tag alt
+  - Account at least 1 day old
+- Dem Bot fehlt „Rollen verwalten“. Gib seiner Rolle dieses Recht in den Servereinstellungen von Discord.
+  - The bot needs “Manage Roles”. Give its role this permission in the Discord server settings.
+- Die Rollen funktionieren schon. Wartezeit, Ausnahmen und Protokoll erscheinen nach dem nächsten Update des Bots.
+  - The roles already work. Delay, exceptions and log appear after the next bot update.
+- Alles bereit. Der nächste Beitritt bekommt seine Rollen.
+  - All set. The next person who joins receives their roles.
+- 1 Mitglied wartet gerade auf seine Rollen.
+  - 1 member is waiting for their roles.
+- Erweiterte Einstellungen
+  - Advanced settings
+- Zeitpunkt, Voraussetzungen, Ausnahmen und Protokoll
+  - Timing, conditions, exceptions and log
+- Zeitpunkt
+  - Timing
+- Rollen vergeben
+  - Give roles
+- Die Wartezeit läuft auch nach einem Neustart des Bots weiter.
+  - The delay continues after a restart of the bot.
+- Auf die Regel-Zustimmung warten
+  - Wait for the server rules
+- Mitglieder bekommen ihre Rollen erst, wenn sie den Regeln zugestimmt haben.
+  - Members receive their roles after they accepted the rules.
+- Dein Server verlangt gerade keine Zustimmung. Die Einstellung wirkt, sobald du sie in Discord einschaltest.
+  - Your server does not ask for approval right now. This takes effect once you turn it on in Discord.
+- Voraussetzungen
+  - Conditions
+- Mindestalter des Kontos
+  - Minimum account age
+- Jüngere Konten bekommen keine Rolle. Gilt nicht für Bots.
+  - Younger accounts receive no role. Does not apply to bots.
+- Egal
+  - Any age
+- 1 Tag
+  - 1 day
+- Ausgeschlossene Nutzer
+  - Excluded users
+- Sie bekommen auch bei einem erneuten Beitritt keine Rolle.
+  - They receive no role, even when they join again.
+- Nutzer hinzufügen
+  - Add a user
+- Name suchen oder ID einfügen
+  - Search by name or paste an ID
+- Protokoll
+  - Log
+- Kanal
+  - Channel
+- Viele Beitritte auf einmal werden zu einer Meldung.
+  - Many joins at once become one message.
+- Kein Protokoll
+  - No log
+- Vergebene Rollen melden
+  - Report given roles
+- Wer beigetreten ist und was die Person bekommen hat.
+  - Who joined and what they received.
+- Fehler melden
+  - Report failures
+- Mit dem Grund, damit dein Team ihn beheben kann.
+  - With the reason, so your team can fix it.
+- Wenn etwas schiefgeht
+  - When something goes wrong
+- Automatisch erneut versuchen
+  - Try again automatically
+- Bei Störungen von Discord bis zu dreimal, mit wachsendem Abstand.
+  - Up to three times with growing pauses when Discord has problems.
+- Neue Mitglieder
+  - New members
+- Alle Menschen, die deinem Server beitreten.
+  - Every person who joins your server.
+- Neue Bots
+  - New bots
+- Bots, die dein Team einlädt.
+  - Bots your team invites.
+- Für wen
+  - For whom
+- Rollen
+  - Roles
+- Wer bekommt automatisch eine Rolle?
+  - Who receives a role automatically?
+- Welche Rollen sollen es sein?
+  - Which roles should it be?
+- Zurück
+  - Back
+- Weiter
+  - Continue
+- Auto-Rollen starten
+  - Start auto roles
+- Gelöschte Rolle
+  - Deleted role
+- Diese Rolle hat Teamrechte. Jeder Beitritt bekommt sie.
+  - This role has team permissions. Everyone who joins receives them.
+- Rolle hinzufügen
+  - Add a role
+- 1 Rolle steht über der Bot-Rolle und fehlt deshalb in der Auswahl.
+  - 1 role is above the bot role and therefore not in the list.

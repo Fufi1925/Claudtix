@@ -17,7 +17,6 @@ from api.schemas import (
     TicketUpdate,
     DiscordChannel, DiscordRole, WelcomeConfig, WelcomeEmbedData, WelcomeUpdate,
 
-    AutoRoleConfig, AutoRoleUpdate,
     TrackingConfig, TrackingUpdate,
     AutoReactConfig, AutoReactUpdate, AutoReactTrigger,
     InviteStat, InvitesLeaderboard
@@ -440,75 +439,32 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
 
     return {"status": "success", "guild_id": guild_id}
 
-@router.get("/{guild_id}/autorole", response_model=AutoRoleConfig, summary="Get AutoRole config")
-async def get_guild_autorole(guild_id: int):
-    import aiosqlite
+@router.get("/{guild_id}/autorole", summary="Auto roles: lists, settings, problems and numbers")
+async def get_guild_autorole(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    from utils import autorole_service
+    return await autorole_service.overview(bot, _autorole_guild(bot, guild_id))
 
-    async with aiosqlite.connect("db/autorole.db") as db:
 
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS autorole (
-                guild_id INTEGER PRIMARY KEY,
-                bots TEXT NOT NULL DEFAULT '[]',
-                humans TEXT NOT NULL DEFAULT '[]'
-            )
-        """)
-        await db.commit()
+@router.patch("/{guild_id}/autorole", summary="Change auto roles. Only the sent fields change")
+async def patch_guild_autorole(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    from utils import autorole_service, autorole_store, feature_audit
+    guild = _autorole_guild(bot, guild_id)
+    actor = str(data.get("actor") or "")
+    patch = {key: value for key, value in data.items() if key in autorole_store.GROUPS or key in autorole_store.DEFAULTS}
+    try:
+        await autorole_service.save(bot, guild, guild.get_member(int(actor)) if actor.isdigit() else None, patch)
+    except autorole_store.AutoroleError as error:
+        raise HTTPException(400, str(error)) from None
+    await feature_audit.log_action("autorole_saved", actor=actor or "dashboard", guild_id=guild_id, detail=", ".join(sorted(patch)))
+    return {"status": "success", "result": "Gespeichert.", "config": await autorole_service.overview(bot, guild)}
 
-        async with db.execute("SELECT bots, humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
-            row = await cursor.fetchone()
 
-    if row:
-        bots_str, humans_str = row
-        try:
-            bots = [r.strip() for r in bots_str.replace('[','').replace(']','').split(',') if r.strip()]
-        except Exception:
-            bots = []
+def _autorole_guild(bot, guild_id: int):
+    guild = bot.get_guild(guild_id)
+    if guild is None:
+        raise HTTPException(status_code=404, detail="Der Bot ist nicht auf diesem Server.")
+    return guild
 
-        try:
-            humans = [r.strip() for r in humans_str.replace('[','').replace(']','').split(',') if r.strip()]
-        except Exception:
-            humans = []
-
-        return AutoRoleConfig(guild_id=str(guild_id), bots=bots, humans=humans)
-
-    return AutoRoleConfig(guild_id=str(guild_id), bots=[], humans=[])
-
-@router.patch("/{guild_id}/autorole", summary="Update AutoRole config")
-async def patch_guild_autorole(guild_id: int, data: AutoRoleUpdate):
-    import aiosqlite
-
-    async with aiosqlite.connect("db/autorole.db") as db:
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS autorole (
-                guild_id INTEGER PRIMARY KEY,
-                bots TEXT NOT NULL DEFAULT '[]',
-                humans TEXT NOT NULL DEFAULT '[]'
-            )
-        """)
-
-        if data.bots is not None:
-            bots_str = str([int(b) for b in data.bots if b and b.isdigit()])
-        else:
-
-            async with db.execute("SELECT bots FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
-                old = await cursor.fetchone()
-            bots_str = old[0] if old else '[]'
-
-        if data.humans is not None:
-            humans_str = str([int(h) for h in data.humans if h and h.isdigit()])
-        else:
-            async with db.execute("SELECT humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
-                old = await cursor.fetchone()
-            humans_str = old[0] if old else '[]'
-
-        await db.execute(
-            "INSERT OR REPLACE INTO autorole (guild_id, bots, humans) VALUES (?, ?, ?)",
-            (guild_id, bots_str, humans_str)
-        )
-        await db.commit()
-
-    return {"status": "success"}
 
 @router.delete("/{guild_id}/welcome", summary="Delete Welcome config")
 async def delete_guild_welcome(guild_id: int):
@@ -1095,8 +1051,8 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("applications", "Bewerbungen", "applications.db", "app_panels", "", "applications"),
         ("leave", "Abschied", "greet_extras.db", "greet_extras", "leave_enabled = 1", "leave"),
         ("joindm", "Beitritts-DM", "joindm.db", "joindm", "", "joindm"),
-        ("autorole", "Auto-Rolle", "autorole.db", "autorole", "", "autorole"),
-        ("reactionroles", "Reaktions-Rollen", "rr.db", "reaction_roles", "", "reactionroles"),
+        ("autorole", "Auto-Rolle", "autorole.db", "autorole", "(bots GLOB '*[0-9]*' OR humans GLOB '*[0-9]*')", "autorole"),
+        ("reactionroles", "Reaktions-Rollen", "rr.db", "reaction_panels", "", "reactionroles"),
 
         ("customroles", "Eigene Rollen", "customrole.db", "custom_roles", "", "customroles"),
         ("vanityroles", "Vanity-Rollen", "vanity.db", "vanity_roles", "", "vanityroles"),

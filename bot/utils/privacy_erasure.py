@@ -291,6 +291,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "tester_feedback": _export_rows(
             "db/tester_feedback.db", "tester_feedback", "user_id=?", (uid,)
         ),
+        "autorole_queue": _export_rows("db/autorole.db", "autorole_queue", "CAST(user_id AS TEXT)=?", (uid,)),
         "vanity_holders": _export_rows("db/vanity.db", "vanity_holders", "CAST(user_id AS TEXT)=?", (uid,)),
         "vanity_events": _export_rows("db/vanity.db", "vanity_events", "CAST(user_id AS TEXT)=?", (uid,)),
         "boost_events": _export_rows("db/boost.db", "boost_events", "CAST(user_id AS TEXT)=?", (uid,)),
@@ -358,6 +359,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
         {"key": "account_sessions", "label": "Geräte und Sitzungen", "count": len(datasets["account_sessions"]), "purpose": "Sicherheitswarnungen; keine IP-Adressen"},
         {"key": "cookie_confirmations", "label": "Cookie-Hinweisbestätigungen", "count": len(datasets["cookie_confirmations"]), "purpose": "Nachweis des angezeigten Hinweises"},
+        {"key": "auto_roles", "label": "Auto-Rollen", "count": len(datasets["autorole_queue"]), "purpose": "Warteliste für Rollen nach dem Beitritt"},
         {"key": "vanity_roles", "label": "Vanity-Rollen", "count": len(datasets["vanity_holders"]) + len(datasets["vanity_events"]), "purpose": "Rolle für einen Text im Discord-Status und Verlauf der Änderungen"},
         {"key": "boost_events", "label": "Server-Boosts", "count": len(datasets["boost_events"]), "purpose": "Dankesnachricht und Verlauf im Booster-Modul"},
         {"key": "invite_joins", "label": "Beitritte und Einladungen", "count": len(datasets["invite_joins"]), "purpose": "Einladungs-Log und Zählung der Einladungen"},
@@ -618,6 +620,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
         "UPDATE premium_trial_resets SET user_id=?,last_by='' WHERE user_id=?",
         (anon, uid),
     )
+    result["autorole_queue"] = _delete("db/autorole.db", "autorole_queue", "CAST(user_id AS TEXT)=?", (uid,))
     for table in ("vanity_holders", "vanity_events"):
         result[table] = _delete("db/vanity.db", table, "CAST(user_id AS TEXT)=?", (uid,))
     result["boost_events"] = _delete("db/boost.db", "boost_events", "CAST(user_id AS TEXT)=?", (uid,))

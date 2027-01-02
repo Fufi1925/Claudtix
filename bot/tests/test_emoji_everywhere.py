@@ -103,7 +103,7 @@ MUST_HAVE = {
     "leveling-panel.tsx": "Level-Aufstieg",
     "extras-panels.tsx": "Boost und Sticky",
     "broadcast-panel.tsx": "Rundnachricht",
-    "reactionroles-panel.tsx": "Reaktionsrollen",
+    "role-panels/panel-fields.tsx": "Reaktionsrollen",
     "ping-reactions-panel.tsx": "Ping-Reaktionen",
     "tester-panel.tsx": "Tester-Meldungen",
     "warnings-panel.tsx": "Verwarnung (geht als DM raus)",
@@ -259,7 +259,7 @@ def test_single_emoji_fields_replace_instead_of_insert():
         [('dashboard/components/dashboard/emoji-picker.tsx',
           ('entry.raw && !entry.retired', 'onPick(entry.raw)'),
           ()),
-         ('dashboard/components/dashboard/reactionroles-panel.tsx', ('setEmoji',), ()),
+         ('dashboard/components/dashboard/role-panels/panel-fields.tsx', ('EmojiOnly', 'emoji: emoji.trim()'), ()),
          ('dashboard/components/dashboard/giveaway-detail.tsx', ('button_emoji',), ())]
     )
 

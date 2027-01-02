@@ -112,6 +112,54 @@ CloudTIX vergleicht bei jedem Beitritt die Einladungen und meldet, wer eingelade
 > [!IMPORTANT]
 > Der Bot braucht **Server verwalten**, sonst zeigt Discord ihm keine Einladungen.
 
+## Auto-Rollen
+
+Neue Mitglieder und neue Bots bekommen ihre Rollen von selbst.
+
+1. **Dashboard → Auto-Rollen** öffnen und wählen, wer eine Rolle bekommt.
+2. Bis zu drei Rollen für Mitglieder und drei für Bots aussuchen. Rollen, die der Bot nicht vergeben kann, fehlen in der Auswahl.
+3. **Auto-Rollen starten.** Beide Gruppen lassen sich einzeln ausschalten.
+
+| Erweiterte Einstellung | Wirkung |
+|---|---|
+| Rollen vergeben | Sofort oder nach bis zu 24 Stunden. Ein Neustart des Bots ändert daran nichts |
+| Auf die Regel-Zustimmung warten | Rollen erst, wenn das Mitglied die Serverregeln in Discord angenommen hat |
+| Mindestalter des Kontos | Jüngere Konten bekommen keine Rolle. Gilt nicht für Bots |
+| Ausgeschlossene Nutzer | Bekommen auch beim erneuten Beitritt nichts |
+| Protokoll | Meldet vergebene Rollen und Fehler mit Grund. Viele Beitritte werden zu einer Meldung |
+| Automatisch erneut versuchen | Bei Störungen von Discord bis zu dreimal |
+
+- Listen mit mehr als drei Rollen aus der Zeit vor dem Umbau arbeiten weiter. Du kannst sie kürzen, aber nicht verlängern.
+- Befehle mit Präfix: `autorole`, `autorole humans add`, `autorole bots add`, `autorole reset`.
+
+## Reaktions-Rollen
+
+Mitglieder geben sich ihre Rollen selbst, per Button, Auswahlmenü oder Reaktion.
+
+1. **Dashboard → Reaktions-Rollen** öffnen und die Art wählen.
+2. Rollen hinzufügen. Bei Reaktionen hat jede Rolle ein eigenes Emoji.
+3. Kanal wählen, Text anpassen und rechts ausprobieren. **Panel senden.**
+
+Reaktionen gehen auch auf einer Nachricht, die es schon gibt: **Vorhandene Nachricht** wählen und sie aus der Liste nehmen oder ihren Link einfügen.
+
+| Erweiterte Einstellung | Wirkung |
+|---|---|
+| Mehrere Rollen | Aus: Eine neue Rolle ersetzt die bisherige |
+| Höchstens | So viele Rollen aus dem Panel darf jemand haben |
+| Rolle wieder abgeben | Aus: Die Rolle bleibt, auch ohne Reaktion oder nach einem zweiten Klick |
+| Voraussetzung und Ausschluss | Wer das Panel benutzen darf |
+| Aussehen | Farbe, Bilder, Fußzeile oder nur Text |
+
+- Ein Menü im Kanal fügt Rollen hinzu. Danach siehst nur du deine Auswahl und kannst dort Rollen abwählen.
+- Wurde die Nachricht gelöscht, steht das am Panel. **Neu senden** stellt sie wieder her.
+- **Nachrichten prüfen** setzt fehlende Reaktionen wieder.
+- Bis zu 25 Panels je Server, mit 25 Rollen je Panel und 20 bei Reaktionen.
+- Frühere Reaktions-Rollen und Rollenmenüs wurden übernommen.
+- Befehle mit Präfix: `createrr`, `dmrr`.
+
+> [!IMPORTANT]
+> Für beide Module braucht der Bot **Rollen verwalten**, und seine Rolle muss über den vergebenen Rollen stehen. Damit eine Einzelauswahl auch die alte Reaktion entfernt, braucht er **Nachrichten verwalten**.
+
 ## Vanity-Rollen
 
 Mitglieder mit deinem Einladungslink im Discord-Status bekommen automatisch eine Rolle.

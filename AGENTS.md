@@ -129,7 +129,7 @@ Beispiel:
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 - Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
-  Vanity-Rollen, Benachrichtigungen, Server-Statistiken und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -300,6 +300,16 @@ Beispiel:
 - Selbst gewählte Kanäle nie löschen, sondern mit altem Namen und alten Rechten zurückgeben. Nicht sichtbar heißt nicht gelöscht.
 - Nach Änderungen `bot/tests/test_server_stats.py`, `bot/tests/test_server_stats_styles.py`,
   `bot/tests/test_ai_server_stats.py` und `CHECK_ONLY=stats node tools/check_user_dashboard.cjs` ausführen.
+
+# Auto-Rollen und Reaktions-Rollen
+
+- Auf Nutzerwunsch beide Module neu gebaut. Der Stand davor ist Commit `c5f847f`. Anleitung: `docs/funktionen/community.md`.
+- Auto-Rollen nur über `bot/utils/autorole_service.py` ändern, Panels nur über `bot/utils/reaction_role_service.py`. Dashboard, Befehle,
+  Speedrun und KI-Verbindung verwenden dieselben Prüfungen. Nichts direkt in `autorole.db` oder `rr.db` schreiben.
+- Höchstens drei Auto-Rollen je Gruppe. Längere Listen von früher dürfen bleiben oder schrumpfen, nie wachsen.
+- `selfroles_pick` ist die Kennung bereits gesendeter Menüs und bleibt. Ein Menü im Kanal fügt nur hinzu, entfernt wird im privaten Menü.
+- Nach Änderungen `bot/tests/test_autorole.py`, `bot/tests/test_reaction_panels.py`, `bot/tests/test_role_modules_api.py` und
+  `CHECK_ONLY=roles node tools/check_user_dashboard.cjs` ausführen.
 
 # Keine Sprachrollen
 

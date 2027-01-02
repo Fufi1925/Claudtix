@@ -9,6 +9,13 @@
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
+## Meldung: @… steht über der Rolle des Bots — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.
+
+- Bereich: Level-System
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Community → Level-System
+
 ## Meldung: @… wird von einer Integration verwaltet und kann nicht vergeben werden.
 
 - Bereich: Level-System
@@ -22,6 +29,14 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Number and interval must be numbers.
+- Weg: Dashboard → Server auswählen → Community → Level-System
+
+## Meldung: Bitte eine Rolle auswählen.
+
+- Bereich: Level-System
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please select a role.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: Bitte eine Rolle oder einen Kanal wählen.
@@ -132,6 +147,14 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Level must be a number.
+- Weg: Dashboard → Server auswählen → Community → Level-System
+
+## Meldung: Ungültige Farbe.
+
+- Bereich: Level-System
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Invalid colour.
 - Weg: Dashboard → Server auswählen → Community → Level-System
 
 ## Meldung: XP muss eine Zahl sein.

@@ -2,6 +2,14 @@
 
 # Meldungen: Eigene Nachricht
 
+## Meldung: Bitte die Nachrichten-ID angeben.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please enter the message ID.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
+
 ## Meldung: Bitte eine gültige ID angeben.
 
 - Bereich: Eigene Nachricht
@@ -16,6 +24,14 @@
 - Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
 - Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
 - Englisch: The code could not be created.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
+
+## Meldung: Der Bot darf diesen Kanal nicht lesen.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: The bot cannot read this channel.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
 
 ## Meldung: Der Code muss genau 8 Zahlen enthalten.
@@ -100,6 +116,14 @@
 - Bereich: Eigene Nachricht
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
+
+## Meldung: In diesem Kanal gibt es keine Nachricht mit dieser ID.
+
+- Bereich: Eigene Nachricht
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: There is no message with this ID in this channel.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Nachricht
 
 ## Meldung: Nachricht nicht gefunden.

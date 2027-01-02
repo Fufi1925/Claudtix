@@ -5243,5 +5243,9 @@
 ["Im Timeout", "Timed out"],
 ["Keine, nur beobachtet", "None, only observed"],
 ["Stelle eine Falle für Spam-Bots auf und bestimme, was mit ihnen passiert.", "Set a trap for spam bots and decide what happens to them."],
-["Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.", "Show numbers of your server as channel names. CloudTIX keeps them up to date."]
+["Zeige Zahlen deines Servers als Kanalnamen. CloudTIX hält sie aktuell.", "Show numbers of your server as channel names. CloudTIX keeps them up to date."],
+["Wähle die Rollen, die neue Mitglieder und Bots beim Beitritt erhalten.", "Choose which roles new members and bots receive when they join."],
+["Mitglieder geben sich ihre Rollen selbst, per Button, Menü oder Reaktion.", "Members give themselves roles with a button, a menu or a reaction."],
+["Warteliste für Rollen nach dem Beitritt", "Waiting list for roles after joining"],
+["Auto-Rollen", "Auto Roles"]
 ]

@@ -36,7 +36,7 @@ const GUILD_CONFIG_WRITES = [
   /^\/(?:automod|leveling|logging|verify|antinuke|nukealert|server-stats|honeypot|teamlist|music|teamupdate|todo)\/\d+$/,
   /^\/antinuke\/\d+\/(?:modules|whitelist\/\d+)$/,
   /^\/logging\/\d+\/bot\/[^/]+$/,
-  /^\/perks\/\d+\/(?:joindm|reactionroles)$/,
+  /^\/perks\/\d+\/(?:joindm|reactionroles(?:\/[a-f0-9]+)?)$/,
   /^\/extras\/\d+\/(?:booster|invite-log|jail|counting|notify\/\d+)$/,
   /^\/vanity\/\d+\/settings$/,
   /^\/voice\/\d+\/(?:j2c|customroles)$/,

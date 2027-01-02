@@ -98,8 +98,8 @@ export const CLOUDY_ACTION_FIELDS: Readonly<
     auto_delete_duration: { ...integer(86400), nullable: true },
   },
   autorole: {
-    bots: { kind: "roles", max: 25 },
-    humans: { kind: "roles", max: 25 },
+    bots: { kind: "roles", max: 3 },
+    humans: { kind: "roles", max: 3 },
   },
   "server-stats": Object.fromEntries(
     ["humans", "bots", "boosts", "online", "roles", "channels"].map((kind) => [`${kind}_enabled`, boolean]),

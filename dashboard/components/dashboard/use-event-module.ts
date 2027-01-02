@@ -47,6 +47,12 @@ export function useEventModule<State extends { settings: object; current: boolea
       toast.error(error?.message || t("Das hat nicht geklappt. Versuche es noch einmal.", "That did not work. Try again."));
     } finally { acting.current = false; setBusy(null); }
   };
+  const store = (values: Partial<Settings>) => act("save", async () => {
+    const result = await latest.current.save(values, state!);
+    if (result?.config?.version) setState(latest.current.read(result.config)); else await refresh();
+    setDraft({});
+    return result ?? true;
+  });
   const set = (patch: Partial<Settings>) => setDraft((old) => editDraft(old, state!.settings as Settings, patch));
   return {
     t, calm, state, failed, refresh, draft, dirty, busy, set,
@@ -55,12 +61,9 @@ export function useEventModule<State extends { settings: object; current: boolea
     discard: () => setDraft({}),
     /** An answer of the bot that already holds the new state. */
     take: (data: any) => setState(latest.current.read(data)),
-    save: () => void act("save", async () => {
-      const result = await latest.current.save(draft, state!);
-      if (result?.config?.version) setState(latest.current.read(result.config)); else await refresh();
-      setDraft({});
-      return result;
-    }),
+    save: () => void store(draft),
+    /** Save these values at once, for example at the end of a setup. True once they are stored. */
+    commit: async (values: Partial<Settings>) => Boolean(await store(values)),
     test: () => void act("test", () => latest.current.test(draft, state!)),
   };
 }

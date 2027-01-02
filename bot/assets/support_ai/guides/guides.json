@@ -134,7 +134,7 @@
    "id": "autorole-desktop",
    "module": "autorole",
    "view": "desktop",
-   "title": "Auto-Rolle festlegen",
+   "title": "Auto-Rollen festlegen",
    "title_en": "Choose auto roles",
    "file": "autorole-desktop.webp",
    "marks": [
@@ -143,45 +143,45 @@
      "label_en": "Open this area",
      "box": [
       8,
-      439,
-      201,
+      383,
+      245,
       44
      ]
     },
     {
-     "label": "Speichern",
-     "label_en": "Save",
+     "label": "Rolle hinzufügen",
+     "label_en": "Add a role",
      "box": [
-      930,
-      163,
-      218,
-      46
+      332,
+      501,
+      255,
+      44
      ]
     }
    ],
-   "digest": "3f9b5bf83005475a",
+   "digest": "da0f8e02fb64dc5b",
    "stale": false
   },
   {
    "id": "autorole-mobile",
    "module": "autorole",
    "view": "mobile",
-   "title": "Auto-Rolle festlegen",
+   "title": "Auto-Rollen festlegen",
    "title_en": "Choose auto roles",
    "file": "autorole-mobile.webp",
    "marks": [
     {
-     "label": "Speichern",
-     "label_en": "Save",
+     "label": "Rolle hinzufügen",
+     "label_en": "Add a role",
      "box": [
-      32,
-      514,
-      716,
-      92
+      76,
+      672,
+      628,
+      88
      ]
     }
    ],
-   "digest": "3f9b5bf83005475a",
+   "digest": "da0f8e02fb64dc5b",
    "stale": false
   },
   {
@@ -480,8 +480,8 @@
    "id": "reactionroles-desktop",
    "module": "reactionroles",
    "view": "desktop",
-   "title": "Reaktions-Rolle anlegen",
-   "title_en": "Create a reaction role",
+   "title": "Rollen-Panel erstellen",
+   "title_en": "Create a role panel",
    "file": "reactionroles-desktop.webp",
    "marks": [
     {
@@ -489,45 +489,65 @@
      "label_en": "Open this area",
      "box": [
       8,
-      439,
-      201,
+      383,
+      245,
       44
      ]
     },
     {
-     "label": "Hinzufügen",
-     "label_en": "Add",
+     "label": "Art wählen",
+     "label_en": "Choose a type",
      "box": [
-      1008,
-      163,
-      140,
-      46
+      331,
+      297,
+      255,
+      190
+     ]
+    },
+    {
+     "label": "Weiter",
+     "label_en": "Continue",
+     "box": [
+      331,
+      506,
+      101,
+      44
      ]
     }
    ],
-   "digest": "e84ef90011e13526",
+   "digest": "fc9c44a15f732a93",
    "stale": false
   },
   {
    "id": "reactionroles-mobile",
    "module": "reactionroles",
    "view": "mobile",
-   "title": "Reaktions-Rolle anlegen",
-   "title_en": "Create a reaction role",
+   "title": "Rollen-Panel erstellen",
+   "title_en": "Create a role panel",
    "file": "reactionroles-mobile.webp",
    "marks": [
     {
-     "label": "Hinzufügen",
-     "label_en": "Add",
+     "label": "Art wählen",
+     "label_en": "Choose a type",
      "box": [
-      32,
-      514,
-      716,
-      92
+      66,
+      594,
+      648,
+      224
+     ]
+    },
+    {
+     "label": "Weiter",
+     "label_en": "Continue",
+     "box": [
+      66,
+      1312,
+      648,
+      88
      ]
     }
    ],
-   "digest": "e84ef90011e13526",
+   "digest": "fc9c44a15f732a93",
    "stale": false
   },
   {

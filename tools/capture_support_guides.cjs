@@ -20,8 +20,8 @@ const GUIDES = [
   ['verification', 'Verifizierung einrichten', 'Set up verification', [[SAVE, 'Speichern', 'Save']]],
   ['automod', 'AutoMod einschalten', 'Turn on AutoMod', [['AutoMod aktivieren', 'AutoMod aktivieren', 'Enable AutoMod']]],
   ['antinuke', 'Anti-Nuke prüfen', 'Check Anti-Nuke', [[['Anti-Nuke aktivieren', 'Schutz aktivieren', 'Anti-Nuke'], 'Schutz einschalten', 'Turn protection on']]],
-  ['autorole', 'Auto-Rolle festlegen', 'Choose auto roles', [[SAVE, 'Speichern', 'Save']]],
-  ['reactionroles', 'Reaktions-Rolle anlegen', 'Create a reaction role', [['Nachrichten-ID', 'Nachrichten-ID eintragen', 'Enter the message ID'], ['Hinzufügen', 'Hinzufügen', 'Add']]],
+  ['autorole', 'Auto-Rollen festlegen', 'Choose auto roles', [['Rolle hinzufügen', 'Rolle hinzufügen', 'Add a role']]],
+  ['reactionroles', 'Rollen-Panel erstellen', 'Create a role panel', [['Buttons', 'Art wählen', 'Choose a type'], ['Weiter', 'Weiter', 'Continue']]],
   ['logging', 'Protokolle einrichten', 'Set up logs', [[SAVE, 'Speichern', 'Save']]],
   ['leveling', 'Level-System einrichten', 'Set up leveling', [[SAVE, 'Speichern', 'Save']]],
   ['j2c', 'Temporäre Sprachkanäle einrichten', 'Set up Join to Create', [[SAVE, 'Speichern', 'Save']]],
@@ -76,7 +76,7 @@ function locate(names) {
           const box = link?.getBoundingClientRect();
           return box && box.width ? [box.left, box.top, box.width, box.height].map(Math.round) : null;
         }, module);
-        await page.evaluate(() => { const top = document.querySelector('.ct-tab-heading, .ct-event-hero')?.getBoundingClientRect().top || 0; (document.scrollingElement).scrollBy(0, Math.max(0, top - 150)); document.querySelectorAll('main, [data-dashboard-scroll]').forEach(e => { if (e.scrollHeight > e.clientHeight + 40) e.scrollBy(0, Math.max(0, top - 150)); }); });
+        await page.evaluate(() => { const top = document.querySelector('.ct-tab-heading, .ct-setup, .ct-lanes, .ct-event-hero')?.getBoundingClientRect().top || 0; (document.scrollingElement).scrollBy(0, Math.max(0, top - 150)); document.querySelectorAll('main, [data-dashboard-scroll]').forEach(e => { if (e.scrollHeight > e.clientHeight + 40) e.scrollBy(0, Math.max(0, top - 150)); }); });
         await page.waitForTimeout(120);
         const marks = nav ? [{ label: 'Bereich öffnen', label_en: 'Open this area', box: nav }] : [];
         for (const [text, label, labelEn] of wanted) {

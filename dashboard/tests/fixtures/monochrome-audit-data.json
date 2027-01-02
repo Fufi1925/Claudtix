@@ -41,9 +41,31 @@
     "allowed": false
   },
   "getAutoRole": {
-    "role_ids": [],
-    "bot_role_ids": [],
-    "enabled": true
+    "version": 2,
+    "configured": true,
+    "max_roles": 3,
+    "humans": [
+      "600"
+    ],
+    "bots": [],
+    "roles": {
+      "humans": [
+        {
+          "id": "600",
+          "name": "Member",
+          "colour": 0,
+          "problem": null,
+          "powerful": false
+        }
+      ],
+      "bots": []
+    },
+    "settings": {},
+    "history": {
+      "days": [],
+      "given": 0,
+      "failed": 0
+    }
   },
   "getWelcome": {
     "guild_id": "1558791919444697191",
@@ -475,39 +497,28 @@
     "subscriptions": [],
     "sources": []
   },
-  "getReactionRolesV2": {
+  "getRolePanels": {
+    "version": 2,
+    "server": "CloudTIX",
+    "dm_enabled": true,
     "panels": [],
-    "roles": [
-      {
-        "id": "600",
-        "name": "Member",
-        "color": 0,
-        "position": 1,
-        "permissions": "0",
-        "managed": false
-      },
-      {
-        "id": "601",
-        "name": "Support",
-        "color": 0,
-        "position": 2,
-        "permissions": "0",
-        "managed": false
-      }
+    "tokens": [
+      "{panel.roles}"
     ],
-    "channels": [
-      {
-        "id": "500",
-        "name": "general",
-        "type": "text"
+    "defaults": {
+      "button": {
+        "title": "Choose your roles",
+        "message": "Click a role to get it."
       },
-      {
-        "id": "501",
-        "name": "Support",
-        "type": "voice"
+      "menu": {
+        "title": "Choose your roles",
+        "message": "Click a role to get it."
+      },
+      "reaction": {
+        "title": "Choose your roles",
+        "message": "Click a role to get it."
       }
-    ],
-    "limits": {}
+    }
   },
   "getSenders": {
     "options": []

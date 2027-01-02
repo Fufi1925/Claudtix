@@ -4,56 +4,268 @@
 
 ## Reaktions-Rollen: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
+- Kanal wird gesucht …
+  - Looking for the channel…
+- Gelöschte Rolle
+  - Deleted role
+- 1 vergebene Rolle
+  - 1 role given
+- Neu senden
+  - Send again
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
 - Reaktions-Rollen
   - Reaction roles
-- Auf ein Emoji klicken und eine Rolle erhalten.
-  - Click an emoji, get a role.
-- Rolle per Reaktion
-  - Role by reaction
-- Wer auf einer Nachricht mit einem bestimmten Emoji reagiert, bekommt automatisch die passende Rolle.
-  - Anyone who reacts to a message with a certain emoji automatically gets the matching role.
-- Aktualisieren
-  - Refresh
-- Mitglied per DM benachrichtigen
-  - Notify member via DM
-- Aus: Die Rolle wird ohne Nachricht vergeben.
-  - Off: the role is given without a message.
-- Neue Reaktions-Rolle
-  - New reaction role
-- Rechtsklick auf die Nachricht in Discord → „ID kopieren“. Dafür muss in deinen Discord-Einstellungen der Entwicklermodus an sein.
-  - Right-click the message in Discord → “Copy ID”. Developer mode must be on in your Discord settings for this.
-- Kanal
-  - Channel
-- In dem die Nachricht steht.
-  - The one the message is in.
-- Kanal wählen
-  - Select a channel
-- Nachrichten-ID
-  - Message ID
-- Emoji
-- Server-Emojis gehen nur von Servern, auf denen der Bot ist.
-  - Server emojis only work from servers the bot is on.
-- Rolle
-  - Role
-- Muss unter der Rolle des Bots stehen.
-  - Must be below the bot's role.
-- Rolle wählen
-  - Select a role
-- Der Bot setzt die Reaktion selbst auf die Nachricht. Klappt das nicht, nennt er den Grund, statt einen Eintrag anzulegen, der nie funktioniert.
-  - The bot adds the reaction to the message itself. If that fails, it tells you why instead of creating an entry that never works.
-- Alles überprüfen
-  - Check everything
-- Nachrichten, Rollen oder Reaktionen können in Discord fehlen, obwohl hier alles richtig aussieht. Die Prüfung findet das und setzt fehlende Reaktionen gleich neu.
-  - Messages, roles or reactions can be missing in Discord even though everything looks right here. The check finds this and adds missing reactions again.
-- Noch keine Reaktions-Rolle eingerichtet.
-  - No reaction role set up yet.
+- Reaktions-Rollen werden geladen
+  - Loading reaction roles
+- Panel gesendet.
+  - Panel sent.
+- Reaktionen hinzugefügt.
+  - Reactions added.
+- Panel neu gesendet.
+  - Panel sent again.
+- Panel löschen
+  - Delete panel
+- Die Nachricht verschwindet aus Discord. Mitglieder behalten ihre Rollen.
+  - The message disappears from Discord. Members keep their roles.
+- CloudTIX entfernt seine Reaktionen. Die Nachricht bleibt, Mitglieder behalten ihre Rollen.
+  - CloudTIX removes its reactions. The message stays and members keep their roles.
+- Panel gelöscht.
+  - Panel deleted.
+- 1 Nachricht gibt es nicht mehr.
+  - 1 message no longer exists.
+- Alle Nachrichten geprüft. Fehlende Reaktionen sind wieder da.
+  - All messages checked. Missing reactions are back.
+- Mitglieder geben sich ihre Rollen selbst, mit einem Klick unter deiner Nachricht.
+  - Members give themselves roles with one click below your message.
+- Ausgeschaltet. Deine Panels sind gespeichert.
+  - Switched off. Your panels are saved.
+- Die nehme ich mit auf.
+  - I’ll add that one.
+- Ist raus.
+  - It’s out.
+- Gesendet! Probier es in Discord gleich aus.
+  - Sent! Try it in Discord right away.
+- Ich mache Pause. Vergebene Rollen bleiben.
+  - I’m taking a break. Given roles stay.
+- Hallo! Lass uns dein erstes Panel bauen.
+  - Hi! Let’s build your first panel.
+- Da braucht ein Panel deine Hilfe.
+  - One panel needs your help.
+- Neues Panel
+  - New panel
+- Dem Bot fehlt „Rollen verwalten“. Gib seiner Rolle dieses Recht in den Servereinstellungen von Discord.
+  - The bot needs “Manage Roles”. Give its role this permission in the Discord server settings.
+- Reaktionen funktionieren schon. Buttons, Menüs und eigene Nachrichten erscheinen nach dem nächsten Update des Bots.
+  - Reactions already work. Buttons, menus and your own messages appear after the next bot update.
+- Panel gespeichert.
+  - Panel saved.
+- Dein Panel steht in Discord und funktioniert sofort.
+  - Your panel is in Discord and works right away.
+- Panel pausiert. Vergebene Rollen bleiben.
+  - Panel paused. Given roles stay.
+- Panel ist aktiv.
+  - Panel is active.
+- Erweiterte Einstellungen
+  - Advanced settings
+- Direktnachrichten und Prüfung
+  - Direct messages and check
+- Mitglied per Direktnachricht informieren
+  - Inform members by direct message
+- Nur bei Reaktionen. Buttons und Menüs antworten immer sichtbar für die Person selbst.
+  - Only for reactions. Buttons and menus always answer privately.
+- Gespeichert.
+  - Saved.
+- Nachrichten prüfen
+  - Check messages
+- Findet gelöschte Nachrichten und setzt fehlende Reaktionen wieder.
+  - Finds deleted messages and puts missing reactions back.
+- Jetzt prüfen
+  - Check now
+- Art
+  - Type
+- Rollen
+  - Roles
 - Nachricht
   - Message
-- Reaktionsrolle entfernen
-  - Remove reaction role
-- Reaktionsrolle entfernen?
-  - Remove reaction role?
-- Entfernen
-  - Remove
+- Ziel
+  - Target
+- Wie wählen Mitglieder ihre Rollen?
+  - How do members choose their roles?
+- Auf welcher Nachricht?
+  - On which message?
+- Neue Nachricht
+  - New message
+- Vorhandene Nachricht
+  - Existing message
+- Welche Rollen stehen zur Auswahl?
+  - Which roles can they choose from?
+- Wo soll die Nachricht stehen?
+  - Where should the message go?
+- Welche Nachricht ist gemeint?
+  - Which message do you mean?
+- Kanal
+  - Channel
+- Kanal wählen
+  - Choose a channel
+- Zurück
+  - Back
+- Abbrechen
+  - Cancel
+- Weiter
+  - Continue
+- Panel senden
+  - Send panel
+- Reaktionen hinzufügen
+  - Add reactions
+- Zurück zu allen Panels
+  - Back to all panels
+- In Discord öffnen
+  - Open in Discord
+- Alle Einstellungen sind noch da. Sende das Panel einfach neu.
+  - All settings are still here. Just send the panel again.
+- Art der Auswahl
+  - How members choose
+- Das Panel zieht um: CloudTIX sendet es im neuen Kanal und löscht die alte Nachricht.
+  - The panel moves: CloudTIX sends it in the new channel and deletes the old message.
+- Speichere zuerst deine Änderungen.
+  - Save your changes first.
+- Buttons
+- Ein Klick gibt die Rolle, ein zweiter nimmt sie wieder weg.
+  - One click gives the role, a second one takes it away.
+- Auswahlmenü
+  - Menu
+- Viele Rollen in einer aufgeräumten Liste.
+  - Many roles in one tidy list.
+- Reaktionen
+  - Reactions
+- Ein Emoji je Rolle. Geht auch auf einer Nachricht, die es schon gibt.
+  - One emoji per role. Also works on a message that exists already.
+- Blau
+  - Blue
+- Grau
+  - Grey
+- Grün
+  - Green
+- Rot
+  - Red
+- Emoji
+- Diese Rolle hat Teamrechte. Jeder kann sie sich selbst geben.
+  - This role has team permissions. Anyone can give it to themselves.
+- Beschriftung
+  - Label
+- Beschreibung
+  - Description
+- Wofür ist die Rolle?
+  - What is the role for?
+- Farbe
+  - Colour
+- Nach oben
+  - Move up
+- Nach unten
+  - Move down
+- Weitere Rolle hinzufügen
+  - Add another role
+- Rolle hinzufügen
+  - Add a role
+- Die Nachrichten konnten nicht geladen werden.
+  - The messages could not be loaded.
+- Nachrichten werden geladen …
+  - Loading messages…
+- In diesem Kanal steht noch keine Nachricht.
+  - There is no message in this channel yet.
+- Nachricht wählen
+  - Choose a message
+- Nachricht ohne Text
+  - Message without text
+- Oder Nachrichtenlink einfügen
+  - Or paste a message link
+- Nachrichtenlink
+  - Message link
+- In Discord: Nachricht gedrückt halten oder rechts anklicken, dann „Nachrichtenlink kopieren“.
+  - In Discord: hold or right-click the message, then “Copy Message Link”.
+- Das ist kein Nachrichtenlink von diesem Server.
+  - This is not a message link from this server.
+- Überschrift
+  - Heading
+- Text
+- Auswahl, Bedingungen und Aussehen
+  - Selection, conditions and look
+- Auswahl und Bedingungen
+  - Selection and conditions
+- Auswahl
+  - Selection
+- Mehrere Rollen
+  - Several roles
+- Aus: Eine neue Rolle ersetzt die bisherige.
+  - Off: a new role replaces the former one.
+- Höchstens
+  - At most
+- So viele Rollen aus diesem Panel darf jemand haben.
+  - How many roles of this panel one member can have.
+- Unbegrenzt
+  - No limit
+- Rolle wieder abgeben
+  - Give the role back
+- Wer die Reaktion entfernt, verliert die Rolle. Aus: Die Rolle bleibt.
+  - Removing the reaction takes the role away. Off: the role stays.
+- Ein zweiter Klick oder Abwählen nimmt die Rolle weg. Aus: Die Rolle bleibt.
+  - A second click or deselecting takes the role away. Off: the role stays.
+- Bedingungen
+  - Conditions
+- Voraussetzung
+  - Required role
+- Eine dieser Rollen genügt.
+  - One of these roles is enough.
+- Keine
+  - None
+- Ausschluss
+  - Excluded role
+- Wer eine dieser Rollen hat, kann hier nichts wählen.
+  - Anyone with one of these roles cannot choose here.
+- Eine Rolle kann nicht zugleich Voraussetzung und Ausschluss sein.
+  - A role cannot be required and excluded at the same time.
+- Aussehen
+  - Look
+- Als Karte senden
+  - Send as a card
+- Mit Überschrift, Farbe und Bildern. Aus sendet nur den Text.
+  - With heading, colour and pictures. Off sends only the text.
+- Farbe am Rand
+  - Edge colour
+- Bild
+  - Picture
+- Link zu einem Bild, das groß in der Karte steht.
+  - Link to a picture shown large in the card.
+- Kleines Bild
+  - Small picture
+- Fußzeile
+  - Footer
+- Name im Dashboard
+  - Name in the dashboard
+- Sieht nur dein Team. Leer zeigt die Überschrift.
+  - Only your team sees it. Empty shows the heading.
+- Rolle
+  - Role
+- Deine Rollen erscheinen hier.
+  - Your roles appear here.
+- Rolle auswählen
+  - Choose a role
+- Vorschau der Discord-Nachricht
+  - Preview of the Discord message
+- Vorschau
+  - Preview
+- Probier es aus: Klick auf eine Rolle.
+  - Try it: click a role.
+- So sieht deine Nachricht in Discord aus.
+  - This is how your message looks in Discord.
+- Dein Team
+  - Your team
+- Deine vorhandene Nachricht bleibt, wie sie ist.
+  - Your existing message stays as it is.
+- hat noch keine Rolle
+  - has no role yet

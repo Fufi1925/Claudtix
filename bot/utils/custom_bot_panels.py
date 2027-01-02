@@ -244,6 +244,11 @@ async def migrate(bot, guild_id, previous_ids):
         # Also after the time limit: moved controls have to work at once.
         _refresh_memory(bot, mapping)
         _write_report(guild_id, report)
+    role_panels = getattr(bot.get_cog("ReactionRoles"), "engine", None)
+    if role_panels and mapping:
+        # A copy comes without reactions. This bot adds its own.
+        with migration_access():
+            await role_panels.moved(int(guild_id), mapping)
     return report
 
 

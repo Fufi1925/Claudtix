@@ -44,8 +44,6 @@ import {
   LeaderboardEntry,
   DiscordChannel,
   DiscordRole,
-  AutoRoleConfig,
-  AutoRoleUpdate,
   AdminStats,
   AdminConfig,
   AdminConfigUpdate
@@ -714,32 +712,27 @@ export const api = {
   removeNoPrefixRole: (guildId: string, roleId: string) =>
     request<any>(`/perks/${guildId}/noprefix/roles/${roleId}`, { method: "DELETE" }),
 
-  getReactionRolesV2: (guildId: string) =>
-    request<any>(`/perks/${guildId}/reactionroles`),
-  addReactionRoleV2: (guildId: string, data: any) =>
-    request<any>(`/perks/${guildId}/reactionroles`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-  removeReactionRoleV2: (
-    guildId: string, messageId: string, emoji: string, channelId = ""
-  ) =>
-    request<any>(
-      `/perks/${guildId}/reactionroles?message_id=${messageId}` +
-        `&emoji=${encodeURIComponent(emoji)}&channel_id=${channelId}`,
-      { method: "DELETE" }
-    ),
-  updateReactionRoleSettings: (guildId: string, data: any) =>
-    request<any>(`/perks/${guildId}/reactionroles`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  /** Walk every entry: deleted messages, deleted roles, cleared reactions. */
-  verifyReactionRoles: (guildId: string) =>
-    request<any>(`/perks/${guildId}/reactionroles/verify`, {
-      method: "POST",
-      body: "{}",
-    }),
+  // Role panels
+  getRolePanels: (guildId: string) => request<any>(`/perks/${guildId}/reactionroles`),
+  getPanelMessages: (guildId: string, channelId: string) =>
+    request<any>(`/perks/${guildId}/reactionroles/messages?channel_id=${encodeURIComponent(channelId)}`),
+  /** Creates the panel and posts it. A bot before version 2 takes one reaction on an existing message. */
+  createRolePanel: (guildId: string, data: any) =>
+    request<any>(`/perks/${guildId}/reactionroles`, { method: "POST", body: JSON.stringify(data) }),
+  updateRolePanel: (guildId: string, panelId: string, data: any) =>
+    request<any>(`/perks/${guildId}/reactionroles/${encodeURIComponent(panelId)}`, { method: "PATCH", body: JSON.stringify(data) }),
+  resendRolePanel: (guildId: string, panelId: string) =>
+    request<any>(`/perks/${guildId}/reactionroles/${encodeURIComponent(panelId)}/resend`, { method: "POST", body: "{}" }),
+  deleteRolePanel: (guildId: string, panelId: string) =>
+    request<any>(`/perks/${guildId}/reactionroles/${encodeURIComponent(panelId)}`, { method: "DELETE" }),
+  /** Only for a bot before version 2. */
+  removeOldReaction: (guildId: string, messageId: string, emoji: string) =>
+    request<any>(`/perks/${guildId}/reactionroles?message_id=${messageId}&emoji=${encodeURIComponent(emoji)}`, { method: "DELETE" }),
+  saveRolePanelSettings: (guildId: string, data: { dm_enabled: boolean }) =>
+    request<any>(`/perks/${guildId}/reactionroles`, { method: "PATCH", body: JSON.stringify(data) }),
+  /** Looks at every message in Discord and puts missing reactions back. */
+  checkRolePanels: (guildId: string) =>
+    request<any>(`/perks/${guildId}/reactionroles/verify`, { method: "POST", body: "{}" }),
 
   // Booster, sticky, jail and counting
   // Seven features that worked in chat but had no dashboard. Every write
@@ -1106,9 +1099,9 @@ export const api = {
   resendBroadcast: (id: number) =>
     request<any>(`/admin/broadcast/${id}/resend`, { method: "POST", body: "{}" }),
 
-  getAutoRole: (guildId: string) => request<AutoRoleConfig>(`/guilds/${guildId}/autorole`),
-  updateAutoRole: (guildId: string, data: AutoRoleUpdate) =>
-    request<{ status: string }>(`/guilds/${guildId}/autorole`, {
+  getAutoRole: (guildId: string) => request<any>(`/guilds/${guildId}/autorole`),
+  updateAutoRole: (guildId: string, data: any) =>
+    request<any>(`/guilds/${guildId}/autorole`, {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
@@ -1158,12 +1151,6 @@ export const api = {
     }),
 
 
-  getRR: (guildId: string) => request<any>(`/guilds/${guildId}/reactionroles`),
-  updateRR: (guildId: string, data: any) =>
-    request<{ status: string }>(`/guilds/${guildId}/reactionroles`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
   getInvites: (guildId: string) => request<any>(`/guilds/${guildId}/invites`),
   updateInvites: (guildId: string, data: any) =>
     request<{ status: string }>(`/guilds/${guildId}/invites`, {

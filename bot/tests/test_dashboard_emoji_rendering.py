@@ -24,7 +24,7 @@ check("text is kept in its original form for the API", "presentation-only" in re
 panels = [
     "applications-panel.tsx", "broadcast-panel.tsx", "compose-message-preview.tsx",
     "giveaway-detail.tsx", "giveaways-panel.tsx", "joindm-panel.tsx",
-    "leveling-panel.tsx", "reactionroles-panel.tsx", "speedrun-panel.tsx",
+    "leveling-panel.tsx", "role-panels/panel-fields.tsx", "speedrun-panel.tsx",
     "teamlist-panel.tsx", "teamupdate-panel.tsx", "ticket-panels.tsx",
     "verify-panel.tsx", "welcome-form.tsx",
 ]
@@ -32,7 +32,7 @@ for filename in panels:
     body = (DASH / filename).read_text(encoding="utf-8")
     if filename == "ticket-panels.tsx":
         body += (DASH / "ticket-workspace.tsx").read_text(encoding="utf-8")
-    check(f"{filename} uses the shared emoji renderer", "DiscordEmoji" in body or "EmojiText" in body)
+    check(f"{filename} uses the shared emoji renderer", "DiscordEmoji" in body or "EmojiText" in body or "EmojiOnly" in body)
 
 emoji_field = (DASH / "emoji-field.tsx").read_text(encoding="utf-8")
 check("single emoji fields show the image after selection", "<DiscordEmoji" in emoji_field and "value={value.trim()}" in emoji_field)

@@ -11,66 +11,86 @@
 # ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
+from __future__ import annotations
 
-import discord
-import aiohttp
-import aiosqlite
 import asyncio
 import logging
-from discord.ext import commands
-from core import universitybot, Cog
-from utils.config import *
 
-DATABASE_PATH = 'db/autorole.db'
-logger = logging.getLogger(__name__)
+from discord.ext import commands, tasks
 
-class Autorole2(Cog):
-    def __init__(self, bot: universitybot):
+from utils import autorole_service as service, autorole_store as store, bot_duties, guild_modules
+
+log = logging.getLogger(__name__)
+
+
+class Autorole2(commands.Cog):
+    """Gives new members and new bots their roles. The rules live in utils/autorole_service.py."""
+
+    def __init__(self, bot):
         self.bot = bot
-        self.headers = {"Authorization": f"Bot {self.bot.http.token}"}
+        self.engine = service.Engine(bot)
+        self.worker: asyncio.Task | None = None
+        self.elsewhere: set[int] = set()
 
-    async def get_autorole(self, guild_id: int):
-        async with aiosqlite.connect(DATABASE_PATH) as db:
-            async with db.execute("SELECT bots, humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
-                row = await cursor.fetchone()
-                if row:
-                    bots, humans = row
-                    bots = [int(role_id) for role_id in bots.replace('[', '').replace(']', '').replace(' ', '').split(',') if role_id]
-                    humans = [int(role_id) for role_id in humans.replace('[', '').replace(']', '').split(',') if role_id]
-                    return {"bots": bots, "humans": humans}
-                else:
-                    return {"bots": [], "humans": []}
+    async def cog_load(self) -> None:
+        await self.engine.load()
+        self.worker = asyncio.create_task(self._run(), name="auto-roles")
+        self.watch.start()
+        self.tidy.start()
+        guild_modules.on_change("autorole", self._switched)
+
+    async def cog_unload(self) -> None:
+        guild_modules.off_change("autorole", self._switched)
+        self.watch.cancel()
+        self.tidy.cancel()
+        if self.worker:
+            self.worker.cancel()
+
+    async def _run(self) -> None:
+        await self.bot.wait_until_ready()
+        await self.engine.run()
+
+    def _switched(self, guild_id: int, enabled: bool) -> None:
+        if enabled:
+            self.bot.loop.create_task(self.engine.load(guild_id))
+
+    @tasks.loop(seconds=30)
+    async def watch(self) -> None:
+        """A server that comes back from its own bot has newer data than the memory here."""
+        away = {guild.id for guild in self.bot.guilds if not bot_duties.responsible(guild.id, self.bot.user.id)}
+        for guild_id in self.elsewhere - away:
+            await self.engine.load(guild_id)
+        self.elsewhere = away
+
+    @tasks.loop(hours=24)
+    async def tidy(self) -> None:
+        try:
+            await asyncio.to_thread(store.purge)
+        except Exception as error:
+            log.warning("Auto role clean-up will retry (%s)", type(error).__name__)
+
+    @watch.before_loop
+    async def _ready(self) -> None:
+        await self.bot.wait_until_ready()
+
+    # ── Discord events ──────────────────────────────────────────────
 
     @commands.Cog.listener()
-    async def on_member_join(self, member):
-        data = await self.get_autorole(member.guild.id)
-        bot_roles = data["bots"]
-        human_roles = data["humans"]
+    async def on_ready(self) -> None:
+        for guild_id in {key[0] for key in self.engine.queue}:
+            guild = self.bot.get_guild(guild_id)
+            if guild and self.engine.active(guild_id):
+                await self.engine.catch_up(guild)
 
-        if member.bot:
-            roles_to_add = bot_roles
-        else:
-            roles_to_add = human_roles
+    @commands.Cog.listener()
+    async def on_member_join(self, member) -> None:
+        await self.engine.joined(member)
 
-        for role_id in roles_to_add:
-            role = member.guild.get_role(role_id)
-            if role:
-                try:
-                    await member.add_roles(role, reason=f"{BRAND_NAME} | Autoroles")
-                except discord.Forbidden:
-                    print(f"Bot lacks permissions to add role in a guild during Autorole Event .")
-                except discord.HTTPException as e:
-                    if e.status == 429:
-                        retry_after = e.response.headers.get('Retry-After')
-                        if retry_after:
-                            retry_after = float(retry_after)
-                            print(f"(Autorole) Rate limit encountered. Retrying after {retry_after} seconds.")
-                            await asyncio.sleep(retry_after)
-                            await member.add_roles(role, reason=f"{BRAND_NAME} | Autoroles")
-                except discord.errors.RateLimited as e:
-                    print(f"Rate limit encountered: {e}. Retrying in {e.retry_after} seconds.")
-                    await asyncio.sleep(e.retry_after)
-                    await member.add_roles(role, reason=f"{BRAND_NAME} | Autoroles")
-                except Exception as e:
-                    logger.error(f"Unexpected error in Autorole: {e}")
+    @commands.Cog.listener()
+    async def on_member_update(self, before, after) -> None:
+        if before.pending and not after.pending:
+            await self.engine.accepted(after)
 
+    @commands.Cog.listener()
+    async def on_raw_member_remove(self, payload) -> None:
+        await self.engine.forget(payload.guild_id, payload.user.id)

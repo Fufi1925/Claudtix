@@ -4,6 +4,8 @@
 
 ## Booster
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 CloudTIX bedankt sich für jeden Server-Boost und vergibt Belohnungs-Rollen.
@@ -67,6 +69,8 @@ Dashboard → Server auswählen → Community → Mehr → Booster
 
 ## Booster: Booster
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 CloudTIX bedankt sich bei jedem, der deinen Server boostet.
@@ -85,6 +89,8 @@ CloudTIX bedankt sich bei jedem, der deinen Server boostet.
 
 ## Booster: Banner der Nachrichten
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Booster und Einladungs-Log bieten dieselbe Auswahl:
@@ -98,6 +104,8 @@ Booster und Einladungs-Log bieten dieselbe Auswahl:
 Nachrichten, die schon vorher eingerichtet waren, bleiben ohne Banner. **Auf Standard zurücksetzen** löscht dein Bild. Ist der Banner unter **Server-Premium** ausgeschaltet, erscheint der CloudTIX-Banner auch hier nicht.
 
 ## Booster: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

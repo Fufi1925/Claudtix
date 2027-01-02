@@ -117,9 +117,18 @@ async def prepare(bot,d,args):
                         reference("role",name)
                     if patch.get("channel"):
                         reference("voice",patch["channel"])
-            elif spec in ("roles","channels","roles_or_none","channels_or_none"):
+            elif spec in ("roles","channels","roles_or_none","channels_or_none","auto_roles"):
                 for name in value:
-                    reference("role" if spec.startswith("roles") else "text",name)
+                    reference("text" if spec.startswith("channels") else "role",name)
+            elif spec=="auto_channel":
+                if value is not None:
+                    reference("text",value)
+            elif spec=="role_panels":
+                for patch in value:
+                    for name in [item["role"] for item in patch.get("roles",[])]+patch.get("required_roles",[])+patch.get("blocked_roles",[]):
+                        reference("role",name)
+                    if "channel" in patch:
+                        reference("text",patch["channel"])
             elif spec=="ticket_categories":
                 for patch in value:
                     roles=patch.get("staff_roles",[])

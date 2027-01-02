@@ -507,7 +507,8 @@ async def scan_features(guild_id: int, *, include_media: bool = False, warnings=
                         args = (guild_id, key) if table == "team_tool_settings" else (guild_id,)
                         # Old databases used this name for a different schema.
                         # Only export the current named-command configuration.
-                        fields = "guild_id, name, role_id" if table == "custom_roles" else "*"
+                        # Auto roles: excluded users and the log channel belong to one server.
+                        fields = {"custom_roles": "guild_id, name, role_id", "autorole": "guild_id, bots, humans"}.get(table, "*")
                         async with db.execute(
                             f"SELECT {fields} FROM {table} WHERE guild_id = ?{extra}", args
                         ) as cursor:

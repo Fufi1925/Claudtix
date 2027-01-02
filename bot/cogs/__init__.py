@@ -120,7 +120,6 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'Autorole2': ('.events.autorole', 'Autorole2'),
  'Autorole': ('.events.auto', 'Autorole'),
  'greet': ('.events.greet2', 'greet'),
- 'SelfRoles': ('.events.selfroles', 'SelfRoles'),
  'Mention': ('.events.mention', 'Mention'),
  'React': ('.events.react', 'React'),
  'AutoReactListener': ('.events.autoreact', 'AutoReactListener'),
@@ -248,7 +247,7 @@ async def setup(bot: universitybot):
         Voice, Owner, Customrole, afk, Embed, Media, Ignore, TicketCog, Logging,
         Steal, Timer,
         Blacklist, Block, Badges, Antinuke, Whitelist, 
-        Unwhitelist, Extraowner, Blackjack, Slots, Guild, Errors, Autorole2, Autorole, greet, SelfRoles, AutoResponder,
+        Unwhitelist, Extraowner, Blackjack, Slots, Guild, Errors, Autorole2, Autorole, greet, AutoResponder,
         Mention, AutoRole, React, AntiMemberUpdate, AntiBan, AntiBotAdd,
         AntiChannelCreate, AntiChannelDelete, AntiChannelUpdate, AntiEveryone, AntiGuildUpdate,
         AntiIntegration, AntiKick, AntiPrune, AntiRoleCreate, AntiRoleDelete,
@@ -374,7 +373,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(AIChat(bot))
   await bot.add_cog(SupportOwnerConsole(bot))
   await bot.add_cog(greet(bot))
-  await bot.add_cog(SelfRoles(bot))
   await bot.add_cog(AutoResponder(bot))
   await bot.add_cog(Mention(bot))
   await bot.add_cog(AutoRole(bot))

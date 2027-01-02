@@ -292,8 +292,8 @@
     "title": ["Auto-Rolle", "Auto Role"],
     "path": "/dashboard/guild/{guildId}/autorole",
     "text": [
-      "Hier richtest du Auto-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Auto Role for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Neue Mitglieder und neue Bots bekommen beim Beitritt automatisch Rollen, bis zu drei je Gruppe. Wähle, wer eine Rolle bekommt, suche die Rollen aus und starte. Rollen über der Bot-Rolle fehlen in der Auswahl. Wartezeit, Regel-Zustimmung, Mindestalter, Ausnahmen und Protokoll stehen unter „Erweiterte Einstellungen“.",
+      "New members and new bots automatically receive roles when they join, up to three per group. Choose who receives a role, pick the roles and start. Roles above the bot role are not in the list. Delay, rules approval, minimum age, exceptions and log are under “Advanced settings”."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/autorole/page.tsx"
   },
@@ -302,8 +302,8 @@
     "title": ["Reaktions-Rollen", "Reaction Roles"],
     "path": "/dashboard/guild/{guildId}/reactionroles",
     "text": [
-      "Hier richtest du Reaktions-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Reaction Roles for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Mitglieder geben sich ihre Rollen selbst, per Button, Auswahlmenü oder Reaktion. Ein Panel entsteht in drei Schritten: Art, Rollen, Nachricht. Rechts kannst du es ausprobieren, bevor du es sendest. Reaktionen gehen auch auf einer vorhandenen Nachricht. Einzelauswahl, Höchstzahl, Voraussetzung und Ausschluss stehen unter „Erweiterte Einstellungen“.",
+      "Members give themselves roles with a button, a menu or a reaction. A panel takes three steps: type, roles, message. Try it on the right before you send it. Reactions also work on an existing message. Single choice, maximum, required and excluded roles are under “Advanced settings”."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/reactionroles/page.tsx"
   },

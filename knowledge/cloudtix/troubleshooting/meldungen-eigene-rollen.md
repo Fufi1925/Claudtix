@@ -92,6 +92,13 @@
 - Englisch: The lobby must be a voice channel.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
+## Meldung: Die Rolle gibt es nicht mehr.
+
+- Bereich: Eigene Rollen
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
+
 ## Meldung: Discord erlaubt 0 bis … (0 = unbegrenzt).
 
 - Bereich: Eigene Rollen

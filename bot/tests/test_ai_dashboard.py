@@ -363,10 +363,11 @@ async def test_manage_roles_lifecycle(monkeypatch):
     monkeypatch.setattr(verify.db_manager,"get_connection",AsyncMock())
     monkeypatch.setattr(verify.store,"get_settings",AsyncMock(return_value={}))
     monkeypatch.setattr(verify,"patch_verification",AsyncMock())
-    monkeypatch.setattr(guilds,"get_guild_autorole",AsyncMock(return_value=NS(humans=["123"])))
-    monkeypatch.setattr(guilds,"patch_guild_autorole",AsyncMock())
+    from utils import autorole_service, autorole_store
+    monkeypatch.setattr(autorole_store,"load",lambda gid:{"humans":[123]})
+    monkeypatch.setattr(autorole_service,"save",AsyncMock())
     await perform("unverified",role=role.name)
-    assert guilds.patch_guild_autorole.await_args.args[1].humans==["123",str(role.id)]
+    assert autorole_service.save.await_args.args[3]=={"humans":[123,role.id],"humans_enabled":True}
     assert verify.patch_verification.await_args.args[1]["remove_unverified_role"]
     from utils import ai_role_tools
     refs=AsyncMock(return_value=["autorole.humans"])

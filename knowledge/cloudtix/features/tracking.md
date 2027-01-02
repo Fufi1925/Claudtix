@@ -4,6 +4,8 @@
 
 ## Einladungs-Log
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 CloudTIX zeigt bei jedem Beitritt, wer das neue Mitglied eingeladen hat.
@@ -63,6 +65,8 @@ Dashboard → Server auswählen → Allgemein → Mehr → Einladungs-Log
 
 ## Einladungs-Log: Einladungs-Log
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 CloudTIX vergleicht bei jedem Beitritt die Einladungen und meldet, wer eingeladen hat.
@@ -85,6 +89,8 @@ CloudTIX vergleicht bei jedem Beitritt die Einladungen und meldet, wer eingelade
 
 ## Einladungs-Log: Banner der Nachrichten
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Booster und Einladungs-Log bieten dieselbe Auswahl:
@@ -98,6 +104,8 @@ Booster und Einladungs-Log bieten dieselbe Auswahl:
 Nachrichten, die schon vorher eingerichtet waren, bleiben ohne Banner. **Auf Standard zurücksetzen** löscht dein Bild. Ist der Banner unter **Server-Premium** ausgeschaltet, erscheint der CloudTIX-Banner auch hier nicht.
 
 ## Einladungs-Log: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

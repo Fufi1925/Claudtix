@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Ban, Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
+import { ArrowLeft, Ban, Check, ChevronDown, ExternalLink, ImagePlus, Loader2, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
 import { MessageColorPicker } from "@/components/dashboard/design-color-picker";
 import { markdown } from "@/components/dashboard/compose-message-preview";
 import { RolePicker } from "@/components/dashboard/pickers";
@@ -67,6 +67,11 @@ export function Setting({ title, text, children, problem }: { title: string; tex
     {/* Pickers bring no label of their own, inputs take the id themselves. */}
     <div className="ct-settings-control" {...(children.length ? {} : { role: "group", "aria-labelledby": id })}>{children(id)}</div>
   </div>;
+}
+
+/** A closed part for what most servers never need. */
+export function Part({ title, text, open, children }: { title: string; text: string; open?: boolean; children: ReactNode }) {
+  return <details className="ct-social-part" open={open}><summary><span><b>{title}</b><small>{text}</small></span><ChevronDown size={20} aria-hidden="true" /></summary><div>{children}</div></details>;
 }
 
 /** Text with its placeholders. A tap inserts one at the cursor. */
@@ -183,7 +188,7 @@ const MENTION = /\uE010([^\uE011]*)\uE011/g;
 /** Marks a value that Discord shows as a mention. */
 export const mention = (name: string) => `\uE010${name}\uE011`;
 
-function Text({ value }: { value: string }) {
+export function Text({ value }: { value: string }) {
   const html = useMemo(() => markdown(value).replace(MENTION, '<span class="ct-event-mention">@$1</span>'), [value]);
   // markdown() escapes every typed character before it adds its own tags.
   return <div className="ct-event-text" dangerouslySetInnerHTML={{ __html: html }} />;
@@ -300,5 +305,5 @@ export const TOKEN_NAMES = (t: Copy): Record<string, string> => ({
   "{inviter.total}": t("Einladungen gesamt", "Total invites"), "{invite.code}": t("Einladungscode", "Invite code"), "{invite.channel}": t("Einladungskanal", "Invite channel"),
   "{vanity.trigger}": t("Text im Status", "Status text"), "{vanity.role}": t("Rolle", "Role"), "{vanity.role_name}": t("Name der Rolle", "Role name"), "{vanity.count}": t("Anzahl mit der Rolle", "Members with the role"),
   "{creator.name}": t("Creator", "Creator"), "{creator.url}": t("Link zum Kanal", "Channel link"), "{media.title}": t("Titel", "Title"), "{media.url}": t("Link", "Link"), "{media.category}": t("Kategorie", "Category"),
-  "{media.starts_at}": t("Startzeit", "Start time"), "{platform.name}": t("Plattform", "Platform"),
+  "{media.starts_at}": t("Startzeit", "Start time"), "{platform.name}": t("Plattform", "Platform"), "{panel.roles}": t("Liste der Rollen", "List of roles"),
 });

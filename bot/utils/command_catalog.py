@@ -38,7 +38,6 @@ KATEGORIEN: dict[str, tuple[str, int]] = {
     "Logging": ("Logs", 5),
     "Voice": ("Sprache", 5),
     "Customrole": ("Rollen", 6),
-    "SelfRoles": ("Rollen", 6),
     "General": ("Allgemein", 6),
     "Extra": ("Allgemein", 6),
     "Help": ("Allgemein", 6),

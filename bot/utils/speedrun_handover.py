@@ -599,21 +599,9 @@ async def _do_autorole(bot, guild, handover: dict, report: HandoverReport, log: 
         await log("Auto-Rolle: Rolle steht zu hoch", "error")
         return
 
-    async with aiosqlite.connect("db/autorole.db") as db:
-        await db.execute(
-            "CREATE TABLE IF NOT EXISTS autorole ("
-            " guild_id INTEGER PRIMARY KEY,"
-            " bots TEXT NOT NULL DEFAULT '[]',"
-            " humans TEXT NOT NULL DEFAULT '[]')"
-        )
-        # Das Cog liest diese Spalten als Python-Listen-Literal ein --
-        # str([...]) ist hier also das erwartete Format, kein JSON.
-        await db.execute(
-            "INSERT OR REPLACE INTO autorole (guild_id, bots, humans)"
-            " VALUES (?, ?, ?)",
-            (guild.id, str([]), str([role_id])),
-        )
-        await db.commit()
+    from utils import autorole_store
+
+    await asyncio.to_thread(autorole_store.save, guild.id, {"humans": [role_id], "bots": [], "humans_enabled": True})
 
     report.add("autorole", True, f"Neue Mitglieder bekommen „{role.name}“.")
     await log(f"Auto-Rolle eingerichtet — {role.name}", "success")
@@ -652,11 +640,7 @@ async def _do_selfroles(bot, guild, handover: dict, report: HandoverReport, log:
     alte Loesung entfernt, die neue nicht gebaut.
     """
 
-    import discord
-
-    from cogs.events import selfroles
-    from utils import emoji as emoji_set
-    from utils.panels import ACCENT, Panel
+    from utils import autorole_service, reaction_role_service, reaction_role_store
 
     channel_id = int(_dig(handover, "channels.roles"))
     channel = guild.get_channel(channel_id)
@@ -681,6 +665,9 @@ async def _do_selfroles(bot, guild, handover: dict, report: HandoverReport, log:
             continue
         if me is not None and role >= me.top_role:
             continue
+        # Teamrechte gibt sich niemand selbst.
+        if autorole_service.powerful(role):
+            continue
         usable.append((role, entry.get("emoji") or "🔹"))
 
     if not usable:
@@ -691,72 +678,20 @@ async def _do_selfroles(bot, guild, handover: dict, report: HandoverReport, log:
         await log("Rollen-Vergabe: keine passende Rolle", "warn")
         return
 
-    # Ein Dropdown statt Reaktionen. Eine Reaktion ist ein einzelnes
-    # Emoji -- zwei Rollen mit demselben Emoji kann niemand
-    # auseinanderhalten, und von Hand entfernte Reaktionen laufen
-    # stillschweigend aus dem Takt. Im Dropdown steht der Name daneben.
-    options = []
-    seen_emojis: set[str] = set()
-    for role, icon in usable:
-        # Jedes Emoji nur einmal: doppelte sind im Menü nicht zu
-        # unterscheiden, und darum ging es beim Wechsel gerade.
-        if icon in seen_emojis:
-            icon = None
-        elif icon:
-            seen_emojis.add(icon)
-        try:
-            options.append(
-                discord.SelectOption(
-                    label=role.name[:100],
-                    value=str(role.id),
-                    emoji=icon or None,
-                )
-            )
-        except Exception:
-            # Ein Emoji, das Discord nicht kennt, darf nicht die ganze
-            # Rolle kosten.
-            options.append(
-                discord.SelectOption(label=role.name[:100], value=str(role.id))
-            )
+    # Ein Menü statt Reaktionen: der Name der Rolle steht daneben. Jedes
+    # Emoji nur einmal, doppelte sind nicht zu unterscheiden.
+    roles, seen = [], set()
+    for role, icon in usable[:25]:
+        roles.append({"role_id": str(role.id), "label": role.name[:80], "emoji": "" if icon in seen else icon})
+        seen.add(icon)
 
-    select = discord.ui.Select(
-        placeholder="Rollen aussuchen…",
-        custom_id=selfroles.CUSTOM_ID,
-        min_values=0,
-        # Alles gleichzeitig wählbar: abwählen nimmt die Rolle wieder
-        # weg, das ist der ganze Bedienablauf.
-        max_values=len(options),
-        options=options,
-    )
-
-    panel = Panel(
-        f"{emoji_set.U_ADMIN}  Rollen aussuchen",
-        "Wähle unten aus, was auf dich zutrifft.\n"
-        "Abwählen nimmt die Rolle wieder weg.",
-        accent=ACCENT["brand"],
-        buttons=[select],
-    )
-
+    worker = getattr(bot.get_cog("ReactionRoles"), "engine", None) or reaction_role_service.Engine(bot)
     try:
-        message = await channel.send(view=panel)
-    except (discord.Forbidden, discord.HTTPException) as exc:
+        await worker.save(guild, None, {"kind": "menu", "channel_id": str(channel_id), "roles": roles})
+    except reaction_role_store.PanelError as exc:
         report.add("selfroles", False, f"Panel nicht gepostet: {exc}")
         await log("Rollen-Vergabe: Panel fehlgeschlagen", "error")
         return
-
-    # Welche Rollen dieses Panel vergibt. Der Listener liest das beim
-    # Klick nach -- ohne diesen Eintrag antwortet er "kennt keine Rollen".
-    await selfroles.remember_panel(
-        guild.id,
-        message.id,
-        [(role.id, role.name, icon) for role, icon in usable],
-    )
-
-    # Damit die Knöpfe auch nach einem Neustart reagieren.
-    try:
-        bot.add_view(panel, message_id=message.id)
-    except Exception:
-        pass
 
     report.add(
         "selfroles", True,

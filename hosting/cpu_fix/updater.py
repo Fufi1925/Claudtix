@@ -397,9 +397,23 @@ CPU_FILES.update([
 # Server-Statistiken neu: gemeinsame Regeln und KI-Anbindung.
 CPU_FILES.update(['bot/utils/ai_server_stats.py', 'bot/utils/server_stats_service.py'])
 
+# Auto-Rollen und Reaktions-Rollen neu, Rollenmenues zusammengefuehrt.
+CPU_FILES.update([
+    'bot/api/routes/memberperks.py',
+    'bot/api/routes/reactionroles.py',
+    'bot/cogs/commands/reactionroles.py',
+    'bot/cogs/events/autorole.py',
+    'bot/utils/ai_autorole.py',
+    'bot/utils/ai_reactionroles.py',
+    'bot/utils/autorole_service.py',
+    'bot/utils/autorole_store.py',
+    'bot/utils/reaction_role_service.py',
+    'bot/utils/reaction_role_store.py',
+])
+
 # Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
 CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
-               'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py'}
+               'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py', 'bot/cogs/events/selfroles.py'}
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

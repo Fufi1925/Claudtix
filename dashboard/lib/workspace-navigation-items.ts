@@ -65,7 +65,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       { name: "Discord-Nickname", href: `${root}/nickname`, icon: Badge, keywords: "anzeigename spitzname" },
     ] },
     { name: "Rollen", icon: UserCheck, items: [
-      { name: "Auto-Rolle", href: `${root}/autorole`, icon: UserCheck, keywords: "automatisch autorole" },
+      { name: "Auto-Rollen", href: `${root}/autorole`, icon: UserCheck, keywords: "automatisch autorole" },
       { name: "Reaktions-Rollen", href: `${root}/reactionroles`, icon: Users, keywords: "reaction roles emoji knopf" },
       { name: "Eigene Rollen", href: `${root}/customroles`, icon: ShieldCheck },
       { name: "Vanity-Rollen", href: `${root}/vanityroles`, icon: Star },

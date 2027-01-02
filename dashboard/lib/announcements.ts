@@ -57,6 +57,19 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "auto-and-reaction-roles-rebuilt",
+    label: "Channel Log · Auto roles and reaction roles",
+    summary: "Two modules rebuilt: guided setup, buttons and menus, a preview you can try.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_role_check}} Auto roles and reaction roles, rebuilt" },
+      { type: "text", text: "{{emoji:mono_bell}} **Auto roles in two questions**\nChoose up to three roles for new members and three for new bots, and switch each group on its own. The page names roles the bot cannot give. Longer lists from before keep working and can be shortened." },
+      { type: "text", text: "{{emoji:mono_bot_settings}} **More control when you want it**\nGive roles after a delay or once someone accepted the rules, skip young accounts and single users, and log what happened. Waiting members are not lost when the bot restarts." },
+      { type: "text", text: "{{emoji:mono_message_edit}} **Panels with buttons, menus or reactions**\nBuild a panel in three steps and try it in the preview before you send it. Edit it later without a new message. Pick an existing message from a list instead of copying its ID." },
+      { type: "text", text: "{{emoji:mono_info}} **Clear rules for every panel**\nAllow one role or several, set a maximum, require or exclude roles, and decide whether members can give a role back. Existing reaction roles and menus were taken over. Connected AIs can manage both modules." },
+    ],
+  },
+  {
     id: "vanity-and-notifications-rebuilt",
     label: "Channel Log · Vanity roles and notifications",
     summary: "Quiet vanity roles, YouTube, Twitch and TikTok in one place. Voice channel roles are gone.",

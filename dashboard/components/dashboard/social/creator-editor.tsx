@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ExternalLink, Loader2, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { MessageColorPicker } from "@/components/dashboard/design-color-picker";
-import { DiscordPreview, Face, Notice, Setting, TOKEN_NAMES, TokenField, mention } from "@/components/dashboard/event-message";
+import { DiscordPreview, Face, Notice, Part, Setting, TOKEN_NAMES, TokenField, mention } from "@/components/dashboard/event-message";
 import { ChannelPicker, RolePicker } from "@/components/dashboard/pickers";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 import { moment } from "@/components/dashboard/use-event-module";
@@ -16,10 +16,6 @@ import { eventWords, missingReason, socialProblem, type Creator, type CreatorSet
 import { PlatformLogo } from "./platform-logo";
 
 const PICTURE = "/images/home-2027/day-1200.webp";
-
-function Part({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return <details className="ct-social-part"><summary><span><b>{title}</b><small>{text}</small></span><ChevronDown size={20} aria-hidden="true" /></summary><div>{children}</div></details>;
-}
 
 function Words({ label, text, value, limit, t, onChange }: { label: string; text: string; value: readonly string[]; limit: number; t: Copy; onChange: (words: string[]) => void }) {
   const id = useId();

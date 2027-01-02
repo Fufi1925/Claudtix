@@ -67,6 +67,14 @@
 - Englisch: One ticket changes nothing. Enter more tickets or choose “guaranteed”.
 - Weg: Dashboard → Server auswählen → Community → Gewinnspiele
 
+## Meldung: Bitte ein Mitglied auswählen.
+
+- Bereich: Gewinnspiele
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Please select a member.
+- Weg: Dashboard → Server auswählen → Community → Gewinnspiele
+
 ## Meldung: Bitte einen Preis eintragen.
 
 - Bereich: Gewinnspiele

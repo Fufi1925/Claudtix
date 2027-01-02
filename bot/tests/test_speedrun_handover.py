@@ -41,6 +41,9 @@ def check(name, ok, extra=""):
 # --------------------------------------------------------------------- #
 
 
+import discord  # noqa: E402
+
+
 class FakeRole:
     def __init__(self, role_id, name, position=1, managed=False):
         self.id = role_id
@@ -49,6 +52,11 @@ class FakeRole:
         # Rollen einer Integration kann niemand vergeben -- der echte
         # Code prüft das, also muss der Fake das Feld haben.
         self.managed = managed
+        self.permissions = discord.Permissions.none()
+        self.mention = f"<@&{role_id}>"
+
+    def is_default(self):
+        return False
 
     def __ge__(self, other):
         return self.position >= other.position
@@ -79,6 +87,9 @@ class FakeChannel:
         self.sent.append(kwargs.get("view") or (args[0] if args else None))
         self.messages.append(message)
         return message
+
+    def permissions_for(self, _member):
+        return discord.Permissions.all()
 
 
 class FakeMessage:
@@ -114,6 +125,7 @@ class FakeGuild:
         self.id = 1520714989860814992
         self.name = "Testserver"
         self.owner_id = 1303627964734246944
+        self.icon, self.member_count = None, 5
 
         self._roles = {
             10: FakeRole(10, "🔰・ᴜɴᴠᴇʀɪꜰɪᴇᴅ", 1),
@@ -144,6 +156,8 @@ class FakeGuild:
 
     def get_channel(self, channel_id):
         return self._channels.get(int(channel_id))
+
+    get_channel_or_thread = get_channel
 
 
 class FakeVerifyCog:
@@ -792,10 +806,10 @@ def test_self_roles_are_posted_with_reactions():
     check("es gibt ein Dropdown", len(selects) == 1, str(len(selects)))
     if selects:
         select = selects[0]
-        from cogs.events import selfroles as sr
+        from utils import reaction_role_service as sr
 
         check("der Listener erkennt es wieder",
-              select.custom_id == sr.CUSTOM_ID, str(select.custom_id))
+              select.custom_id == sr.MENU_ID, str(select.custom_id))
         check("beide Rollen stehen drin",
               len(select.options) == 2, str(len(select.options)))
         # min_values=0: abwählen muss möglich sein, sonst wird man eine

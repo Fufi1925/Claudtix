@@ -535,7 +535,7 @@ BASES += ['677344871ba2ce4379da7dc80860a602b879ea4e']
 
 # Entfernte Module: Der Starter sichert und loescht nur die hier bekannten Staende.
 REMOVED = ['bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
-           'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py']
+           'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py', 'bot/cogs/events/selfroles.py']
 
 # Jail neu: eigener Speicher, eigene Regeln, Dashboard-Aktionen.
 FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/commands/jail.py',
@@ -591,10 +591,31 @@ BASES += ['699fb971ea1736bc9bd1afd47225612c944e9926']
 FILES += ['bot/utils/ai_server_stats.py', 'bot/utils/server_stats_service.py']
 BASES += ['c5f847fd18254545914a071d91608d79ec87b44a']
 
+# Auto-Rollen und Reaktions-Rollen neu, Rollenmenues zusammengefuehrt.
+FILES += [
+    'bot/api/routes/memberperks.py',
+    'bot/api/routes/reactionroles.py',
+    'bot/cogs/commands/reactionroles.py',
+    'bot/cogs/events/autorole.py',
+    'bot/utils/ai_autorole.py',
+    'bot/utils/ai_reactionroles.py',
+    'bot/utils/autorole_service.py',
+    'bot/utils/autorole_store.py',
+    'bot/utils/reaction_role_service.py',
+    'bot/utils/reaction_role_store.py',
+]
+BASES += ['ca36ea45c3fc2d00ca13011444069c2925a70486']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    'ca36ea45': {
+        'bot/assets/support_ai/knowledge.json.gz': '76a4bcc19a103d67f6def7deaadca2a25124ed313783ee92beef0aca6801baf5',
+        'bot/assets/support_ai/knowledge-1.json.gz': '4488b38f030dbc8ee3b4a20e73413a6c92c7887b99ba8e08fe74f78533e389e7',
+        'bot/assets/support_ai/knowledge-2.json.gz': '9dd917b66ac7896e9e6d4c60a89773da4d5290a7ebc5bc47ed0a1dcf098f4d93',
+        'dashboard/public/cloudy-knowledge.json': '7429a3d689a98e7b57fa74ee09520cfe7714b8ed4bd820f8f8163b0e351adb20',
+    },
     'c5f847fd': {
         'bot/assets/support_ai/knowledge.json.gz': '4488b38f030dbc8ee3b4a20e73413a6c92c7887b99ba8e08fe74f78533e389e7',
         'bot/assets/support_ai/knowledge-1.json.gz': '9dd917b66ac7896e9e6d4c60a89773da4d5290a7ebc5bc47ed0a1dcf098f4d93',

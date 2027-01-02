@@ -46,7 +46,7 @@ async def notify(interaction, module: str | None = None, *, delay: float = 0) ->
 
 def listener_module(custom_id: str) -> str | None:
     """Known persistent listener and dynamic IDs, including reload fallbacks."""
-    if custom_id == "selfroles_pick":
+    if custom_id == "selfroles_pick" or custom_id.startswith(("rolepick:", "rolemine:")):
         return "reactionroles"
     if re.fullmatch(CASE_BUTTON_PATTERN, custom_id):
         return "supportqueue"

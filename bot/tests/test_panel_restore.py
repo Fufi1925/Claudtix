@@ -244,39 +244,46 @@ def run():
     else:
         print("  PASS  unconfigured guild is a no-op")
 
-    # --- 6. dead reaction role rows are cleaned up --------------------
+    # --- 6. role panels whose message is gone are named, not deleted ---
     con = sqlite3.connect("rr.db")
     con.execute(
         "CREATE TABLE IF NOT EXISTS reaction_roles ("
         " guild_id INTEGER, message_id INTEGER, emoji TEXT, role_id INTEGER)"
     )
-    con.execute("DELETE FROM reaction_roles")
     con.executemany(
         "INSERT INTO reaction_roles VALUES (?,?,?,?)",
         [
-            (GUILD, OLD_MESSAGE, "👍", ROLE),   # message still exists
-            (GUILD, 777777, "❤", ROLE),        # message is gone
+            (GUILD, CHANNEL + 5, "👍", ROLE),   # message still exists
+            (GUILD, CHANNEL + 7, "❤", ROLE),    # message is gone
         ],
     )
     con.commit()
     con.close()
 
+    import discord
+    from types import SimpleNamespace
+    from utils import reaction_role_store
+
     guild6 = FakeGuild()
-    guild6.text_channels = [guild6.channel]
-    guild6.channel.existing[OLD_MESSAGE] = FakeMessage(OLD_MESSAGE, guild6.channel)
-    asyncio.run(repost_all_panels(FakeBot(guild6)))
+    channel = guild6.channel
+    message = FakeMessage(CHANNEL + 5, channel)
+    message.reactions = [SimpleNamespace(emoji="👍", me=True)]
 
-    con = sqlite3.connect("rr.db")
-    left = {r[0] for r in con.execute(
-        "SELECT message_id FROM reaction_roles WHERE guild_id = ?", (GUILD,)
-    ).fetchall()}
-    con.close()
+    async def fetch(mid):
+        if mid == message.id:
+            return message
+        raise discord.NotFound(SimpleNamespace(status=404, reason="gone"), "gone")
 
-    if left == {OLD_MESSAGE}:
-        print("  PASS  removes dead reaction role rows, keeps live ones")
+    channel.fetch_message, channel.last_message_id = fetch, None
+    channel.permissions_for = lambda _member: discord.Permissions.all()
+    guild6.me, guild6.get_channel_or_thread = None, guild6.get_channel
+    result = asyncio.run(repost_all_panels(FakeBot(guild6)))
+    panels = {panel["message_id"]: (panel["channel_id"], panel["gone"]) for panel in reaction_role_store.panels(GUILD)}
+    if result["reaction_roles_missing"] == 1 and panels == {CHANNEL + 5: (CHANNEL, False), CHANNEL + 7: (None, True)}:
+        print("  PASS  finds live role panels and names the lost one")
     else:
-        failures.append(f"reaction role cleanup wrong, left={left}")
-        print(f"  FAIL  removes dead reaction role rows: {left}")
+        failures.append(f"role panels after a restore wrong: {result} {panels}")
+        print(f"  FAIL  role panels after a restore: {result} {panels}")
 
     print(f"\n{len(failures)} failures")
     for line in failures:

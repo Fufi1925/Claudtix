@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Join DM, no-prefix and reaction roles.
+Join DM and no-prefix.
 
-The three bugs this pins down, all of which shipped:
+The two bugs this pins down, all of which shipped:
 
   * **No-prefix leaked between servers.** The `np` table has no guild
     column, so every guild's dashboard showed the same global list — and
@@ -12,9 +12,6 @@ The three bugs this pins down, all of which shipped:
     a listener at runtime instead of storing a flag, so after each
     deploy the feature was silently dead while the dashboard still
     showed the configured text. Running it twice sent the DM twice.
-  * **Reaction roles never got their reaction.** The chat command calls
-    `message.add_reaction(...)`; the API route only wrote a row, so an
-    entry made in the dashboard left members nothing to click.
 
 Run:  python3 tests/test_memberperks.py
 """
@@ -411,96 +408,6 @@ def run():
 
     check("the enabled flag survives a reload, unlike the old listener",
           GUILD in asyncio.run(reload_check()))
-
-    # ══════════════════════════════════════════════════════════════
-    #  Reaction roles
-    # ══════════════════════════════════════════════════════════════
-
-    rr_base = f"/api/v1/perks/{GUILD}/reactionroles"
-    message = FakeMessage(9001, main.channel)
-    main.channel.messages[9001] = message
-
-    r = client.post(rr_base, json={
-        "channel_id": CHANNEL, "message_id": "9001",
-        "emoji": "🎉", "role_id": str(ROLE_OK),
-    })
-    check("a reaction role can be added", r.status_code == 200, r.text[:160])
-
-    # The bug: the old route stored a row and never reacted.
-    check("the reaction is actually put on the message",
-          len(message.reactions) == 1, str(len(message.reactions)))
-    check("and it is the right emoji",
-          str(message.reactions[0].emoji) == "🎉", str(message.reactions[0].emoji))
-
-    listing = client.get(rr_base).json()
-    check("entries are grouped by message",
-          len(listing["messages"]) == 1, str(listing["messages"]))
-    check("the role name is resolved",
-          listing["messages"][0]["entries"][0]["role_name"] == "Mitglied",
-          str(listing["messages"][0]))
-    check("ids stay strings",
-          isinstance(listing["messages"][0]["message_id"], str))
-
-    r = client.post(rr_base, json={
-        "channel_id": CHANNEL, "message_id": "9001",
-        "emoji": "🎉", "role_id": str(ROLE_OK),
-    })
-    check("the same emoji twice on one message is refused",
-          r.status_code == 400 and "already used" in r.json()["detail"], r.text[:140])
-
-    r = client.post(rr_base, json={
-        "channel_id": CHANNEL, "message_id": "9001",
-        "emoji": "⭐", "role_id": str(ROLE_TOO_HIGH),
-    })
-    check("a role above the bot is refused with a reason",
-          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
-    check("and no reaction was added for it",
-          len(message.reactions) == 1, str(len(message.reactions)))
-
-    r = client.post(rr_base, json={
-        "channel_id": CHANNEL, "message_id": "9999",
-        "emoji": "⭐", "role_id": str(ROLE_OK),
-    })
-    check("a missing message gives 404", r.status_code == 404, str(r.status_code))
-
-    # An emoji Discord will not accept must not leave a dead row behind.
-    message.rejects.add("nope")
-    before = client.get(rr_base).json()["total"]
-    r = client.post(rr_base, json={
-        "channel_id": CHANNEL, "message_id": "9001",
-        "emoji": "nope", "role_id": str(ROLE_OK),
-    })
-    check("an emoji Discord rejects is reported", r.status_code == 400, r.text[:140])
-    check("and no row was stored for it",
-          client.get(rr_base).json()["total"] == before,
-          str(client.get(rr_base).json()["total"]))
-
-    # Verify finds a cleared reaction and puts it back.
-    message.reactions.clear()
-    r = client.post(f"{rr_base}/verify", json={})
-    body = r.json()
-    check("verify runs", r.status_code == 200, r.text[:140])
-    check("it notices the missing reaction and restores it",
-          body["repaired"] == 1, str(body))
-    check("the reaction is back", len(message.reactions) == 1)
-
-    # A deleted role is reported rather than silently ignored.
-    del main._roles[ROLE_OK]
-    body = client.post(f"{rr_base}/verify", json={}).json()
-    check("a deleted role is reported as a problem",
-          any("gelöscht" in p for p in body["problems"]), str(body["problems"]))
-    main._roles[ROLE_OK] = FakeRole(ROLE_OK, "Mitglied", 1)
-
-    r = client.delete(
-        f"{rr_base}?message_id=9001&emoji=%F0%9F%8E%89&channel_id={CHANNEL}"
-    )
-    check("an entry can be removed", r.status_code == 200, r.text[:140])
-    check("the reaction is cleared too, not left inviting clicks",
-          len(message.reactions) == 0, str(len(message.reactions)))
-
-    r = client.patch(rr_base, json={"dm_enabled": False})
-    check("the DM setting can be changed", r.status_code == 200)
-    check("and it sticks", client.get(rr_base).json()["dm_enabled"] is False)
 
     asyncio.run(db_manager.close_all())
 

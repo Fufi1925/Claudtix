@@ -47,7 +47,7 @@ _FIELDS["welcome"].update({
     "welcome_type": {"type": "enum", "values": ["simple", "embed"]},
     "auto_delete_duration": {"type": "integer", "min": 0, "max": 86400},
 })
-_FIELDS["autorole"].update({key: {"type": "references", "entity": "role", "max_items": 25} for key in ("bots", "humans")})
+_FIELDS["autorole"].update({key: {"type": "references", "entity": "role", "max_items": 3} for key in ("bots", "humans")})
 _FIELDS["verification"].update({
     "verification_channel_id": {"type": "reference", "entity": "textchannel"},
     "log_channel_id": {"type": "reference", "entity": "textchannel"},

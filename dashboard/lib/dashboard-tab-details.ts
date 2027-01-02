@@ -152,9 +152,9 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Set an automatic reply for each keyword.",
   ],
   "autorole": [
-    "Auto-Rolle",
-    "Wähle die Rollen, die neue Mitglieder beim Beitritt erhalten.",
-    "Choose which roles new members receive when they join.",
+    "Auto-Rollen",
+    "Wähle die Rollen, die neue Mitglieder und Bots beim Beitritt erhalten.",
+    "Choose which roles new members and bots receive when they join.",
   ],
   "booster": [
     "Booster",
@@ -247,8 +247,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
   ],
   "reactionroles": [
     "Reaktions-Rollen",
-    "Verknüpfe Emojis mit Rollen, die Mitglieder selbst auswählen können.",
-    "Link emojis to roles that members can select for themselves.",
+    "Mitglieder geben sich ihre Rollen selbst, per Button, Menü oder Reaktion.",
+    "Members give themselves roles with a button, a menu or a reaction.",
   ],
   "settings": [
     "Einstellungen",

@@ -92,7 +92,7 @@ def test_restart_listener_keeps_its_panel_and_disabled_listener_gets_notice(monk
         bot, store = bot_and_store()
         async def listener(inter):
             pass
-        listener.__module__ = "cogs.events.selfroles"
+        listener.__module__ = "cogs.commands.reactionroles"
         bot.extra_events["on_interaction"] = [listener]
         monkeypatch.setattr(guild_modules, "_disabled", set())
         acknowledged = False
@@ -108,6 +108,7 @@ def test_restart_listener_keeps_its_panel_and_disabled_listener_gets_notice(monk
         await drain(store)
         assert denied.extras["university_module_blocked"]
         assert_private_card(denied, "Module disabled")
+        assert {interaction_notices.listener_module(key) for key in ("rolepick:1", "rolemine:ab", "selfroles_pick")} == {"reactionroles"}
     asyncio.run(run())
 
 

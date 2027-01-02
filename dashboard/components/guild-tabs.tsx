@@ -157,7 +157,7 @@ function buildGroups(t: TranslateFn): Group[] {
         { name: "Begrüßung", slug: "welcome", icon: SmilePlus, also: ["welcome", "willkommen"] },
         { name: "Abschied", slug: "leave", icon: DoorOpen, also: ["leave", "goodbye", "abschied", "tschuess", "verlassen"] },
         { name: "Beitritts-DM", slug: "joindm", icon: Mail, also: ["joindm", "dm"] },
-        { name: "Auto-Rolle", slug: "autorole", icon: Bot, also: ["autorole"] },
+        { name: "Auto-Rollen", slug: "autorole", icon: Bot, also: ["autorole"] },
         { name: "Reaktions-Rollen", slug: "reactionroles", icon: Activity, also: ["reactionroles", "reaction"] },
         { name: "Eigene Rollen", slug: "customroles", icon: Sparkles, also: ["customroles"] },
         { name: "Vanity-Rollen", slug: "vanityroles", icon: Link2, also: ["vanity", "status"] },

@@ -51,11 +51,14 @@ def report(guild, actor, subject=None):
 
 
 async def references(guild, actor, role):
-    from api.routes import guilds, verify
+    import asyncio
+    from api.routes import verify
+    from utils import autorole_store, reaction_role_store
     from utils.ai_dashboard import snapshot
     rid = str(role.id)
     data = await verify.store.get_settings(await verify.db_manager.get_connection(verify.store.DB_PATH), guild.id)
-    auto = await guilds.get_guild_autorole(guild.id)
+    auto = await asyncio.to_thread(autorole_store.load, guild.id)
+    panels = await asyncio.to_thread(reaction_role_store.panels, guild.id)
     tickets = await snapshot("tickets", guild, actor, None)
     from utils.ai_dashboard import workspace
     refs=["role rule"] if rid in workspace(("0",guild.id),"rules") else []
@@ -65,8 +68,10 @@ async def references(guild, actor, role):
     if rid in map(str, data.get("verified_role_ids") or []):
         refs.append("verified_role_ids")
     for group in ("humans","bots"):
-        if rid in map(str, getattr(auto,group,())):
+        if rid in map(str, auto[group]):
             refs.append("autorole."+group)
+    refs += ["role panel:"+(p["name"] or p["panel_id"]) for p in panels
+             if any(rid == row["role_id"] for row in p["roles"]) or rid in p["required_roles"]+p["blocked_roles"]]
     for p in tickets["panels"]:
         if any(rid in map(str, item.get("staff_roles") or []) for item in [p,*p["category_settings"]]):
             refs.append("ticket:"+p["name"])

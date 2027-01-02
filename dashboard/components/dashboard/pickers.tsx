@@ -27,7 +27,8 @@ import { PopoverLayer } from "@/components/ui/popover-layer";
 const cache = new Map<string, { promise: Promise<any[]>; expires: number }>();
 const CACHE_TTL = 30_000;
 
-function load(kind: "roles" | "channels", guildId?: string): Promise<any[]> {
+/** Shared by every picker and by pages that need names and colours of the same list. */
+export function loadChoices(kind: "roles" | "channels", guildId?: string): Promise<any[]> {
   if (!guildId) return Promise.resolve([]);
   const key = `${kind}:${guildId}`;
   if (!cache.has(key) || cache.get(key)!.expires <= Date.now()) {
@@ -111,7 +112,7 @@ function PickerLoadError({
 /* ------------------------------------------------------------------ *
  * Single select (channel or role)
  * ------------------------------------------------------------------ */
-type Choice = { id: string | number; name: string; color?: number; type?: string | number; managed?: boolean };
+type Choice = { id: string | number; name: string; color?: number; type?: string | number; managed?: boolean; position?: number; bot_top_position?: number };
 type Kind = "roles" | "channels";
 
 function Mark({ kind, item }: { kind: Kind; item?: Choice }) {
@@ -269,7 +270,7 @@ function useChoiceList(kind: Kind, guildId?: string, disabled?: boolean, options
   useEffect(() => {
     if (!guildId || options) return;
     let active = true;
-    load(kind, guildId).then(
+    loadChoices(kind, guildId).then(
       items => {
         if (active) setResult({ items, revision, failed: false });
       },
@@ -312,6 +313,7 @@ function SinglePicker({
   channelTypes,
   excludeIds = [],
   excludeManaged = false,
+  assignable = false,
 }: {
   kind: "roles" | "channels";
   guildId?: string;
@@ -327,6 +329,8 @@ function SinglePicker({
   excludeIds?: string[];
   /** Managed Discord roles cannot be assigned manually. */
   excludeManaged?: boolean;
+  /** Only roles the bot can give: not managed and below its own role. */
+  assignable?: boolean;
 }) {
   const { items, loading, loadError, open, query, toggleMenu, setQuery, close, retry } =
     useChoiceList(kind, guildId, disabled, options);
@@ -339,7 +343,8 @@ function SinglePicker({
       // @everyone is never a useful choice here. Some security-sensitive
       // pickers also hide integration/bot roles, which Discord manages itself.
       list = list.filter((r) => r.name !== "@everyone");
-      if (excludeManaged) list = list.filter((r) => !r.managed);
+      if (excludeManaged || assignable) list = list.filter((r) => !r.managed);
+      if (assignable) list = list.filter((r) => !r.bot_top_position || (r.position ?? 0) < r.bot_top_position);
     }
     const excluded = new Set(excludeIds.map(String));
     list = list.filter((item) => !excluded.has(String(item.id)));
@@ -351,7 +356,7 @@ function SinglePicker({
             String(i.id).includes(q),
         )
       : list;
-  }, [items, query, kind, channelTypes, excludeIds, excludeManaged]);
+  }, [items, query, kind, channelTypes, excludeIds, excludeManaged, assignable]);
 
   return <ChoicePicker kind={kind} guildId={guildId} placeholder={placeholder}
     selected={value == null ? [] : [String(value)]} items={items} usable={usable}

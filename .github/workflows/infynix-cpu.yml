@@ -27,6 +27,14 @@ on:
       - bot/utils/vanity_*.py
       - bot/utils/social_*.py
       - bot/utils/ai_vanity.py
+      - bot/utils/autorole_*.py
+      - bot/utils/reaction_role_*.py
+      - bot/utils/ai_autorole.py
+      - bot/utils/ai_reactionroles.py
+      - bot/cogs/commands/autorole.py
+      - bot/cogs/commands/reactionroles.py
+      - bot/cogs/events/autorole.py
+      - bot/api/routes/reactionroles.py
       - bot/utils/ai_social.py
       - bot/utils/retired_voice_roles.py
       - bot/cogs/commands/vanityroles.py
