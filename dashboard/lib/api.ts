@@ -374,9 +374,10 @@ export const api = {
   
   // Module Configs
   getPrefix: (guildId: string) => request<PrefixConfig>(`/guilds/${guildId}/prefix`),
-  getGuildSetup: (guildId: string, actor?: string) => request<import("@/components/dashboard/guild-setup").GuildSetup>(`/guilds/${guildId}/setup${actor ? `?actor=${encodeURIComponent(actor)}` : ""}`),
-  markGuildSetupSeen: (guildId: string) => request<any>(`/guilds/${guildId}/setup/seen`, { method: "POST" }),
-  updateGuildSetup: (guildId: string, data: { language: "en" | "de"; prefix: string }) => request<import("@/components/dashboard/guild-setup").GuildSetup>(`/guilds/${guildId}/setup`, { method: "PUT", body: JSON.stringify(data) }),
+  getGuildSetup: (guildId: string, actor?: string) => request<import("@/lib/guild-setup").GuildSetup>(`/guilds/${guildId}/setup${actor ? `?actor=${encodeURIComponent(actor)}` : ""}`),
+  markGuildSetupSeen: (guildId: string) => request<any>(`/guilds/${guildId}/setup/seen`, { method: "POST", signal: AbortSignal.timeout(15000) }),
+  saveGuildSetupProgress: (guildId: string, data: import("@/lib/guild-setup").ProgressPatch) => request<import("@/lib/guild-setup").SetupProgress>(`/guilds/${guildId}/setup/progress`, { method: "PATCH", body: JSON.stringify(data), signal: AbortSignal.timeout(15000) }),
+  updateGuildSetup: (guildId: string, data: { language: "en" | "de"; prefix: string }) => request<import("@/lib/guild-setup").GuildSetup>(`/guilds/${guildId}/setup`, { method: "PUT", body: JSON.stringify(data), signal: AbortSignal.timeout(15000) }),
   updatePrefix: (guildId: string, prefix: string) => 
     request<{ status: string; new_prefix: string }>(`/guilds/${guildId}/prefix`, {
       method: "POST",

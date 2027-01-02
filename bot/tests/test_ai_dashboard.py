@@ -741,6 +741,28 @@ async def test_pairing_clock(client,monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_server_language_and_prefix(client,monkeypatch,tmp_path):
+    from utils import guild_locale, guild_delivery, Tools
+    monkeypatch.setattr(guild_locale,"DB_PATH",str(tmp_path/"prefix.db"))
+    monkeypatch.setattr(guild_locale,"_languages",{})
+    monkeypatch.setattr(Tools,"invalidate_prefix_cache",lambda gid:None)
+    refreshed=[]
+    monkeypatch.setattr(guild_delivery,"refresh_existing",lambda bot,gid:refreshed.append(gid))
+    assert (await client.call("read","setup"))["language_set"] is False
+    await client.call("update","setup",changes={"language":"de"})
+    assert guild_locale.language(42)=="en"
+    await client.approve()
+    saved=await client.call("read","setup")
+    assert saved["language"]=="de" and saved["prefix"]==">" and refreshed==[42]
+    await client.call("update","setup",changes={"prefix":"!"})
+    await client.approve()
+    assert (await client.call("read","setup"))["prefix"]=="!" and guild_locale.language(42)=="de"
+    for wrong in ({"language":"fr"},{"prefix":""},{"prefix":"x"*11},{"progress":{}}):
+        with pytest.raises(HTTPException):
+            await client.call("update","setup",changes=wrong)
+
+
+@pytest.mark.asyncio
 async def test_log_channels(client):
     from api.routes import logging_cfg
     assert set(dashboard.LOG_TYPES)==set(logging_cfg.CATEGORIES)

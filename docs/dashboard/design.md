@@ -129,7 +129,7 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 ## Bewegung
 
-Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster, Einladungs-Log, Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken und beide Seiten für eigene Bots beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
+Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster, Einladungs-Log, Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung und beide Seiten für eigene Bots beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
 
 Ausnahme sind das Honeypot-Dashboard und `/honeypot/stats`. Sie folgen der Einstellung des Geräts. Im Stylesheet steht dafür direkt vor der Abfrage ein Kommentar mit `system-motion`.
 
@@ -151,7 +151,29 @@ Jeder sichtbare Text braucht beide Sprachen.
 python tools/build_dom_translations.py --check
 ```
 
-Übersetzungen stehen in `locales/`. Regeln, Begriffe und Prüfungen beschreibt [LOCALIZATION.md](../../LOCALIZATION.md). Beim ersten Besuch eines Servers fragt das Dashboard nach der Serversprache. Sie gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
+Übersetzungen stehen in `locales/`. Regeln, Begriffe und Prüfungen beschreibt [LOCALIZATION.md](../../LOCALIZATION.md). Die Serversprache gilt für alle Texte, die der Bot selbst schreibt. Eigene Texte werden nie übersetzt.
+
+## Einrichtung eines Servers
+
+Öffnet jemand einen Server ohne Sprache, fragt das Dashboard einmal danach. Gefragt wird nur, wer die Sprache ändern darf: „Server verwalten“ oder das Recht für die Einstellungen. Danach geht es direkt zur **Einrichtung**. **Später** merkt sich das Dashboard je Konto.
+
+| Schritt | Pflicht | Speichert |
+|---|---|---|
+| Sprache | Ja | Serversprache, unter **Erweiterte Einstellungen** auch das Präfix |
+| Begrüßung | Nein | Kanal der Willkommensnachricht |
+| Startrolle | Nein | Rolle für neue Mitglieder |
+| Schutz | Nein | AutoMod gegen Spam, fremde Einladungen und Massen-Erwähnungen |
+| Protokoll | Nein | Ein Kanal für alle Einträge außer Reaktionen |
+| Tickets | Nein | Panel mit einer Kategorie, wird sofort gesendet |
+
+- **Stand:** Ob ein Schritt fertig ist, sagt das Modul selbst. Der Bot merkt sich nur Übersprungenes und den letzten Schritt, je Server und für alle mit Zugriff.
+- **Ansichten:** neuer Server Willkommen, unterbrochene Einrichtung der letzte Schritt, sonst die Übersicht. Dort stehen Sprache und Präfix dauerhaft.
+- **Aufbau:** am Computer steht der Weg links, am Tablet darüber, am Handy als schmale Leiste mit Tasten unten. Die Sprachauswahl ist am Handy ein Blatt von unten.
+- **Cloudy:** In der Sprachauswahl hält er beide Flaggen und hebt die gewählte. Solange sie offen ist, bleibt der fliegende Cloudy aus. Danach sitzt er auf der Frage und gibt je Schritt einen Hinweis.
+- **Bewegung:** Beide Ansichten beachten reduzierte Bewegung des Systems. Gespeichert wird sofort, keine Animation hält den Weg auf.
+- **Neuer Schritt:** `SETUP_STEPS` in `bot/utils/guild_locale.py` und `dashboard/lib/guild-setup.ts`, Felder in `setup-steps.tsx`. Nur aufnehmen, was fast jeder Server braucht und sich mit einer Auswahl erledigen lässt.
+- **KI-Verbindung:** Modul `setup` liest und ändert Sprache und Präfix, die übrigen Schritte laufen über ihre eigenen Module.
+- **Dateien:** `components/dashboard/setup/`. Prüfung: `CHECK_ONLY=setup node tools/check_user_dashboard.cjs`.
 
 ## Admin-Bereich
 

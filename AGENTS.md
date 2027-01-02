@@ -113,7 +113,7 @@ Beispiel:
 
 # Cloudy-Animationen im Dashboard
 
-- Vorhangkarte zur Ersteinrichtung und Wolkenübergang am Servernamen sind
+- Vorhangkarte zum Fortsetzen der Einrichtung und Wolkenübergang am Servernamen sind
   für alle angemeldeten Nutzer freigegeben. Die frühere Beschränkung auf
   eine einzelne Nutzer-ID wurde auf Nutzerwunsch aufgehoben.
 - Den Ersteinrichtungshinweis weiterhin je tatsächlicher Nutzer-ID und
@@ -129,7 +129,7 @@ Beispiel:
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 - Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
-  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -310,6 +310,15 @@ Beispiel:
 - `selfroles_pick` ist die Kennung bereits gesendeter Menüs und bleibt. Ein Menü im Kanal fügt nur hinzu, entfernt wird im privaten Menü.
 - Nach Änderungen `bot/tests/test_autorole.py`, `bot/tests/test_reaction_panels.py`, `bot/tests/test_role_modules_api.py` und
   `CHECK_ONLY=roles node tools/check_user_dashboard.cjs` ausführen.
+
+# Sprachauswahl und Einrichtung
+
+- Auf Nutzerwunsch beide neu gebaut, der Stand davor ist Commit `c5f847f`. Regeln und Schritte stehen in
+  `docs/dashboard/design.md` unter „Einrichtung eines Servers“, der Code in `dashboard/components/dashboard/setup/`.
+- Gefragt wird nur ohne gespeicherte Serversprache und nur, wer sie ändern darf. Pflicht ist allein die Sprache.
+- Ob ein Schritt fertig ist, sagt das Modul. `guild_setup_progress` merkt sich nur Übersprungenes und den letzten Schritt.
+- In der Sprachauswahl gibt es nur den Cloudy mit den Flaggen, der fliegende bleibt so lange aus.
+- Nach Änderungen `bot/tests/test_guild_setup.py` und `CHECK_ONLY=setup node tools/check_user_dashboard.cjs` ausführen.
 
 # Keine Sprachrollen
 

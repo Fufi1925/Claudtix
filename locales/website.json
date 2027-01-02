@@ -4468,5 +4468,7 @@
 ["Online-Statistiken benötigen Premium auf dem Zielserver.", "Online statistics require Premium on the target server.", "Online-Statistiken benötigen Premium auf dem Zielserver."],
 ["Die gezählte Rolle einer Statistik gibt es auf diesem Server nicht.", "The counted role of a statistic does not exist on this server.", "Die gezählte Rolle einer Statistik gibt es auf diesem Server nicht."],
 ["Eigene Zählertexte benötigen Premium auf dem Zielserver.", "Custom counter names require Premium on the target server.", "Eigene Zählertexte benötigen Premium auf dem Zielserver."],
-["Das Limit für eigene Statistiken ist erreicht.", "The limit for your own statistics is reached.", "Das Limit für eigene Statistiken ist erreicht."]
+["Das Limit für eigene Statistiken ist erreicht.", "The limit for your own statistics is reached.", "Das Limit für eigene Statistiken ist erreicht."],
+["Unknown setup step.", "Unknown setup step.", "Diesen Einrichtungsschritt gibt es nicht."],
+["This setup step cannot be skipped.", "This setup step cannot be skipped.", "Dieser Einrichtungsschritt lässt sich nicht überspringen."]
 ]

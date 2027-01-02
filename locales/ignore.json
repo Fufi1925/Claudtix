@@ -1076,7 +1076,6 @@
 "kind IN ('block','user_block','user_agent','path','country','method')",
 "landing page",
 "language model",
-"language sprache prefix präfix einrichtung",
 "leave goodbye farewell abschied tschuess verlassen",
 "leave verlassen",
 "level channel",
@@ -1584,5 +1583,8 @@
 "null restores the default text. title null restores the default title, an empty string hides it. {panel.roles} lists the roles",
 "role panel:",
 "true tries again when Discord itself had a problem",
-"true waits until somebody accepted the server rules in Discord"
+"true waits until somebody accepted the server rules in Discord",
+"Failed to fetch guild setup:",
+"humans != '[]' OR bots != '[]'",
+"language sprache prefix präfix setup onboarding willkommen start"
 ]

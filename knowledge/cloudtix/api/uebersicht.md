@@ -251,6 +251,7 @@
 
 ### Funktionen
 
+- Ändern: Remember where the server setup stopped
 - Lesen: List all guilds
 - Lesen: Get guild details
 - Lesen: Get all dashboard module states

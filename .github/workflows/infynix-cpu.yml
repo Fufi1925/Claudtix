@@ -54,6 +54,8 @@ on:
       - bot/utils/owner_voice.py
       - bot/utils/cv2.py
       - bot/utils/ai_dashboard.py
+      - bot/utils/guild_locale.py
+      - bot/api/routes/guilds.py
       - bot/utils/ai_server_plan.py
       - bot/utils/music_bot_runtime.py
       - bot/assets/emojis/cloudtix/mono/**
@@ -133,7 +135,6 @@ on:
       - bot/utils/cloudy_*.py
       - bot/utils/guild_modules.py
       - bot/utils/teamlist_render.py
-      - bot/api/routes/guilds.py
       - bot/api/routes/shift_tools.py
       - bot/api/routes/supportqueue.py
       - bot/university_bot.py

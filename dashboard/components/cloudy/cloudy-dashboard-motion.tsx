@@ -1,7 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
+import { useGuildSetup } from "@/components/dashboard/setup/setup-boundary";
+import { setupWaiting } from "@/lib/guild-setup";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { CloudyFace } from "./cloudy-face";
 import styles from "./cloudy-dashboard-motion.module.css";
@@ -68,40 +71,44 @@ export function CloudyServerName({ guildId, children }: { guildId: string | null
   </span>;
 }
 
-/** A small first-visit card, scoped per signed-in user/server in this browser. */
-export function CloudySetupCurtain({ guildId, onStart }: { guildId: string; onStart: () => void }) {
+/** Leads back to an unfinished setup, once per signed-in user/server in this browser. */
+export function CloudySetupCurtain({ guildId, activeModules }: { guildId: string; activeModules: number }) {
+  const waiting = setupWaiting(useGuildSetup()?.setup, activeModules);
   const { enabled, userId } = useContext(MotionContext);
   const { language } = useLanguage();
-  const en = language === "en";
+  const t = (de: string, en: string) => language === "en" ? en : de;
   const key = `cloudtix.cloudy.setup-curtain.v1.${userId}.${guildId}`;
   const checked = useRef<string | null>(null);
   const [visibleFor, setVisibleFor] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled) { checked.current = null; setVisibleFor(null); return; }
+    if (!enabled || !waiting) { checked.current = null; setVisibleFor(null); return; }
     if (checked.current === key) return;
     checked.current = key;
     let seen = seenThisVisit.has(key);
     try { seen ||= localStorage.getItem(key) === "seen"; } catch { /* Session fallback when storage is unavailable. */ }
     setVisibleFor(seen ? null : key);
-    if (!seen) {
+    if (seen) return;
+    // Passing through on the way to the setup does not count as having seen it.
+    const timer = setTimeout(() => {
       seenThisVisit.add(key);
       try { localStorage.setItem(key, "seen"); } catch { /* The session marker still prevents repeats. */ }
-    }
-  }, [enabled, key]);
+    }, 1500);
+    return () => { clearTimeout(timer); checked.current = null; };
+  }, [enabled, waiting, key]);
 
-  if (!enabled || visibleFor !== key) return null;
+  if (!enabled || !waiting || visibleFor !== key) return null;
   return <section key={key} className={styles.setupCard} aria-labelledby="cloudy-setup-curtain-title" data-no-translate>
     <div className={styles.setupCopy}>
       <p className={styles.eyebrow}>Cloudy</p>
-      <h2 id="cloudy-setup-curtain-title">{en ? "Your next step" : "Dein nächster Schritt"}</h2>
-      <p>{en ? "Choose a section in the navigation and set up your server, one step at a time." : "Wähle einen Bereich in der Navigation und richte deinen Server Schritt für Schritt ein."}</p>
-      <button type="button" className={styles.start} onClick={() => { setVisibleFor(null); onStart(); }}>
-        {en ? "Start setup" : "Einrichtung starten"}<ArrowRight size={15} aria-hidden="true" />
-      </button>
+      <h2 id="cloudy-setup-curtain-title">{t("Weiter einrichten", "Continue setup")}</h2>
+      <p>{t("Dein Stand ist gespeichert. Mach dort weiter, wo du aufgehört hast.", "Your progress is saved. Carry on where you stopped.")}</p>
+      <Link className={styles.start} href={`/dashboard/guild/${guildId}/setup`}>
+        {t("Einrichtung öffnen", "Open setup")}<ArrowRight size={15} aria-hidden="true" />
+      </Link>
     </div>
     <div className={styles.curtains} aria-hidden="true"><span /><span /></div>
     <div className={styles.mascot} aria-hidden="true"><CloudyFace happy hands={false} /><span className={styles.hand} /></div>
-    <button type="button" className={styles.close} onClick={() => setVisibleFor(null)} aria-label={en ? "Dismiss setup tip" : "Einrichtungshinweis schließen"}><X size={16} aria-hidden="true" /></button>
+    <button type="button" className={styles.close} onClick={() => setVisibleFor(null)} aria-label={t("Einrichtungshinweis schließen", "Dismiss setup tip")}><X size={16} aria-hidden="true" /></button>
   </section>;
 }

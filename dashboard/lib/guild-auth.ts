@@ -268,6 +268,13 @@ export async function managesGuildOnDiscord(guildId: string, checkedSession?: Se
   return allowCloudtixOwner && await hasCloudtixOwnership(guildId,session.user.id);
 }
 
+/** Language, prefix and the setup progress belong to people who manage the server. */
+export async function mayChangeGuildSetup(guildId: string, checkedSession?: Session | null): Promise<boolean> {
+  const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
+  const actor = session?.user?.id;
+  return Boolean(actor && (isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId, session, true) || await hasTeamPermission(actor, "settings.edit", guildId)));
+}
+
 /** Discord ownership stays strict unless a server dashboard explicitly opts in. */
 export async function ownsGuildOnDiscord(guildId: string, allowCloudtixOwner = false): Promise<boolean> {
   const session = await getServerSession(authOptions);

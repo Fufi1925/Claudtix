@@ -4,29 +4,194 @@
 
 ## Einrichtung: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- NEU BEI CLOUDTIX
-  - NEW TO CLOUDTIX
-- Dein Server. Deine Sprache.
-  - Your server. Your language.
-- Wähle, wie CloudTIX mit euch spricht. Die Sprache gilt für dieses Server-Dashboard, Standardnachrichten und Antworten des Bots.
-  - Choose how CloudTIX speaks to your community. This language applies to this server's dashboard, default messages and bot responses.
-- BOT-SPRACHE
-  - BOT LANGUAGE
-- Du benötigst „Server verwalten“ oder die freigegebenen Einstellungsrechte. Du kannst diesen Schritt vorerst überspringen.
-  - You need Manage Server or the assigned settings permission. You can skip this step for now.
-- Der Schritt konnte nicht abgeschlossen werden. Bitte versuche es erneut.
-  - This step could not be completed. Please try again.
-- Die Sprache konnte nicht gespeichert werden. Bitte versuche es erneut.
-  - The language could not be saved. Please try again.
+- Ich bleibe bei jedem Schritt dabei.
+  - I will stay with you at every step.
+- Das hat nicht geklappt. Deine Eingaben sind noch da.
+  - That did not work. Your input is still here.
+- Gut gemacht. Ich passe ab jetzt auf.
+  - Well done. I will take it from here.
+- Hier kannst du alles noch ändern.
+  - You can still change everything here.
+- Einrichtung
+  - Setup
+- Der Bot antwortet gerade nicht. Deine Einstellungen bleiben gespeichert.
+  - The bot is not responding right now. Your settings stay saved.
+- Erneut versuchen
+  - Try again
+- Dein Stand ließ sich nicht speichern. Die Einstellungen selbst sind gespeichert.
+  - Your progress could not be stored. The settings themselves are saved.
+- Willkommen
+  - Welcome
+- Ein paar kurze Fragen. Du kannst jederzeit aufhören und später weitermachen.
+  - A few short questions. You can stop at any time and continue later.
+- Los geht’s
+  - Get started
+- Ohne Anleitung
+  - Without guidance
+- Schritte
+  - Steps
+- Alles bereit
+  - All set
+- Übersicht
+  - Overview
+- CloudTIX ist vollständig eingerichtet.
+  - CloudTIX is completely set up.
+- CloudTIX arbeitet. Was du übersprungen hast, wartet hier.
+  - CloudTIX is at work. Whatever you skipped is waiting here.
+- Weiter einrichten
+  - Continue setup
+- Zur Serverübersicht
+  - Go to server overview
+- Die Serversprache ist noch nicht gewählt. Bis dahin schreibt CloudTIX auf Englisch.
+  - The server language has not been chosen yet. Until then CloudTIX writes in English.
+- Sprache wählen
+  - Choose language
+- Dein Stand wird automatisch gespeichert.
+  - Your progress is saved automatically.
+- Erforderlich
+  - Required
+- Optional
+- Texte und alles Weitere findest du auf der eigenen Seite.
+  - Texts and everything else are on its own page.
+- Einstellungen öffnen
+  - Open settings
+- Ändern kann das, wer auf diesem Server „Server verwalten“ hat.
+  - Anyone with “Manage Server” on this server can change this.
+- Zurück
+  - Back
+- Überspringen
+  - Skip
+- Weiter
+  - Continue
 - Wird gespeichert …
-  - Saving …
-- Sprache übernehmen
-  - Apply language
-- Wird abgeschlossen …
-  - Finishing …
-- Vorerst überspringen
-  - Skip for now
-- Jederzeit unter Setup änderbar. Eigene Texte bleiben erhalten.
-  - Change it anytime in Setup. Your custom text stays as written.
+  - Saving…
+- Abschließen
+  - Finish
+- Eingerichtet
+  - Set up
+- Übersprungen
+  - Skipped
+- Deine Bereiche
+  - Your areas
+- Einrichten
+  - Set up
+- Serversprache
+  - Server language
+- Für das Dashboard und alles, was CloudTIX selbst schreibt.
+  - For the dashboard and everything CloudTIX writes itself.
+- Erweiterte Einstellungen
+  - Advanced settings
+- Sprache
+  - Language
+- Begrüßung
+  - Welcome
+- Startrolle
+  - Starter role
+- Schutz
+  - Protection
+- Protokoll
+  - Log
+- Tickets
+- Welche Sprache spricht dein Server?
+  - Which language does your server speak?
+- Gilt für das Dashboard und alles, was CloudTIX selbst schreibt.
+  - Applies to the dashboard and everything CloudTIX writes itself.
+- Deine eigenen Texte lasse ich, wie sie sind.
+  - I leave your own texts as they are.
+- Wo sollen neue Mitglieder begrüßt werden?
+  - Where should new members be welcomed?
+- CloudTIX sendet dort eine fertige Nachricht, sobald jemand beitritt.
+  - CloudTIX sends a ready-made message there as soon as somebody joins.
+- Ich sage gern als Erster Hallo.
+  - I love to say hello first.
+- Welche Rolle bekommen neue Mitglieder?
+  - Which role do new members get?
+- CloudTIX vergibt sie direkt beim Beitritt.
+  - CloudTIX assigns it as soon as they join.
+- Nimm eine Rolle ohne besondere Rechte.
+  - Pick a role without special permissions.
+- Wovor soll CloudTIX schützen?
+  - What should CloudTIX protect you from?
+- Solche Nachrichten werden gelöscht und das Mitglied für einige Minuten stummgeschaltet.
+  - Such messages are deleted and the member is muted for a few minutes.
+- Mit allen dreien startest du gut.
+  - All three are a good start.
+- Wo soll das Protokoll stehen?
+  - Where should the log go?
+- Hier siehst du, wer beitritt, was gelöscht wird und wer moderiert.
+  - It shows who joins, what gets deleted and who moderates.
+- Am besten ein Kanal nur für dein Team.
+  - A channel only your team can see is best.
+- Wo können Mitglieder Hilfe anfragen?
+  - Where can members ask for help?
+- Ein Klick auf den Button öffnet ein privates Gespräch mit deinem Team.
+  - One click on the button opens a private chat with your team.
+- Den Button sende ich gleich los.
+  - I will send the button right away.
+- Ticket-Button senden
+  - Send ticket button
+- Speichern und weiter
+  - Save and continue
+- Hilfe
+  - Help
+- Befehlspräfix
+  - Command prefix
+- 1 bis 10 Zeichen ohne Leerzeichen.
+  - 1 to 10 characters without spaces.
+- Steht vor geschriebenen Befehlen:
+  - Goes before typed commands:
+- Rolle
+  - Role
+- Die Rollen konnten nicht geladen werden.
+  - The roles could not be loaded.
+- Erneut laden
+  - Load again
+- Fehlt eine Rolle? Zieh in Discord unter Servereinstellungen → Rollen die Rolle CloudTIX darüber.
+  - Is a role missing? In Discord, open Server Settings → Roles and drag the CloudTIX role above it.
+- Lege in Discord zuerst eine Rolle an.
+  - Create a role in Discord first.
+- Rolle wählen
+  - Choose a role
+- Rollen werden geladen …
+  - Loading roles…
+- Neue Kanäle aus Discord erscheinen hier sofort.
+  - New channels from Discord show up here right away.
+- Kanal wählen
+  - Choose a channel
+- Kanal für die Begrüßung
+  - Welcome channel
+- Kanal für das Protokoll
+  - Log channel
+- Auch der Text gelöschter Nachrichten steht dort.
+  - It also contains the text of deleted messages.
+- Kanal für den Button
+  - Channel for the button
+- Wer beantwortet Tickets?
+  - Who answers tickets?
+- Team-Rolle wählen
+  - Choose a team role
+- Spam
+- Viele Nachrichten in wenigen Sekunden
+  - Many messages within seconds
+- Fremde Einladungen
+  - Outside invites
+- Links zu anderen Discord-Servern
+  - Links to other Discord servers
+- Massen-Erwähnungen
+  - Mass mentions
+- Viele Mitglieder in einer Nachricht
+  - Many members in one message
+- Deutsch
+  - English
+- So spricht CloudTIX auf deinem Server.
+  - How CloudTIX speaks on your server.
+- Gespeichert
+  - Saved
+- Später
+  - Later
+- Deutsch ist eingestellt.
+  - English is set.

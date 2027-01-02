@@ -17,6 +17,7 @@ CARD = {**dict.fromkeys(("message","title","footer","color","image","thumbnail")
         "autodel":[0,86400], "banner":["cloudtix","custom","none"], "banner_url":"url", **booleans("embed ping")}
 EVENT_MODULES = ("booster","tracking")
 FIELDS = {
+    "setup": {"language": ["en","de"], "prefix": 10},
     "logging": {**dict.fromkeys(LOG_TYPES, "text_channel_or_null"),
                 **{key+"_enabled": "bool" for key in LOG_TYPES}},
     "supportqueue": {"channel_id": "voice_channel_or_null", "notify_channel_id": "text_channel_or_null",
@@ -487,6 +488,11 @@ async def snapshot(module, guild, member, bot):
             if job["guild_id"]==gid and job["expires"]>time.time():
                 values["import_"+job["kind"]] = {k:job[k] for k in ("id","status","error") if k in job}
         return values
+    if module=="setup":
+        import asyncio
+        from utils import guild_locale
+        info = await asyncio.to_thread(guild_locale.settings,gid)
+        return {k:info[k] for k in ("language","prefix","language_set","progress")}
     if module=="honeypot":
         return await ai_honeypot.snapshot(guild,member)
     if module in ("vanityroles","autorole","reactionroles"):
@@ -762,6 +768,9 @@ async def apply(bot, device, op):
                     result = supportqueue.audio.start_import(gid,key[6:],{"url":data[key]},str(actor))
                 except (PermissionError,ValueError) as exc:
                     raise HTTPException(400,str(exc)) from None
+    elif module=="setup":
+        current = await snapshot(module,guild,member,bot)
+        await guilds.update_guild_setup(gid,guilds.GuildSetupUpdate(**{k:data.get(k,current[k]) for k in FIELDS[module]}),actor,bot)
     elif module=="server-stats":
         result = await ai_server_stats.apply(bot,guild,member,op)
     elif module=="tickets":

@@ -31,6 +31,7 @@ import {
   verifyGuildAccess,
   verifyOwnerIdAccess,
   managesGuildOnDiscord,
+  mayChangeGuildSetup,
   ownsGuildOnDiscord,
   verifyAdminAccess,
   isGlobalAdmin,
@@ -350,12 +351,8 @@ async function authorize(
 
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET") {
-      const session = await sessionForRequest(request);
-      const actor = session?.user?.id;
-      if (!actor || !(isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId, await sessionForRequest(request), true) || await hasTeamPermission(actor, "settings.edit", guildId))) {
-        return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
-      }
+    if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET" && !await mayChangeGuildSetup(guildId, await sessionForRequest(request))) {
+      return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
     }
     return { ok: true };
   }

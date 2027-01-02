@@ -17,8 +17,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
   ],
   "setup": [
     "Einrichtung",
-    "Wähle die Sprache des Bots und das Präfix für Befehle.",
-    "Choose the bot language and command prefix.",
+    "Richte Sprache, Begrüßung, Schutz und Tickets Schritt für Schritt ein.",
+    "Set up language, welcome, protection and tickets step by step.",
   ],
   "review": [
     "Prüfen & Freigeben",

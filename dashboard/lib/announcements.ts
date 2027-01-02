@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "server-setup-rebuilt",
+    label: "Channel Log · Server setup rebuilt",
+    summary: "A new language question and a guided setup with six short steps.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Setting up a server, rebuilt" },
+      { type: "text", text: "{{emoji:mono_message_edit}} **One question first**\nThe first time somebody opens a server without a language, Cloudy holds up two flags: German or English. The choice applies to the dashboard and to everything the bot writes itself. It is asked once per server, and only to people who may change it." },
+      { type: "text", text: "{{emoji:mono_yes}} **Six short steps**\nLanguage, welcome channel, starter role, protection, log and a ticket button. Only the language is required. Skip whatever you do not need." },
+      { type: "text", text: "{{emoji:mono_role_check}} **Stop and continue**\nYour progress is stored for the server. Come back later and carry on at the same step. Modules that are already set up count as done." },
+      { type: "text", text: "{{emoji:mono_bot_settings}} **Language and prefix in one place**\nBoth stay on the **Setup** page. A connected AI can read and change them as well." },
+    ],
+  },
+  {
     id: "server-stats-rebuilt",
     label: "Channel Log · Server statistics rebuilt",
     summary: "A short setup, 3 free custom statistics and 13 with Premium.",

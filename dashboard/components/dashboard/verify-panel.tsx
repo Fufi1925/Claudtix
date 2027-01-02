@@ -731,7 +731,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 subtitle="Diese Nachricht sehen neue Mitglieder im Discord-Kanal."
               >
                 <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400" data-no-translate>
-                  {de ? "Standardnachricht und Banner folgen der Server-Sprache unter " : "The default message and banner follow the server language in "}<Link className="text-blue-300 underline" href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>. {de ? "Eigene Texte kannst du unten bearbeiten." : "You can edit custom text below."}
+                  {de ? "Standardnachricht und Banner folgen der Server-Sprache unter " : "The default message and banner follow the server language in "}<Link className="text-blue-300 underline" href={`/dashboard/guild/${guildId}/setup`}>{de ? "Einrichtung" : "Setup"}</Link>. {de ? "Eigene Texte kannst du unten bearbeiten." : "You can edit custom text below."}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(p.data?.placeholders || {}).map(

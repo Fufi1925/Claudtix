@@ -654,7 +654,7 @@
     }
    ],
    "digest": "bb9d65deb081b59a",
-   "stale": false
+   "stale": true
   },
   {
    "id": "setup-mobile",
@@ -676,7 +676,7 @@
     }
    ],
    "digest": "bb9d65deb081b59a",
-   "stale": false
+   "stale": true
   },
   {
    "id": "sticky-desktop",
@@ -868,7 +868,7 @@
     }
    ],
    "digest": "ca2fe3d977e2d930",
-   "stale": false
+   "stale": true
   },
   {
    "id": "verification-mobile",
@@ -890,7 +890,7 @@
     }
    ],
    "digest": "ca2fe3d977e2d930",
-   "stale": false
+   "stale": true
   },
   {
    "id": "welcome-desktop",

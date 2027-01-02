@@ -3,7 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import DashboardLayout from "@/app/dashboard/layout";
-import { GuildSetupBoundary } from "@/components/dashboard/guild-setup";
+import { GuildSetupBoundary } from "@/components/dashboard/setup/setup-boundary";
 import { GuildModuleStatus } from "@/components/dashboard/guild-module-status";
 import { GuildTabFrame } from "@/components/dashboard/guild-tab-frame";
 import { MonochromeGuildHeader } from "@/components/dashboard/monochrome-guild-header";
@@ -87,8 +87,9 @@ function Content() {
     return <div data-audit-loading>{node || "Loading actual route"}</div>;
   return (
     <GuildSetupBoundary
+      guildId={guildId}
+      canEdit
       initial={{ guild_id: guildId, language, prefix: ">", seen: true }}
-      userId="100000000000000001"
     >
       <div className="cloudtix-workspace-guild-content space-y-6">
         {isMonochromeGuild(guildId) ? (

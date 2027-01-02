@@ -129,7 +129,7 @@ export default function GuildOverviewPage(
 
   return (
     <div className="cloudtix-workspace-server-overview">
-      <CloudySetupCurtain guildId={params.guildId} onStart={openModules} />
+      <CloudySetupCurtain guildId={params.guildId} activeModules={data.active_count} />
       <OverviewHero guildId={params.guildId} guildName={data.guild.name} userName={session?.user?.name}
         backup={tab === "backup"} onBackup={(open) => setTab(open ? "backup" : "overview")} />
       {tab === "backup" ? (

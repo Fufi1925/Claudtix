@@ -38,6 +38,12 @@ class GuildSetupUpdate(BaseModel):
     language: str
     prefix: str
 
+class GuildSetupProgress(BaseModel):
+    step: Optional[str] = None
+    skip: Optional[str] = None
+    unskip: Optional[str] = None
+    finished: Optional[bool] = None
+
 @router.get("/{guild_id}/setup")
 async def get_guild_setup(guild_id: int, actor: str = ""):
     from utils import guild_locale
@@ -51,6 +57,14 @@ async def visit_guild_setup(guild_id: int, actor: str = ""):
     except ValueError as error:
         raise HTTPException(400, detail=str(error))
     return {"status": "success"}
+
+@router.patch("/{guild_id}/setup/progress", summary="Remember where the server setup stopped")
+async def update_guild_setup_progress(guild_id: int, data: GuildSetupProgress):
+    from utils import guild_locale
+    try:
+        return await asyncio.to_thread(guild_locale.save_progress, guild_id, **data.model_dump())
+    except ValueError as error:
+        raise HTTPException(400, detail=str(error))
 
 @router.put("/{guild_id}/setup")
 async def update_guild_setup(guild_id: int, data: GuildSetupUpdate, actor: str = "", bot=Depends(get_bot)):
@@ -1047,7 +1061,7 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("userpull", "User Pull", "verification.db", "verification_config", "user_pull_enabled = 1", "verification/pull"),
         ("jail", "Jail", "jail.db", "jail_settings", "jail_role IS NOT NULL AND jail_channel IS NOT NULL", "jail"),
 
-        ("welcome", "Begrüßung", "welcome.db", "welcome", "", "welcome"),
+        ("welcome", "Begrüßung", "welcome.db", "welcome", "COALESCE(channel_id, 0) != 0", "welcome"),
         ("applications", "Bewerbungen", "applications.db", "app_panels", "", "applications"),
         ("leave", "Abschied", "greet_extras.db", "greet_extras", "leave_enabled = 1", "leave"),
         ("joindm", "Beitritts-DM", "joindm.db", "joindm", "", "joindm"),
@@ -1071,7 +1085,9 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
 
         ("j2c", "Join to Create", "j2c_data.db", "guild_setup",
          "join_channel_id IS NOT NULL", "j2c"),
+        # Panels from the dashboard have their own table; the old one is only filled by the command.
         ("tickets", "Tickets", "ticket.db", "guild_configs", "", "tickets"),
+        ("tickets", "Tickets", "ticket.db", "ticket_panels", "message_id IS NOT NULL", "tickets"),
         ("sticky", "Sticky-Nachricht", "stickymessages.db", "sticky_messages", "", "sticky"),
         ("tracking", "Einladungs-Log", "invite.db", "logging", "channel_id IS NOT NULL", "tracking"),
         ("noprefix", "Ohne Präfix", "np.db", "np_roles", "", "noprefix"),
@@ -1106,6 +1122,10 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
     )
     modules = []
     for (key, label, db_file, table, condition, path), count in zip(checks, counts):
+        same = next((item for item in modules if item["key"] == key), None)
+        if same:
+            same.update(configured=same["configured"] or count > 0, entries=max(same["entries"], count))
+            continue
         modules.append(
             {
                 "key": key,

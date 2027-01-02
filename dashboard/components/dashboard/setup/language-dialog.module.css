@@ -1,0 +1,116 @@
+/* Sprachauswahl: eine Frage unter dem Himmel. Am Computer eine Karte, am Handy ein Blatt von unten. */
+.dialog {
+  --card:#141415; --field:#1e1e20; --selected:#2c2c2f; --line:#ffffff1f; --text:#f5f5f7; --soft:#a8a8af; --strong:#f5f5f7; --on-strong:#111113; --red:#ff8d86;
+  --sky:url("/images/workspace-sky/night-1200.webp"); --spring:cubic-bezier(.22,.9,.24,1);
+  position:fixed; inset:0; width:min(540px,calc(100vw - 40px)); max-width:none; height:fit-content; max-height:calc(100dvh - 40px); margin:auto; padding:0;
+  border:0; border-radius:30px; background:var(--card); color:var(--text); overflow:hidden auto; overscroll-behavior:contain;
+  box-shadow:0 0 0 1px var(--line),0 32px 90px #000000a6; font-family:"CloudTIX Workspace",var(--font-inter),system-ui,sans-serif;
+}
+:global(html[data-theme="light"]) .dialog {
+  --card:#fff; --field:#f4f4f6; --selected:#fff; --line:#0000001f; --text:#1c1c1e; --soft:#54545c; --strong:#1c1c1e; --on-strong:#fff; --red:#b3261e;
+  --sky:url("/images/workspace-sky/day-1200.webp"); box-shadow:0 0 0 1px var(--line),0 32px 90px #1a274038;
+}
+.dialog::backdrop { background:#050506b8; backdrop-filter:blur(14px); }
+:global(html[data-theme="light"]) .dialog::backdrop { background:#dfe7f2a3; }
+/* Es gibt nur einen Cloudy. Solange er hier fragt, fliegt er nicht dahinter. */
+:global(body):has(.dialog[open]) :global(#cloudtix-cloudy-root) { visibility:hidden; }
+
+.card { position:relative; isolation:isolate; display:grid; gap:22px; padding:0 30px 24px; }
+.card::before { content:""; position:absolute; z-index:-1; inset:0 0 auto; height:270px; background:var(--sky) 62% 30% / cover no-repeat; -webkit-mask-image:linear-gradient(#000 58%,transparent); mask-image:linear-gradient(#000 58%,transparent); }
+
+/* Cloudy und die Flaggen teilen sich ein Koordinatensystem von 360 × 214. */
+.scene { position:relative; justify-self:center; width:min(372px,100%); aspect-ratio:360/214; margin-top:18px; }
+.scene[hidden] { display:block; height:120px; aspect-ratio:auto; visibility:hidden; }
+.flags { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.body { position:absolute; left:30%; top:40%; width:40%; will-change:transform; transform-origin:50% 84%; }
+.body :global(.cloudy-face) { width:100%; height:auto; aspect-ratio:4/3; }
+.body :global(.cloudy-pupils) { will-change:transform; }
+.shadow { position:absolute; left:36%; bottom:1%; width:28%; height:4.5%; border-radius:50%; background:#0a1428; opacity:.5; filter:blur(5px); }
+.sleeveEdge { stroke:var(--cloudy-edge); stroke-width:14; stroke-linecap:round; }
+.sleeve { stroke:var(--cloudy-mid); stroke-width:11.6; stroke-linecap:round; }
+.hand { fill:var(--cloudy-light); stroke:var(--cloudy-edge); stroke-width:1.1; }
+.fingers { stroke:var(--cloudy-edge); stroke-width:1.1; stroke-linecap:round; }
+.pole { stroke:#c9ced8; stroke-width:3.2; stroke-linecap:round; }
+.knob { fill:#f4f6fa; stroke:#aeb6c4; stroke-width:.8; }
+
+.copy { text-align:center; }
+.copy h2 { margin:0; font-size:1.625rem; line-height:1.2; font-weight:650; letter-spacing:-.032em; text-wrap:balance; }
+.copy p { margin:8px 0 0; color:var(--soft); font-size:1rem; line-height:1.45; overflow-wrap:anywhere; }
+
+.choices { position:relative; display:grid; grid-template-columns:1fr 1fr; min-width:0; margin:0; padding:5px; border:0; border-radius:22px; background:var(--field); }
+/* Ein Feld gleitet unter die Auswahl, statt dass zwei Karten umschalten. */
+.choices::before { content:""; position:absolute; top:5px; bottom:5px; left:5px; width:calc(50% - 5px); border-radius:17px; background:var(--selected); box-shadow:0 0 0 1px var(--line),0 3px 12px #0000002e; transition:transform .42s var(--spring); }
+.choices[data-choice="en"]::before { transform:translateX(100%); }
+.choices label { position:relative; display:flex; align-items:center; gap:13px; min-width:0; min-height:68px; padding:0 16px; border-radius:17px; font-size:1.125rem; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.choices input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit; }
+.choices label:has(:focus-visible) { outline:3px solid #4b94ff; outline-offset:2px; }
+.choices span { flex:1; min-width:0; }
+.choices svg:last-child { flex:none; opacity:0; transform:scale(.4); transition:opacity .2s,transform .35s var(--spring); }
+.choices label[data-checked] svg:last-child { opacity:1; transform:none; }
+.choices:disabled label { cursor:default; }
+.flag { flex:none; width:42px; height:28px; border-radius:6px; box-shadow:0 0 0 1px #00000026; transition:transform .42s var(--spring); }
+.choices label[data-checked] .flag { transform:scale(1.07); }
+
+.problem:empty { display:none; }
+.problem p { display:flex; align-items:flex-start; gap:9px; margin:0; color:var(--red); font-size:.9375rem; line-height:1.45; }
+.problem svg { flex:none; margin-top:2px; }
+
+.actions { display:grid; gap:4px; }
+.next,.later { display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; border:0; border-radius:26px; font:inherit; font-size:1.0625rem; font-weight:600; cursor:pointer; transition:scale .15s ease,opacity .2s ease,background-color .25s ease,color .25s ease; }
+.next { background:var(--strong); color:var(--on-strong); }
+.later { min-height:44px; background:transparent; color:var(--soft); font-size:1rem; font-weight:500; }
+.next:active,.later:active { scale:.98; }
+.next:disabled,.later:disabled { cursor:default; }
+.later:disabled { opacity:.4; }
+.next:disabled { opacity:.78; }
+.next[data-saved] { background:#1f9d68; color:#fff; opacity:1; }
+.next:focus-visible,.later:focus-visible { outline:3px solid #4b94ff; outline-offset:3px; }
+.next svg { transition:translate .2s ease; }
+@media (hover:hover) { .next:hover:not(:disabled) > svg:last-child { translate:3px 0; } .later:hover:not(:disabled) { color:var(--text); } }
+.spin { animation:spin .9s linear infinite; }
+@keyframes spin { to { rotate:360deg; } }
+
+/* Kommen und Gehen. */
+.dialog[open] { animation:arrive .5s var(--spring); }
+.dialog[open]::backdrop { animation:fade .35s ease; }
+.copy,.choices,.actions { animation:settle .55s var(--spring) backwards; }
+.copy { animation-delay:.08s; } .choices { animation-delay:.13s; } .actions { animation-delay:.18s; }
+.dialog[data-phase="leaving"] { animation:leave .32s cubic-bezier(.5,0,.8,.4) forwards; }
+.dialog[data-phase="leaving"]::backdrop { opacity:0; transition:opacity .3s ease; }
+@keyframes arrive { from { opacity:0; transform:translateY(26px) scale(.965); } }
+@keyframes settle { from { opacity:0; transform:translateY(12px); } }
+@keyframes fade { from { opacity:0; } }
+@keyframes leave { to { opacity:0; transform:translateY(-30px) scale(.985); } }
+
+/* Handy: Blatt von unten, Auswahl untereinander, alles im Bereich des Daumens. */
+@media (max-width:600px) {
+  .dialog { inset:auto 0 0; width:100%; max-height:calc(100dvh - 18px); margin:0; border-radius:30px 30px 0 0; }
+  .card { gap:18px; padding:0 18px calc(12px + env(safe-area-inset-bottom)); }
+  .card::before { height:230px; }
+  .scene { width:min(318px,86%); margin-top:10px; }
+  .copy h2 { font-size:1.5rem; }
+  .choices { grid-template-columns:1fr; }
+  .choices::before { right:5px; bottom:auto; width:auto; height:calc(50% - 5px); }
+  .choices[data-choice="en"]::before { transform:translateY(100%); }
+  .choices label { min-height:66px; padding:0 18px; gap:16px; font-size:1.1875rem; }
+  .flag { width:48px; height:32px; }
+  .next { min-height:56px; border-radius:28px; }
+  .later { min-height:48px; }
+  @keyframes arrive-sheet { from { transform:translateY(100%); } }
+  @keyframes leave-sheet { to { transform:translateY(100%); } }
+  .dialog[open] { animation:arrive-sheet .55s var(--spring); }
+  .dialog[data-phase="leaving"] { animation:leave-sheet .32s cubic-bezier(.5,0,.8,.4) forwards; }
+}
+/* Querformat und sehr flache Fenster: Cloudy steht neben der Frage. */
+@media (max-height:600px) and (min-width:601px) {
+  .dialog { width:min(760px,calc(100vw - 32px)); max-height:calc(100dvh - 16px); }
+  .card { grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); column-gap:24px; row-gap:12px; align-content:center; padding:18px 22px 12px; }
+  .card::before { inset:0 auto 0 0; width:48%; height:auto; -webkit-mask-image:linear-gradient(90deg,#000 50%,transparent); mask-image:linear-gradient(90deg,#000 50%,transparent); }
+  .scene { grid-row:1 / span 4; align-self:center; margin:0; }
+  .copy { text-align:left; } .copy h2 { font-size:1.375rem; }
+  .choices label { min-height:56px; }
+}
+/* Reduzierte Bewegung des Systems, gesetzt über lib/calm-motion.ts. */
+.dialog[data-calm],.dialog[data-calm]::backdrop,.dialog[data-calm] :is(.copy,.choices,.actions) { animation:fade .2s ease; }
+.dialog[data-calm][data-phase="leaving"] { animation:none; opacity:0; }
+.dialog[data-calm] :is(.choices,.choices *,.next,.next *,.later),.dialog[data-calm] .choices::before { transition:none; }

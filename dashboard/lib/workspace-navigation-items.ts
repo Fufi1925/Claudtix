@@ -22,7 +22,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
     { name: "Übersicht", href: root, icon: LayoutDashboard },
     { name: "Hilfe", href: `${root}/help`, icon: LifeBuoy, notification: access.supportRequests },
     { name: "Server", icon: Settings, items: [
-      { name: "Setup", href: `${root}/setup`, icon: Settings, keywords: "language sprache prefix präfix einrichtung" },
+      { name: "Einrichtung", href: `${root}/setup`, icon: Settings, keywords: "language sprache prefix präfix setup onboarding willkommen start" },
       { name: "Einstellungen", href: `${root}/settings`, icon: Settings },
       { name: "Dashboard-Zugriff", href: `${root}/dashboard-access`, icon: KeyRound, keywords: "access rechte berechtigungen" },
       ...(access.customBot ? [{ name: "Custom Bot", href: `${root}/custom-bot`, icon: Bot, keywords: "eigener bot token hosting" }] : []),

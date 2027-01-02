@@ -1,11 +1,17 @@
-"""Persistent server language and setup visits; delivery reads only memory."""
+"""Persistent server language, setup visits and setup progress; delivery reads only memory."""
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+import json
 import sqlite3
+import time
 
 DB_PATH = "db/prefix.db"
 LANGUAGES = ("en", "de")
+# The steps of the setup page. Whether one is done follows from the module itself;
+# only skipping and the place where somebody stopped are remembered here.
+SETUP_STEPS = ("language", "welcome", "roles", "protection", "logs", "tickets")
+OPTIONAL_STEPS = SETUP_STEPS[1:]
 _languages = {}
 _context = ContextVar("cloudtix_guild_language", default=None)
 
@@ -22,6 +28,7 @@ def _connect():
         db.execute("CREATE TABLE IF NOT EXISTS prefixes(guild_id INTEGER PRIMARY KEY, prefix TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS guild_setup(guild_id INTEGER PRIMARY KEY, language TEXT NOT NULL DEFAULT 'en')")
         db.execute("CREATE TABLE IF NOT EXISTS guild_setup_visits(guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY(guild_id,user_id))")
+        db.execute("CREATE TABLE IF NOT EXISTS guild_setup_progress(guild_id INTEGER PRIMARY KEY, step TEXT NOT NULL DEFAULT '', skipped TEXT NOT NULL DEFAULT '[]', finished_at INTEGER NOT NULL DEFAULT 0)")
         yield db
         db.commit()
     finally:
@@ -60,14 +67,43 @@ def scope(guild_id):
                 raise
 
 
+def _progress(db, guild_id):
+    row = db.execute("SELECT step,skipped,finished_at FROM guild_setup_progress WHERE guild_id=?", (int(guild_id),)).fetchone()
+    try:
+        skipped = json.loads(row[1]) if row else []
+    except ValueError:
+        skipped = []
+    return {"started": row is not None, "finished": bool(row and row[2]),
+            "step": row[0] if row and row[0] in SETUP_STEPS else None,
+            "skipped": [step for step in OPTIONAL_STEPS if step in skipped]}
+
+
 def settings(guild_id, user_id=0):
     with _connect() as db:
         row = db.execute("SELECT language FROM guild_setup WHERE guild_id=?", (int(guild_id),)).fetchone()
         prefix = db.execute("SELECT prefix FROM prefixes WHERE guild_id=?", (int(guild_id),)).fetchone()
         seen = db.execute("SELECT 1 FROM guild_setup_visits WHERE guild_id=? AND user_id=?", (int(guild_id), int(user_id or 0))).fetchone()
+        progress = _progress(db, guild_id)
     lang = row[0] if row and row[0] in LANGUAGES else "en"
     _languages[int(guild_id)] = lang
-    return {"guild_id": str(guild_id), "language": lang, "prefix": prefix[0] if prefix else ">", "seen": bool(seen)}
+    return {"guild_id": str(guild_id), "language": lang, "prefix": prefix[0] if prefix else ">", "seen": bool(seen),
+            "language_set": row is not None, "progress": progress}
+
+
+def save_progress(guild_id, step=None, skip=None, unskip=None, finished=None):
+    """Remember where the setup stopped. One lease, so two people cannot lose each other's skips."""
+    if step is not None and step not in SETUP_STEPS:
+        raise ValueError("Unknown setup step.")
+    if any(value is not None and value not in OPTIONAL_STEPS for value in (skip, unskip)):
+        raise ValueError("This setup step cannot be skipped.")
+    with _connect() as db:
+        current = _progress(db, guild_id)
+        skipped = [key for key in OPTIONAL_STEPS if (key in current["skipped"] or key == skip) and key != unskip]
+        done = current["finished"] if finished is None else bool(finished)
+        db.execute("INSERT INTO guild_setup_progress(guild_id,step,skipped,finished_at) VALUES(?,?,?,?) "
+                   "ON CONFLICT(guild_id) DO UPDATE SET step=excluded.step,skipped=excluded.skipped,finished_at=excluded.finished_at",
+                   (int(guild_id), step or current["step"] or "", json.dumps(skipped), int(time.time()) if done else 0))
+        return _progress(db, guild_id)
 
 
 def mark_seen(guild_id, user_id):
