@@ -128,8 +128,8 @@ Beispiel:
   `/honeypot/stats` folgen der Systemeinstellung (Kommentar `system-motion` vor der Abfrage). Nach Änderungen
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
-- Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log
-  und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+- Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
+  Vanity-Rollen, Benachrichtigungen und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -279,6 +279,22 @@ Beispiel:
 - Token nie in Antworten, Protokolle oder Fehlermeldungen schreiben, nur feste Fehlercodes.
 - Nach Änderungen `bot/tests/test_bot_duties.py`, `integration_tests/test_custom_bot_switch.py`,
   `CHECK_ONLY=custom-bot node tools/check_user_dashboard.cjs` und `node tools/check_admin_dashboard.cjs custom-bots` ausführen.
+
+# Vanity-Rollen und Benachrichtigungen
+
+- Auf Nutzerwunsch beide Module neu gebaut. Sicherung: `backup/before-vanity-social-rebuild-8e7261ec`. Anleitung:
+  `docs/funktionen/community.md`, Zugänge und Ablauf: `docs/betrieb/soziale-plattformen.md`.
+- Vanity nur über `bot/utils/vanity_service.py` ändern. Offline und unsichtbar heißt unbekannt, nie „Text entfernt“. Ein
+  Protokoll folgt nur auf eine von Discord bestätigte Änderung.
+- Soziale Plattformen nur über offizielle Schnittstellen anbinden, keine Seiten auslesen. Nicht Verfügbares im Dashboard
+  sichtbar lassen und begründen. Neue Plattformen als Klasse in `bot/utils/social_platforms.py`.
+- Nach Änderungen `bot/tests/test_vanity_roles.py`, `bot/tests/test_social_notifications.py` und
+  `CHECK_ONLY=social node tools/check_user_dashboard.cjs` ausführen.
+
+# Keine Sprachrollen
+
+- Das Modul „Sprachrollen“ (Rolle beim Aufenthalt im Sprachkanal) wurde auf Nutzerwunsch vollständig entfernt. Nicht wieder
+  einbauen. `bot/utils/retired_voice_roles.py` räumt beim Start auf und darf erst weg, wenn jede Installation aktualisiert ist.
 
 # Kein Nachtmodus
 

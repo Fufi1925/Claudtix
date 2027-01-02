@@ -23,7 +23,6 @@
 - **Edit Custom Roles** (`customroles.edit`): Configure the booster/custom role system.
 - **Edit Auto Reactions** (`autoreact.edit`): Configure automatic reactions on trigger words.
 - **Edit Join-to-Create** (`j2c.edit`): Configure temporary voice channels.
-- **Edit Voice Roles** (`invcrole.edit`): Configure roles granted while in a voice channel.
 - **Edit No-Prefix** (`noprefix.edit`): Manage users and roles that may run commands without a prefix.
 - **Edit Nickname Rules** (`nickname.edit`): Configure automatic nickname prefixes and suffixes.
 - **Edit Sticky Messages** (`sticky.edit`): Configure sticky messages in channels.

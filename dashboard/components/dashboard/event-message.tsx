@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Ban, Check, ImagePlus, Loader2, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
+import { ArrowLeft, Ban, Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
 import { MessageColorPicker } from "@/components/dashboard/design-color-picker";
 import { markdown } from "@/components/dashboard/compose-message-preview";
 import { RolePicker } from "@/components/dashboard/pickers";
@@ -190,9 +190,9 @@ function Text({ value }: { value: string }) {
 }
 
 /** The message as Discord draws it, with every unsaved change. */
-export function DiscordPreview({ value, defaults, values, pictures, banner, member, note, t }: {
+export function DiscordPreview({ value, defaults, values, pictures, banner, member, note, buttons = [], t }: {
   value: CardSettings; defaults: { title: string; message: string }; values: Readonly<Record<string, string>>; pictures: Readonly<Record<string, string>>;
-  banner: string | null; member: string; note: string; t: Copy;
+  banner: string | null; member: string; note: string; buttons?: readonly string[]; t: Copy;
 }) {
   const body = fillTokens(value.message ?? defaults.message, values);
   const title = fillTokens(value.title ?? defaults.title, values);
@@ -201,6 +201,7 @@ export function DiscordPreview({ value, defaults, values, pictures, banner, memb
   // eslint-disable-next-line @next/next/no-img-element
   const image = (source: string, alt: string) => <img key={source} src={source} alt={alt} className="ct-event-picture" />;
   const footer = fillTokens(value.footer, values);
+  const links = buttons.length > 0 && <div className="ct-event-links">{buttons.map((label, index) => <span key={index}>{label}<ExternalLink size={14} aria-hidden="true" /></span>)}</div>;
   return <section className="ct-event-preview" aria-label={t("Vorschau der Discord-Nachricht", "Preview of the Discord message")} data-no-translate>
     <header><h2>{t("Vorschau", "Preview")}</h2><p>{note}</p></header>
     <div className="ct-event-discord" data-discord-preview data-theme-fixed="dark">
@@ -215,8 +216,8 @@ export function DiscordPreview({ value, defaults, values, pictures, banner, memb
             {value.thumbnail && picture(value.thumbnail) && <img src={picture(value.thumbnail)} alt="" className="ct-event-thumbnail" />}</div>
           {value.image && picture(value.image) && image(picture(value.image), "")}
           {banner && image(banner, t("Banner", "Banner"))}
-          {footer && <small><Text value={footer} /></small>}
-        </div> : <><Text value={body} />{banner && image(banner, t("Banner", "Banner"))}</>}
+          {footer && <small><Text value={footer} /></small>}{links}
+        </div> : <><Text value={body} />{banner && image(banner, t("Banner", "Banner"))}{links}</>}
       </div>
     </div>
   </section>;
@@ -297,4 +298,7 @@ export const TOKEN_NAMES = (t: Copy): Record<string, string> => ({
   "{server.boost_level}": t("Boost-Level", "Boost level"), "{server.member_count}": t("Mitgliederzahl", "Member count"), "{server.owner}": t("Inhaber", "Owner"),
   "{inviter.mention}": t("Eingeladen von", "Invited by"), "{inviter.name}": t("Name des Einladenden", "Inviter’s name"), "{inviter.invites}": t("Einladungen netto", "Net invites"),
   "{inviter.total}": t("Einladungen gesamt", "Total invites"), "{invite.code}": t("Einladungscode", "Invite code"), "{invite.channel}": t("Einladungskanal", "Invite channel"),
+  "{vanity.trigger}": t("Text im Status", "Status text"), "{vanity.role}": t("Rolle", "Role"), "{vanity.role_name}": t("Name der Rolle", "Role name"), "{vanity.count}": t("Anzahl mit der Rolle", "Members with the role"),
+  "{creator.name}": t("Creator", "Creator"), "{creator.url}": t("Link zum Kanal", "Channel link"), "{media.title}": t("Titel", "Title"), "{media.url}": t("Link", "Link"), "{media.category}": t("Kategorie", "Category"),
+  "{media.starts_at}": t("Startzeit", "Start time"), "{platform.name}": t("Plattform", "Platform"),
 });

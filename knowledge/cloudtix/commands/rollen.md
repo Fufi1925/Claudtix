@@ -420,7 +420,7 @@ Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
 ### Beschreibung
 
-Rolle für Werbung im Status.
+Rolle für einen Text im Discord-Status.
 
 ### Funktionsweise
 
@@ -429,7 +429,7 @@ Rolle für Werbung im Status.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Vanity-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -471,7 +471,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Auslöser anlegen.
+Regel anlegen.
 
 ### Funktionsweise
 
@@ -480,12 +480,12 @@ Auslöser anlegen.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Vanity-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
-- Du: Server verwalten
+- Du: Server verwalten, Rollen verwalten
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -509,7 +509,7 @@ Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
 ### Problemlösungen
 
-- Du brauchst auf dem Server: Server verwalten.
+- Du brauchst auf dem Server: Server verwalten, Rollen verwalten.
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>vanity add Text @Rolle`
 
 ### Einschränkungen
@@ -524,7 +524,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Auslöser entfernen.
+Regel entfernen.
 
 ### Funktionsweise
 
@@ -533,7 +533,7 @@ Auslöser entfernen.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Vanity-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -575,11 +575,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Walk every member once.
-
-Needed after adding a setup, because presence events only fire on
-a *change* — somebody who already had the trigger in their status
-would otherwise wait until they next edited it.
+Alle sichtbaren Mitglieder jetzt prüfen.
 
 ### Funktionsweise
 
@@ -587,7 +583,7 @@ would otherwise wait until they next edited it.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Vanity-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen

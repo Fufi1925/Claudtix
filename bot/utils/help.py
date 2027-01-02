@@ -85,7 +85,7 @@ FEATURES = (
         ("tools", "Utility", "ping"), ("headphone", "Music", "play"),
         ("repeat", "Autoreact & responder", "react autoresponder"),
         ("gavel", "Moderation", "warn mute kick ban clear"),
-        ("role", "Autorole & Invc", "autorole vcrole"), ("party", "Fun", "hug"),
+        ("role", "Autorole", "autorole"), ("party", "Fun", "hug"),
         ("game", "Games", "chess"), ("eye", "Ignore Channels", "ignore"),
         ("info", "Server", "serverinfo userinfo avatar"), ("mic", "Voice", "voice"),
         ("welcome", "Welcomer", "greet"), ("gift", "Giveaway", "gstart"),

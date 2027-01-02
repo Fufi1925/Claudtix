@@ -372,8 +372,31 @@ CPU_FILES.update(['bot/utils/bot_duties.py', 'bot/utils/bot_bridge.py', 'bot/uti
 CPU_FILES.update(['bot/utils/honeypot.py', 'bot/utils/honeypot_service.py', 'bot/utils/ai_honeypot.py', 'bot/cogs/commands/honeypot.py',
                   'bot/api/routes/honeypot.py', 'bot/utils/retired_nightmode.py', 'bot/utils/command_surface.py'])
 
+# Vanity-Rollen und Benachrichtigungen neu, Sprachrollen entfernt.
+CPU_FILES.update([
+    'bot/api/routes/diagnose.py',
+    'bot/api/routes/social.py',
+    'bot/api/routes/vanity.py',
+    'bot/api/routes/voice.py',
+    'bot/api/schemas.py',
+    'bot/cogs/commands/notify.py',
+    'bot/cogs/commands/vanityroles.py',
+    'bot/utils/ai_social.py',
+    'bot/utils/ai_vanity.py',
+    'bot/utils/dashboard_roles.py',
+    'bot/utils/emoji.py',
+    'bot/utils/retired_voice_roles.py',
+    'bot/utils/social_platforms.py',
+    'bot/utils/social_service.py',
+    'bot/utils/social_store.py',
+    'bot/utils/vanity_service.py',
+    'bot/utils/vanity_store.py',
+    'bot/utils/voice_store.py',
+])
+
 # Entfernte Module: bekannte Staende werden gesichert und vom Server geloescht.
-CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py'}
+CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
+               'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py'}
 
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024

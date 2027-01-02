@@ -220,11 +220,6 @@
 - Ändern: Change the counting game
 - Ausführen: Back to zero
 - Ausführen: Post the counting rules
-- Lesen: YouTube subscriptions
-- Ausführen: Subscribe to a YouTube channel
-- Ändern: Change a subscription
-- Ausführen: Post a test announcement
-- Löschen: Unsubscribe
 
 ## Schnittstelle: giveaways
 
@@ -509,6 +504,18 @@
 - Ausführen: Set slowmode
 - Ausführen: Lock or unlock every text channel
 
+## Schnittstelle: social
+
+### Funktionen
+
+- Lesen: Platforms, creators and sent notifications
+- Ausführen: Follow a creator
+- Ausführen: Create the link a TikTok creator signs in with
+- Ändern: Change one creator
+- Löschen: Stop following a creator
+- Ausführen: Send the message as a test
+- Ausführen: Send a failed notification again
+
 ## Schnittstelle: speedrun
 
 ### Funktionen
@@ -650,12 +657,15 @@
 
 ### Funktionen
 
-- Lesen: Vanity setups with live numbers
+- Lesen: Rules, people and history
+- Ausführen: Add or change a rule
+- Ändern: Messages, exceptions and behaviour
+- Ausführen: Restore default messages or every advanced setting
+- Ausführen: Send a log message as a test
 - Lesen: Who has the role right now
-- Ausführen: Add or update a setup
-- Löschen: Remove a setup
-- Ausführen: Check every member now
-- Ausführen: Would this status match?
+- Löschen: Remove a rule
+- Ausführen: Check every visible member now
+- Ausführen: Would this status count?
 
 ## Schnittstelle: verify
 
@@ -687,8 +697,6 @@
 
 ### Funktionen
 
-- Lesen: Voice roles
-- Ändern: Change the voice roles
 - Lesen: Custom role commands
 - Ändern: Set the required role
 - Ausführen: Create a role command

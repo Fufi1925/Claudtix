@@ -145,14 +145,6 @@
 - Englisch: Choose a text channel for the control panel.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
 
-## Meldung: Wähle zuerst mindestens eine Rolle.
-
-- Bereich: Eigene Rollen
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: First choose at least one role.
-- Weg: Dashboard → Server auswählen → Community → Mehr → Eigene Rollen
-
 ## Meldung: „…“ gibt es hier nicht.
 
 - Bereich: Eigene Rollen

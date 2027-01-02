@@ -263,12 +263,6 @@ export interface VerificationUpdate {
   enabled?: boolean | null;
 }
 
-export interface VanityRoleSetup {
-  vanity: string;
-  role_id: string;
-  log_channel_id: string;
-}
-
 export interface AutoRoleConfig {
   guild_id: string;
   bots: string[];

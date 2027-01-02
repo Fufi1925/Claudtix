@@ -201,10 +201,6 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: stri
     "Stelle eine Falle für Spam-Bots auf und bestimme, was mit ihnen passiert.",
     "Set a trap for spam bots and decide what happens to them.",
   ],
-  "invcrole": [
-    "Sprach-Rolle",
-    "Rollen vergeben, solange jemand im Sprachkanal ist."
-  ],
   "invites": [
     "Einladungs-Bestenliste",
     "Sieh, wer neue Mitglieder eingeladen hat und wie viele geblieben sind.",

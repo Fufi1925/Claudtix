@@ -9624,12 +9624,14 @@
    ]
   },
   "setnotif": {
-   "aliases": [],
+   "aliases": [
+    "notify"
+   ],
    "bot_permissions": [],
    "category": "Benachrichtigungen",
    "cog": "NotifCommands",
    "cooldown": null,
-   "description": "Manage YouTube upload and livestream notifications.",
+   "description": "Notifications for YouTube, Twitch and TikTok",
    "flags": [
     "guild_only"
    ],
@@ -9650,8 +9652,11 @@
    "bot_permissions": [],
    "category": "Benachrichtigungen",
    "cog": "NotifCommands",
-   "cooldown": null,
-   "description": "Subscribe to notifications from a YouTube channel.",
+   "cooldown": [
+    3,
+    30
+   ],
+   "description": "Follow a creator",
    "flags": [
     "guild_only"
    ],
@@ -9690,7 +9695,7 @@
    "category": "Benachrichtigungen",
    "cog": "NotifCommands",
    "cooldown": null,
-   "description": "List subscribed YouTube channels.",
+   "description": "Show followed creators",
    "flags": [
     "guild_only"
    ],
@@ -9708,7 +9713,7 @@
    "category": "Benachrichtigungen",
    "cog": "NotifCommands",
    "cooldown": null,
-   "description": "Remove a YouTube notification subscription.",
+   "description": "Stop following a creator",
    "flags": [
     "guild_only"
    ],
@@ -11930,8 +11935,10 @@
    "category": "Rollen",
    "cog": "VanityRoles",
    "cooldown": null,
-   "description": "Rolle für Werbung im Status.",
-   "flags": [],
+   "description": "Rolle für einen Text im Discord-Status.",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -11952,8 +11959,10 @@
    "category": "Rollen",
    "cog": "VanityRoles",
    "cooldown": null,
-   "description": "Auslöser anlegen.",
-   "flags": [],
+   "description": "Regel anlegen.",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -11980,7 +11989,8 @@
    "source": "bot/cogs/commands/vanityroles.py",
    "subcommands": [],
    "user_permissions": [
-    "manage_guild"
+    "manage_guild",
+    "manage_roles"
    ]
   },
   "vanity remove": {
@@ -11991,8 +12001,10 @@
    "category": "Rollen",
    "cog": "VanityRoles",
    "cooldown": null,
-   "description": "Auslöser entfernen.",
-   "flags": [],
+   "description": "Regel entfernen.",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -12019,8 +12031,10 @@
     1,
     60
    ],
-   "description": "Walk every member once.\n\nNeeded after adding a setup, because presence events only fire on\na *change* — somebody who already had the trigger in their status\nwould otherwise wait until they next edited it.",
-   "flags": [],
+   "description": "Alle sichtbaren Mitglieder jetzt prüfen.",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -12064,127 +12078,6 @@
    "source": "bot/cogs/commands/extra.py",
    "subcommands": [],
    "user_permissions": []
-  },
-  "vcrole": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Sprache",
-   "cog": "Invcrole",
-   "cooldown": null,
-   "description": "Voice role setup",
-   "flags": [],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/Invc.py",
-   "subcommands": [
-    "add",
-    "config",
-    "remove",
-    "toggle"
-   ],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
-  "vcrole add": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Sprache",
-   "cog": "Invcrole",
-   "cooldown": null,
-   "description": "Add a role that voice members receive",
-   "flags": [],
-   "parameters": [
-    {
-     "default": "",
-     "name": "role",
-     "required": true,
-     "type": "Role"
-    }
-   ],
-   "prefix": true,
-   "signature": "<role>",
-   "slash": false,
-   "source": "bot/cogs/commands/Invc.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
-  "vcrole config": {
-   "aliases": [
-    "show",
-    "view"
-   ],
-   "bot_permissions": [],
-   "category": "Sprache",
-   "cog": "Invcrole",
-   "cooldown": null,
-   "description": "Show the setup",
-   "flags": [],
-   "parameters": [],
-   "prefix": true,
-   "signature": "",
-   "slash": false,
-   "source": "bot/cogs/commands/Invc.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
-  "vcrole remove": {
-   "aliases": [
-    "reset"
-   ],
-   "bot_permissions": [],
-   "category": "Sprache",
-   "cog": "Invcrole",
-   "cooldown": null,
-   "description": "Remove a voice role",
-   "flags": [],
-   "parameters": [
-    {
-     "default": "",
-     "name": "role",
-     "required": true,
-     "type": "Role"
-    }
-   ],
-   "prefix": true,
-   "signature": "<role>",
-   "slash": false,
-   "source": "bot/cogs/commands/Invc.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
-  },
-  "vcrole toggle": {
-   "aliases": [],
-   "bot_permissions": [],
-   "category": "Sprache",
-   "cog": "Invcrole",
-   "cooldown": null,
-   "description": "Switch voice roles on or off",
-   "flags": [],
-   "parameters": [
-    {
-     "default": "",
-     "name": "mode",
-     "required": false,
-     "type": "str"
-    }
-   ],
-   "prefix": true,
-   "signature": "[mode]",
-   "slash": false,
-   "source": "bot/cogs/commands/Invc.py",
-   "subcommands": [],
-   "user_permissions": [
-    "administrator"
-   ]
   },
   "verification": {
    "aliases": [],
@@ -13107,7 +13000,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "3051e56946ae8a3a",
+ "fingerprint": "d53ba70afeacc4d0",
  "guild_settings": [
   {
    "choices": [],
@@ -13624,6 +13517,10 @@
     100
    ]
   },
+  "notify": {
+   "creators": "social_creators",
+   "enabled": "bool"
+  },
   "server-stats": {
    "boosts": "bool",
    "bots": "bool",
@@ -13717,6 +13614,21 @@
    "thumbnail": "card",
    "title": "card"
   },
+  "vanityroles": {
+   "enabled": "bool",
+   "exempt_members": "vanity_people",
+   "exempt_roles": "vanity_roles",
+   "granted_message": "vanity_log",
+   "log_granted": "bool",
+   "log_removed": "bool",
+   "remove_after": [
+    0,
+    1440
+   ],
+   "removed_message": "vanity_log",
+   "restore": "bool",
+   "rules": "vanity_rules"
+  },
   "verification": {
    "blacklist_custom_message": "bool",
    "blacklist_text": 1900,
@@ -13786,7 +13698,6 @@
   "discord-control",
   "giveaways",
   "honeypot",
-  "invcrole",
   "invites",
   "j2c",
   "jail",
@@ -13887,12 +13798,6 @@
    "group": "Configuration",
    "key": "j2c.edit",
    "label": "Edit Join-to-Create"
-  },
-  {
-   "description": "Configure roles granted while in a voice channel.",
-   "group": "Configuration",
-   "key": "invcrole.edit",
-   "label": "Edit Voice Roles"
   },
   {
    "description": "Manage users and roles that may run commands without a prefix.",

@@ -406,6 +406,9 @@ class universitybot(commands.AutoShardedBot):
         # Das Nachtmodus-Modul gibt es nicht mehr. Was es noch gesperrt hat, wird geöffnet.
         from utils import retired_nightmode
         self._nightmode_task = asyncio.create_task(retired_nightmode.finish(self), name="retired-nightmode")
+        # Auch die Sprachrollen gibt es nicht mehr. Wer gerade eine trägt, gibt sie zurück.
+        from utils import retired_voice_roles
+        self._voice_roles_task = asyncio.create_task(retired_voice_roles.finish(self), name="retired-voice-roles")
         elapsed = asyncio.get_running_loop().time() - setup_started
         print(f"[Discord] {len(self.cogs)} Module in {elapsed:.1f} s geladen. Verbinde mit Discord …", flush=True)
 

@@ -6,23 +6,23 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.01-24e3d97f` |
-| Einträge | 1796 |
-| Zeilen Markdown | 51504 |
-| Zu prüfen | 16 |
+| Version | `2027.01.02-cc1bd4d8` |
+| Einträge | 1787 |
+| Zeilen Markdown | 50776 |
+| Zu prüfen | 15 |
 
 ## Inhalt
 
 | Art | Anzahl |
 |---|---:|
-| Bereiche mit vollständiger Anleitung | 71 |
-| Abschnitte aus der Dokumentation | 75 |
-| Einstellungsgruppen | 34 |
-| Oberflächen mit Beschriftungen | 71 |
-| Fehlermeldungen | 997 |
-| Befehle | 479 |
+| Bereiche mit vollständiger Anleitung | 70 |
+| Abschnitte aus der Dokumentation | 77 |
+| Einstellungsgruppen | 36 |
+| Oberflächen mit Beschriftungen | 70 |
+| Fehlermeldungen | 990 |
+| Befehle | 474 |
 | Allgemeine Discord-Themen | 27 |
-| Schnittstellenbereiche (nur Team) | 42 |
+| Schnittstellenbereiche (nur Team) | 43 |
 
 ## Aktualisieren
 
@@ -82,7 +82,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Gewinnspiele: Beschriftungen im Dashboard](cloudtix/dashboard/giveaways.md)
 - [Hilfe: Beschriftungen im Dashboard](cloudtix/dashboard/help.md)
 - [Honeypot: Beschriftungen im Dashboard](cloudtix/dashboard/honeypot.md)
-- [Sprach-Rolle: Beschriftungen im Dashboard](cloudtix/dashboard/invcrole.md)
 - [Einladungen: Beschriftungen im Dashboard](cloudtix/dashboard/invites.md)
 - [Temporäre Sprachkanäle: Beschriftungen im Dashboard](cloudtix/dashboard/j2c.md)
 - [Jail: Beschriftungen im Dashboard](cloudtix/dashboard/jail.md)
@@ -153,7 +152,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Gewinnspiele](cloudtix/features/giveaways.md)
 - [Hilfe](cloudtix/features/help.md)
 - [Honeypot](cloudtix/features/honeypot.md)
-- [Sprach-Rolle](cloudtix/features/invcrole.md)
 - [Einladungen](cloudtix/features/invites.md)
 - [Temporäre Sprachkanäle](cloudtix/features/j2c.md)
 - [Jail](cloudtix/features/jail.md)
@@ -207,6 +205,7 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Meldungen: Autoresponder](cloudtix/troubleshooting/meldungen-autoresponder.md)
 - [Meldungen: Begrüßung](cloudtix/troubleshooting/meldungen-begruessung.md)
 - [Meldungen: Beitritts-DM](cloudtix/troubleshooting/meldungen-beitritts-dm.md)
+- [Meldungen: Benachrichtigungen](cloudtix/troubleshooting/meldungen-benachrichtigungen.md)
 - [Meldungen: Benutzerdefinierter Bot](cloudtix/troubleshooting/meldungen-benutzerdefinierter-bot.md)
 - [Meldungen: Bewerbungen](cloudtix/troubleshooting/meldungen-bewerbungen.md)
 - [Meldungen: Bot-Design](cloudtix/troubleshooting/meldungen-bot-design.md)
@@ -238,7 +237,6 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - [Meldungen: Server-Werkzeuge](cloudtix/troubleshooting/meldungen-server-werkzeuge.md)
 - [Meldungen: Sicherung](cloudtix/troubleshooting/meldungen-sicherung.md)
 - [Meldungen: Speedrun](cloudtix/troubleshooting/meldungen-speedrun.md)
-- [Meldungen: Sprach-Rolle](cloudtix/troubleshooting/meldungen-sprach-rolle.md)
 - [Meldungen: Sticky-Nachricht](cloudtix/troubleshooting/meldungen-sticky-nachricht.md)
 - [Meldungen: Support-Warteraum](cloudtix/troubleshooting/meldungen-support-warteraum.md)
 - [Meldungen: Team-Update](cloudtix/troubleshooting/meldungen-team-update.md)
@@ -256,6 +254,8 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.02-cc1bd4d8`: 1787 Einträge, 0 neu, 39 geändert, 0 entfernt
+- `2027.01.02-ac158691`: 1787 Einträge, 12 neu, 58 geändert, 21 entfernt
 - `2027.01.01-24e3d97f`: 1796 Einträge, 7 neu, 22 geändert, 0 entfernt
 - `2027.01.01-b7b9b094`: 1789 Einträge, 11 neu, 9 geändert, 13 entfernt
 - `2027.01.01-6a4e5db0`: 1791 Einträge, 10 neu, 29 geändert, 8 entfernt

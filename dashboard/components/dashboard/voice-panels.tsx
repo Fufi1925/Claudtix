@@ -1,11 +1,9 @@
 "use client";
 
 /**
- * Join to Create, voice roles and custom role commands.
+ * Join to Create and custom role commands.
  *
- * All three replace hand-written forms that quietly disagreed with the
- * bot: the voice-role page showed an on/off switch the cog never read,
- * and the custom-roles page listed five fixed English slots while the
+ * The custom-roles page once listed five fixed English slots while the
  * bot's real feature was free-form named commands.
  *
  * Every panel surfaces the `warnings` array the API returns. Most
@@ -23,7 +21,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  ChannelPicker, RolePicker, MultiRolePicker, MultiChannelPicker,
+  ChannelPicker, RolePicker,
 } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import {
@@ -98,92 +96,6 @@ function Warnings({ items }: { items?: string[] }) {
         </span>
       ))}
     </Warn>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════════ *
- * Voice roles
- * ══════════════════════════════════════════════════════════════════ */
-
-export function VoiceRolePanel({ guildId }: { guildId: string }) {
-  const load = useCallback(() => api.getVoiceRole(guildId), [guildId]);
-  const p = usePanel(load);
-  // Must run before the early return below -- hooks cannot be conditional.
-  const guard = useSaveGuard(p.dirty, "voicerole-save-bar");
-
-  if (p.loading) return <Loading />;
-
-  const roles: string[] = p.value("roles") || [];
-  const channels: string[] = p.value("channels") || [];
-
-  return (
-    <section className="space-y-5">
-      <Warnings items={p.data?.warnings} />
-
-      <Card
-        icon={Volume2}
-        title="Sprach-Rolle"
-        subtitle="Wer in einem Sprachkanal sitzt, bekommt eine Rolle — und verliert sie beim Verlassen wieder."
-        onReload={p.reload}
-      >
-        <InlineToggle
-          checked={p.value("enabled")}
-          onCheckedChange={(v: boolean) => p.set("enabled", v)}
-          label="Sprach-Rollen aktiv"
-        />
-
-        <Field
-          label="Rollen"
-          hint="Alle gewählten Rollen werden gleichzeitig vergeben. Die Bot-Rolle muss in den Servereinstellungen über ihnen stehen."
-        >
-          <MultiRolePicker
-            guildId={guildId}
-            value={roles}
-            onChange={(ids) => p.set("roles", ids)}
-            placeholder="Rollen wählen"
-          />
-        </Field>
-
-        <Field
-          label="Nur diese Kanäle"
-          hint="Leer lassen = gilt für alle Sprachkanäle."
-        >
-          <MultiChannelPicker
-            guildId={guildId}
-            value={channels}
-            onChange={(ids) => p.set("channels", ids)}
-            placeholder="Alle Sprachkanäle"
-            channelTypes={["2", "13"]}
-          />
-        </Field>
-
-        {p.data?.has_afk_channel && (
-          <InlineToggle
-            checked={p.value("ignore_afk")}
-            onCheckedChange={(v: boolean) => p.set("ignore_afk", v)}
-            label="AFK-Kanal ausnehmen"
-            hint="Wer im AFK-Kanal geparkt wird, bekommt keine Rolle."
-          />
-        )}
-
-        <InlineToggle
-          checked={p.value("include_stage")}
-          onCheckedChange={(v: boolean) => p.set("include_stage", v)}
-          label="Bühnen-Kanäle mitzählen"
-          hint="Aus: nur normale Sprachkanäle lösen die Rolle aus."
-        />
-
-      </Card>
-
-      <StickySaveBar
-        id="voicerole-save-bar"
-        count={p.dirty}
-        busy={p.busy}
-        shake={guard.shake}
-        onDiscard={p.discard}
-        onSave={() => p.act(() => api.updateVoiceRole(guildId, p.draft))}
-      />
-    </section>
   );
 }
 

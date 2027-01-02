@@ -98,9 +98,8 @@ def run():
     # ── every rewritten cog survives a cold start ──────────────────
     from cogs.commands.anonchat import AnonChat
     from cogs.commands.leveling import Leveling
-    from cogs.commands.vanityroles import VanityRoles
 
-    for cls in (AnonChat, VanityRoles, Leveling):
+    for cls in (AnonChat, Leveling):
         cog = cls(MiniBot())
         try:
             asyncio.run(cog.cog_load())

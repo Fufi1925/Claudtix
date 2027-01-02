@@ -131,10 +131,6 @@ export const auditRoutes = {
     load: () => import("@/app/dashboard/guild/[guildId]/honeypot/page"),
     async: false,
   },
-  invcrole: {
-    load: () => import("@/app/dashboard/guild/[guildId]/invcrole/page"),
-    async: false,
-  },
   invites: {
     load: () => import("@/app/dashboard/guild/[guildId]/invites/page"),
     async: false,

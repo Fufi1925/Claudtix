@@ -6,71 +6,214 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
+- Heute
+  - Today
+- Letzte Änderungen
+  - Latest changes
+- Sobald jemand den Text in den Status schreibt, steht es hier.
+  - As soon as somebody puts the text in their status, it shows up here.
 - Vanity-Rollen
   - Vanity roles
-- Eine Rolle für alle, die in ihrem Status für den Server werben.
-  - A role for everyone who promotes the server in their status.
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Regel gespeichert.
+  - Rule saved.
+- Regel angelegt. Mitglieder mit dem Text bekommen die Rolle gleich.
+  - Rule created. Members with the text receive the role shortly.
+- Alles auf Standard zurücksetzen?
+  - Restore all defaults?
+- Verhalten, Ausnahmen und eigene Nachrichten werden verworfen. Regeln und Rollen bleiben.
+  - Behaviour, exceptions and your own messages are discarded. Rules and roles stay.
+- Zurücksetzen
+  - Reset
+- Eigene Nachricht verwerfen?
+  - Discard your message?
+- Danach gilt wieder der Standardtext.
+  - The default text applies again.
+- Standardtext verwenden
+  - Use the default text
+- Zurückgesetzt.
+  - Reset.
+- Ich mache Pause. Vergebene Rollen bleiben.
+  - I’m taking a break. Given roles stay.
+- Zeig mir deinen Link, dann halte ich Ausschau.
+  - Show me your link and I’ll keep an eye out.
+- So kann ich keine Rollen vergeben.
+  - I cannot give roles like this.
+- Gerade wirbt wieder jemand für dich.
+  - Someone just started promoting you.
+- Mitglieder mit deinem Einladungslink im Status bekommen automatisch eine Rolle.
+  - Members with your invite link in their status automatically receive a role.
+- Ausgeschaltet. Regeln und Rollen sind gespeichert.
+  - Switched off. Rules and roles are saved.
+- 1 Mitglied trägt gerade deinen Text im Status.
+  - 1 member carries your text in their status.
+- Der Abgleich läuft.
+  - The check is running.
+- Jetzt abgleichen
+  - Check now
+- Dem Bot fehlt die Freigabe für Status-Texte. Der Betreiber muss im Discord Developer Portal den „Presence Intent“ einschalten.
+  - The bot may not read statuses. The operator has to enable the “Presence Intent” in the Discord Developer Portal.
+- Regeln funktionieren schon. Eigene Nachrichten, Ausnahmen und der Verlauf erscheinen nach dem nächsten Update des Bots.
+  - Rules already work. Your own messages, exceptions and the history appear after the next bot update.
+- Zurück zur Übersicht
+  - Back to the overview
+- Erweiterte Einstellungen
+  - Advanced settings
+- Regel pausiert. Vergebene Rollen bleiben.
+  - Rule paused. Given roles stay.
+- Regel ist aktiv.
+  - Rule is active.
+- Verlauf
+  - History
+- Das Diagramm beginnt mit der ersten Änderung.
+  - The chart starts with the first change.
+- Verhalten, Ausnahmen und eigene Protokollnachrichten
+  - Behaviour, exceptions and your own log messages
+- Regel entfernt. Die Rollen werden zurückgenommen.
+  - Rule removed. The roles are being taken back.
+- Regel entfernt.
+  - Rule removed.
+- Rolle
+  - Role
+- Inhaber
+  - Owner
+- Nach 30 Sekunden
+  - After 30 seconds
+- Nach 1 Minute
+  - After 1 minute
+- Nach 5 Minuten
+  - After 5 minutes
+- Nach 15 Minuten
+  - After 15 minutes
+- Nach 1 Stunde
+  - After 1 hour
+- Nach 1 Tag
+  - After 1 day
+- Verhalten
+  - Behaviour
+- Wer offline oder unsichtbar ist, behält seine Rolle. Discord zeigt dann keinen Status, deshalb ändert CloudTIX nichts.
+  - Anyone offline or invisible keeps the role. Discord shows no status then, so CloudTIX changes nothing.
+- Rolle entziehen
+  - Take the role back
+- Erst wenn der Text so lange fehlt.
+  - Only after the text has been gone this long.
+- Nach manuellem Entfernen wieder vergeben
+  - Give again after manual removal
+- Aus: Nimmt dein Team jemandem die Rolle, bleibt sie weg, bis der Text einmal fehlte.
+  - Off: if your team takes the role from someone, it stays away until the text was gone once.
+- Ausnahmen
+  - Exceptions
+- Rollen
+  - Roles
+- Mitglieder mit einer dieser Rollen bleiben unberührt.
+  - Members with one of these roles are left alone.
+- Keine
+  - None
+- Mitglieder
+  - Members
+- Einzelne Personen ohne passende Rolle.
+  - Single people without a matching role.
+- Mitglied hinzufügen
+  - Add a member
+- Name suchen oder ID einfügen
+  - Search by name or paste an ID
+- Protokoll
+  - Log
+- Kanal für alle Regeln
+  - Channel for all rules
+- Einzelne Regeln können einen eigenen Kanal haben.
+  - Single rules can have their own channel.
+- Kein Protokoll
+  - No log
+- Nachricht wählen
+  - Choose a message
+- Rolle vergeben
+  - Role given
+- Rolle entfernt
+  - Role removed
+- Diese Nachricht senden
+  - Send this message
+- Text
+- Das Mitglied bekommt eine Erwähnung mit Ton.
+  - The member is mentioned with a notification.
+- Diese Nachricht zurücksetzen
+  - Reset this message
+- Testnachricht senden
+  - Send test message
+- Der Test zeigt auch ungespeicherte Änderungen und benachrichtigt niemanden.
+  - The test includes unsaved changes and notifies nobody.
+- Wähle zuerst einen Kanal.
+  - Choose a channel first.
+- Setzt Verhalten, Ausnahmen und Nachrichten auf den Standard. Regeln, Kanäle und Zahlen bleiben.
+  - Restores behaviour, exceptions and messages. Rules, channels and numbers stay.
+- Alles auf Standard
+  - Restore all defaults
+- Regel bearbeiten
+  - Edit rule
+- In einer Minute eingerichtet
+  - Set up in a minute
+- Neue Regel
+  - New rule
+- Dieser Text steht im Status
+  - This text is in the status
+- Einladungslink oder Code. Groß- und Kleinschreibung ist egal.
+  - Invite link or code. Upper and lower case do not matter.
+- Dafür gibt es diese Rolle
+  - It gives this role
+- Rolle wählen
+  - Choose a role
+- Auch ohne Link zählen
+  - Count without a link
+- An: Das Wort allein genügt.
+  - On: the word alone is enough.
+- Meldet jede vergebene und entfernte Rolle.
+  - Reports every role given and removed.
+- Regel speichern
+  - Save rule
+- Regel anlegen
+  - Create rule
+- Abbrechen
+  - Cancel
+- Deine Regeln
+  - Your rules
+- 1 Mitglied
+  - 1 member
+- Regel entfernen
+  - Remove rule
+- Gerade hat niemand die Rolle durch diese Regel.
+  - Nobody has the role through this rule right now.
+- Was passiert mit den Rollen, die CloudTIX dafür vergeben hat?
+  - What happens to the roles CloudTIX gave for it?
+- Vergebene Rollen behalten die Mitglieder.
+  - Members keep roles they already received.
+- Entfernen, Rollen behalten
+  - Remove, keep roles
+- Entfernen
+  - Remove
+- Entfernen und Rollen zurücknehmen
+  - Remove and take roles back
 - Mitglieder mit dieser Rolle
   - Members with this role
 - Schließen
   - Close
-- Gerade niemand.
-  - Nobody right now.
-- Werbung im Status belohnen
-  - Reward advertising in status
-- Wer
-  - Who
-- Der Presence-Intent ist aus. Ohne ihn sieht der Bot keine Statustexte und diese Funktion bleibt wirkungslos. Schalte ihn im Discord Developer Portal unter „Bot → Privileged Gateway Intents“ ein.
-  - The presence intent is off. Without it, the bot cannot see status texts and this feature does nothing. Turn it on in the Discord Developer Portal under “Bot → Privileged Gateway Intents”.
-- Auslöser
-  - Triggers
-- Haben die Rolle
-  - Hold the role
-- Insgesamt vergeben
-  - Awarded overall
-- Neuer Auslöser
-  - New trigger
-- Neu laden
-  - Reload
-- Text im Status
-  - Text in status
-- Rolle
-  - Role
-- Muss unter der Rolle des Bots stehen.
-  - Must be below the bot's role.
-- Rolle wählen
-  - Select a role
-- Protokollkanal
-  - Log channel
-- Optional. Meldet jedes Vergeben und Entziehen.
-  - Optional. Reports every grant and removal.
-- Kein Protokoll
-  - No log
-- Sofort aktiv
-  - Active immediately
-- Aus: erst anlegen, später einschalten.
-  - Off: create it now, turn it on later.
-- Noch kein Auslöser eingerichtet.
-  - No trigger set up yet.
-- Text ausprobieren
-  - Try text
-- Alle Mitglieder prüfen?
-  - Check all members?
-- Auf großen Servern kann die Prüfung etwas dauern.
-  - This can take a while on large servers.
-- Prüfen
-  - Check
-- Jeden Status einmal durchgehen
-  - Go through each status once
-- Abgleichen
-  - Match
-- Regel entfernen?
-  - Remove rule?
-- Entfernen
-  - Remove
-- Würde dieser Status zählen?
-  - Would this status count?
-- Status-Text eingeben
-  - Enter status text
-- Der Bot bemerkt eine Änderung im Status sofort. „Abgleichen“ ist nur nötig, wenn jemand den Text schon vor dem Anlegen im Status hatte. Solange der Status unverändert bleibt, sieht der Bot ihn sonst nicht. Von Hand vergebene Rollen werden nie automatisch entzogen.
-  - The bot notices a status change immediately. “Sync” is only needed if someone already had the text in their status before the setup. As long as the status stays unchanged, the bot cannot see it otherwise. Roles given by hand are never removed automatically.
+- Die Liste konnte nicht geladen werden.
+  - The list could not be loaded.
+- Wird geladen …
+  - Loading…
+- hatte die Rolle schon vorher
+  - already had the role
+- Gerade trägt niemand diesen Text. Mitglieder, die offline sind, behalten ihre Rolle und stehen hier mit.
+  - Nobody carries this text right now. Members who are offline keep their role and are listed here too.
+- Status zum Ausprobieren
+  - Status to try out
+- Dein Text erscheint hier
+  - Your text appears here
+- Noch keine
+  - None yet
+- Gib einen Text ein und sieh zu, was passiert.
+  - Enter a text and watch what happens.
+- Dieser Status zählt.
+  - This status counts.
+- Dieser Status zählt nicht.
+  - This status does not count.

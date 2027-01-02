@@ -22,6 +22,15 @@ on:
       - bot/cogs/commands/booster.py
       - bot/cogs/commands/tracking.py
       - bot/utils/honeypot*.py
+      - bot/utils/vanity_*.py
+      - bot/utils/social_*.py
+      - bot/utils/ai_vanity.py
+      - bot/utils/ai_social.py
+      - bot/utils/retired_voice_roles.py
+      - bot/cogs/commands/vanityroles.py
+      - bot/cogs/commands/notify.py
+      - bot/api/routes/vanity.py
+      - bot/api/routes/social.py
       - bot/utils/ai_honeypot.py
       - bot/utils/retired_nightmode.py
       - bot/cogs/commands/honeypot.py

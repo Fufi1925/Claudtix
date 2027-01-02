@@ -3720,7 +3720,7 @@ def test_every_dashboard_tab_is_covered():
         "prefix", "antinuke", "verification", "logging", "welcome",
         "autorole", "joindm", "leveling", "automod", "music",
         "supportqueue", "teamlist", "anonchat", "tickets", "j2c",
-        "nickname", "noprefix", "invcrole", "customroles", "vanityroles",
+        "nickname", "noprefix", "customroles", "vanityroles",
         "autoreact", "invites", "settings",
     }
     check("kein Eintrag ins Leere", not stale, f"-> {sorted(stale)}")

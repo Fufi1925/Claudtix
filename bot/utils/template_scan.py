@@ -117,7 +117,6 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     # ── Rollen ──────────────────────────────────────────────────
     "vanityroles": ("Status-Rollen", "db/vanity.db", ("vanity_roles",)),
     "customroles": ("Eigene Rollen", "db/customrole.db", ("roles", "custom_roles")),
-    "invcrole": ("Sprachkanal-Rollen", "db/invc.db", ("vcroles", "vcrole_roles", "vcrole_channels")),
     "noprefix": ("Ohne Praefix", "db/np.db", ("np_roles",)),
     "nickname": ("Spitznamen-Regeln", "db/nickname.db", ("nickname_rules",)),
 
@@ -180,7 +179,6 @@ FEATURE_GROUPS: dict[str, str] = {
 
     "vanityroles": "Rollen",
     "customroles": "Rollen",
-    "invcrole": "Rollen",
     "noprefix": "Rollen",
     "nickname": "Rollen",
 
@@ -223,7 +221,7 @@ GROUP_ORDER = (
 NEVER_EXPORT = frozenset(
     {
         "guild_ownership", "guild_ownership_audit", "config_export_files", "config_import_links",
-        "vanity_holders",
+        "vanity_holders", "vanity_events", "social_subs", "social_deliveries", "social_links",
         "anon_log", "honeypot_daily", "honeypot_events",
         "anon_blocked",
         "boost_events", "invite_joins",

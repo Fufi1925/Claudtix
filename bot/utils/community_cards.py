@@ -46,7 +46,7 @@ def _text(value, limit):
     return value
 
 
-def clean(patch: dict) -> dict[str, Any]:
+def clean(patch: dict, *, pictures: tuple[str, ...] = PICTURES) -> dict[str, Any]:
     """Validate the message fields of one change. Unknown fields are ignored."""
     result: dict[str, Any] = {}
     for key, value in patch.items():
@@ -64,7 +64,7 @@ def clean(patch: dict) -> dict[str, Any]:
         elif key in ("image", "thumbnail"):
             value = str(value or "").strip()
             try:
-                result[key] = value if value in PICTURES else image_url(value)
+                result[key] = value if value in pictures else image_url(value)
             except ValueError as error:
                 raise CardError(str(error)) from None
         elif key in ("embed", "ping"):
@@ -217,14 +217,14 @@ def member_values(member) -> dict[str, str]:
     }
 
 
-def build(card: dict, defaults: dict, values: dict[str, str], member, banner: str | None, *, notify=True):
-    """The finished view and who may be notified by it."""
+def build(card: dict, defaults: dict, values: dict[str, str], member, banner: str | None, *, notify=True, buttons=()):
+    """The finished view and who may be notified by it. Messages about no member pass None."""
     view = LayoutView(timeout=None)
     body = fill(card["message"] or defaults["message"], values)[:3000]
     title = fill(defaults["title"] if card["title"] is None else card["title"], values)[:300]
     footer = fill(card["footer"], values)[:500]
     role = card["ping_role"]
-    notified = [mention for mention, wanted in ((member.mention, card["ping"]), (f"<@&{role}>", role)) if wanted]
+    notified = [mention for mention, wanted in ((member and member.mention, member and card["ping"]), (f"<@&{role}>", role)) if wanted]
     missing = " ".join(mention for mention in notified if mention not in body)
     if missing:
         view.add_item(TextDisplay(missing))
@@ -239,13 +239,17 @@ def build(card: dict, defaults: dict, values: dict[str, str], member, banner: st
                 box.add_item(MediaGallery(discord.MediaGalleryItem(picture)))
         if footer:
             box.add_item(TextDisplay(f"-# {footer}"))
+        if buttons:
+            box.add_item(discord.ui.ActionRow(*buttons))
         view.add_item(box)
     else:
         view.add_item(TextDisplay(body))
         if banner:
             view.add_item(MediaGallery(discord.MediaGalleryItem(banner)))
+        if buttons:
+            view.add_item(discord.ui.ActionRow(*buttons))
     allowed = discord.AllowedMentions(
-        everyone=False, users=[member] if notify and card["ping"] else False,
+        everyone=False, users=[member] if notify and member and card["ping"] else False,
         roles=[discord.Object(int(role))] if notify and role else False)
     return view, allowed
 

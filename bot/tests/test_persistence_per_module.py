@@ -153,7 +153,7 @@ def build_container(root: str) -> str:
 def module_databases() -> list[tuple[str, str]]:
     from utils import (
         anonchat_store, automod_store, extras_store, joindm_store,
-        leveling_store, vanity_store, verify_store, voice_store,
+        leveling_store, social_store, vanity_store, verify_store, voice_store,
     )
 
     entries = [
@@ -163,13 +163,12 @@ def module_databases() -> list[tuple[str, str]]:
         ("Anonymer Chat", anonchat_store.DB_PATH),
         ("Vanity-Rollen", vanity_store.DB_PATH),
         ("Beitritts-DM", joindm_store.DB_PATH),
-        ("Benachrichtigungen", extras_store.NOTIFY_DB),
+        ("Benachrichtigungen", social_store.DB_PATH),
         # Counting keeps its state as JSON, not SQLite.
         ("Counting", extras_store.COUNTING_JSON),
         ("Jail", extras_store.JAIL_DB),
         ("Sticky-Nachricht", extras_store.STICKY_DB),
         ("Booster", extras_store.BOOST_DB),
-        ("Sprach-Rolle", voice_store.VOICEROLE_DB),
         ("Eigene Rollen", voice_store.CUSTOMROLE_DB),
         # The two that live outside db/. These are the ones a volume on
         # bot/db alone would have missed.

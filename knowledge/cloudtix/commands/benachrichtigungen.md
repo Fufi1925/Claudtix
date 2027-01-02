@@ -6,15 +6,17 @@
 
 ### Beschreibung
 
-Manage YouTube upload and livestream notifications.
+Notifications for YouTube, Twitch and TikTok
 
 ### Funktionsweise
 
 - Präfix: `>setnotif`
+- Kurzformen: `>notify`
 
 ### Voraussetzungen
 
 - Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
+- Der Bereich „Benachrichtigungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
@@ -23,7 +25,7 @@ Manage YouTube upload and livestream notifications.
 
 ### Einrichtung
 
-Keine eigene Einrichtung nötig.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
 
 ### Bedienung
 
@@ -33,7 +35,7 @@ Unterbefehle: `setnotif add`, `setnotif list`, `setnotif remove`
 
 ### Dashboard-Navigationspfad
 
-Kein eigener Bereich im Dashboard.
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 
@@ -55,7 +57,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Subscribe to notifications from a YouTube channel.
+Follow a creator
 
 ### Funktionsweise
 
@@ -64,6 +66,7 @@ Subscribe to notifications from a YouTube channel.
 ### Voraussetzungen
 
 - Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
+- Der Bereich „Benachrichtigungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
@@ -72,7 +75,7 @@ Subscribe to notifications from a YouTube channel.
 
 ### Einrichtung
 
-Keine eigene Einrichtung nötig.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
 
 ### Bedienung
 
@@ -82,21 +85,23 @@ Keine eigene Einrichtung nötig.
 
 ### Dashboard-Navigationspfad
 
-Kein eigener Bereich im Dashboard.
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 
 - Der Bot meldet fehlende Berechtigungen.
 - Der Bot bittet darum, die Angaben zu prüfen.
+- Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
 - Eine Pflichtangabe fehlt oder hat das falsche Format. Beispiel: `>setnotif add Text #kanal`
+- Der Befehl ist 3 Mal je 30 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-Keine eigene Wartezeit im Befehl hinterlegt.
+3 Aufruf(e) je 30 Sekunden.
 
 ### Beispiele
 
@@ -106,7 +111,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-List subscribed YouTube channels.
+Show followed creators
 
 ### Funktionsweise
 
@@ -115,6 +120,7 @@ List subscribed YouTube channels.
 ### Voraussetzungen
 
 - Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
+- Der Bereich „Benachrichtigungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
@@ -123,7 +129,7 @@ List subscribed YouTube channels.
 
 ### Einrichtung
 
-Keine eigene Einrichtung nötig.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
 
 ### Bedienung
 
@@ -131,7 +137,7 @@ Ohne weitere Angaben aufrufen.
 
 ### Dashboard-Navigationspfad
 
-Kein eigener Bereich im Dashboard.
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 
@@ -153,7 +159,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Remove a YouTube notification subscription.
+Stop following a creator
 
 ### Funktionsweise
 
@@ -162,6 +168,7 @@ Remove a YouTube notification subscription.
 ### Voraussetzungen
 
 - Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
+- Der Bereich „Benachrichtigungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
@@ -170,7 +177,7 @@ Remove a YouTube notification subscription.
 
 ### Einrichtung
 
-Keine eigene Einrichtung nötig.
+Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
 
 ### Bedienung
 
@@ -178,7 +185,7 @@ Keine eigene Einrichtung nötig.
 
 ### Dashboard-Navigationspfad
 
-Kein eigener Bereich im Dashboard.
+Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
 
 ### Häufige Fehler
 

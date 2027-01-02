@@ -218,10 +218,10 @@ SCHEMA: dict[str, tuple[str, ...]] = {
     ),
     "db/vanity.db": (
         """CREATE TABLE IF NOT EXISTS vanity_roles (
-            guild_id INTEGER,
+            guild_id INTEGER NOT NULL,
             vanity TEXT NOT NULL,
             role_id INTEGER NOT NULL,
-            log_channel_id INTEGER NOT NULL,
+            log_channel_id INTEGER,
             current_status TEXT,
             PRIMARY KEY (guild_id, vanity)
         )""",
@@ -270,13 +270,6 @@ SCHEMA: dict[str, tuple[str, ...]] = {
             guild_id INTEGER,
             trigger TEXT,
             emojis TEXT
-        )""",
-    ),
-    "db/invc.db": (
-        """CREATE TABLE IF NOT EXISTS vcroles (
-            guild_id INTEGER PRIMARY KEY,
-            role_id INTEGER,
-            enabled INTEGER DEFAULT 0
         )""",
     ),
     "db/np.db": (

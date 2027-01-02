@@ -17,14 +17,6 @@
 - Englisch: Please select a channel.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Bitte einen YouTube-Kanal angeben.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Please enter a YouTube channel.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Bitte einen vorhandenen Textkanal auswählen.
 
 - Bereich: Jail
@@ -86,34 +78,11 @@
 - Englisch: The count must be a number.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Die Rolle gibt es nicht mehr.
-
-- Bereich: Jail
-- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
-- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Die Rolle ist ungültig.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: The role is invalid.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Die erwähnte Rolle gibt es nicht mehr.
 
 - Bereich: Jail
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Dieses Abo gibt es nicht.
-
-- Bereich: Jail
-- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
-- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
-- Englisch: This subscription does not exist.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Discord konnte die Sticky-Nachricht nicht aktualisieren.
@@ -140,13 +109,6 @@
 - Englisch: No channel is set.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
-## Meldung: Höchstens … Kanäle pro Server. Entferne erst einen.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
 ## Meldung: Kein Bild gespeichert.
 
 - Bereich: Jail
@@ -160,29 +122,6 @@
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
 - Englisch: Sign in to do this.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Mindestens eines von beiden muss an sein, sonst passiert nie etwas.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: At least one of the two must be on, otherwise nothing will ever happen.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Nichts zu ändern.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Nothing to change.
-- Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
-
-## Meldung: Ohne „Links einbetten“ in #… bliebe die Meldung leer.
-
-- Bereich: Jail
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Sicherheit → Mehr → Jail
 
 ## Meldung: Wähle ein Mitglied aus.

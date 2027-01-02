@@ -290,7 +290,7 @@
     }
    ],
    "digest": "8c0327b101fa1002",
-   "stale": false
+   "stale": true
   },
   {
    "id": "j2c-mobile",
@@ -312,7 +312,7 @@
     }
    ],
    "digest": "8c0327b101fa1002",
-   "stale": false
+   "stale": true
   },
   {
    "id": "joindm-desktop",

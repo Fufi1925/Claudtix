@@ -9,7 +9,7 @@
       ],
       "source": [
         "bot/api/routes/admin.py:1934",
-        "bot/utils/dashboard_roles.py:683",
+        "bot/utils/dashboard_roles.py:681",
         "bot/utils/firewall.py:382",
         "dashboard/lib/guild-auth.ts:38",
         "dashboard/lib/guild-auth.ts:53"
@@ -407,8 +407,8 @@
         "bot/api/server.py:321",
         "bot/api/server.py:333",
         "bot/api/server.py:49",
-        "bot/api/server.py:657",
-        "bot/core/universitybot.py:573",
+        "bot/api/server.py:660",
+        "bot/core/universitybot.py:576",
         "bot/university_bot.py:19",
         "bot/university_bot.py:524",
         "bot/university_bot.py:562",
@@ -715,6 +715,7 @@
         "dashboard/app/api/health/route.ts:16",
         "dashboard/app/api/honeypot-stats/route.ts:11",
         "dashboard/app/api/owner-louckup/[...path]/route.ts:31",
+        "dashboard/app/api/social/[platform]/route.ts:15",
         "dashboard/app/api/status/lookup/route.ts:37",
         "dashboard/app/api/status/lookup/route.ts:53",
         "dashboard/app/api/verify/callback/route.ts:150",
@@ -812,7 +813,7 @@
         "bot/database/runtime.py:741",
         "bot/utils/account_preferences.py:73",
         "bot/utils/account_security.py:39",
-        "bot/utils/ai_dashboard.py:1125",
+        "bot/utils/ai_dashboard.py:1154",
         "bot/utils/app_bio.py:34",
         "bot/utils/application_emojis.py:98",
         "bot/utils/custom_bot_runtime.py:286",
@@ -1765,7 +1766,7 @@
         "Vercel"
       ],
       "source": [
-        "bot/utils/dashboard_roles.py:683",
+        "bot/utils/dashboard_roles.py:681",
         "dashboard/lib/guild-auth.ts:40",
         "dashboard/lib/utils.ts:37"
       ],
@@ -2612,6 +2613,34 @@
       "secret": true
     },
     {
+      "name": "TIKTOK_CLIENT_KEY",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/social_platforms.py:551"
+      ],
+      "platforms": [
+        "Infynix"
+      ],
+      "secret": true
+    },
+    {
+      "name": "TIKTOK_CLIENT_SECRET",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/social_platforms.py:551"
+      ],
+      "platforms": [
+        "Infynix"
+      ],
+      "secret": true
+    },
+    {
       "name": "TOKEN",
       "platforms": [
         "Infynix"
@@ -2652,7 +2681,7 @@
         "Infynix"
       ],
       "source": [
-        "bot/api/trusted_actor.py:88"
+        "bot/api/trusted_actor.py:89"
       ],
       "secret": false,
       "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
@@ -2689,6 +2718,34 @@
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "TWITCH_CLIENT_ID",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/social_platforms.py:377"
+      ],
+      "platforms": [
+        "Infynix"
+      ],
+      "secret": false
+    },
+    {
+      "name": "TWITCH_CLIENT_SECRET",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/social_platforms.py:377"
+      ],
+      "platforms": [
+        "Infynix"
+      ],
+      "secret": true
     },
     {
       "name": "UNIVERSITY_DISCORD_CLIENT_ID",
@@ -2844,6 +2901,20 @@
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "YOUTUBE_API_KEY",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/social_platforms.py:170"
+      ],
+      "platforms": [
+        "Infynix"
+      ],
+      "secret": true
     }
   ]
 }

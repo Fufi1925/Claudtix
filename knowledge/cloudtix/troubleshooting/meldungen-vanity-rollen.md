@@ -2,18 +2,16 @@
 
 # Meldungen: Vanity-Rollen
 
-## Meldung: Bitte einen Auslöser angeben, z. B. `.gg/dein-server`.
+## Meldung: Der Bot startet gerade. Versuche es gleich noch einmal.
 
 - Bereich: Vanity-Rollen
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Please enter a trigger, e.g. `.gg/your-server`.
+- Bedeutung: Der Bot oder ein Dienst ist gerade nicht erreichbar.
+- Lösung: Prüfe cloudtix.vercel.app/status und versuche es in einigen Minuten erneut.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen
 
-## Meldung: Diesen Auslöser gibt es nicht.
+## Meldung: Diese Regel gibt es nicht mehr.
 
 - Bereich: Vanity-Rollen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
 - Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
-- Englisch: This trigger does not exist.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Vanity-Rollen

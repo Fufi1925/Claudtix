@@ -24,5 +24,6 @@ export async function signedActorHeader(url: URL, method: string, actor: string,
 /** Only existing internal bookkeeping, never generic administration/writes. */
 export function serviceWriteAllowed(path: string, method: string): boolean {
   return method === "POST" && (/^\/api\/v1\/bot\/account\/[1-9][0-9]{0,19}\/session$/.test(path)
-    || ["/api/v1/access/logins", "/api/v1/owner-louckup/oauth-snapshot", "/api/v1/admin/oauth-error", "/api/v1/firewall/check", "/api/v1/verify/oauth/complete", "/api/v1/verify/oauth/security/view", "/api/v1/verify/oauth/security/solve"].includes(path));
+    || ["/api/v1/access/logins", "/api/v1/owner-louckup/oauth-snapshot", "/api/v1/admin/oauth-error", "/api/v1/firewall/check", "/api/v1/verify/oauth/complete", "/api/v1/verify/oauth/security/view", "/api/v1/verify/oauth/security/solve",
+      "/api/v1/social/push/youtube", "/api/v1/social/push/twitch", "/api/v1/social/connected"].includes(path));
 }

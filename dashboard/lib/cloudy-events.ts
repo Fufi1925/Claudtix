@@ -38,6 +38,7 @@ const GUILD_CONFIG_WRITES = [
   /^\/logging\/\d+\/bot\/[^/]+$/,
   /^\/perks\/\d+\/(?:joindm|reactionroles)$/,
   /^\/extras\/\d+\/(?:booster|invite-log|jail|counting|notify\/\d+)$/,
+  /^\/vanity\/\d+\/settings$/,
   /^\/voice\/\d+\/(?:j2c|customroles)$/,
   /^\/tickets\/\d+\/(?:notify|server|ai|ai\/knowledge|ai\/memories|panels\/\d+(?:\/categories)?)$/,
   /^\/applications\/\d+\/panels\/\d+(?:\/categories)?$/,

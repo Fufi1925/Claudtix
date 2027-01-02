@@ -1,27 +1,14 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║   Vanity roles API                                               ║
-# ╚══════════════════════════════════════════════════════════════════╝
-
-"""
-The dashboard side of status-based vanity roles.
-
-The two routes this replaces lived in guilds.py, stored the trigger
-exactly as typed (so `.gg/MeinServer` and `discord.gg/meinserver` were two separate
-setups that both looked correct), had no way to switch a setup off, to
-see who currently holds a role, or to run a sync — and there was no
-delete route at all.
-"""
-
+"""Vanity roles for the dashboard. The rules live in utils/vanity_service.py."""
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.db_manager import db_manager
 from api.dependencies import get_bot
-from utils import feature_audit
-from utils import vanity_store as store
+from api.routes.extras import _actor, _guild_or_404, _test_allowed, _test_result
+from utils import boost_service, community_cards as cards, feature_audit, vanity_service as service, vanity_store as store
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -29,258 +16,147 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 
-async def _db():
-    connection = await db_manager.get_connection(store.DB_PATH)
-    await store.ensure_schema(connection)
-    return connection
+def _refuse(error: store.VanityError | cards.CardError) -> HTTPException:
+    return HTTPException(404 if getattr(error, "code", "") == "rule_missing" else 400, str(error))
 
 
-def _guild_or_404(bot, guild_id: int):
-    guild = bot.get_guild(guild_id)
-    if guild is None:
-        raise HTTPException(status_code=404, detail="Der Bot ist nicht auf diesem Server.")
-    return guild
+def _number(value) -> int | None:
+    return int(value) if str(value or "").isdigit() else None
 
 
-async def _refresh(bot, guild_id: int) -> None:
-    """
-    Tell the cog to reload.
-
-    Without this the bot keeps matching against the old setups until it
-    restarts, and the dashboard looks like it saved nothing.
-    """
-    cog = bot.get_cog("VanityRoles")
-    if cog is not None and hasattr(cog, "refresh"):
-        try:
-            await cog.refresh(guild_id)
-        except Exception:
-            pass
+async def _done(bot, guild, text: str, **extra) -> dict:
+    return {"status": "success", "result": text, "config": await service.overview(bot, guild), **extra}
 
 
-def _role_problem(guild, role) -> str | None:
-    """Why this role cannot be handed out, in plain German."""
-    if role is None:
-        return "Die Rolle gibt es nicht mehr."
-    me = guild.me
-    if me is None or not me.guild_permissions.manage_roles:
-        return "Dem Bot fehlt das Recht „Rollen verwalten“."
-    if role.managed:
-        return f"@{role.name} wird von einer Integration verwaltet und kann nicht vergeben werden."
-    if role >= me.top_role:
-        return (
-            f"@{role.name} steht über der Rolle des Bots — er könnte sie niemandem "
-            "geben. Schieb die Bot-Rolle darüber."
-        )
-    return None
-
-
-@router.get("/{guild_id}", summary="Vanity setups with live numbers")
+@router.get("/{guild_id}", summary="Rules, people and history")
 async def get_vanity(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await _db()
-    guild = bot.get_guild(guild_id)
+    return await service.overview(bot, _guild_or_404(bot, guild_id))
 
-    setups = await store.list_setups(db, guild_id)
-    counts = await store.holder_counts(db, guild_id)
 
-    entries = []
-    for setup in setups:
-        role = guild.get_role(setup["role_id"]) if guild else None
-        channel = (
-            guild.get_channel(setup["log_channel_id"])
-            if guild and setup["log_channel_id"] else None
-        )
-        entries.append({
-            "vanity": setup["vanity"],
-            "display": f".gg/{setup['vanity']}",
-            # IDs stay strings; Number() rounds off a snowflake's last digits.
-            "role_id": str(setup["role_id"]),
-            "role_name": role.name if role else None,
-            "role_colour": role.color.value if role else None,
-            "log_channel_id": (
-                str(setup["log_channel_id"]) if setup["log_channel_id"] else None
-            ),
-            "log_channel_name": channel.name if channel else None,
-            "enabled": setup["enabled"],
-            "holders": counts.get(setup["vanity"], 0),
-            "granted_total": setup["granted_total"],
-            "removed_total": setup["removed_total"],
-            "problem": _role_problem(guild, role) if guild else None,
-        })
+@router.post("/{guild_id}", summary="Add or change a rule")
+async def save_vanity(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    actor = _actor(guild, data)
+    rules = {rule["vanity"]: rule for rule in await asyncio.to_thread(store.list_rules, guild_id)}
+    before = rules.get(store.normalise_trigger(data.get("previous") or data.get("vanity", "")))
+    patch = {}
+    if "role_id" in data or before is None:
+        role_id = _number(data.get("role_id"))
+        if role_id is None:
+            raise HTTPException(400, "Wähle eine Rolle.")
+        role = guild.get_role(role_id)
+        unchanged = before is not None and before["role_id"] == role_id
+        problem = None if unchanged else service.role_problem(guild, role) or boost_service.grant_problem(guild, actor, role)
+        if problem:
+            raise HTTPException(400, service.PROBLEMS[problem][0])
+        patch["role_id"] = role_id
+    if "log_channel_id" in data:
+        patch["log_channel_id"] = _number(data["log_channel_id"])
+        if patch["log_channel_id"] and patch["log_channel_id"] != (before or {}).get("log_channel_id") \
+                and cards.channel_problem(guild, patch["log_channel_id"]) in ("channel_missing", "channel_hidden"):
+            raise HTTPException(400, "Den Kanal gibt es nicht oder der Bot sieht ihn nicht.")
+    if "enabled" in data:
+        patch["enabled"] = bool(data["enabled"])
+    if "match" in data:
+        patch["match"] = data["match"]
+    try:
+        rule, new = await asyncio.to_thread(store.save_rule, guild_id, data.get("vanity") or data.get("previous") or "", patch,
+                                            previous=data.get("previous") or None)
+    except store.VanityError as error:
+        raise _refuse(error) from None
+    await service.changed(bot, guild, check_members=rule["enabled"])
+    await feature_audit.log_action("vanity_saved", actor=str(data.get("actor", "dashboard")), guild_id=guild_id, detail=service.shown(rule))
+    return await _done(bot, guild, "Regel angelegt." if new else "Gespeichert.", vanity=rule["vanity"])
 
-    return {
-        "guild_id": str(guild_id),
-        "setups": entries,
-        "stats": store.stats(setups, counts),
-        # The dashboard warns when this is off, because nothing can work
-        # without it and the failure is completely silent otherwise.
-        "presence_intent": bool(getattr(bot, "intents", None) and bot.intents.presences),
-    }
+
+@router.patch("/{guild_id}/settings", summary="Messages, exceptions and behaviour")
+async def patch_settings(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    for kind in store.KINDS:
+        role = str((data.get(kind) or {}).get("ping_role") or "") if isinstance(data.get(kind), dict) else ""
+        if role.isdigit() and guild.get_role(int(role)) is None:
+            raise HTTPException(400, "Die erwähnte Rolle gibt es nicht mehr.")
+    channel = _number(data.get("log_channel_id"))
+    if channel and cards.channel_problem(guild, channel) in ("channel_missing", "channel_hidden"):
+        raise HTTPException(400, "Den Kanal gibt es nicht oder der Bot sieht ihn nicht.")
+    try:
+        await asyncio.to_thread(store.save_settings, guild_id, data)
+    except (store.VanityError, cards.CardError) as error:
+        raise _refuse(error) from None
+    if "log_channel_id" in data:
+        await asyncio.to_thread(store.set_log_channel, guild_id, channel)
+    await service.changed(bot, guild, check_members=bool({"exempt_roles", "exempt_users", "restore"} & set(data)))
+    await feature_audit.log_action("vanity_settings", actor=str(data.get("actor", "dashboard")), guild_id=guild_id,
+                                   detail=", ".join(sorted(set(data) - {"actor"})))
+    return await _done(bot, guild, "Gespeichert.")
+
+
+@router.post("/{guild_id}/reset", summary="Restore default messages or every advanced setting")
+async def reset_settings(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    try:
+        await asyncio.to_thread(store.reset_settings, guild_id, str(data.get("scope") or ""))
+    except store.VanityError as error:
+        raise _refuse(error) from None
+    await service.changed(bot, guild)
+    await feature_audit.log_action("vanity_reset", actor=str(data.get("actor", "dashboard")), guild_id=guild_id, detail=str(data.get("scope")))
+    return await _done(bot, guild, "Zurückgesetzt.")
+
+
+@router.post("/{guild_id}/test-log", summary="Send a log message as a test")
+async def test_log(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    kind = data.get("kind") if data.get("kind") in store.KINDS else "granted"
+    draft = data.get("draft") if isinstance(data.get("draft"), dict) else {}
+    try:
+        settings = store.merge_settings(await asyncio.to_thread(store.load_settings, guild_id), draft)
+    except (store.VanityError, cards.CardError) as error:
+        raise _refuse(error) from None
+    rules = await asyncio.to_thread(store.list_rules, guild_id)
+    channel = _number(data.get("channel_id")) or next((rule["log_channel_id"] for rule in rules if rule["log_channel_id"]), None)
+    if not channel:
+        raise HTTPException(400, "Wähle zuerst einen Kanal.")
+    _test_allowed("vanity", guild_id)
+    return _test_result(*await service.send_test(guild, _actor(guild, data) or guild.me, rules[0] if rules else None, settings, kind, channel))
 
 
 @router.get("/{guild_id}/{vanity}/holders", summary="Who has the role right now")
-async def get_holders(
-    guild_id: int, vanity: str, bot: "universitybot" = Depends(get_bot)
-):
-    db = await _db()
-    guild = bot.get_guild(guild_id)
-
+async def get_holders(guild_id: int, vanity: str, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
     people = []
-    for entry in await store.holders(db, guild_id, vanity):
-        member = guild.get_member(entry["user_id"]) if guild else None
-        people.append({
-            "user_id": str(entry["user_id"]),
-            "name": member.display_name if member else f"Unbekannt ({entry['user_id']})",
-            "avatar": member.display_avatar.url if member else None,
-            "left": member is None,
-            "since": entry["since"],
-        })
-
+    for entry in (await asyncio.to_thread(store.holders, guild_id, vanity))[:200]:
+        member = guild.get_member(entry["user_id"])
+        if member:
+            people.append({"user_id": str(member.id), "name": member.display_name, "avatar": str(member.display_avatar.url), "left": False,
+                           "since": entry["since"], "manual": entry["state"] == "manual"})
     return {"holders": people, "count": len(people)}
 
 
-@router.post("/{guild_id}", summary="Add or update a setup")
-async def save_vanity(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    db = await _db()
+@router.delete("/{guild_id}/{vanity}", summary="Remove a rule")
+async def delete_vanity(guild_id: int, vanity: str, actor: str = "", take_back: bool = False, bot: "universitybot" = Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
-
-    trigger = store.normalise_trigger(data.get("vanity", ""))
-    if not trigger:
-        raise HTTPException(
-            status_code=400,
-            detail="Bitte einen Auslöser angeben, z. B. `.gg/dein-server`.",
-        )
-
-    role_id = str(data.get("role_id") or "")
-    if not role_id.isdigit():
-        raise HTTPException(status_code=400, detail="Bitte eine Rolle auswählen.")
-
-    role = guild.get_role(int(role_id))
-    problem = _role_problem(guild, role)
-    if problem:
-        raise HTTPException(status_code=400, detail=problem)
-
-    log_channel_id = str(data.get("log_channel_id") or "")
-    if log_channel_id and not log_channel_id.isdigit():
-        log_channel_id = ""
-
-    await store.save_setup(
-        db, guild_id, trigger, int(role_id),
-        log_channel_id=int(log_channel_id) if log_channel_id else None,
-        enabled=bool(data.get("enabled", True)),
-    )
-    await _refresh(bot, guild_id)
-
-    await feature_audit.log_action(
-        "vanity_saved", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id, detail=f".gg/{trigger} → @{role.name}",
-    )
-    return {
-        "status": "success",
-        "result": f"Wer `.gg/{trigger}` im Status hat, bekommt @{role.name}.",
-        "vanity": trigger,
-    }
+    if not await asyncio.to_thread(store.end_rule, guild_id, vanity, take_back=take_back):
+        raise HTTPException(404, "Diese Regel gibt es nicht mehr.")
+    await service.changed(bot, guild, check_members=take_back)
+    await feature_audit.log_action("vanity_removed", actor=actor or "dashboard", guild_id=guild_id, detail=vanity)
+    return await _done(bot, guild, "Regel entfernt. Die Rollen werden zurückgenommen." if take_back else "Regel entfernt. Vergebene Rollen bleiben.")
 
 
-@router.delete("/{guild_id}/{vanity}", summary="Remove a setup")
-async def delete_vanity(
-    guild_id: int, vanity: str, actor: str = "",
-    bot: "universitybot" = Depends(get_bot),
-):
-    db = await _db()
-    if not await store.delete_setup(db, guild_id, vanity):
-        raise HTTPException(status_code=404, detail="Diesen Auslöser gibt es nicht.")
-
-    await _refresh(bot, guild_id)
-    await feature_audit.log_action(
-        "vanity_removed", actor=actor or "dashboard",
-        guild_id=guild_id, detail=vanity,
-    )
-    return {
-        "status": "success",
-        "result": "Entfernt. Bereits vergebene Rollen bleiben bestehen.",
-    }
-
-
-@router.post("/{guild_id}/{vanity}/sync", summary="Check every member now")
-async def sync_vanity(
-    guild_id: int, vanity: str, data: dict | None = None,
-    bot: "universitybot" = Depends(get_bot),
-):
-    """
-    Walk the member list once and correct every role.
-
-    Presence events only fire on a *change*, so somebody who already had
-    the trigger in their status when the setup was created would keep
-    waiting until they next edited it.
-    """
-    db = await _db()
+@router.post("/{guild_id}/{vanity}/sync", summary="Check every visible member now")
+async def sync_vanity(guild_id: int, vanity: str, data: dict | None = None, bot: "universitybot" = Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
-
-    trigger = store.normalise_trigger(vanity)
-    setups = {s["vanity"]: s for s in await store.list_setups(db, guild_id)}
-    setup = setups.get(trigger)
-    if setup is None:
-        raise HTTPException(status_code=404, detail="Diesen Auslöser gibt es nicht.")
-
-    role = guild.get_role(setup["role_id"])
-    problem = _role_problem(guild, role)
-    if problem:
-        raise HTTPException(status_code=400, detail=problem)
-
-    granted = removed = 0
-    for member in guild.members:
-        if member.bot:
-            continue
-
-        wanted = store.matches(trigger, store.status_text(member))
-        held = await store.is_holder(db, guild_id, trigger, member.id)
-
-        if wanted and not held:
-            try:
-                await member.add_roles(role, reason="Vanity-Abgleich")
-            except Exception:
-                continue
-            await store.add_holder(db, guild_id, trigger, member.id)
-            granted += 1
-        elif not wanted and held:
-            # Only take back what the bot handed out itself.
-            if role in member.roles:
-                try:
-                    await member.remove_roles(role, reason="Vanity-Abgleich")
-                except Exception:
-                    pass
-            await store.remove_holder(db, guild_id, trigger, member.id)
-            removed += 1
-
-    if granted or removed:
-        await store.bump(db, guild_id, trigger, granted=granted, removed=removed)
-
-    await feature_audit.log_action(
-        "vanity_sync", actor=str((data or {}).get("actor", "dashboard")),
-        guild_id=guild_id, detail=f"{trigger}: +{granted} / -{removed}",
-    )
-    return {
-        "status": "success",
-        "result": f"{granted} vergeben, {removed} entfernt.",
-        "granted": granted,
-        "removed": removed,
-    }
+    _test_allowed("vanity-sync", guild_id)
+    worker = service.engine(bot)
+    if worker is None:
+        raise HTTPException(503, "Der Bot startet gerade. Versuche es gleich noch einmal.")
+    await service.changed(bot, guild, check_members=True)
+    await feature_audit.log_action("vanity_sync", actor=str((data or {}).get("actor", "dashboard")), guild_id=guild_id, detail=vanity)
+    return await _done(bot, guild, "Der Abgleich läuft. Neue Rollen erscheinen gleich in der Aktivität.")
 
 
-@router.post("/{guild_id}/{vanity}/test", summary="Would this status match?")
+@router.post("/{guild_id}/{vanity}/test", summary="Would this status count?")
 async def test_vanity(guild_id: int, vanity: str, data: dict):
-    """
-    Try a status against the trigger without touching anybody.
-
-    Saves the round trip of editing a real Discord status just to find
-    out whether the wording counts.
-    """
-    trigger = store.normalise_trigger(vanity)
-    text = str(data.get("status", ""))
-    return {
-        "trigger": trigger,
-        "status": text,
-        "matches": store.matches(trigger, text.lower()),
-    }
+    trigger, text = store.normalise_trigger(vanity), str(data.get("status", ""))[:500]
+    rule = next((rule for rule in await asyncio.to_thread(store.list_rules, guild_id) if rule["vanity"] == trigger), None)
+    match = data.get("match") if data.get("match") in store.MATCHES else rule["match"] if rule else "invite"
+    return {"trigger": trigger, "status": text, "matches": store.matches(trigger, text, match)}

@@ -191,7 +191,6 @@ function buildGroups(t: TranslateFn): Group[] {
       tabs: [
         { name: "Voice Stats", slug: "voice-stats", icon: BarChart4, also: ["sprachstatistik", "voice", "peak"] },
         { name: "Join to Create", slug: "j2c", icon: Mic, also: ["j2c", "sprachkanal", "voice"] },
-        { name: "Sprach-Rolle", slug: "invcrole", icon: Volume2, also: ["invcrole", "voice"] },
       ],
     },
     {

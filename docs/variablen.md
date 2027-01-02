@@ -198,11 +198,15 @@ python hosting/variable_inventory.py
 | `SUPPORT_INVITE_URL` | Infynix |  | `bot/utils/links.py` |
 | `TEMPLATE_BOT_URL` | Infynix |  | `bot/api/routes/premium.py` |
 | `TEMPLATE_KEY_SECRET` | Infynix | 🔒 | `bot/utils/template_store.py` |
+| `TIKTOK_CLIENT_KEY` | Infynix | 🔒 | `bot/utils/social_platforms.py` |
+| `TIKTOK_CLIENT_SECRET` | Infynix | 🔒 | `bot/utils/social_platforms.py` |
 | `TOKEN` | Infynix | 🔒 | `bot/university_bot.py` |
 | `TRUSTED_BOTS` | Infynix |  | `bot/utils/trusted_bots.py` |
 | `TRUSTED_PROXY_CIDRS` | Infynix |  | `bot/api/trusted_actor.py` |
 | `TURNSTILE_SECRET_KEY` | Infynix | 🔒 | `bot/utils/verification_security.py` |
 | `TURNSTILE_SITE_KEY` | Infynix | 🔒 | `bot/utils/verification_security.py` |
+| `TWITCH_CLIENT_ID` | Infynix |  | `bot/utils/social_platforms.py` |
+| `TWITCH_CLIENT_SECRET` | Infynix | 🔒 | `bot/utils/social_platforms.py` |
 | `UNIVERSITY_DISCORD_CLIENT_ID` | Vercel |  | `dashboard/app/api/verify/callback/route.ts` |
 | `UNIVERSITY_DISCORD_CLIENT_SECRET` | Vercel | 🔒 | `dashboard/app/api/verify/callback/route.ts` |
 | `VERCEL` | Vercel |  | `dashboard/lib/backend-url.ts` |
@@ -213,3 +217,4 @@ python hosting/variable_inventory.py
 | `WARTUNG_PASSWORT` | Vercel |  | `dashboard/lib/maintenance.ts` |
 | `WEBSITE_URL` | Infynix, Vercel, Statusbot |  | `bot/utils/links.py` |
 | `XAI_API_KEY` | Infynix | 🔒 | `bot/api/routes/firewall.py` |
+| `YOUTUBE_API_KEY` | Infynix | 🔒 | `bot/utils/social_platforms.py` |

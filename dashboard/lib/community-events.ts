@@ -45,6 +45,9 @@ const number = (value: unknown) => Number(value) || 0;
 export const BOOST_TEXT = { title: "Neuer Server-Boost", message: "{user.mention} hat den Server geboostet. Danke!\nBoosts: {server.boost_count}, {server.boost_level}" };
 const BOOST_TOKENS = ["{user.mention}", "{user.name}", "{user.tag}", "{server.name}", "{server.boost_count}", "{server.boost_level}", "{server.member_count}"];
 
+/** One message as the bot stores it. Without a banner for modules that have none. */
+export const readCard = (raw: any): CardSettings => card(raw, { mode: "none" });
+
 function card(raw: any, banner: any): CardSettings {
   return {
     message: raw?.message || null, title: typeof raw?.title === "string" ? raw.title : null, color: text(raw?.color), footer: text(raw?.footer),

@@ -24,7 +24,7 @@ MODULE_KEYS = frozenset({
     "joindm", "autorole", "reactionroles", "customroles", "vanityroles",
     "nickname", "leveling", "giveaways", "counting", "booster", "notify",
     "autoreact", "autoresponder", "custom-commands", "anonchat", "music", "j2c",
-    "invcrole", "voice-stats", "tickets", "sticky", "invites", "tracking", "noprefix",
+    "voice-stats", "tickets", "sticky", "invites", "tracking", "noprefix",
     "teamlist", "teamupdate", "logging",
     "supportqueue", "todo", "activity-check", "shifts", "ai-chat", "rp-assistant", "case-menu", "nicknames", "discord-control",
 })
@@ -42,7 +42,7 @@ RUNTIME_ALIASES = {
     "counting": "counting", "nitro": "booster", "booster": "booster", "notify": "notify",
     "autoreact": "autoreact", "autoresponder": "autoresponder",
     "custom_command_panels": "custom-commands", "custom_commands": "custom-commands", "anonchat": "anonchat",
-    "music": "music", "j2c": "j2c", "voice": "invcrole", "ticket": "tickets",
+    "music": "music", "j2c": "j2c", "ticket": "tickets",
     "stickymessage": "sticky", "tracking": "tracking",
     "invites": "invites", "noprefix": "noprefix",
     "teamlist": "teamlist", "teamupdate": "teamupdate",

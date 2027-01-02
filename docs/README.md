@@ -31,6 +31,7 @@ Hier findest du jede Anleitung zu CloudTIX. Such dir aus, was du vorhast.
 | [Betrieb](betrieb/README.md) | Ausrollen, prüfen, Fehler eingrenzen |
 | [Website auf Vercel](betrieb/website-vercel.md) | Projekt, Variablen, Discord-Redirects |
 | [Bot auf Infynix](betrieb/bot-infynix.md) | Startdatei, Updates, HTTPS |
+| [Soziale Plattformen](betrieb/soziale-plattformen.md) | Zugänge für YouTube, Twitch und TikTok |
 | [Datenbank](betrieb/datenbank.md) | Enzonic PostgreSQL, Sicherungen, Wiederherstellung |
 | [Musikserver](INFYNIX_LAVALINK_SETUP.md) | Eigener Lavalink auf Infynix |
 | [Template-Bot](betrieb/template-bot.md) | Zweiten Bot für Vorlagen anbinden |

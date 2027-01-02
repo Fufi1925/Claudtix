@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "vanity-and-notifications-rebuilt",
+    label: "Channel Log · Vanity roles and notifications",
+    summary: "Quiet vanity roles, YouTube, Twitch and TikTok in one place. Voice channel roles are gone.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_bell}} Vanity roles and notifications, rebuilt" },
+      { type: "text", text: "{{emoji:mono_role_check}} **Vanity roles stay calm**\nGoing offline no longer removes a role. Restarts and reconnects send no extra logs, and roles your team gave by hand are never touched. The new page shows right away which status counts." },
+      { type: "text", text: "{{emoji:mono_stream}} **More than YouTube**\nFollow up to 10 creators. YouTube covers videos, Shorts, live streams, announcements and premieres. Twitch covers start, end, title changes, videos and clips. TikTok covers videos once the creator agrees. The page shows openly what is not available." },
+      { type: "text", text: "{{emoji:mono_message_edit}} **Your wording**\nSet texts, colours, pictures, buttons, filters and channels per event with a live preview. Messages are sent once, also after a restart. Existing YouTube channels were taken over." },
+      { type: "text", text: "{{emoji:mono_bot_settings}} **Works with connected AIs**\nThe CloudTIX connection can read and change both modules. Changes follow your approval settings." },
+      { type: "text", text: "{{emoji:mono_info}} **Removed: voice channel roles**\nThe module that gave a role while someone sat in a voice channel is gone. Join to Create and all other voice features stay as they are." },
+    ],
+  },
+  {
     id: "design-owner-larger-images",
     label: "Channel Log · Design uploads",
     summary: "The CloudTIX owner can select larger images for the server bot profile.",

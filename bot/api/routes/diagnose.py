@@ -198,12 +198,9 @@ async def _guild_state(key: str, guild) -> dict:
                     out["problems"].append(f"#{channel.name}: Der Bot darf nicht schreiben.")
 
         elif key == "vanity":
-            from api.db_manager import db_manager
             from utils import vanity_store as store
 
-            db = await db_manager.get_connection(store.DB_PATH)
-            await store.ensure_schema(db)
-            setups = await store.list_setups(db, guild.id)
+            setups = await asyncio.to_thread(store.list_rules, guild.id)
             out["configured"] = len(setups)
 
             for setup in setups:

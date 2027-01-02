@@ -249,25 +249,24 @@ def test_no_network_is_honoured():
 
     # The network tests are the reason it exists.
     check("the youtube test honours it",
-          "test_youtube_notify.py" in readers,
+          "test_social_notifications.py" in readers,
           "it is the only suite that talks to the open internet")
 
     # Exercise it rather than grep for it: run the suite with the
     # variable set and confirm something is actually skipped.
     result = subprocess.run(
-        [sys.executable, "tests/test_youtube_notify.py"],
+        [sys.executable, "tests/test_social_notifications.py"],
         cwd=BOT, capture_output=True, text=True,
         env={**os.environ, "NO_NETWORK": "1"},
         timeout=300,
     )
     check("with NO_NETWORK the run still passes",
-          result.returncode == 0, result.stdout[-300:])
+          result.returncode == 0, result.stderr[-300:])
     check("and it skips the network part",
-          "skipped" in result.stdout and "0 failures" in result.stdout,
-          result.stdout[-200:])
+          "skipped=1" in result.stderr and "FAILED" not in result.stderr,
+          result.stderr[-200:])
     check("without hitting youtube",
-          "Against real YouTube" not in result.stdout
-          or "no network" in result.stdout.lower(),
+          "test_the_public_feed" not in result.stderr,
           result.stdout[-300:])
 
 

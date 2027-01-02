@@ -1,16 +1,14 @@
 # ╔══════════════════════════════════════════════════════════════════╗
-# ║   Join to Create, voice roles, custom role commands              ║
+# ║   Join to Create, custom role commands                           ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-The three tabs that deal with voice channels and role commands.
+The two tabs that deal with voice channels and role commands.
 
-They used to live in guilds.py as six loosely related handlers that each
+They used to live in guilds.py as loosely related handlers that each
 opened their own database connection and disagreed with the cogs behind
 them:
 
-  * ``/invcrole`` wrote an ``enabled`` column the cog never read, so the
-    dashboard's on/off switch did nothing at all.
   * ``/customroles`` exposed only the five fixed slots and was blind to
     the ``custom_roles`` table where the actual named commands live.
   * ``/j2c`` never told the cog to re-read its cache except when it
@@ -106,100 +104,6 @@ async def _reload(bot, cog_name: str, guild_id: int) -> None:
             await cog.refresh(guild_id)
         except Exception:
             pass
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Voice roles
-# ══════════════════════════════════════════════════════════════════════
-
-
-@router.get("/{guild_id}/voicerole", summary="Voice roles")
-async def get_voicerole(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await db_manager.get_connection(store.VOICEROLE_DB)
-    settings = await store.voicerole_get(db, guild_id)
-    guild = bot.get_guild(guild_id)
-
-    warnings: list[str] = []
-    if guild is not None:
-        if guild.me is not None and not guild.me.guild_permissions.manage_roles:
-            warnings.append("Dem Bot fehlt das Recht „Rollen verwalten“.")
-        for role_id in settings["roles"]:
-            role = guild.get_role(role_id)
-            if role is None:
-                warnings.append(f"Eine eingetragene Rolle ({role_id}) gibt es nicht mehr.")
-                continue
-            problem = _role_problem(guild, role)
-            if problem:
-                warnings.append(problem)
-        for channel_id in settings["channels"]:
-            if guild.get_channel(channel_id) is None:
-                warnings.append(f"Ein gewählter Kanal ({channel_id}) gibt es nicht mehr.")
-
-    if settings["enabled"] and not settings["roles"]:
-        warnings.append("Die Funktion ist an, aber es ist keine Rolle eingetragen.")
-
-    return {
-        "guild_id": str(guild_id),
-        "enabled": settings["enabled"],
-        "ignore_afk": settings["ignore_afk"],
-        "include_stage": settings["include_stage"],
-        "roles": [str(r) for r in settings["roles"]],
-        "roles_info": [_role_info(guild, r) for r in settings["roles"]],
-        "channels": [str(c) for c in settings["channels"]],
-        "channels_info": [_channel_info(guild, c) for c in settings["channels"]],
-        "has_afk_channel": bool(guild and guild.afk_channel),
-        "warnings": warnings,
-    }
-
-
-@router.patch("/{guild_id}/voicerole", summary="Change the voice roles")
-async def patch_voicerole(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    guild = _guild_or_404(bot, guild_id)
-    db = await db_manager.get_connection(store.VOICEROLE_DB)
-
-    if "roles" in data:
-        for raw in data.get("roles") or []:
-            if not str(raw).isdigit():
-                continue
-            role = guild.get_role(int(raw))
-            if role is None:
-                raise HTTPException(
-                    status_code=404, detail="Eine der Rollen gibt es nicht mehr."
-                )
-            problem = _role_problem(guild, role)
-            if problem:
-                raise HTTPException(status_code=400, detail=problem)
-
-    if data.get("enabled"):
-        roles = data.get("roles", None)
-        if roles is None:
-            current = await store.voicerole_get(db, guild_id)
-            roles = current["roles"]
-        if not roles:
-            raise HTTPException(
-                status_code=400,
-                detail="Wähle zuerst mindestens eine Rolle.",
-            )
-
-    settings = await store.voicerole_save(db, guild_id, data)
-    await _reload(bot, "Invcrole", guild_id)
-
-    await feature_audit.log_action(
-        "voicerole_saved", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id,
-        detail=", ".join(sorted(k for k in data if k != "actor")),
-    )
-    return {
-        "status": "success",
-        "result": "Gespeichert.",
-        "settings": {
-            **settings,
-            "roles": [str(r) for r in settings["roles"]],
-            "channels": [str(c) for c in settings["channels"]],
-        },
-    }
 
 
 # ══════════════════════════════════════════════════════════════════════

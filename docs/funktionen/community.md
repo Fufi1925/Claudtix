@@ -79,6 +79,55 @@ CloudTIX vergleicht bei jedem Beitritt die Einladungen und meldet, wer eingelade
 > [!IMPORTANT]
 > Der Bot braucht **Server verwalten**, sonst zeigt Discord ihm keine Einladungen.
 
+## Vanity-Rollen
+
+Mitglieder mit deinem Einladungslink im Discord-Status bekommen automatisch eine Rolle.
+
+1. **Dashboard → Vanity-Rollen** öffnen und den Link eintragen, zum Beispiel `.gg/dein-server`.
+2. Eine Rolle wählen. Rechts siehst du sofort, welcher Status zählt.
+3. **Regel anlegen.** Wer den Text schon trägt, bekommt die Rolle gleich.
+
+| Situation | Was CloudTIX tut |
+|---|---|
+| Mitglied ist offline oder unsichtbar | Nichts. Discord zeigt dann keinen Status, die Rolle bleibt |
+| Text fehlt | Rolle nach einer Minute entziehen. Die Wartezeit ist einstellbar |
+| Dein Team nimmt die Rolle von Hand weg | Sie bleibt weg, bis der Text einmal fehlte. Auf Wunsch kommt sie zurück |
+| Mitglied hatte die Rolle schon vorher | Sie wird nie entzogen |
+| Neustart oder Verbindungsabbruch | Abgleich ohne Meldung, solange sich nichts geändert hat |
+
+- **Auch ohne Link zählen:** Das Wort allein genügt. Regeln aus der Zeit vor dem Umbau arbeiten weiter so.
+- **Erweiterte Einstellungen:** Wartezeit, Ausnahmen, eigene Protokollnachrichten mit Vorschau und Test. Viele Änderungen auf einmal werden zu einer Protokollzeile.
+- Bis zu 20 Regeln je Server. Der Verlauf reicht 30 Tage zurück.
+- Befehle mit Präfix: `vanity`, `vanity add`, `vanity remove`, `vanity sync`.
+
+> [!IMPORTANT]
+> Der Bot braucht **Rollen verwalten**, und seine Rolle muss über der vergebenen Rolle stehen.
+
+## Benachrichtigungen
+
+CloudTIX meldet neue Videos und Livestreams von YouTube, Twitch und TikTok.
+
+1. **Dashboard → Benachrichtigungen** öffnen und eine Plattform wählen.
+2. Link oder Namen des Kanals eintragen und einen Discord-Kanal wählen.
+3. **Hinzufügen.** Was schon online ist, wird nicht gemeldet.
+
+| Plattform | Ereignisse | Voraussetzung |
+|---|---|---|
+| YouTube | Videos, Shorts | Keine |
+| YouTube | Livestreams, Ankündigungen, Premieren | Zugang zur YouTube-Schnittstelle |
+| Twitch | Stream beginnt und endet, Titel und Kategorie, Videos, Clips | Twitch-Anwendung |
+| TikTok | Videos | TikTok-Anwendung und Zustimmung des Creators |
+| TikTok | Livestreams | Nicht möglich, TikTok bietet keine offizielle Schnittstelle |
+
+Die Zugänge richtet der Betreiber ein, siehe [Soziale Plattformen](../betrieb/soziale-plattformen.md). Fehlt einer, steht das im Dashboard beim Ereignis.
+
+- **TikTok:** Erstelle einen Link und schicke ihn dem Creator. Er gilt einmal und 24 Stunden.
+- **Erweitert:** Texte je Ereignis, Farbe, Bilder, Buttons, Filter, Mindestabstand und eigene Kanäle. Die Vorschau zeigt jede Änderung.
+- **Zuletzt gesendet** nennt auch, warum etwas nicht ankam. Fehlgeschlagene Meldungen lassen sich erneut senden.
+- Ohne Zugang zur YouTube-Schnittstelle kann ein Livestream als Video erscheinen.
+- Bis zu 10 Creator je Server. Der Verlauf reicht 30 Tage zurück.
+- Befehle mit Präfix: `setnotif add`, `setnotif list`, `setnotif remove`.
+
 ## Banner der Nachrichten
 
 Booster und Einladungs-Log bieten dieselbe Auswahl:

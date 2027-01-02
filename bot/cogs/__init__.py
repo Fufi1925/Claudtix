@@ -51,7 +51,6 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'afk': ('.commands.afk', 'afk'),
  'Ignore': ('.commands.ignore', 'Ignore'),
  'Media': ('.commands.Media', 'Media'),
- 'Invcrole': ('.commands.Invc', 'Invcrole'),
  'AnonymousChatService': ('.events.anonchat_service', 'AnonymousChatService'),
  'CustomCommandsService': ('.events.custom_commands_service', 'CustomCommandsService'),
  'Giveaway': ('.commands.giveaway', 'Giveaway'),
@@ -247,7 +246,7 @@ async def setup(bot: universitybot):
         NicknameRules,
         Help, General, Moderation, Automod, Welcomer, Fun, Games, Extra,
         Voice, Owner, Customrole, afk, Embed, Media, Ignore, TicketCog, Logging,
-        Invcrole, Steal, Timer,
+        Steal, Timer,
         Blacklist, Block, Badges, Antinuke, Whitelist, 
         Unwhitelist, Extraowner, Blackjack, Slots, Guild, Errors, Autorole2, Autorole, greet, SelfRoles, AutoResponder,
         Mention, AutoRole, React, AntiMemberUpdate, AntiBan, AntiBotAdd,
@@ -277,7 +276,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(Embed(bot))
   await bot.add_cog(Media(bot))
   await bot.add_cog(Ignore(bot))
-  await bot.add_cog(Invcrole(bot))
   await bot.add_cog(AnonymousChatService(bot))
   await bot.add_cog(CustomCommandsService(bot))
   await bot.add_cog(Giveaway(bot))

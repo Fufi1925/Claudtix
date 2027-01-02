@@ -29,6 +29,9 @@ import aiosqlite
 SCHEMA_VERSION = 1
 PRIVILEGED_TABLES = {'guild_ownership', 'guild_ownership_audit', 'voice_stats_sessions'}
 
+# Access and one-time links of other people never leave the database.
+NEVER_COPIED = {"music_bots", "social_credentials", "social_links"}
+
 USER_DATA_TABLES = {
     "guild_ownership", "guild_ownership_audit",
     "lookup_activity_events",
@@ -36,7 +39,7 @@ USER_DATA_TABLES = {
     "todo_tasks", "todo_send_jobs",
     "honeypot_daily", "honeypot_events",
 
-    "vanity_holders",
+    "vanity_holders", "vanity_events",
     "boost_events", "invite_joins",
 
     "anon_log",
@@ -59,6 +62,8 @@ USER_DATA_TABLES = {
 
 GLOBAL_TABLES = {
     "config_export_files", "config_import_links",
+    # One creator belongs to every server that follows it, their IDs mean nothing elsewhere.
+    "social_subs", "social_deliveries", "social_links",
 
     "rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_cursors", "rp_audit", "rp_erased",
     "support_cases", "support_owned_rooms",
@@ -110,7 +115,6 @@ MODULE_LABELS = {
     "broadcasts": "Admin broadcasts",
     "autorole": "Auto roles",
     "autoreact": "Auto reactions",
-    "vcroles": "Voice roles",
     "roles": "Custom roles",
     "nickname_rules": "Nickname rules",
     "np_roles": "No-prefix roles",
@@ -400,7 +404,7 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
 
                 exported: dict[str, list[dict]] = {}
                 for table in names:
-                    if table == "music_bots":
+                    if table in NEVER_COPIED:
                         continue
 
                     if table in PRIVILEGED_TABLES or (table in USER_DATA_TABLES and not include_user_data):
@@ -549,7 +553,7 @@ async def import_everything(
                     if table in PRIVILEGED_TABLES:
                         skipped.append(f"{db_name}.{table} (ownership, skipped)")
                         continue
-                    if table == "music_bots":
+                    if table in NEVER_COPIED:
                         skipped.append(f"{db_name}.{table} (credentials, skipped)")
                         continue
                     if table not in existing:

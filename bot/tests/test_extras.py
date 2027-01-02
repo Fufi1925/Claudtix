@@ -2,11 +2,8 @@
 """
 Seven features that worked in chat but had no dashboard.
 
-Two real bugs are pinned down here, both invisible on a single server:
+A real bug is pinned down here, invisible on a single server:
 
-  * **notify** declared `type TEXT NOT NULL UNIQUE` with no guild
-    column. Once one server configured "youtube", the insert failed for
-    every other server, and all of them read the same row.
   * **counting** holds its whole state in memory, loaded once at
     startup. Anything the dashboard writes is invisible to the cog and
     gets overwritten on its next save.
@@ -238,13 +235,6 @@ def run():
 
     # Birthdays were removed from the bot entirely, so the date
     # validation and the API that used it are gone with them.
-
-    # ══ Notify ════════════════════════════════════════════════════
-    # Moved to tests/test_youtube_notify.py. The feature was replaced
-    # outright: it used to store a role and channel per "type" and watch
-    # members' Discord streaming status; it now subscribes to a YouTube
-    # channel by name and polls the public feed. Nothing about the old
-    # request shape is left to test here.
 
     # ══ Counting ══════════════════════════════════════════════════
     counting_base = f"{base}/counting"

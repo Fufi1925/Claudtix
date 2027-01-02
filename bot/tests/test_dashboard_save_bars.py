@@ -73,7 +73,6 @@ NO_DRAFT = {
     "sticky",        # add/remove entries
     "customroles",   # add/remove entries plus its own bar in voice-panels
     "j2c",
-    "invcrole",
     "booster",
     "jail",
     "counting",

@@ -2,9 +2,9 @@ import { useSyncExternalStore } from "react";
 import { SYSTEM_REDUCED_MOTION_QUERY as QUERY } from "@/lib/website-motion";
 
 /**
- * Booster and invite log follow the system's reduced motion setting. The owner
- * asked for this on exactly these two pages; every other page keeps the shared
- * rule in website-motion.ts.
+ * Booster, invite log, custom bot, vanity roles and notifications follow the
+ * system's reduced motion setting, as the owner asked for these pages. Every
+ * other page keeps the shared rule in website-motion.ts.
  */
 const subscribe = (notify: () => void) => {
   const media = window.matchMedia(QUERY);

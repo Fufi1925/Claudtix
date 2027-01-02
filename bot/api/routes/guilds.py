@@ -1104,7 +1104,7 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
 
         ("giveaways", "Giveaways", "giveaways.db", "Giveaway", "", "giveaways"),
         ("booster", "Booster", "boost.db", "boost_config", "json_array_length(config, '$.boost.channel') > 0 OR json_array_length(config, '$.boost_roles.roles') > 0", "booster"),
-        ("notify", "Benachrichtigungen", "notify.db", "yt_subs", "", "notify"),
+        ("notify", "Benachrichtigungen", "notify.db", "social_subs", "enabled = 1", "notify"),
         ("autoreact", "Auto-Reaktion", "autoreact.db", "autoreact", "", "autoreact"),
         ("autoresponder", "Autoresponder", "autoresponder.db", "autoresponses", "", "autoresponder"),
         ("customcommands", "Custom Commands", "custom_commands.db", "custom_commands", "", "custom-commands"),
@@ -1114,7 +1114,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
 
         ("j2c", "Join to Create", "j2c_data.db", "guild_setup",
          "join_channel_id IS NOT NULL", "j2c"),
-        ("invcrole", "Sprach-Rollen", "invc.db", "vcrole_roles", "", "invcrole"),
         ("tickets", "Tickets", "ticket.db", "guild_configs", "", "tickets"),
         ("sticky", "Sticky-Nachricht", "stickymessages.db", "sticky_messages", "", "sticky"),
         ("tracking", "Einladungs-Log", "invite.db", "logging", "channel_id IS NOT NULL", "tracking"),

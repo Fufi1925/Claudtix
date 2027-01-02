@@ -254,7 +254,6 @@ def test_schema_stimmt() -> None:
             pass
         for modul, pfad in (("verify_store", "db/verification.db"),
                             ("anonchat_store", "db/anonchat.db"),
-                            ("vanity_store", "db/vanity.db"),
                             ("automod_store", "db/automod.db")):
             try:
                 m = __import__(f"utils.{modul}", fromlist=["x"])
@@ -268,6 +267,9 @@ def test_schema_stimmt() -> None:
             anleger.append(("db/jail.db", extras_store.jail_ensure))
         except Exception:  # noqa: BLE001
             pass
+
+        from utils import vanity_store
+        await asyncio.to_thread(vanity_store.list_rules, 0)  # legt sein Schema selbst an
 
         for pfad, fn in anleger:
             async with aiosqlite.connect(pfad) as db:

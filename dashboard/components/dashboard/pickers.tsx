@@ -378,8 +378,7 @@ export function RolePicker(
 /**
  * Multi select for roles or channels.
  *
- * Was roles-only; the voice-role tab needs the same widget for the
- * channel list, and a second near-identical copy would mean fixing
+ * One widget for both, a second near-identical copy would mean fixing
  * every future bug twice.
  */
 function MultiPicker({

@@ -1380,8 +1380,7 @@ async function authorize(
   }
 
   if (scope === "voice") {
-    // Shape: /voice/<guildId>/...  (join to create, voice roles,
-    // custom role commands)
+    // Shape: /voice/<guildId>/...  (join to create, custom role commands)
     const guildId = rest[0];
     if (!guildId) return { ok: false, response: deny(400, "guild_id missing.") };
 

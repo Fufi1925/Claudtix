@@ -741,7 +741,7 @@ export const api = {
       body: "{}",
     }),
 
-  // Booster, sticky, jail, counting, notify
+  // Booster, sticky, jail and counting
   // Seven features that worked in chat but had no dashboard. Every write
   // tells the owning cog to reload -- several keep state in memory.
   getBooster: (g: string) => request<any>(`/extras/${g}/booster`),
@@ -878,28 +878,21 @@ export const api = {
       body: JSON.stringify({ what }),
     }),
 
-  /**
-   * YouTube subscriptions: a channel name, where to post, who to ping.
-   *
-   * Replaces the pair that stored a role and channel per "type" and
-   * watched members' Discord streaming status instead of YouTube.
-   */
+  /** Social notifications. A bot before version 2 only knows YouTube channels. */
   getNotify: (g: string) => request<any>(`/extras/${g}/notify`),
   addNotify: (g: string, data: any) =>
-    request<any>(`/extras/${g}/notify`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-  updateNotify: (g: string, channelId: string, data: any) =>
-    request<any>(`/extras/${g}/notify/${channelId}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  testNotify: (g: string, channelId: string) =>
-    request<any>(`/extras/${g}/notify/${channelId}/test`, { method: "POST" }),
-  removeNotify: (g: string, channelId: string) =>
-    request<any>(`/extras/${g}/notify/${channelId}`, { method: "DELETE" }),
-
+    request<any>(`/extras/${g}/notify`, { method: "POST", body: JSON.stringify(data) }),
+  updateNotify: (g: string, id: string, data: any) =>
+    request<any>(`/extras/${g}/notify/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  testNotify: (g: string, id: string, data: any) =>
+    request<any>(`/extras/${g}/notify/${id}/test`, { method: "POST", body: JSON.stringify(data) }),
+  removeNotify: (g: string, id: string) =>
+    request<any>(`/extras/${g}/notify/${id}`, { method: "DELETE" }),
+  retryNotify: (g: string, delivery: string) =>
+    request<any>(`/extras/${g}/notify/retry/${delivery}`, { method: "POST", body: "{}" }),
+  /** One-time link a TikTok creator signs in with. */
+  linkNotify: (g: string, channelId: string) =>
+    request<any>(`/extras/${g}/notify/link`, { method: "POST", body: JSON.stringify({ channel_id: channelId }) }),
 
   // Anti-nuke alerts
   getNukeAlerts: (guildId: string) => request<any>(`/nukealert/${guildId}`),
@@ -1070,34 +1063,22 @@ export const api = {
     }),
 
   // Vanity roles
-  // Moved off /guilds to their own router. The old routes stored the
-  // trigger exactly as typed, so `.gg/MeinServer` and `discord.gg/meinserver` were
-  // two separate setups that both looked correct in the dashboard.
   getVanityRoles: (guildId: string) => request<any>(`/vanity/${guildId}`),
+  /** Creates a rule, or changes the one named in `previous`. */
   saveVanityRole: (guildId: string, data: any) =>
-    request<any>(`/vanity/${guildId}`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-  deleteVanityRole: (guildId: string, vanity: string) =>
-    request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}`, {
-      method: "DELETE",
-    }),
-  /** Who currently holds the role because of this trigger. */
+    request<any>(`/vanity/${guildId}`, { method: "POST", body: JSON.stringify(data) }),
+  deleteVanityRole: (guildId: string, vanity: string, takeBack = false) =>
+    request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}${takeBack ? "?take_back=true" : ""}`, { method: "DELETE" }),
   getVanityHolders: (guildId: string, vanity: string) =>
     request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}/holders`),
-  /** Walk every member once; presence events only fire on a change. */
   syncVanityRole: (guildId: string, vanity: string) =>
-    request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}/sync`, {
-      method: "POST",
-      body: "{}",
-    }),
-  /** Try a status against the trigger without touching anybody. */
-  testVanityRole: (guildId: string, vanity: string, status: string) =>
-    request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}/test`, {
-      method: "POST",
-      body: JSON.stringify({ status }),
-    }),
+    request<any>(`/vanity/${guildId}/${encodeURIComponent(vanity)}/sync`, { method: "POST", body: "{}" }),
+  saveVanitySettings: (guildId: string, data: any) =>
+    request<any>(`/vanity/${guildId}/settings`, { method: "PATCH", body: JSON.stringify(data) }),
+  resetVanitySettings: (guildId: string, scope: "granted" | "removed" | "all") =>
+    request<any>(`/vanity/${guildId}/reset`, { method: "POST", body: JSON.stringify({ scope }) }),
+  testVanityLog: (guildId: string, data: any) =>
+    request<any>(`/vanity/${guildId}/test-log`, { method: "POST", body: JSON.stringify(data) }),
 
   // Admin broadcasts (owner only; lives under /admin)
   getBroadcasts: () => request<any>("/admin/broadcast"),
@@ -1139,7 +1120,7 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  // Join to create, voice roles and custom role commands moved to
+  // Join to create and custom role commands moved to
   // /voice: the old /guilds handlers wrote fields the cogs never read.
   getJ2C: (guildId: string) => request<any>(`/voice/${guildId}/j2c`),
   updateJ2C: (guildId: string, data: any) =>
@@ -1176,12 +1157,6 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  getVoiceRole: (guildId: string) => request<any>(`/voice/${guildId}/voicerole`),
-  updateVoiceRole: (guildId: string, data: any) =>
-    request<any>(`/voice/${guildId}/voicerole`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
 
   getRR: (guildId: string) => request<any>(`/guilds/${guildId}/reactionroles`),
   updateRR: (guildId: string, data: any) =>

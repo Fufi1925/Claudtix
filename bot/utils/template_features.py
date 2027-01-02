@@ -59,11 +59,10 @@ async def ensure_storage(key, guild_id):
         }[key]
         async with aiosqlite.connect(template_scan.FEATURE_TABLES[key][1]) as db:
             await ensure(db)
-    elif key in {"invcrole", "customroles", "j2c"}:
+    elif key in {"customroles", "j2c"}:
         from utils import voice_store, template_scan
 
         ensure = {
-            "invcrole": voice_store.voicerole_ensure,
             "customroles": voice_store.customrole_ensure,
             "j2c": voice_store.j2c_ensure,
         }[key]

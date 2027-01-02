@@ -1,329 +1,193 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║   Vanity roles                                                   ║
-# ╚══════════════════════════════════════════════════════════════════╝
-
-"""
-A role for members who put the server's invite in their Discord status.
-
-The previous version did something else entirely despite the name: every
-fifteen seconds it asked Discord whether the *invite* still existed, and
-when it did, gave the role to **every member of the guild** — then took
-it off everyone again if the request ever failed. A blip in the network
-was enough to strip the role from the whole server.
-
-What changed:
-
-  * Matching runs on `on_presence_update`, so there is no polling, no
-    unauthenticated HTTP call every fifteen seconds, and no new
-    `aiohttp.ClientSession` per check.
-  * The role goes to the member whose status contains the trigger, not
-    to everybody.
-  * Who received a role is recorded, so the bot only ever removes roles
-    it handed out itself and leaves manual assignments alone.
-  * A missing log channel or a role above the bot no longer aborts the
-    run for every other guild.
-"""
-
+"""Vanity roles: connects Discord events and commands to utils/vanity_service.py."""
 from __future__ import annotations
 
 import asyncio
 import logging
 
-import aiosqlite
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
-from utils import db_open
-from utils import vanity_store as store
+from utils import bot_duties, boost_service, community_cards as cards, guild_locale, guild_modules, vanity_service as service, vanity_store as store
 from utils.panels import ACCENT, Panel, StatusCard
 from utils.Tools import blacklist_check, ignore_check
 
-logger = logging.getLogger(__name__)
+log = logging.getLogger(__name__)
+NO_MENTIONS = discord.AllowedMentions.none()
 
 
 class VanityRoles(commands.Cog):
-    """Give a role to members advertising the server in their status."""
+    """Give a role to members who carry a text in their Discord status."""
 
     def __init__(self, bot):
         self.bot = bot
-        self.connection: aiosqlite.Connection | None = None
-        # guild_id -> [setup, ...]. on_presence_update fires for every
-        # member of every guild; hitting the database each time would be
-        # the busiest query in the bot by a wide margin.
-        self._cache: dict[int, list[dict]] = {}
-        self._ready = asyncio.Event()
+        self.engine = service.Engine(bot)
+        self.worker: asyncio.Task | None = None
+        self.comparing: dict[int, asyncio.Task] = {}
+        self.elsewhere: set[int] = set()
 
     async def cog_load(self) -> None:
-        # db_open creates the folder first: aiosqlite raises
-        # "unable to open database file" when db/ does not exist,
-        # which is the case on a fresh container.
-        self.connection = await db_open.connect(store.DB_PATH)
-        await store.ensure_schema(self.connection)
-        self._cache = await store.all_setups(self.connection)
-        self._ready.set()
+        await self.engine.load()
+        self.worker = asyncio.create_task(self.engine.run(), name="vanity-roles")
+        self.watch.start()
+        self.tidy.start()
+        guild_modules.on_change("vanityroles", self._switched)
 
     async def cog_unload(self) -> None:
-        if self.connection is not None:
-            await self.connection.close()
+        guild_modules.off_change("vanityroles", self._switched)
+        self.watch.cancel()
+        self.tidy.cancel()
+        for task in (self.worker, *self.comparing.values()):
+            if task:
+                task.cancel()
 
-    async def refresh(self, guild_id: int | None = None) -> None:
-        """Reload the cache after a change from chat or the dashboard."""
-        if self.connection is None:
-            return
-        self._cache = await store.all_setups(self.connection)
+    # ── background work ─────────────────────────────────────────────
 
-    # ── the actual matching ─────────────────────────────────────────
+    def compare_soon(self, guild_id: int, delay: float = 0) -> None:
+        """One comparison per server at a time. A new request replaces a waiting one."""
+        old = self.comparing.get(guild_id)
+        if old and not old.done():
+            old.cancel()
+
+        async def compare():
+            await asyncio.sleep(delay)
+            await self.bot.wait_until_ready()
+            guild = self.bot.get_guild(guild_id)
+            if guild and bot_duties.responsible(guild_id, self.bot.user.id):
+                await self.engine.reconcile(guild)
+
+        def done(task):
+            if self.comparing.get(guild_id) is task:
+                del self.comparing[guild_id]
+            if not task.cancelled() and task.exception():
+                log.warning("Vanity comparison failed in server %s (%s)", guild_id, type(task.exception()).__name__)
+
+        task = self.comparing[guild_id] = asyncio.create_task(compare(), name=f"vanity-compare-{guild_id}")
+        task.add_done_callback(done)
+
+    def _switched(self, guild_id: int, enabled: bool) -> None:
+        if enabled and guild_id in self.engine.guilds:
+            self.compare_soon(guild_id)
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        """After a start or a lost session. Only real differences lead to a change."""
+        for number, guild_id in enumerate(list(self.engine.guilds)):
+            self.compare_soon(guild_id, service.READY_DELAY + number * 0.5)
+
+    @tasks.loop(seconds=30)
+    async def watch(self) -> None:
+        """A server that comes back from its own bot has newer data than the memory here."""
+        away = {guild.id for guild in self.bot.guilds if not bot_duties.responsible(guild.id, self.bot.user.id)}
+        for guild_id in self.elsewhere - away:
+            await self.engine.reload(guild_id)
+            self.compare_soon(guild_id, 5)
+        self.elsewhere = away
+
+    @watch.before_loop
+    async def _ready(self) -> None:
+        await self.bot.wait_until_ready()
+
+    @tasks.loop(hours=24)
+    async def tidy(self) -> None:
+        try:
+            await asyncio.to_thread(store.purge)
+        except Exception as error:
+            log.warning("Vanity history clean-up will retry (%s)", type(error).__name__)
+
+    # ── Discord events ──────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_presence_update(self, before, after) -> None:
-        if after.bot or after.guild is None:
-            return
-
-        setups = self._cache.get(after.guild.id)
-        if not setups:
-            return
-
-        # Presence events fire for far more than status changes; skip the
-        # ones where the text did not move.
-        old_text = store.status_text(before)
-        new_text = store.status_text(after)
-        if old_text == new_text:
-            return
-
-        for setup in setups:
-            try:
-                await self._apply(after, setup, new_text)
-            except Exception as exc:
-                logger.error(f"Vanity: {setup['vanity']} in {after.guild.id}: {exc}")
+        self.engine.presence(before, after)
 
     @commands.Cog.listener()
     async def on_member_join(self, member) -> None:
-        """Somebody may join with the trigger already in their status."""
-        if member.bot:
-            return
-        setups = self._cache.get(member.guild.id)
-        if not setups:
-            return
-        text = store.status_text(member)
-        for setup in setups:
-            try:
-                await self._apply(member, setup, text)
-            except Exception:
-                pass
+        self.engine.joined(member)
 
-    async def _apply(self, member, setup: dict, text: str) -> None:
-        """Grant or take back one role for one member."""
-        guild = member.guild
-        role = guild.get_role(setup["role_id"])
-        if role is None:
-            return
+    @commands.Cog.listener()
+    async def on_raw_member_remove(self, payload) -> None:
+        await self.engine.left(payload.guild_id, payload.user.id)
 
-        wanted = store.matches(setup["vanity"], text)
-        held = await store.is_holder(
-            self.connection, guild.id, setup["vanity"], member.id
-        )
-
-        if wanted and not held:
-            if not self._can_manage(guild, role):
-                return
-            try:
-                await member.add_roles(role, reason="Vanity im Status")
-            except discord.Forbidden:
-                return
-            await store.add_holder(self.connection, guild.id, setup["vanity"], member.id)
-            await store.bump(self.connection, guild.id, setup["vanity"], granted=1)
-            await self._log(guild, setup, member, role, granted=True)
-
-        elif not wanted and held:
-            # Only ever remove what we handed out; the holder table is
-            # what keeps a manually given role safe.
-            if self._can_manage(guild, role) and role in member.roles:
-                try:
-                    await member.remove_roles(role, reason="Vanity nicht mehr im Status")
-                except discord.Forbidden:
-                    pass
-            await store.remove_holder(
-                self.connection, guild.id, setup["vanity"], member.id
-            )
-            await store.bump(self.connection, guild.id, setup["vanity"], removed=1)
-            await self._log(guild, setup, member, role, granted=False)
-
-    @staticmethod
-    def _can_manage(guild, role) -> bool:
-        me = guild.me
-        if me is None or not me.guild_permissions.manage_roles:
-            return False
-        # A managed role belongs to an integration and cannot be assigned;
-        # one above the bot's own top role raises Forbidden every time.
-        return not role.managed and role < me.top_role
-
-    async def _log(self, guild, setup, member, role, *, granted: bool) -> None:
-        channel_id = setup.get("log_channel_id")
-        if not channel_id:
-            return
-        channel = guild.get_channel(int(channel_id))
-        if channel is None or not hasattr(channel, "send"):
-            return
-        try:
-            await channel.send(view=StatusCard(
-                "Vanity-Rolle vergeben" if granted else "Vanity-Rolle entfernt",
-                f"{member.mention} — {role.mention}\n"
-                f"Auslöser: `{setup['vanity']}`",
-                tone="success" if granted else "info",
-            ), allowed_mentions=discord.AllowedMentions.none())
-        except Exception:
-            # A missing permission here used to abort the whole run.
-            pass
+    @commands.Cog.listener()
+    async def on_member_update(self, before, after) -> None:
+        await self.engine.roles_changed(before, after)
 
     # ── commands ────────────────────────────────────────────────────
 
-    @commands.group(name="vanity", aliases=["vanityroles"],
-                    invoke_without_command=True,
-                    description="Rolle für Werbung im Status.")
+    @staticmethod
+    def _tr(ctx, de: str, en: str) -> str:
+        return en if guild_locale.language(ctx.guild.id) == "en" else de
+
+    async def _say(self, ctx, title: tuple[str, str], text: tuple[str, str], tone: str = "info"):
+        return await ctx.send(view=StatusCard(self._tr(ctx, *title), self._tr(ctx, *text), tone=tone), allowed_mentions=NO_MENTIONS)
+
+    @commands.group(name="vanity", aliases=["vanityroles"], invoke_without_command=True, description="Rolle für einen Text im Discord-Status.")
+    @commands.guild_only()
     @blacklist_check()
     @ignore_check()
     async def vanity(self, ctx):
-        setups = await store.list_setups(self.connection, ctx.guild.id)
-        counts = await store.holder_counts(self.connection, ctx.guild.id)
-
-        if not setups:
-            return await ctx.send(view=Panel(
-                "Vanity-Rollen",
-                "Mitglieder, die den Server in ihrem Discord-Status erwähnen, "
-                "bekommen automatisch eine Rolle.",
-                f"`{ctx.prefix}vanity add <.gg/dein-server> <@rolle> [#log]`\n"
-                f"`{ctx.prefix}vanity remove <auslöser>`\n"
-                f"`{ctx.prefix}vanity sync` — jetzt alle prüfen\n\n"
-                "Geht auch komplett im Dashboard.",
-                accent=ACCENT["brand"],
-            ))
-
+        rules, counts = await asyncio.gather(asyncio.to_thread(store.list_rules, ctx.guild.id), asyncio.to_thread(store.holder_counts, ctx.guild.id))
+        tr = lambda de, en: self._tr(ctx, de, en)
+        if not rules:
+            return await ctx.send(view=Panel(tr("Vanity-Rollen", "Vanity roles"), tr(
+                "Mitglieder mit deinem Einladungslink im Discord-Status bekommen automatisch eine Rolle.",
+                "Members with your invite link in their Discord status automatically receive a role."),
+                f"`{ctx.prefix}vanity add .gg/server @role`\n" + tr(
+                    "Im Dashboard geht es noch schneller.", "The dashboard is even quicker."), accent=ACCENT["brand"]), allowed_mentions=NO_MENTIONS)
         lines = []
-        for setup in setups:
-            role = ctx.guild.get_role(setup["role_id"])
-            lines.append(
-                f"`.gg/{setup['vanity']}` → "
-                + (role.mention if role else "*Rolle gelöscht*")
-                + f" — **{counts.get(setup['vanity'], 0)}** Mitglieder"
-                + ("" if setup["enabled"] else "  *(aus)*")
-            )
+        for rule in rules:
+            role, count = ctx.guild.get_role(rule["role_id"]), counts.get(rule["vanity"], 0)
+            people = tr("1 Mitglied", "1 member") if count == 1 else tr(f"{count} Mitglieder", f"{count} members")
+            lines.append(f"`{service.shown(rule)}` → {role.mention if role else tr('gelöschte Rolle', 'deleted role')} · {people}"
+                         + ("" if rule["enabled"] else " · " + tr("aus", "off")))
+        await ctx.send(view=Panel(tr("Vanity-Rollen", "Vanity roles"), "\n".join(lines), accent=ACCENT["brand"]), allowed_mentions=NO_MENTIONS)
 
-        await ctx.send(view=Panel(
-            "Vanity-Rollen", "\n".join(lines),
-            f"`{ctx.prefix}vanity sync` prüft alle Mitglieder auf einmal.",
-            accent=ACCENT["brand"],
-        ))
+    @vanity.command(name="add", aliases=["setup"], description="Regel anlegen.")
+    @commands.guild_only()
+    @commands.has_permissions(manage_guild=True, manage_roles=True)
+    @blacklist_check()
+    @ignore_check()
+    async def vanity_add(self, ctx, trigger: str, role: discord.Role, log_channel: discord.TextChannel = None):
+        problem = service.role_problem(ctx.guild, role) or boost_service.grant_problem(ctx.guild, ctx.author, role)
+        if problem:
+            return await self._say(ctx, ("Rolle nicht vergebbar", "Role cannot be given"), service.PROBLEMS[problem], "error")
+        try:
+            rule, _ = await asyncio.to_thread(store.save_rule, ctx.guild.id, trigger,
+                                              {"role_id": role.id, "enabled": True, **({"log_channel_id": log_channel.id} if log_channel else {})})
+        except store.VanityError as error:
+            return await self._say(ctx, ("Nicht gespeichert", "Not saved"), (error.de, error.en), "error")
+        await service.changed(self.bot, ctx.guild, check_members=True)
+        text = service.shown(rule)
+        await self._say(ctx, ("Regel gespeichert", "Rule saved"), (
+            f"Wer **{text}** im Status trägt, bekommt {role.mention}. Mitglieder, die den Text schon tragen, bekommen sie jetzt.",
+            f"Anyone with **{text}** in their status receives {role.mention}. Members who already have it receive the role now."), "success")
 
-    @vanity.command(name="add", aliases=["setup"], description="Auslöser anlegen.")
+    @vanity.command(name="remove", aliases=["delete"], description="Regel entfernen.")
+    @commands.guild_only()
     @commands.has_permissions(manage_guild=True)
-    async def vanity_add(
-        self, ctx, trigger: str, role: discord.Role,
-        log_channel: discord.TextChannel = None,
-    ):
-        code = store.normalise_trigger(trigger)
-        if not code:
-            return await ctx.send(view=StatusCard(
-                "Kein Auslöser",
-                "Gib etwas an wie `.gg/dein-server` oder den Einladungscode.",
-                tone="error",
-            ))
+    @blacklist_check()
+    @ignore_check()
+    async def vanity_remove(self, ctx, *, trigger: str):
+        if not await asyncio.to_thread(store.end_rule, ctx.guild.id, trigger, take_back=False):
+            return await self._say(ctx, ("Nicht gefunden", "Not found"), ("Für diesen Text gibt es keine Regel.", "There is no rule for this text."), "warning")
+        await service.changed(self.bot, ctx.guild)
+        await self._say(ctx, ("Regel entfernt", "Rule removed"), ("Vergebene Rollen behalten die Mitglieder.", "Members keep roles they already received."), "success")
 
-        if not self._can_manage(ctx.guild, role):
-            return await ctx.send(view=StatusCard(
-                "Rolle nicht vergebbar",
-                f"{role.mention} steht über meiner eigenen Rolle oder wird von "
-                "einer Integration verwaltet. Schieb meine Rolle darüber.",
-                tone="error",
-            ))
-
-        await store.save_setup(
-            self.connection, ctx.guild.id, code, role.id,
-            log_channel_id=log_channel.id if log_channel else None,
-        )
-        await self.refresh(ctx.guild.id)
-
-        await ctx.send(view=Panel(
-            "Vanity-Rolle eingerichtet",
-            f"Wer **`.gg/{code}`** in seinen Discord-Status schreibt, bekommt "
-            f"{role.mention}.",
-            f"Protokoll: {log_channel.mention if log_channel else '—'}\n\n"
-            f"`{ctx.prefix}vanity sync` trägt die Rolle bei allen nach, die sie "
-            "schon jetzt verdient hätten.",
-            accent=ACCENT["success"],
-        ))
-
-    @vanity.command(name="remove", aliases=["delete"], description="Auslöser entfernen.")
-    @commands.has_permissions(manage_guild=True)
-    async def vanity_remove(self, ctx, trigger: str):
-        if await store.delete_setup(self.connection, ctx.guild.id, trigger):
-            await self.refresh(ctx.guild.id)
-            await ctx.send(view=StatusCard(
-                "Entfernt",
-                f"`{store.normalise_trigger(trigger)}` wird nicht mehr beachtet. "
-                "Bereits vergebene Rollen bleiben.",
-                tone="success",
-            ))
-        else:
-            await ctx.send(view=StatusCard(
-                "Nichts gefunden", "Diesen Auslöser gibt es nicht.", tone="warning"
-            ))
-
-    @vanity.command(name="sync", description="Alle Mitglieder jetzt prüfen.")
+    @vanity.command(name="sync", description="Alle sichtbaren Mitglieder jetzt prüfen.")
+    @commands.guild_only()
     @commands.has_permissions(manage_guild=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
+    @blacklist_check()
+    @ignore_check()
     async def vanity_sync(self, ctx):
-        """
-        Walk every member once.
-
-        Needed after adding a setup, because presence events only fire on
-        a *change* — somebody who already had the trigger in their status
-        would otherwise wait until they next edited it.
-        """
-        setups = self._cache.get(ctx.guild.id) or []
-        if not setups:
-            return await ctx.send(view=StatusCard(
-                "Nichts eingerichtet",
-                f"Lege zuerst einen Auslöser an: `{ctx.prefix}vanity add`",
-                tone="warning",
-            ))
-
-        notice = await ctx.send(view=StatusCard(
-            "Wird geprüft", "Das kann bei großen Servern einen Moment dauern.",
-            tone="info",
-        ))
-
-        changed = 0
-        for index, member in enumerate(ctx.guild.members):
-            if member.bot:
-                continue
-            text = store.status_text(member)
-            for setup in setups:
-                before = await store.is_holder(
-                    self.connection, ctx.guild.id, setup["vanity"], member.id
-                )
-                try:
-                    await self._apply(member, setup, text)
-                except Exception:
-                    continue
-                after = await store.is_holder(
-                    self.connection, ctx.guild.id, setup["vanity"], member.id
-                )
-                if before != after:
-                    changed += 1
-
-            # Role edits are rate limited per guild; a short pause every
-            # so often keeps a large server from stalling the bot.
-            if index % 25 == 24:
-                await asyncio.sleep(1)
-
-        try:
-            await notice.edit(view=StatusCard(
-                "Fertig", f"**{changed}** Änderungen vorgenommen.", tone="success"
-            ))
-        except Exception:
-            await ctx.send(view=StatusCard(
-                "Fertig", f"**{changed}** Änderungen vorgenommen.", tone="success"
-            ))
+        if not self.engine.guilds.get(ctx.guild.id):
+            return await self._say(ctx, ("Noch keine Regel", "No rule yet"), (
+                f"Lege zuerst eine an: `{ctx.prefix}vanity add`", f"Create one first: `{ctx.prefix}vanity add`"), "warning")
+        async with ctx.typing():
+            result = await self.engine.reconcile(ctx.guild, patient=False)
+        await self._say(ctx, ("Abgleich fertig", "Check finished"), (
+            f"Vergeben: {result['granted']}. Entfernt: {result['removed']}. Mitglieder, die offline sind, bleiben unverändert.",
+            f"Given: {result['granted']}. Removed: {result['removed']}. Members who are offline stay unchanged."), "success")
 
 
 async def setup(bot):

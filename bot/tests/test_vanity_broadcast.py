@@ -46,6 +46,12 @@ class FakeRole:
         self.color = type("C", (), {"value": 0x5865F2})()
         self.mention = f"<@&{rid}>"
 
+        import discord
+        self.permissions = discord.Permissions.none()
+
+    def is_default(self):
+        return False
+
     def __lt__(self, other):
         return self.position < other.position
 
@@ -114,6 +120,7 @@ class FakeChannel:
 
 class FakeGuild:
     def __init__(self, gid=GUILD, name="Test", writable=True):
+        self.member_count = 3
         self.id, self.name = gid, name
         self.system_channel = FakeChannel(int(CHANNEL), "allgemein", writable)
         self.text_channels = [self.system_channel]
@@ -286,43 +293,18 @@ def run():
     check("the tester says no to a near miss",
           r.json()["matches"] is False, r.text[:120])
 
-    # ══════════════════════════════════════════════════════════════
-    #  Vanity: syncing real members
-    # ══════════════════════════════════════════════════════════════
-
-    advertiser = main_guild.add_member(FakeMember(10, "Alice", "komm auf .gg/meinserver"))
-    bystander = main_guild.add_member(FakeMember(11, "Bob", "nichts"))
-    manual = main_guild.add_member(FakeMember(12, "Carol", "nichts"))
-    # Carol was given the role by hand; the bot must never take it away.
-    manual.roles.append(main_guild.get_role(ROLE_OK))
-
-    r = client.post(f"{base}/meinserver/sync", json={})
-    check("a sync runs", r.status_code == 200, r.text[:140])
-    body = r.json()
-    check("only the advertiser gets the role", body["granted"] == 1, str(body))
-
-    role = main_guild.get_role(ROLE_OK)
-    check("the advertiser has the role", role in advertiser.roles)
-    check("somebody without the trigger does not", role not in bystander.roles)
-    check("a role given by hand is left alone", role in manual.roles,
-          "the bot removed a role it never granted")
-
-    # Taking the trigger back out.
-    advertiser.activities = [FakeActivity(state="nichts mehr")]
-    r = client.post(f"{base}/meinserver/sync", json={})
-    check("removing the trigger takes the role back",
-          role not in advertiser.roles, str(r.json()))
-    check("the manual holder still keeps it", role in manual.roles)
-
-    holders = client.get(f"{base}/meinserver/holders").json()
-    check("the holder list is empty again", holders["count"] == 0, str(holders))
-
-    # Counters survive.
-    listing = client.get(base).json()
-    check("granting is counted", listing["setups"][0]["granted_total"] >= 1,
-          str(listing["setups"][0]))
-    check("removing is counted", listing["setups"][0]["removed_total"] >= 1,
-          str(listing["setups"][0]))
+    r = client.patch(f"{base}/settings", json={"remove_after": 10, "granted": {"message": "Hallo {user.name}"}, "restore": True})
+    check("advanced settings are saved and read back", r.status_code == 200
+          and r.json()["config"]["settings"]["remove_after"] == 10
+          and r.json()["config"]["cards"]["granted"]["message"] == "Hallo {user.name}", r.text[:200])
+    r = client.patch(f"{base}/settings", json={"remove_after": 99999})
+    check("an impossible wait is refused", r.status_code == 400, r.text[:120])
+    r = client.post(f"{base}/reset", json={"scope": "all"})
+    check("a reset restores defaults and keeps the rules", r.json()["config"]["settings"]["remove_after"] == 1
+          and len(r.json()["config"]["setups"]) == 1, r.text[:200])
+    r = client.post(base, json={"vanity": ".gg/umbenannt", "previous": "meinserver"})
+    check("a rule can be renamed", [x["vanity"] for x in r.json()["config"]["setups"]] == ["umbenannt"], r.text[:200])
+    client.post(base, json={"vanity": ".gg/meinserver", "previous": "umbenannt"})
 
     r = client.delete(f"{base}/meinserver")
     check("a setup can be deleted", r.status_code == 200, r.text[:120])

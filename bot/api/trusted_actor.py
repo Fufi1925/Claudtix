@@ -25,7 +25,8 @@ def _owned(actor):
 
 def service_allowed(path, method):
     return method == 'POST' and (re.fullmatch(r'/api/v1/bot/account/[1-9][0-9]{0,19}/session', path) is not None
-        or path in {'/api/v1/access/logins', '/api/v1/owner-louckup/oauth-snapshot', '/api/v1/admin/oauth-error', '/api/v1/firewall/check', '/api/v1/verify/oauth/complete', '/api/v1/verify/oauth/security/view', '/api/v1/verify/oauth/security/solve'})
+        or path in {'/api/v1/access/logins', '/api/v1/owner-louckup/oauth-snapshot', '/api/v1/admin/oauth-error', '/api/v1/firewall/check', '/api/v1/verify/oauth/complete', '/api/v1/verify/oauth/security/view', '/api/v1/verify/oauth/security/solve',
+            '/api/v1/social/push/youtube', '/api/v1/social/push/twitch', '/api/v1/social/connected'})
 
 
 def sensitive(request):

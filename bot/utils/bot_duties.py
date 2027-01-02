@@ -33,7 +33,7 @@ API_SERVER = frozenset((
 API_MAIN = {"music": MUSIC, "personal-voice": MUSIC}
 # Accounts, billing, support and fleet administration. Never custom bot work.
 API_CENTRAL = frozenset((
-    "admin", "premium", "support", "support-operations", "servers", "custom-bot", "partnerships",
+    "admin", "premium", "support", "support-operations", "servers", "custom-bot", "partnerships", "social",
 ))
 
 _duty: ContextVar[str] = ContextVar("cloudtix_bot_duty", default=REGULAR)

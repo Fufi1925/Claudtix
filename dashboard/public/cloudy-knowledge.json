@@ -322,8 +322,8 @@
     "title": ["Vanity-Rollen", "Vanity Roles"],
     "path": "/dashboard/guild/{guildId}/vanityroles",
     "text": [
-      "Hier richtest du Vanity-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Vanity Roles for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Mitglieder mit deinem Einladungslink im Discord-Status bekommen eine Rolle. Trage den Link ein und wähle die Rolle, rechts siehst du, welcher Status zählt. Wer offline ist, behält seine Rolle. Wartezeit, Ausnahmen und eigene Protokollnachrichten stehen unter „Erweiterte Einstellungen“.",
+      "Members with your invite link in their Discord status receive a role. Enter the link and choose the role, the right side shows which status counts. Members who are offline keep their role. Waiting time, exceptions and your own log messages are under “Advanced settings”."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/vanityroles/page.tsx"
   },
@@ -373,8 +373,8 @@
     "title": ["Benachrichtigungen", "Notifications"],
     "path": "/dashboard/guild/{guildId}/notify",
     "text": [
-      "Hier richtest du Benachrichtigungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Notifications for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "CloudTIX meldet neue Videos und Livestreams von YouTube, Twitch und TikTok. Wähle eine Plattform, trage den Link des Kanals ein und wähle einen Discord-Kanal. Ein Klick auf den Creator öffnet Ereignisse, Texte, Buttons und Filter. TikTok-Creator stimmen über einen Link selbst zu.",
+      "CloudTIX announces new videos and live streams from YouTube, Twitch and TikTok. Choose a platform, enter the channel link and choose a Discord channel. Clicking a creator opens events, texts, buttons and filters. TikTok creators agree themselves through a link."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/notify/page.tsx"
   },
@@ -438,16 +438,6 @@
       "Configure Join to Create for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/j2c/page.tsx"
-  },
-  {
-    "id": "invcrole",
-    "title": ["Sprach-Rolle", "Voice Role"],
-    "path": "/dashboard/guild/{guildId}/invcrole",
-    "text": [
-      "Hier richtest du Sprach-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Voice Role for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
-    ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/invcrole/page.tsx"
   },
   {
     "id": "compose",

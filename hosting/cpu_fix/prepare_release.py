@@ -534,7 +534,8 @@ FILES += ['bot/utils/app_bio.py']
 BASES += ['677344871ba2ce4379da7dc80860a602b879ea4e']
 
 # Entfernte Module: Der Starter sichert und loescht nur die hier bekannten Staende.
-REMOVED = ['bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py']
+REMOVED = ['bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
+           'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py']
 
 # Jail neu: eigener Speicher, eigene Regeln, Dashboard-Aktionen.
 FILES += ['bot/utils/jail_store.py', 'bot/utils/jail_service.py', 'bot/cogs/commands/jail.py',
@@ -563,10 +564,39 @@ FILES += ['bot/utils/bot_duties.py', 'bot/utils/bot_bridge.py', 'bot/utils/custo
 BASES += ['bb883ee996a8221f3985941c607e20d6dc3dba1a']
 BASES += ['8e7261eefd7e7c14f5c43cc6c5eaa2867f2164f3']
 
+# Vanity-Rollen und Benachrichtigungen neu, Sprachrollen entfernt.
+FILES += [
+    'bot/api/routes/diagnose.py',
+    'bot/api/routes/social.py',
+    'bot/api/routes/vanity.py',
+    'bot/api/routes/voice.py',
+    'bot/api/schemas.py',
+    'bot/cogs/commands/notify.py',
+    'bot/cogs/commands/vanityroles.py',
+    'bot/utils/ai_social.py',
+    'bot/utils/ai_vanity.py',
+    'bot/utils/dashboard_roles.py',
+    'bot/utils/emoji.py',
+    'bot/utils/retired_voice_roles.py',
+    'bot/utils/social_platforms.py',
+    'bot/utils/social_service.py',
+    'bot/utils/social_store.py',
+    'bot/utils/vanity_service.py',
+    'bot/utils/vanity_store.py',
+    'bot/utils/voice_store.py',
+]
+BASES += ['699fb971ea1736bc9bd1afd47225612c944e9926']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    '699fb971': {
+        'bot/assets/support_ai/knowledge.json.gz': 'f042b01f48a97f965e348db372ea7a6f943d1bb32a9f6b076eeee0b432055018',
+        'bot/assets/support_ai/knowledge-1.json.gz': '873fde5d8a0ae777ac5bd739e35e56763cb29aa9e7b883a606321a13415f4ecc',
+        'bot/assets/support_ai/knowledge-2.json.gz': '657f481427fc58fa227c1d218dc4810d5323c54cf16c8d3072142ee8c4e33ad4',
+        'dashboard/public/cloudy-knowledge.json': 'cf4cd503a1f348ed59af2f59e84997d092d20da3e20f73cf8e333282265bd663',
+    },
     '8e7261ee': {
         'bot/assets/support_ai/knowledge.json.gz': '873fde5d8a0ae777ac5bd739e35e56763cb29aa9e7b883a606321a13415f4ecc',
         'bot/assets/support_ai/knowledge-1.json.gz': '657f481427fc58fa227c1d218dc4810d5323c54cf16c8d3072142ee8c4e33ad4',

@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
 """
-Join to Create, voice roles and custom role commands.
+Join to Create and custom role commands.
 
 The bugs pinned down here, all reproduced before they were fixed:
-
-  * **The voice-role off switch did nothing.** The API stored an
-    ``enabled`` column and the dashboard rendered a toggle for it, but
-    the cog only ever ran ``SELECT role_id FROM vcroles``. Setting it to
-    off changed a number in the database and the bot carried on handing
-    the role out.
-
-  * **Only one voice role was possible.** ``vcroles`` was keyed on
-    ``guild_id`` alone, so the schema itself made a second role
-    impossible -- and the cog said "already set in this guild".
 
   * **Join to Create never showed as configured.** The setup overview
     counted rows in ``db/block.db`` table ``j2c``. That is the blacklist
@@ -202,87 +192,6 @@ class FakeBot:
 # ══════════════════════════════════════════════════════════════════════
 
 
-async def test_voicerole_store(store):
-    print("\nVoice role storage")
-
-    # Exactly the layout the old cog created.
-    conn = sqlite3.connect(store.VOICEROLE_DB)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS vcroles "
-        "(guild_id INTEGER PRIMARY KEY, role_id INTEGER NOT NULL)"
-    )
-    conn.execute("INSERT INTO vcroles (guild_id, role_id) VALUES (?, ?)",
-                 (GUILD, ROLE_OK))
-    conn.commit()
-    conn.close()
-
-    db = await aiosqlite.connect(store.VOICEROLE_DB)
-    db.row_factory = aiosqlite.Row
-    try:
-        settings = await store.voicerole_get(db, GUILD)
-        check("an old single role is carried over",
-              settings["roles"] == [ROLE_OK], str(settings["roles"]))
-        check("and it starts switched off, as it was",
-              settings["enabled"] is False)
-
-        saved = await store.voicerole_save(db, GUILD, {
-            "enabled": True, "roles": [str(ROLE_OK), str(ROLE_HIGH)],
-        })
-        check("more than one role can be stored",
-              saved["roles"] == [ROLE_OK, ROLE_HIGH], str(saved["roles"]))
-        check("snowflakes survive as full ids",
-              all(len(str(r)) == 18 for r in saved["roles"]), str(saved["roles"]))
-
-        saved = await store.voicerole_save(db, GUILD, {"channels": [str(CHANNEL_VOICE)]})
-        check("a partial save keeps the roles",
-              saved["roles"] == [ROLE_OK, ROLE_HIGH], str(saved["roles"]))
-        check("and the switch", saved["enabled"] is True)
-
-        saved = await store.voicerole_save(db, GUILD, {"roles": []})
-        check("clearing the roles works", saved["roles"] == [])
-
-        # Junk must not reach the database.
-        saved = await store.voicerole_save(db, GUILD, {"roles": ["nope", None, "42", "42"]})
-        check("only real ids are kept, without duplicates",
-              saved["roles"] == [42], str(saved["roles"]))
-    finally:
-        await db.close()
-
-
-def test_voicerole_rules(store):
-    print("\nVoice role rules")
-
-    base = {"enabled": True, "roles": [ROLE_OK], "channels": [],
-            "ignore_afk": True, "include_stage": True}
-
-    check("with no channel list it covers everything",
-          store.voicerole_applies(base, CHANNEL_VOICE, False, False))
-
-    # This is the bug that was reported: the switch did nothing.
-    off = {**base, "enabled": False}
-    check("switching it off really stops it",
-          store.voicerole_applies(off, CHANNEL_VOICE, False, False) is False)
-
-    check("no roles means nothing happens",
-          store.voicerole_applies({**base, "roles": []}, CHANNEL_VOICE, False, False)
-          is False)
-
-    limited = {**base, "channels": [CHANNEL_VOICE]}
-    check("a chosen channel counts",
-          store.voicerole_applies(limited, CHANNEL_VOICE, False, False))
-    check("any other channel does not",
-          store.voicerole_applies(limited, 424242, False, False) is False)
-
-    check("the AFK channel is skipped",
-          store.voicerole_applies(base, CHANNEL_VOICE, True, False) is False)
-    check("unless that is switched off",
-          store.voicerole_applies({**base, "ignore_afk": False},
-                                  CHANNEL_VOICE, True, False))
-    check("stage channels can be excluded",
-          store.voicerole_applies({**base, "include_stage": False},
-                                  CHANNEL_VOICE, False, True) is False)
-
-
 async def test_schema_conflict(store):
     """
     schema_guard and the store disagreed about custom_roles.
@@ -468,82 +377,6 @@ async def test_j2c_store(store):
 # ══════════════════════════════════════════════════════════════════════
 #  Cogs
 # ══════════════════════════════════════════════════════════════════════
-
-
-async def test_voicerole_cog(store):
-    print("\nVoice role cog")
-
-    from cogs.commands.Invc import Invcrole
-
-    cog = Invcrole(FakeBot())
-    guild = FakeGuild()
-    role = FakeRole(ROLE_OK, "In Voice", 5)
-    guild._roles[ROLE_OK] = role
-    voice = FakeChannel(CHANNEL_VOICE, "Talk")
-    guild._channels[CHANNEL_VOICE] = voice
-
-    db = await aiosqlite.connect(store.VOICEROLE_DB)
-    db.row_factory = aiosqlite.Row
-    try:
-        await store.voicerole_save(db, GUILD, {
-            "enabled": True, "roles": [ROLE_OK], "channels": [],
-        })
-    finally:
-        await db.close()
-
-    member = FakeMember(ALICE)
-    member.guild = guild
-
-    await cog.on_voice_state_update(
-        member, FakeVoiceState(None), FakeVoiceState(voice)
-    )
-    check("joining hands out the role", role in member.roles,
-          str([r.name for r in member.roles]))
-
-    await cog.on_voice_state_update(
-        member, FakeVoiceState(voice), FakeVoiceState(None)
-    )
-    check("leaving takes it away again", role not in member.roles)
-
-    # The reported bug.
-    db = await aiosqlite.connect(store.VOICEROLE_DB)
-    db.row_factory = aiosqlite.Row
-    try:
-        await store.voicerole_save(db, GUILD, {"enabled": False})
-    finally:
-        await db.close()
-
-    member2 = FakeMember(BOB)
-    member2.guild = guild
-    await cog.on_voice_state_update(
-        member2, FakeVoiceState(None), FakeVoiceState(voice)
-    )
-    check("with the switch off nothing is handed out",
-          member2.added == [], str(member2.added))
-
-    # Mute/deafen fire the same event with the same channel on both
-    # sides; the old code re-checked the role every time.
-    db = await aiosqlite.connect(store.VOICEROLE_DB)
-    db.row_factory = aiosqlite.Row
-    try:
-        await store.voicerole_save(db, GUILD, {"enabled": True})
-    finally:
-        await db.close()
-
-    member3 = FakeMember(333)
-    member3.guild = guild
-    await cog.on_voice_state_update(
-        member3, FakeVoiceState(voice), FakeVoiceState(voice)
-    )
-    check("muting inside the same channel changes nothing",
-          member3.added == [] and member3.removed == [])
-
-    bot_member = FakeMember(444, bot=True)
-    bot_member.guild = guild
-    await cog.on_voice_state_update(
-        bot_member, FakeVoiceState(None), FakeVoiceState(voice)
-    )
-    check("bots are ignored", bot_member.added == [])
 
 
 async def test_customrole_cog(store):
@@ -1035,9 +868,6 @@ async def test_api(store):
     # anything for this guild first -- a test that only passes when run
     # in a particular order is worse than no test.
     for path, statements in (
-        (store.VOICEROLE_DB, ("DELETE FROM vcroles WHERE guild_id = ?",
-                              "DELETE FROM vcrole_roles WHERE guild_id = ?",
-                              "DELETE FROM vcrole_channels WHERE guild_id = ?")),
         (store.CUSTOMROLE_DB, ("DELETE FROM custom_roles WHERE guild_id = ?",
                                "DELETE FROM roles WHERE guild_id = ?")),
         (store.J2C_DB, ("DELETE FROM guild_setup WHERE guild_id = ?",)),
@@ -1049,41 +879,6 @@ async def test_api(store):
                 except Exception:
                     pass
             await conn.commit()
-
-    # ── Voice roles
-    r = client.patch(f"{base}/voicerole", json={"enabled": True, "roles": []})
-    check("cannot switch voice roles on with no role",
-          r.status_code == 400, r.text[:120])
-
-    r = client.patch(f"{base}/voicerole", json={"roles": [str(ROLE_HIGH)]})
-    check("a role above the bot is refused", r.status_code == 400, r.text[:120])
-
-    r = client.patch(f"{base}/voicerole", json={"roles": [str(ROLE_MANAGED)]})
-    check("an integration role is refused", r.status_code == 400, r.text[:120])
-
-    bot.reloaded.clear()
-    r = client.patch(f"{base}/voicerole",
-                     json={"roles": [str(ROLE_OK)], "enabled": True})
-    check("a usable role is accepted", r.status_code == 200, r.text[:120])
-    check("and the cog is told under its real name",
-          "Invcrole" in bot.reloaded, str(bot.reloaded))
-
-    data = client.get(f"{base}/voicerole").json()
-    check("ids come back as strings, not rounded numbers",
-          data["roles"] == [str(ROLE_OK)], str(data["roles"]))
-    check("the switch is reported", data["enabled"] is True)
-
-    client.patch(f"{base}/voicerole", json={"ignore_afk": False})
-    data = client.get(f"{base}/voicerole").json()
-    check("a partial save keeps the roles",
-          data["roles"] == [str(ROLE_OK)] and data["ignore_afk"] is False,
-          str(data))
-
-    guild.me.guild_permissions = FakePerms(manage_roles=False)
-    warns = client.get(f"{base}/voicerole").json()["warnings"]
-    check("a missing permission is reported",
-          any("Rollen verwalten" in w for w in warns), str(warns))
-    guild.me.guild_permissions = FakePerms()
 
     # ── Custom roles
     r = client.post(f"{base}/customroles",
@@ -1155,7 +950,7 @@ async def test_api(store):
     check("and then reads as unconfigured",
           client.get(f"{base}/j2c").json()["configured"] is False)
 
-    r = client.get("/api/v1/voice/999/voicerole")
+    r = client.get("/api/v1/voice/999/customroles")
     check("an unknown guild still answers", r.status_code == 200,
           str(r.status_code))
 
@@ -1177,8 +972,6 @@ def test_setup_overview():
           '("j2c", "Join to Create", "j2c_data.db"' in src)
     check("and no longer at the blacklist database",
           '"block.db", "j2c"' not in src)
-    check("voice roles count the per-role table",
-          '"invc.db", "vcrole_roles"' in src)
     check("custom roles count the named commands, not the reqrole row",
           '"customrole.db", "custom_roles"' in src)
     from utils.dashboard_reads import module_counts
@@ -1195,13 +988,10 @@ def test_setup_overview():
 async def run():
     from utils import voice_store as store
 
-    await test_voicerole_store(store)
-    test_voicerole_rules(store)
     await test_schema_conflict(store)
     test_schema_guard_matches_store()
     await test_customrole_store(store)
     await test_j2c_store(store)
-    await test_voicerole_cog(store)
     await test_customrole_cog(store)
     await test_j2c_cog(store)
     await test_j2c_publish()

@@ -58,7 +58,6 @@ const TARGETS: SearchTarget[] = [
   { label: "Reaction Roles", href: "/dashboard/guild/{g}/reactionroles", icon: Zap, group: "Roles", keywords: "reaction emoji role menu", guildScoped: true },
   { label: "Vanity Roles", href: "/dashboard/guild/{g}/vanityroles", icon: Sparkles, group: "Roles", keywords: "status vanity url role", guildScoped: true },
   { label: "Custom Roles", href: "/dashboard/guild/{g}/customroles", icon: Sparkles, group: "Roles", keywords: "booster personal role", guildScoped: true },
-  { label: "Voice Role", href: "/dashboard/guild/{g}/invcrole", icon: Volume2, group: "Roles", keywords: "voice channel role invc", guildScoped: true },
 
   { label: "Tickets", href: "/dashboard/guild/{g}/tickets", icon: Ticket, group: "Support", keywords: "support ticket panel", guildScoped: true },
   { label: "Bewerbungen", href: "/dashboard/guild/{g}/applications", icon: ClipboardList, group: "Engagement", keywords: "bewerbung application apply team moderator", guildScoped: true },

@@ -1,25 +1,9 @@
-import { Youtube } from "@/components/ui/youtube-icon";
-import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
-import React from "react";
-
-import { NotifyPanel } from "@/components/dashboard/extras-panels";
+import { SocialWorkspace } from "@/components/dashboard/social/social-workspace";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function Page(props: { params: Promise<{ guildId: string }> }) {
-  const params = await props.params;
-  return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <DashboardHeadingContent><div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Youtube className="h-6 w-6 text-primary" />
-          Benachrichtigungen
-        </h2>
-        <p className="text-slate-400 mt-1">Rolle pingen bei neuem Video oder Stream.</p>
-      </div></DashboardHeadingContent>
-
-      <NotifyPanel guildId={params.guildId} />
-    </div>
-  );
+  const { guildId } = await props.params;
+  return <SocialWorkspace key={guildId} guildId={guildId} />;
 }

@@ -4403,7 +4403,6 @@ Open YouTube search for a title or artist: yt <query>.
 ### Voraussetzungen
 
 - Keine besonderen Voraussetzungen im Quellstand.
-- Der Bereich „Benachrichtigungen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
@@ -4412,7 +4411,7 @@ Open YouTube search for a title or artist: yt <query>.
 
 ### Einrichtung
 
-Den Bereich richtest du unter Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen ein.
+Keine eigene Einrichtung nötig.
 
 ### Bedienung
 
@@ -4420,7 +4419,7 @@ Den Bereich richtest du unter Dashboard → Server auswählen → Community → 
 
 ### Dashboard-Navigationspfad
 
-Dashboard → Server auswählen → Community → Mehr → Benachrichtigungen
+Kein eigener Bereich im Dashboard.
 
 ### Häufige Fehler
 

@@ -276,11 +276,6 @@ class VerificationUpdate(BaseModel):
     verification_method: Optional[str] = None
     enabled: Optional[bool] = None
 
-class VanityRoleSetup(BaseModel):
-    vanity: str
-    role_id: str
-    log_channel_id: str
-
 class AutoRoleConfig(BaseModel):
     guild_id: str
     bots: List[str]

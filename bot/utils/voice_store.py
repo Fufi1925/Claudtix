@@ -1,24 +1,11 @@
 # ╔══════════════════════════════════════════════════════════════════╗
-# ║   Join to Create, voice roles and custom role commands           ║
+# ║   Join to Create and custom role commands                        ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-Storage for the three voice/role features that share this tab group.
+Storage for the voice/role features that share this tab group.
 
-Real bugs this module exists to fix:
-
-  * **Voice role had a dead switch.** The API wrote an ``enabled``
-    column and the dashboard showed a toggle for it, but the cog only
-    ever ran ``SELECT role_id FROM vcroles`` -- it never looked at
-    ``enabled``. Turning the feature off in the dashboard changed a
-    number in the database and nothing else; the bot kept handing the
-    role out.
-
-  * **Voice role was capped at one role** by the cog ("VC role is
-    already set in this guild"), while nothing in the schema required
-    that. The table used ``guild_id INTEGER PRIMARY KEY``, so a second
-    role was impossible to store even though the feature reads as a
-    list.
+A real bug this module exists to fix:
 
   * **The setup overview never saw Join to Create.** It counted rows in
     ``db/block.db`` table ``j2c`` -- the blacklist database, which has
@@ -40,7 +27,6 @@ from typing import Any
 
 import aiosqlite
 
-VOICEROLE_DB = "db/invc.db"
 CUSTOMROLE_DB = "db/customrole.db"
 # The cog opens this from the working directory, so the API has to use
 # the exact same relative path or the two see different files.
@@ -51,205 +37,6 @@ J2C_DB = "j2c_data.db"
 MAX_SELECT_OPTIONS = 25
 MAX_VOICE_LIMIT = 99
 MAX_CHANNEL_NAME = 100
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Voice roles
-# ══════════════════════════════════════════════════════════════════════
-
-VOICEROLE_DEFAULTS: dict[str, Any] = {
-    "enabled": False,
-    "roles": [],
-    # Empty means every voice channel. A non-empty list restricts the
-    # feature to those channels.
-    "channels": [],
-    # The AFK channel is "in voice" as far as Discord is concerned, but
-    # nobody there is actually talking.
-    "ignore_afk": True,
-    # Stage channels are broadcasts, not hangouts.
-    "include_stage": True,
-}
-
-
-async def voicerole_ensure(db: aiosqlite.Connection) -> None:
-    """
-    Create the tables and migrate the old single-role layout.
-
-    The original table was ``vcroles(guild_id PRIMARY KEY, role_id)`` --
-    one role per guild, enforced by the schema. Multiple roles need a
-    row per role, so the data moves to ``vcrole_roles`` and ``vcroles``
-    is kept for the per-guild settings.
-    """
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS vcroles (
-            guild_id INTEGER PRIMARY KEY,
-            role_id INTEGER NOT NULL,
-            enabled INTEGER DEFAULT 0
-        )
-        """
-    )
-    for column, ddl in (
-        ("enabled", "ALTER TABLE vcroles ADD COLUMN enabled INTEGER DEFAULT 0"),
-        ("ignore_afk", "ALTER TABLE vcroles ADD COLUMN ignore_afk INTEGER DEFAULT 1"),
-        ("include_stage",
-         "ALTER TABLE vcroles ADD COLUMN include_stage INTEGER DEFAULT 1"),
-    ):
-        try:
-            await db.execute(ddl)
-        except (aiosqlite.OperationalError, Exception):
-            pass
-
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS vcrole_roles (
-            guild_id INTEGER NOT NULL,
-            role_id INTEGER NOT NULL,
-            PRIMARY KEY (guild_id, role_id)
-        )
-        """
-    )
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS vcrole_channels (
-            guild_id INTEGER NOT NULL,
-            channel_id INTEGER NOT NULL,
-            PRIMARY KEY (guild_id, channel_id)
-        )
-        """
-    )
-    await db.commit()
-
-    # Move any legacy single role across, once.
-    async with db.execute(
-        "SELECT guild_id, role_id FROM vcroles WHERE role_id IS NOT NULL AND role_id != 0"
-    ) as cursor:
-        legacy = await cursor.fetchall()
-
-    for row in legacy:
-        guild_id, role_id = int(row[0]), int(row[1])
-        await db.execute(
-            "INSERT OR IGNORE INTO vcrole_roles (guild_id, role_id) VALUES (?, ?)",
-            (guild_id, role_id),
-        )
-    if legacy:
-        await db.commit()
-
-
-async def voicerole_get(db: aiosqlite.Connection, guild_id: int) -> dict:
-    await voicerole_ensure(db)
-
-    async with db.execute(
-        "SELECT enabled, ignore_afk, include_stage FROM vcroles WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    async with db.execute(
-        "SELECT role_id FROM vcrole_roles WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        roles = [int(r[0]) for r in await cursor.fetchall()]
-
-    async with db.execute(
-        "SELECT channel_id FROM vcrole_channels WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        channels = [int(r[0]) for r in await cursor.fetchall()]
-
-    def flag(key, default):
-        if row is None:
-            return default
-        try:
-            return bool(row[key])
-        except (KeyError, IndexError, TypeError):
-            return default
-
-    return {
-        **VOICEROLE_DEFAULTS,
-        "enabled": flag("enabled", False),
-        "ignore_afk": flag("ignore_afk", True),
-        "include_stage": flag("include_stage", True),
-        "roles": roles,
-        "channels": channels,
-    }
-
-
-async def voicerole_save(
-    db: aiosqlite.Connection, guild_id: int, updates: dict
-) -> dict:
-    """Partial update: only the keys that were sent are written."""
-    await voicerole_ensure(db)
-    current = await voicerole_get(db, guild_id)
-
-    enabled = bool(updates.get("enabled", current["enabled"]))
-    ignore_afk = bool(updates.get("ignore_afk", current["ignore_afk"]))
-    include_stage = bool(updates.get("include_stage", current["include_stage"]))
-
-    # vcroles.role_id is NOT NULL, so it keeps a copy of the first role
-    # purely to satisfy the old schema.
-    roles = current["roles"]
-    if "roles" in updates:
-        roles = _clean_ids(updates.get("roles"))
-        await db.execute("DELETE FROM vcrole_roles WHERE guild_id = ?", (guild_id,))
-        for role_id in roles:
-            await db.execute(
-                "INSERT OR IGNORE INTO vcrole_roles (guild_id, role_id) VALUES (?, ?)",
-                (guild_id, role_id),
-            )
-
-    if "channels" in updates:
-        channels = _clean_ids(updates.get("channels"))
-        await db.execute("DELETE FROM vcrole_channels WHERE guild_id = ?", (guild_id,))
-        for channel_id in channels:
-            await db.execute(
-                "INSERT OR IGNORE INTO vcrole_channels (guild_id, channel_id) "
-                "VALUES (?, ?)",
-                (guild_id, channel_id),
-            )
-
-    await db.execute(
-        "INSERT OR REPLACE INTO vcroles "
-        "(guild_id, role_id, enabled, ignore_afk, include_stage) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (guild_id, roles[0] if roles else 0, int(enabled),
-         int(ignore_afk), int(include_stage)),
-    )
-    await db.commit()
-    return await voicerole_get(db, guild_id)
-
-
-def _clean_ids(values) -> list[int]:
-    """Snowflakes arrive as strings from JSON; keep them exact."""
-    out: list[int] = []
-    for value in values or []:
-        text = str(value).strip()
-        if text.isdigit() and int(text) not in out:
-            out.append(int(text))
-    return out
-
-
-def voicerole_applies(settings: dict, channel_id, is_afk: bool,
-                      is_stage: bool) -> bool:
-    """
-    Whether the role should be handed out for this channel.
-
-    Pure so the rules can be tested without a Discord connection.
-    """
-    if not settings.get("enabled"):
-        return False
-    if not settings.get("roles"):
-        return False
-    if is_afk and settings.get("ignore_afk"):
-        return False
-    if is_stage and not settings.get("include_stage"):
-        return False
-
-    allowed = settings.get("channels") or []
-    if not allowed:
-        return True
-    try:
-        return int(channel_id) in [int(c) for c in allowed]
-    except (TypeError, ValueError):
-        return False
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -563,12 +563,6 @@
     "premium": false,
     "config": {}
   },
-  "getVoiceRole": {
-    "enabled": true,
-    "roles": [],
-    "channels": [],
-    "rules": []
-  },
   "honeypot": {
     "enabled": true,
     "channels": [

@@ -104,6 +104,13 @@
 - Englisch: The duration must be a number.
 - Weg: Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
 
+## Meldung: Die Rolle gibt es nicht mehr.
+
+- Bereich: Reaktions-Rollen
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Community → Mehr → Reaktions-Rollen
+
 ## Meldung: Diese Rolle war nicht eingetragen.
 
 - Bereich: Reaktions-Rollen

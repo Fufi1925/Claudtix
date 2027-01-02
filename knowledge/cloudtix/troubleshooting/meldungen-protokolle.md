@@ -89,6 +89,16 @@
 - Englisch: Not a valid channel ID.
 - Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
 
+## Meldung: Nichts zu ändern.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Protokolle
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Nothing to change.
+- Weg: Dashboard → Server auswählen → Allgemein → Mehr → Protokolle
+
 ## Meldung: Unbekannte Kategorie: …
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.

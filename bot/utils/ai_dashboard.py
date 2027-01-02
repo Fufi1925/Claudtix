@@ -1,7 +1,7 @@
 """Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
 import time
 from fastapi import HTTPException
-from utils import ai_honeypot, guild_modules, guild_settings, feature_audit, ticket_settings
+from utils import ai_honeypot, ai_social, ai_vanity, guild_modules, guild_settings, feature_audit, ticket_settings
 
 
 def booleans(keys):
@@ -62,6 +62,8 @@ FIELDS = {
     "leave":{"enabled":"bool","channel":"channel","message":2000,"leave_type":["simple","embed"],
              "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool","layout":"greeting_layout"},
     "honeypot":ai_honeypot.FIELDS,
+    "vanityroles":ai_vanity.FIELDS,
+    "notify":ai_social.FIELDS,
     "autorole":{"bots":"roles","humans":"roles"},
     "server-stats":{**booleans("humans bots boosts online roles channels"),"category":"discord_category",
                     "styles":"counter_styles","role_counters":"role_counters"},
@@ -312,7 +314,7 @@ def catalog():
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification","honeypot"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":STATS_HELP,"honeypot":ai_honeypot.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":STATS_HELP,"honeypot":ai_honeypot.HELP,"vanityroles":ai_vanity.HELP,"notify":ai_social.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -332,6 +334,10 @@ def validate(module, changes):
             valid = v is None or isinstance(v,str) and 0 < len(v.strip()) <= 100
         elif spec in ai_honeypot.SPECS:
             valid = ai_honeypot.valid(spec,v)
+        elif spec in ai_vanity.SPECS:
+            valid = ai_vanity.valid(spec,v)
+        elif spec in ai_social.SPECS:
+            valid = ai_social.valid(spec,v)
         elif spec == "https_audio_or_null":
             valid = len(changes)==1 and (v is None or isinstance(v,str) and v.startswith("https://") and len(v)<=2048)
         elif spec == "url":
@@ -591,6 +597,10 @@ async def snapshot(module, guild, member, bot):
         return values
     if module=="honeypot":
         return await ai_honeypot.snapshot(guild,member)
+    if module=="vanityroles":
+        return await ai_vanity.snapshot(bot,guild)
+    if module=="notify":
+        return await ai_social.snapshot(bot,guild,member)
     if module=="behaviour":
         values = await guild_settings.load(gid,force=True)
         return {k:values.get(k) for k in FIELDS[module]}
@@ -743,6 +753,10 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
     if module=="honeypot":
         op["confirmed"] = op["changes"].pop("confirm_active_channel",False)
         check(op["changes"],"Check fields against catalog")
+    if module=="vanityroles":
+        op["changes"] = {k:ai_vanity.resolve(guild,member,FIELDS[module][k],v) if FIELDS[module][k] in ai_vanity.SPECS else v for k,v in changes.items()}
+    if module=="notify" and "creators" in changes:
+        op["changes"]["creators"] = await ai_social.resolve(guild,member,changes["creators"])
     if module=="sticky":
         check("channel" in changes and ("message" in changes)!=("layout" in changes),"Provide channel and either message or layout")
     if "layout" in changes:
@@ -807,6 +821,15 @@ async def apply(bot, device, op):
         result = await ai_honeypot.apply(bot,guild,member,op)
         await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"honeypot/{action} {','.join(data)}")
         return {"module":module,"action":action,"result":result,"saved":await snapshot(module,guild,member,bot)}
+    if module in ("vanityroles","notify"):
+        # Off first and on last, so a new setting never acts for a moment.
+        if data.get("enabled") is False:
+            await guild_modules.set_enabled(gid,module,False)
+        await (ai_vanity if module=="vanityroles" else ai_social).apply(bot,guild,member,data)
+        if data.get("enabled") is True:
+            await guild_modules.set_enabled(gid,module,True)
+        await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"{module}/{action} {','.join(data)}")
+        return {"module":module,"action":action,"result":{},"saved":await snapshot(module,guild,member,bot)}
     if module=="verification" and action=="send_panel":
         from api.routes import verify
         import discord
@@ -1096,6 +1119,12 @@ async def checked_apply(bot, d, op):
             result["verified"]=op["verified"]=True
         else:
             result["note"]="Import queued only. Read import_"+key[6:]+" until done or error."
+        return result
+    if module=="notify" or module=="vanityroles" and set(op["changes"]).intersection({"rules","granted_message","removed_message"}):
+        # Patches of a list. Each module compares its own entries with what is stored now.
+        result = await apply(bot,d,op)
+        result["verified"]=op["verified"]=(ai_social if module=="notify" else ai_vanity).verified(op["changes"],result["saved"])
+        check(op["verified"],"Save could not be verified",409)
         return result
     before=selected(op,await prepare(bot,d,{"action":"read","module":module}))
     check("expected" not in op or op["expected"]==before,"Settings changed since save",409)

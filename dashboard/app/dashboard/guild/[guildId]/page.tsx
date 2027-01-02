@@ -211,7 +211,6 @@ export default function GuildOverviewPage(
                     keys: [
                       "music",
                       "j2c",
-                      "invcrole",
                       "sticky",
                       "tracking",
                       "noprefix",

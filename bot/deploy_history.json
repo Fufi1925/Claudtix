@@ -1,6 +1,18 @@
 {
  "commits": [
   {
+   "commit": "699fb971ea1736bc9bd1afd47225612c944e9926",
+   "at": "1798846342",
+   "subject": "Merge pull request #21 from Fufi1925/codex/design-owner-image-limit",
+   "body": "Größere Designbilder für den CloudTIX-Inhaber"
+  },
+  {
+   "commit": "92a1a06dbc3a809854e1985753ad804d3a9967d8",
+   "at": "1798846331",
+   "subject": "Auslieferung des Designbild-Updates vorbereiten",
+   "body": "Der veröffentlichte Infynix-Stand 8e7261ee und seine erzeugten Wissensdateien sind als gültige Vorgänger eingetragen. js-yaml wurde in der Dashboard-Sperrdatei von 4.3.2 auf 4.4.0 aktualisiert, damit die gemeldete Sicherheitslücke beseitigt ist.\n\nGeprüft: Dashboard-Produktionsbuild und npm audit ohne Befund; elf CPU-Update-Tests; Anwendung des erzeugten Pakets auf dem veröffentlichten 8e7261ee-Stand.\n\n```diff\n- Der aktuelle Infynix-Stand war noch nicht als Vorgänger des neuen Pakets eingetragen.\n- Die Dashboard-Abhängigkeit js-yaml enthielt eine gemeldete Sicherheitslücke.\n+ Das Update erkennt den veröffentlichten Infynix-Stand und seine Wissensdateien.\n+ js-yaml ist auf 4.4.0 aktualisiert und npm audit meldet keine Schwachstellen.\n```"
+  },
+  {
    "commit": "b4957d1ad56cd35dceaa3eaa9788a6fb80968b19",
    "at": "1798844614",
    "subject": "Größere Designbilder für den CloudTIX-Inhaber erlauben",

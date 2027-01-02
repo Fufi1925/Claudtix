@@ -527,7 +527,7 @@ def help_category_emoji(label: str, fallback=None):
         "games": "GAMES", "fun": "ZROCKET", "ignore": "ZBAN",
         "ignore channels": "ZBAN", "security": "ZSAFE", "antinuke": "ZSAFE",
         "main features": "ZCLOUD", "extra features": "ZMODULE",
-        "invite tracker": "ZPEOPLE", "autorole & invc": "ZPEOPLE",
+        "invite tracker": "ZPEOPLE", "autorole": "ZPEOPLE",
         "autoreact & responder": "WIFI", "general": "ZMODULE",
     }
     for suffix in (" commands", " command"):

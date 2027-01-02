@@ -375,10 +375,6 @@ const FUNKTIONS_GRUPPEN = [
         "Join to Create",
         "Temporäre Sprachkanäle beim Beitritt erstellen und automatisch aufräumen.",
       ],
-      [
-        "Sprach-Rolle",
-        "Beim Aufenthalt in einem Sprachkanal eine festgelegte Rolle vergeben.",
-      ],
     ],
   },
   {
