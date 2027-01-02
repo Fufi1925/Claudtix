@@ -1,5 +1,5 @@
 "use client";
-import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+import { ServerBannerSettings } from "@/components/dashboard/protection-parts";
 
 import {
   DashboardHeadingContent,
@@ -125,26 +125,6 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
     } catch (cause: any) {
       toast.error(
         cause?.message || t("Speichern fehlgeschlagen.", "Could not save."),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const setBanner = async (show: boolean) => {
-    setBusy(true);
-    try {
-      const branding = await api.setServerBranding(guildId, show);
-      setState((previous: any) =>
-        previous ? { ...previous, branding } : previous,
-      );
-      toast.success(
-        t("Banner-Einstellung gespeichert.", "Banner preference saved."),
-      );
-    } catch (cause: unknown) {
-      toast.error(
-        cause instanceof Error
-          ? cause.message
-          : t("Speichern fehlgeschlagen.", "Could not save."),
       );
     } finally {
       setBusy(false);
@@ -308,50 +288,16 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
             <Megaphone size={18} />
           </span>
           <div>
-            <h2>{t("CloudTIX-Werbebanner", "CloudTIX advertising banners")}</h2>
+            <h2>{t("Banner in Nachrichten", "Banner in messages")}</h2>
             <p>
               {t(
-                "Ein Schalter für alle Module auf diesem Server.",
-                "One setting for every module on this server.",
+                "Eine Einstellung für alle Module. Ausschalten geht auch ohne Premium.",
+                "One setting for every module. Turning it off also works without Premium.",
               )}
             </p>
           </div>
         </div>
-        <label className="flex items-center justify-between gap-6 py-3">
-          <span>
-            <strong className="text-sm">
-              {t("Werbebanner anzeigen", "Show advertising banners")}
-            </strong>
-            <span className="mt-1 block text-sm text-neutral-400">
-              {t(
-                "Ausschalten blendet die CloudTIX-Werbebilder in neuen und aktualisierten Modulnachrichten aus.",
-                "Turn off CloudTIX advertising images in new and updated module messages.",
-              )}
-            </span>
-          </span>
-          <DashboardToggle
-            role="switch"
-            aria-label={t(
-              "CloudTIX-Werbebanner anzeigen",
-              "Show CloudTIX advertising banners",
-            )}
-            checked={state.branding?.effective ?? true}
-            disabled={busy || !state.branding?.customizable}
-            onChange={(event) => void setBanner(event.target.checked)}
-            className="h-5 w-5 shrink-0 accent-white"
-          />
-        </label>
-        <p className="text-sm text-neutral-400">
-          {state.branding?.customizable
-            ? t(
-                "Deine einzelnen Moduleinstellungen bleiben erhalten. Bereits versendete, unveränderte Nachrichten behalten ihren bisherigen Inhalt.",
-                "Individual module preferences are preserved. Existing messages keep their content until updated.",
-              )
-            : t(
-                "Zum Ändern ist aktives Server-Premium erforderlich.",
-                "Active server Premium is required to change this setting.",
-              )}
-        </p>
+        <ServerBannerSettings guildId={guildId} t={t} bare />
       </section>
       <section className="px-sheet">
         <div className="cloudtix-settings-list-heading">

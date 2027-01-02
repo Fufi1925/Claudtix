@@ -134,7 +134,7 @@ class Absences(commands.Cog):
         try:
             if not self.owns(gid): raise store.Conflict("old_panel")
             config=await store.settings(gid)
-            chat_eligible=chat_visible is not False and bool(config.get("log_in_chat",False)) and await views.can_hide_banner(gid)
+            chat_eligible=chat_visible is not False and bool(config.get("log_in_chat",False)) and await views.can_change_chat_log(gid)
             row = await store.start(gid, interaction.user.id, interaction.user.display_name, reason, duration,
                                     panel_message=message_id, panel_channel=channel_id, chat_eligible=chat_eligible)
             if row['state']=='pending':

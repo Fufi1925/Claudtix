@@ -138,87 +138,14 @@ def test_identity(pb):
           pb.is_partner(PARTNER_ID + 1) is False)
 
 
-def test_every_module_whitelists():
-    """
-    All seventeen modules have to skip the rescue bot.
-
-    Asserted on the source: missing one means the bot gets banned
-    halfway through rebuilding, and only on the server where it matters.
-    """
-    print("\nWhitelisted everywhere")
-
-    folder = os.path.join(HERE, "..", "cogs", "antinuke")
-    missing = []
-    unimported = []
-
-    # Die Pruefung ist umgezogen.
-    #
-    # Frueher rief jedes Modul `partner_bot.is_partner` selbst auf --
-    # siebzehnmal dieselbe Zeile. Inzwischen fragen alle
-    # `nuke_guard.should_skip`, und der prueft den Partner-Bot mit.
-    #
-    # Der Schutz besteht also weiter, nur an einer Stelle statt an
-    # siebzehn. Nachgemessen mit Attrappen: `should_skip` gibt fuer
-    # die Partner-ID True zurueck, fuer eine fremde False.
-    #
-    # Geprueft wird deshalb beides: dass jedes Modul den Waechter
-    # fragt, UND dass der Waechter den Partner-Bot kennt. Faellt eines
-    # von beiden weg, ist der Rettungsbot wieder in Gefahr.
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(".py"):
-            continue
-        src = open(os.path.join(folder, name)).read()
-        eigen = "partner_bot.is_partner" in src
-        ueber_waechter = "nuke_guard.should_skip" in src
-        if not (eigen or ueber_waechter):
-            missing.append(name)
-        elif eigen and "partner_bot" not in src.split("class ")[0]:
-            unimported.append(name)
-        elif ueber_waechter and "nuke_guard" not in src.split("class ")[0]:
-            unimported.append(name)
-
-    check("every anti-nuke module checks for it", not missing, str(missing))
-
-    # Und der Waechter muss ihn wirklich kennen -- sonst haben alle
-    # siebzehn nur eine leere Huelse gefragt.
-    guard = open(os.path.join(HERE, "..", "utils", "nuke_guard.py")).read()
-    check("the guard itself knows the partner bot",
-          "partner_bot.is_partner" in guard,
-          "every module now delegates to it")
-    check("and each one imports it properly", not unimported, str(unimported))
-
-    # The bot-add module needs a second check: the one above looks at
-    # who *invited* the bot, which is a normal admin.
-    src = open(os.path.join(folder, "antibotadd.py")).read()
-    joined = src[src.index("async def on_member_join"):]
-    joined = joined[:joined.index("guild = member.guild")]
-    check("antibotadd also checks the arriving bot itself, not just the inviter",
-          "is_partner(member)" in joined, joined[-200:])
-
-
-async def test_not_banned_on_arrival():
-    """The rescue bot joins: antibotadd must leave it alone."""
-    print("\nArriving without being kicked")
-
-    from cogs.antinuke.antibotadd import AntiBotAdd
-
-    acted = []
-
-    class Cog(AntiBotAdd):
-        async def take_action_and_kick_bot(self, *a, **kw):
-            acted.append(a)
-
-    cog = Cog(type("B", (), {"user": Member(2)})())
-    guild = Guild()
-
-    partner = Member(PARTNER_ID, guild=guild)
-    await cog.on_member_join(partner)
-    check("the template bot is not kicked", acted == [], str(acted))
-
-    # A human is not a bot, so the listener returns before anything else.
-    human = Member(555, bot=False, guild=guild)
-    await cog.on_member_join(human)
-    check("a human joining is ignored", acted == [])
+def test_guard_knows_the_partner():
+    """The engine asks one place, for the person and for an arriving bot."""
+    print("\nThe rescue bot is left alone")
+    from types import SimpleNamespace as NS
+    from utils import nuke_guard
+    partner, stranger = NS(id=PARTNER_ID, bot=True), NS(id=4242, bot=True)
+    check("as the one who changes the server", nuke_guard.is_exempt(None, partner, 2))
+    check("a stranger is not", not nuke_guard.is_exempt(None, stranger, 2))
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -410,162 +337,6 @@ def test_delay(na):
 # ══════════════════════════════════════════════════════════════════════
 
 
-async def test_recovery_panel(na):
-    print("\nThe recovery panel")
-
-    os.environ["PARTNER_BOT_CLIENT_ID"] = "1530742522589089952"
-    os.environ["DASHBOARD_URL"] = "https://example.com"
-
-    guild = Guild()
-    view = na.recovery_panel(guild, cleaned=4)
-    payload = view.to_components()
-
-    check("it is a Components V2 container", payload[0]["type"] == 17,
-          str(payload[0]["type"]))
-
-    text = " ".join(
-        c.get("content", "") for c in payload[0]["components"]
-        if c.get("type") == 10
-    )
-    check("it explains how to get the server back",
-          "wiederherstellen" in text.lower(), text[:120])
-    check("it says the rescue bot will not trigger the anti-nuke",
-          "Alarm" in text or "freigestellt" in text, text[-200:])
-    check("and mentions what was already cleaned up", "4" in text)
-
-    rows = [c for c in payload[0]["components"] if c.get("type") == 1]
-    check("it carries the buttons", len(rows) == 1, str(len(rows)))
-    check("all three of them", len(rows[0]["components"]) == 3,
-          str(len(rows[0]["components"])))
-
-
-async def test_panel_posted_once(na):
-    print("\nThe panel is posted once per attack")
-
-    await na.save_settings(GUILD, {"enabled": 1, "dm_owner": 0, "ping_owner": 0})
-
-    na._last_alert.clear()
-    na._last_dm.clear()
-    na._incident.clear()
-
-    guild = Guild()
-    channel = guild.text_channels[0]
-    guild.owner = None
-    attacker = type("E", (), {"id": ATTACKER, "mention": f"<@{ATTACKER}>"})()
-
-    for _ in range(5):
-        na._last_alert.clear()
-        await na.report(None, guild, "channel_delete",
-                        na.OUTCOME_STOPPED, executor=attacker,
-                        banned=True)
-
-    check("every event is logged to the channel",
-          len(channel.sent) == 5, str(len(channel.sent)))
-    # The recovery panel is not here any more -- it goes into the
-    # #backup channel after the attack. This fake records "<panel>" for
-    # a view-only message, so every entry being one means reports only.
-    check("the alert channel carries reports only",
-          all(entry == "<panel>" for entry in channel.sent),
-          str(channel.sent[:3]))
-
-    check("and the attack is remembered for the handoff",
-          na.recent_attack(guild.id) is not None)
-    remembered = na.recent_attack(guild.id)
-    check("along with the channel it went to",
-          remembered["channel_id"] == channel.id, str(remembered))
-    check("the panel was scheduled rather than posted inline",
-          na._incident[guild.id].get("panel_sent") is True,
-          str(na._incident.get(guild.id)))
-
-
-async def test_backup_channel(na):
-    """
-    The rescue gets its own channel, twenty seconds after the attack.
-
-    Creating it immediately would build it into a nuke that is still
-    running -- the events that trigger this arrive while channels are
-    being deleted.
-    """
-    print("\nThe backup channel")
-
-    original = na.BACKUP_DELAY
-    na.BACKUP_DELAY = 0.05
-    try:
-        await na.save_settings(GUILD, {"enabled": 1, "dm_owner": 0, "ping_owner": 0})
-        na._last_alert.clear()
-        na._last_dm.clear()
-        na._incident.clear()
-        na._backup_pending.clear()
-
-        guild = Guild()
-        guild.owner = None
-        guild.created = []
-
-        async def create_text_channel(name, **kwargs):
-            channel = Channel(200 + len(guild.created), name, guild)
-            guild.text_channels.append(channel)
-            guild.created.append(name)
-            return channel
-
-        guild.create_text_channel = create_text_channel
-        guild.default_role = type("R", (), {"id": 0})()
-
-        attacker = type("E", (), {"id": ATTACKER, "mention": f"<@{ATTACKER}>"})()
-
-        # Ein ECHTER Nuke, zweimal gemeldet.
-        #
-        # Vorher stand hier OUTCOME_NO_PERMS. Nach Regel 1 passiert
-        # dabei jetzt gar nichts mehr -- der Bot hat den Angriff nicht
-        # gestoppt, also schweigt er. Und zweimal, weil erst zwei
-        # zerstoerende Aktionen in einer Minute als Angriff gelten:
-        # ein einzelner geloeschter Kanal ist ein Fehlklick.
-        from utils import nuke_policy as policy
-
-        policy.forget(guild.id)
-        for _ in range(2):
-            await na.report(None, guild, "channel_delete",
-                            na.OUTCOME_STOPPED, executor=attacker,
-                            banned=True)
-
-        check("nothing is created while the attack is still running",
-              guild.created == [], str(guild.created))
-
-        await asyncio.sleep(0.3)
-
-        check("the backup channel appears afterwards",
-              guild.created == [na.BACKUP_CHANNEL_NAME], str(guild.created))
-        check("it is called 'backup'", na.BACKUP_CHANNEL_NAME == "backup",
-              na.BACKUP_CHANNEL_NAME)
-
-        backup = next(c for c in guild.text_channels
-                      if c.name == na.BACKUP_CHANNEL_NAME)
-        check("the panel is posted into it", len(backup.sent) == 1,
-              str(backup.sent))
-
-        remembered = na.recent_attack(guild.id)
-        check("and the handoff is pointed at it",
-              remembered and remembered["channel_id"] == backup.id,
-              str(remembered))
-
-        # A burst of events must not start a timer each.
-        na._last_alert.clear()
-        na._incident.clear()
-        guild.created.clear()
-        for _ in range(10):
-            na._last_alert.clear()
-            await na.report(None, guild, "channel_delete",
-                            na.OUTCOME_STOPPED, executor=attacker,
-                        banned=True)
-        await asyncio.sleep(0.3)
-        check("an existing backup channel is reused, not duplicated",
-              guild.created == [], str(guild.created))
-
-        check("the wait is twenty seconds in production", original == 20.0,
-              str(original))
-    finally:
-        na.BACKUP_DELAY = original
-
-
 async def test_ping_then_trigger(na, pb):
     """Ping the bot, wait two seconds, then send the command."""
     print("\nPing, pause, trigger")
@@ -660,16 +431,12 @@ async def run():
     from utils import partner_bot as pb
 
     test_identity(pb)
-    test_every_module_whitelists()
-    await test_not_banned_on_arrival()
-    await test_backup_channel(na)
+    test_guard_knows_the_partner()
     await test_ping_then_trigger(na, pb)
     await test_backup_access(na, pb)
     await test_handoff(na, pb)
     await test_channel_choice(na, pb)
     test_delay(na)
-    await test_recovery_panel(na)
-    await test_panel_posted_once(na)
 
     print(f"\n{len(failures)} failures")
     for line in failures:

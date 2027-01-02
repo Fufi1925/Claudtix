@@ -12,7 +12,7 @@ export type CardSettings = Readonly<{
 export type Target = Readonly<{ id: string; name: string | null; problem: string | null }>;
 type Shared = Readonly<{
   /** False while the bot still runs the former version. */
-  current: boolean; server: string; members: number; language: "de" | "en"; image: BannerImage | null; advertising: boolean;
+  current: boolean; server: string; members: number; language: "de" | "en"; image: BannerImage | null; advertising: boolean; ownBannerAllowed: boolean;
   defaults: Readonly<Record<string, string>>; tokens: readonly string[]; historyDays: number; pingProblem: string | null;
   days: readonly number[]; month: number; since: number | null; lastError: { code: string; at: number } | null;
 }>;
@@ -60,7 +60,7 @@ function card(raw: any, banner: any): CardSettings {
 function shared(data: any, current: boolean): Shared {
   const image = data?.banner?.image;
   return {
-    current, server: text(data?.server), members: number(data?.member_count), language: data?.language === "en" ? "en" : "de", advertising: data?.advertising !== false,
+    current, server: text(data?.server), members: number(data?.member_count), language: data?.language === "en" ? "en" : "de", advertising: data?.advertising !== false, ownBannerAllowed: data?.own_banner_allowed !== false,
     image: image?.digest ? { digest: String(image.digest), name: text(image.name), width: number(image.width), height: number(image.height) } : null,
     defaults: data?.defaults || BOOST_TEXT, tokens: list(data?.tokens).map(String), historyDays: number(data?.history_days),
     pingProblem: data?.ping_problem || null, days: list(data?.stats?.days).map(number), month: number(data?.stats?.month),

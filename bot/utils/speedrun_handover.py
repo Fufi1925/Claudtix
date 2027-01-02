@@ -302,30 +302,12 @@ async def _do_logging(bot, guild, handover: dict, report: HandoverReport, log: L
 
 
 async def _do_antinuke(bot, guild, handover: dict, report: HandoverReport, log: LogHook):
-    from api.routes.antinuke import COLUMNS, DB_PATH, _ensure_schema
+    from utils import antinuke_service
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        await db.execute(
-            "INSERT INTO antinuke (guild_id, status) VALUES (?, ?) "
-            "ON CONFLICT(guild_id) DO UPDATE SET status = excluded.status",
-            (guild.id, True),
-        )
+    # The owner needs no exception, nobody stops the owner. A new server starts with the recommended limits.
+    await antinuke_service.update(bot, guild, guild.owner_id, {"enabled": True})
 
-        # Der Server-Inhaber gehoert auf die Whitelist. Ohne ihn sperrt
-        # sich der eigene Chef aus, sobald er zehn Kanaele umbenennt.
-        owner_id = getattr(guild, "owner_id", None)
-        if owner_id:
-            columns = ", ".join(COLUMNS)
-            values = ", ".join("1" for _ in COLUMNS)
-            await db.execute(
-                f"INSERT OR REPLACE INTO whitelisted_users "
-                f"(guild_id, user_id, {columns}) VALUES (?, ?, {values})",
-                (guild.id, int(owner_id)),
-            )
-        await db.commit()
-
-    report.add("antinuke", True, "Anti-Nuke ist an, Inhaber steht auf der Whitelist.")
+    report.add("antinuke", True, "Anti-Nuke ist an, mit der empfohlenen Stufe.")
     await log("Anti-Nuke aktiviert", "success")
 
 
@@ -608,24 +590,12 @@ async def _do_autorole(bot, guild, handover: dict, report: HandoverReport, log: 
 
 
 async def _do_automod(bot, guild, handover: dict, report: HandoverReport, log: LogHook):
-    from api.db_manager import db_manager
-    from utils import automod_store as store
+    from utils import automod_service
 
-    db = await db_manager.get_connection(store.DB_PATH)
-    await store.ensure_schema(db)
-    await store.save_settings(
-        db,
-        guild.id,
-        {
-            "enabled": True,
-            "rules": {
-                "spam": {"enabled": True},
-                "mentions": {"enabled": True},
-                "invites": {"enabled": True},
-            },
-            "ignored_roles": [int(r) for r in (handover.get("staff_roles") or [])],
-        },
-    )
+    await automod_service.update(bot, guild, guild.owner_id, {
+        "enabled": True, "rules": {key: {"enabled": True} for key in ("spam", "mentions", "invites")},
+        "ignored_roles": [str(role) for role in handover.get("staff_roles") or []],
+    })
 
     report.add("automod", True, "Spam, Massenpings und Einladungen sind aus.")
     await log("Automod eingerichtet", "success")

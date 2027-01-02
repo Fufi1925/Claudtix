@@ -6,20 +6,20 @@ Dieses Wissen stammt aus Code, Dashboard und Dokumentation dieses Repositorys. D
 
 | | |
 |---|---|
-| Version | `2027.01.02-e7b66e2e` |
-| Einträge | 1774 |
-| Zeilen Markdown | 51933 |
-| Zu prüfen | 27 |
+| Version | `2027.01.02-162c0eac` |
+| Einträge | 1766 |
+| Zeilen Markdown | 52311 |
+| Zu prüfen | 30 |
 
 ## Inhalt
 
 | Art | Anzahl |
 |---|---:|
 | Bereiche mit vollständiger Anleitung | 70 |
-| Abschnitte aus der Dokumentation | 81 |
-| Einstellungsgruppen | 38 |
+| Abschnitte aus der Dokumentation | 82 |
+| Einstellungsgruppen | 40 |
 | Oberflächen mit Beschriftungen | 70 |
-| Fehlermeldungen | 970 |
+| Fehlermeldungen | 959 |
 | Befehle | 474 |
 | Allgemeine Discord-Themen | 27 |
 | Schnittstellenbereiche (nur Team) | 44 |
@@ -254,6 +254,9 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 
 ## Versionen
 
+- `2027.01.02-162c0eac`: 1766 Einträge, 0 neu, 19 geändert, 0 entfernt
+- `2027.01.02-36d44706`: 1766 Einträge, 2 neu, 19 geändert, 0 entfernt
+- `2027.01.02-e2cfd981`: 1764 Einträge, 19 neu, 100 geändert, 29 entfernt
 - `2027.01.02-e7b66e2e`: 1774 Einträge, 4 neu, 8 geändert, 2 entfernt
 - `2027.01.02-07b243bb`: 1772 Einträge, 0 neu, 1 geändert, 0 entfernt
 - `2027.01.02-792e0d5e`: 1772 Einträge, 4 neu, 14 geändert, 1 entfernt
@@ -271,6 +274,3 @@ Wie das Wissen entsteht und zurückgeschaltet wird, steht in [Beta Ticket-KI](..
 - `2027.01.01-8079268f`: 1800 Einträge, 6 neu, 25 geändert, 5 entfernt
 - `2027.01.01-72e23507`: 1799 Einträge, 3 neu, 136 geändert, 18 entfernt
 - `2027.01.01-5a8ff982`: 1814 Einträge, 0 neu, 1136 geändert, 0 entfernt
-- `2027.01.01-692833e8`: 1814 Einträge, 0 neu, 94 geändert, 0 entfernt
-- `2027.01.01-1302f58d`: 1814 Einträge, 0 neu, 45 geändert, 0 entfernt
-- `2027.01.01-d2948f1c`: 1814 Einträge, 0 neu, 46 geändert, 0 entfernt

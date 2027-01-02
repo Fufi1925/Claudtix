@@ -45,3 +45,31 @@ test('branding rejects cross-origin, malformed, extra and large writes before fo
  assert.equal((await request(['branding'])).status,404);
  banned=true;assert.equal((await request()).status,403);banned=false;assert.equal(calls.length,0);
 });
+test('own banner: reading, uploading and the picture itself stay on exact, signed addresses',async()=>{
+ const digest='a'.repeat(64),picture={data_base64:'aGFsbG8=',actor:'999'};
+ calls=[];assert.equal((await request(['banner'])).status,200);assert.equal((await request(['banner',digest])).status,200);
+ assert.equal((await request(['banner'],'POST',picture)).status,200);
+ const sent=calls.at(-1),headers=new Headers(sent.options.headers),claim=JSON.parse(Buffer.from(headers.get('x-cloudtix-actor').split('.')[0],'base64url'));
+ assert.equal(claim.actor,session.user.id);assert.equal(new URL(sent.url).searchParams.get('actor'),session.user.id);
+ calls=[];
+ assert.equal((await request(['banner'],'POST',picture,{origin:'https://evil.test'})).status,403);
+ assert.equal((await request(['banner'],'POST',picture,{'content-type':'text/plain'})).status,415);
+ assert.equal((await request(['banner'],'POST',picture,{'content-length':'4500001'})).status,413);
+ assert.equal((await request(['banner','../../x'])).status,404);
+ assert.equal((await request(['banner',digest],'POST',picture)).status,404);
+ guildAccess=false;assert.equal((await request(['banner'],'POST',picture)).status,403);guildAccess=true;
+ session=null;assert.equal((await request(['banner'])).status,401);session={user:{id:'1303627964734246944'}};
+ assert.equal(calls.length,0);
+});
+test('public banner address only passes on pictures with an exact fingerprint',async()=>{
+ const open=require('../app/api/server-banner/[guildId]/[digest]/route.ts').GET,get=(guildId,digest)=>open(new Request('https://example.test/'),{params:Promise.resolve({guildId,digest})});
+ const before=global.fetch,digest='b'.repeat(64);let type='image/gif',status=200,seen=0;
+ global.fetch=async()=>{seen++;return new Response('GIF89a',{status,headers:{'content-type':type}})};
+ try{
+  for(const [guild,mark] of [['1',digest],[gid,'x'],[gid+'/..',digest],[gid,digest.toUpperCase()]])assert.equal((await get(guild,mark)).status,404);
+  assert.equal(seen,0);
+  const answer=await get(gid,digest);assert.equal(answer.status,200);assert.equal(answer.headers.get('x-content-type-options'),'nosniff');assert.match(answer.headers.get('cache-control'),/immutable/);
+  type='text/html';assert.equal((await get(gid,digest)).status,503);type='image/gif';status=404;assert.equal((await get(gid,digest)).status,404);
+  status=500;const failed=await get(gid,digest);assert.equal(failed.status,503);assert.equal(failed.headers.get('cache-control'),'no-store');
+ }finally{global.fetch=before}
+});

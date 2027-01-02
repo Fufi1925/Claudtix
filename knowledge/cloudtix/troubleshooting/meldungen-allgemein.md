@@ -629,6 +629,13 @@
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Invalid status.
 
+## Meldung: PARTNER_BOT_CLIENT_ID ist nicht gesetzt — ohne die Client-ID des zweiten Bots kann ich keinen Link bauen.
+
+- Bereich: Allgemein
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: PARTNER_BOT_CLIENT_ID is not set. Without the second bot's client ID, I cannot create a link.
+
 ## Meldung: Bot noch nicht bereit.
 
 - Bereich: Allgemein

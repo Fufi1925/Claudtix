@@ -493,24 +493,12 @@ def configurable_guild(guild_id: int) -> bool:
     return bool(guild_status(guild_id).get("configurable"))
 
 
-def branding_state(guild_id: int) -> dict:
-    state=guild_status(guild_id)
+def former_banner_choice(guild_id: int) -> bool:
+    """Whether the banner was shown before utils/banner_policy.py kept the choice."""
+    ensure()
     with _connect() as db:
-        row=db.execute('SELECT show_banner FROM premium_branding WHERE guild_id=?',(guild_id,)).fetchone()
-    available=bool(state.get('configurable'))
-    selected=bool(row['show_banner']) if row else True
-    return dict(show_banner=selected,effective=selected or not available,customizable=available,
-                expires_at=state.get('expires_at'))
-
-
-def set_branding(guild_id: int, show_banner: bool) -> dict:
-    if type(show_banner) is not bool:raise ValueError('show_banner must be a boolean')
-    if not configurable_guild(guild_id):raise PermissionError('Server Premium is required')
-    with _connect() as db:
-        db.execute('INSERT INTO premium_branding VALUES(?,?,?) ON CONFLICT(guild_id) DO UPDATE SET show_banner=excluded.show_banner,updated_at=excluded.updated_at',
-                   (guild_id,show_banner,time.time()))
-        db.commit()
-    return branding_state(guild_id)
+        row=db.execute('SELECT show_banner FROM premium_branding WHERE guild_id=?',(int(guild_id),)).fetchone()
+    return bool(row['show_banner']) if row else True
 
 
 def list_requests() -> list[dict[str, Any]]:

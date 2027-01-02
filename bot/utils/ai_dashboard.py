@@ -1,7 +1,7 @@
 """Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
 import time
 from fastapi import HTTPException
-from utils import ai_autorole, ai_behaviour, ai_design, ai_honeypot, ai_reactionroles, ai_server_stats, ai_social, ai_vanity, guild_modules, feature_audit, ticket_settings
+from utils import ai_antinuke, ai_automod, ai_autorole, ai_behaviour, ai_design, ai_banner, ai_honeypot, ai_reactionroles, ai_server_stats, ai_social, ai_vanity, guild_modules, feature_audit, ticket_settings
 
 
 def booleans(keys):
@@ -63,6 +63,9 @@ FIELDS = {
     "leave":{"enabled":"bool","channel":"channel","message":2000,"leave_type":["simple","embed"],
              "leave_auto_delete_duration":[0,86400],"leave_image_enabled":"bool","layout":"greeting_layout"},
     "honeypot":ai_honeypot.FIELDS,
+    "antinuke":ai_antinuke.FIELDS,
+    "automod":ai_automod.FIELDS,
+    "banner":ai_banner.FIELDS,
     "vanityroles":ai_vanity.FIELDS,
     "notify":ai_social.FIELDS,
     "autorole":ai_autorole.FIELDS,
@@ -73,7 +76,10 @@ FIELDS = {
 }
 # These modules bring their own words, checks and snapshots.
 ADAPTERS = {"vanityroles": ai_vanity, "notify": ai_social, "autorole": ai_autorole, "reactionroles": ai_reactionroles,
-            "behaviour": ai_behaviour, "design": ai_design}
+            "behaviour": ai_behaviour, "design": ai_design,
+            "antinuke": ai_antinuke, "automod": ai_automod, "banner": ai_banner}
+# Their services keep the module switch and the settings together.
+OWN_SWITCH = {"antinuke", "automod", "banner"}
 ACTIONS = {"reset": "honeypot", "send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
 
 
@@ -207,7 +213,7 @@ def catalog():
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification","honeypot"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":ai_server_stats.HELP,"honeypot":ai_honeypot.HELP,"vanityroles":ai_vanity.HELP,"notify":ai_social.HELP,"autorole":ai_autorole.HELP,"reactionroles":ai_reactionroles.HELP,"behaviour":ai_behaviour.HELP,"design":ai_design.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":ai_server_stats.HELP,"honeypot":ai_honeypot.HELP,"vanityroles":ai_vanity.HELP,"notify":ai_social.HELP,"autorole":ai_autorole.HELP,"reactionroles":ai_reactionroles.HELP,"behaviour":ai_behaviour.HELP,"design":ai_design.HELP,"antinuke":ai_antinuke.HELP,"automod":ai_automod.HELP,"banner":ai_banner.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -239,6 +245,10 @@ def validate(module, changes):
             valid = ai_design.valid(spec,v)
         elif spec in ai_reactionroles.SPECS:
             valid = ai_reactionroles.valid(spec,v)
+        elif isinstance(spec,str) and spec in ai_antinuke.SPECS:
+            valid = ai_antinuke.valid(spec,v)
+        elif isinstance(spec,str) and spec in ai_automod.SPECS:
+            valid = ai_automod.valid(spec,v)
         elif spec == "https_audio_or_null":
             valid = len(changes)==1 and (v is None or isinstance(v,str) and v.startswith("https://") and len(v)<=2048)
         elif spec == "url":
@@ -500,7 +510,7 @@ async def snapshot(module, guild, member, bot):
         return {k:info[k] for k in ("language","prefix","language_set","progress")}
     if module=="honeypot":
         return await ai_honeypot.snapshot(guild,member)
-    if module in ("vanityroles","autorole","reactionroles","behaviour"):
+    if module in ("vanityroles","autorole","reactionroles","behaviour",*OWN_SWITCH):
         return await ADAPTERS[module].snapshot(bot,guild)
     if module=="notify":
         return await ai_social.snapshot(bot,guild,member)
@@ -640,9 +650,12 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
     if module=="honeypot":
         op["confirmed"] = op["changes"].pop("confirm_active_channel",False)
         check(op["changes"],"Check fields against catalog")
-    if module in ("vanityroles","autorole","behaviour","design"):
+    if module in ("vanityroles","autorole","behaviour","design","antinuke","automod"):
         words = ADAPTERS[module]
         op["changes"] = {k:words.resolve(guild,member,FIELDS[module][k],v) if FIELDS[module][k] in words.SPECS else v for k,v in changes.items()}
+    if module in ("antinuke","automod") and action=="update":
+        # Checks who may weaken a protection and marks what always needs a confirmation.
+        await ADAPTERS[module].prepare(guild,member,op)
     if module=="reactionroles" and "panels" in changes:
         op["changes"]["panels"] = await ai_reactionroles.resolve(guild,member,changes["panels"])
     if module=="notify" and "creators" in changes:
@@ -713,10 +726,10 @@ async def apply(bot, device, op):
         return {"module":module,"action":action,"result":result,"saved":await snapshot(module,guild,member,bot)}
     if module in ADAPTERS:
         # Off first and on last, so a new setting never acts for a moment.
-        if data.get("enabled") is False:
+        if data.get("enabled") is False and module not in OWN_SWITCH:
             await guild_modules.set_enabled(gid,module,False)
         await ADAPTERS[module].apply(bot,guild,member,data)
-        if data.get("enabled") is True:
+        if data.get("enabled") is True and module not in OWN_SWITCH:
             await guild_modules.set_enabled(gid,module,True)
         await feature_audit.log_action("ai_dashboard",actor=actor,guild_id=gid,detail=f"{module}/{action} {','.join(data)}")
         return {"module":module,"action":action,"result":{},"saved":await snapshot(module,guild,member,bot)}
@@ -1001,7 +1014,7 @@ async def checked_apply(bot, d, op):
         else:
             result["note"]="Import queued only. Read import_"+key[6:]+" until done or error."
         return result
-    if module in ("notify","reactionroles") or module=="vanityroles" and set(op["changes"]).intersection({"rules","granted_message","removed_message"}):
+    if module in ("notify","reactionroles",*OWN_SWITCH) or module=="vanityroles" and set(op["changes"]).intersection({"rules","granted_message","removed_message"}):
         # Patches of a list. Each module compares its own entries with what is stored now.
         result = await apply(bot,d,op)
         result["verified"]=op["verified"]=ADAPTERS[module].verified(op["changes"],result["saved"])

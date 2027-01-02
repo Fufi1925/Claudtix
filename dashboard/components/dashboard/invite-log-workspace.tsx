@@ -128,7 +128,7 @@ export function InviteLogWorkspace({ guildId }: { guildId: string }) {
         {channel}
         <TokenField label={t("Text", "Text")} hint={t("Ohne eigenen Text erklärt CloudTIX auch Beitritte ohne erkannte Einladung.", "With the default text, CloudTIX also explains joins without a recognised invite.")} value={value.message} fallback={state.defaults.message} limit={2000}
           tokens={["{user.mention}", "{inviter.mention}", "{inviter.invites}", "{server.member_count}", "{invite.code}"]} names={TOKEN_NAMES(t)} onChange={(next) => page.set({ message: next })} t={t} />
-        <BannerChoice value={value} image={state.image} path={path} advertising={state.advertising} onChange={(next) => page.set({ banner: next })} t={t} />
+        <BannerChoice value={value} image={state.image} path={path} advertising={state.advertising} ownAllowed={state.ownBannerAllowed} onChange={(next) => page.set({ banner: next })} t={t} />
       </>}
       detailed={<AdvancedMessage guildId={guildId} value={value} defaults={{ title: state.defaults.title }} pingProblem={value.ping_role === state.settings.ping_role ? state.pingProblem : null}
         pingText={t("Das neue Mitglied bekommt eine Erwähnung mit Ton.", "The new member is mentioned with a notification.")} onChange={page.set} t={t}>

@@ -577,13 +577,11 @@ async def save_settings(guild_id: int, data: dict) -> dict:
 
 
 async def banner_customizable(guild_id: int) -> bool:
-    import asyncio
-    from utils.feature_gates import can_configure_premium_guild
-    return await asyncio.to_thread(can_configure_premium_guild, guild_id)
+    """Every server may hide the banner, see utils/banner_policy.py."""
+    return True
 
 
 async def banner_enabled(guild_id: int, settings: dict) -> bool:
-    # An expired or removed entitlement never leaves an unbranded free server.
     return bool(settings.get("show_banner", True)) or not await banner_customizable(guild_id)
 
 

@@ -797,7 +797,7 @@
     1,
     4
    ],
-   "description": "Enables/Disables Anti-Nuke Module in the server",
+   "description": "Turns Anti-Nuke on or off and shows its state",
    "flags": [
     "guild_only"
    ],
@@ -909,10 +909,12 @@
    "cog": "Automod",
    "cooldown": [
     1,
-    4
+    5
    ],
-   "description": "Configure automatic moderation and inspect its current settings.",
-   "flags": [],
+   "description": "Shows what AutoMod does",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -927,7 +929,9 @@
     "punishment",
     "unignore"
    ],
-   "user_permissions": []
+   "user_permissions": [
+    "administrator"
+   ]
   },
   "automod config": {
    "aliases": [
@@ -942,7 +946,7 @@
     1,
     5
    ],
-   "description": "View Automod settings.",
+   "description": "Shows the AutoMod settings",
    "flags": [
     "guild_only"
    ],
@@ -965,7 +969,7 @@
     1,
     5
    ],
-   "description": "Disable Automod in the server.",
+   "description": "Turns AutoMod off and keeps its settings",
    "flags": [
     "guild_only"
    ],
@@ -981,16 +985,14 @@
   },
   "automod enable": {
    "aliases": [],
-   "bot_permissions": [
-    "manage_guild"
-   ],
+   "bot_permissions": [],
    "category": "Schutz",
    "cog": "Automod",
    "cooldown": [
     1,
     5
    ],
-   "description": "Enable Automod on the server.",
+   "description": "Turns AutoMod on",
    "flags": [
     "guild_only"
    ],
@@ -1015,10 +1017,12 @@
    "cog": "Automod",
    "cooldown": [
     1,
-    4
+    5
    ],
-   "description": "Manage whitelisted roles and channels for Automod.",
-   "flags": [],
+   "description": "Shows roles and channels AutoMod ignores",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -1030,7 +1034,9 @@
     "role",
     "show"
    ],
-   "user_permissions": []
+   "user_permissions": [
+    "administrator"
+   ]
   },
   "automod ignore channel": {
    "aliases": [],
@@ -1041,7 +1047,7 @@
     1,
     5
    ],
-   "description": "Add a channel to the whitelist.",
+   "description": "Lets AutoMod ignore a channel",
    "flags": [
     "guild_only"
    ],
@@ -1050,7 +1056,7 @@
      "default": "",
      "name": "channel",
      "required": true,
-     "type": "TextChannel"
+     "type": "GuildChannel"
     }
    ],
    "prefix": true,
@@ -1071,7 +1077,7 @@
     1,
     5
    ],
-   "description": "Reset the whitelist.",
+   "description": "Removes all AutoMod exceptions",
    "flags": [
     "guild_only"
    ],
@@ -1094,7 +1100,7 @@
     1,
     5
    ],
-   "description": "Add a role to the whitelist.",
+   "description": "Lets AutoMod ignore a role",
    "flags": [
     "guild_only"
    ],
@@ -1128,7 +1134,7 @@
     1,
     5
    ],
-   "description": "Show the whitelisted roles and channels.",
+   "description": "Shows roles and channels AutoMod ignores",
    "flags": [
     "guild_only"
    ],
@@ -1151,7 +1157,7 @@
     1,
     5
    ],
-   "description": "Set the logging channel for Automod events.",
+   "description": "Chooses the channel for AutoMod reports",
    "flags": [
     "guild_only"
    ],
@@ -1183,7 +1189,7 @@
     1,
     5
    ],
-   "description": "Set the punishment for automod events.",
+   "description": "Chooses what happens when a rule is broken",
    "flags": [
     "guild_only"
    ],
@@ -1209,8 +1215,10 @@
     1,
     5
    ],
-   "description": "Remove channels and roles from the whitelist.",
-   "flags": [],
+   "description": "Ends an AutoMod exception",
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [],
    "prefix": true,
    "signature": "",
@@ -1220,7 +1228,9 @@
     "channel",
     "role"
    ],
-   "user_permissions": []
+   "user_permissions": [
+    "administrator"
+   ]
   },
   "automod unignore channel": {
    "aliases": [],
@@ -1231,7 +1241,7 @@
     1,
     5
    ],
-   "description": "Remove a channel from the whitelist.",
+   "description": "Lets AutoMod check a channel again",
    "flags": [
     "guild_only"
    ],
@@ -1240,7 +1250,7 @@
      "default": "",
      "name": "channel",
      "required": true,
-     "type": "TextChannel"
+     "type": "GuildChannel"
     }
    ],
    "prefix": true,
@@ -1261,7 +1271,7 @@
     1,
     5
    ],
-   "description": "Remove a role from the whitelist.",
+   "description": "Lets AutoMod check a role again",
    "flags": [
     "guild_only"
    ],
@@ -11739,9 +11749,9 @@
    "cog": "Unwhitelist",
    "cooldown": [
     1,
-    10
+    5
    ],
-   "description": "Unwhitelist a user from antinuke",
+   "description": "Ends the Anti-Nuke exception of a member",
    "flags": [
     "guild_only"
    ],
@@ -11750,7 +11760,7 @@
      "default": "",
      "name": "member",
      "required": false,
-     "type": "Member"
+     "type": "User"
     }
    ],
    "prefix": true,
@@ -12863,7 +12873,7 @@
     1,
     5
    ],
-   "description": "Whitelists a user from antinuke for a specific action.",
+   "description": "Lets a member do certain things without Anti-Nuke stepping in",
    "flags": [
     "guild_only"
    ],
@@ -12895,7 +12905,7 @@
     1,
     5
    ],
-   "description": "Shows the list of whitelisted users.",
+   "description": "Shows everybody Anti-Nuke makes an exception for",
    "flags": [
     "guild_only"
    ],
@@ -12920,7 +12930,7 @@
     1,
     10
    ],
-   "description": "Resets the whitelisted users.",
+   "description": "Removes every exception from Anti-Nuke",
    "flags": [
     "guild_only"
    ],
@@ -13004,7 +13014,7 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "61e7b9e030065fb5",
+ "fingerprint": "ddb4b282d8791bcf",
  "guild_settings": [
   {
    "choices": [],
@@ -13229,6 +13239,44 @@
   }
  ],
  "module_fields": {
+  "antinuke": {
+   "areas": "nuke_areas",
+   "clean_channels": "bool",
+   "confirm_weaker": "bool",
+   "enabled": "bool",
+   "exceptions": "nuke_exceptions",
+   "level": [
+    "strict",
+    "balanced",
+    "relaxed"
+   ],
+   "offer_rebuild": "bool",
+   "owner_dm": "bool",
+   "report_channel": "nuke_channel",
+   "report_everything": "bool",
+   "reports": "bool",
+   "response": [
+    "ban",
+    "kick",
+    "strip",
+    "observe"
+   ],
+   "restore": "bool",
+   "trusted_people": "nuke_people"
+  },
+  "automod": {
+   "allowed_domains": "mod_domains",
+   "confirm_off": "bool",
+   "enabled": "bool",
+   "explicit": "bool",
+   "ignored_channels": "mod_channels",
+   "ignored_roles": "mod_roles",
+   "log_channel": "mod_channel",
+   "notify": "bool",
+   "protect_staff": "bool",
+   "rules": "mod_rules",
+   "word_rules": "mod_words"
+  },
   "autorole": {
    "bots": "auto_roles",
    "bots_enabled": "bool",
@@ -13249,6 +13297,14 @@
    ],
    "retry": "bool",
    "wait_for_rules": "bool"
+  },
+  "banner": {
+   "image_url": "url",
+   "mode": [
+    "cloudtix",
+    "custom",
+    "none"
+   ]
   },
   "behaviour": {
    "command_cooldown": [

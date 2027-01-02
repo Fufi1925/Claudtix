@@ -3,12 +3,8 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-Settings and history for the anti-nuke reporting.
-
-Before this the seventeen anti-nuke modules did everything in silence:
-whether an attack was stopped, whether the bot lacked the permission to
-stop it, or whether anti-nuke was switched off entirely all looked the
-same from outside — nothing anywhere.
+Former address of the anti-nuke report settings, and the way to the
+template bot. Everything else moved to api/routes/antinuke.py.
 """
 
 from __future__ import annotations
@@ -19,7 +15,7 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import get_bot
-from utils import feature_audit
+from utils import antinuke_service
 from utils import nuke_alert
 from utils import partner_bot
 
@@ -37,109 +33,30 @@ def _guild_or_404(bot, guild_id: int):
 
 
 @router.get("/{guild_id}", summary="Alert settings, history and readiness")
-async def get_alerts(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    guild = bot.get_guild(guild_id)
-    settings = await nuke_alert.get_settings(guild_id)
-
-    entries = []
-    for row in await nuke_alert.incidents(guild_id, 50):
-        entries.append({
-            "id": row["id"],
-            "action": row["action"],
-            "action_label": nuke_alert.LABELS.get(row["action"], row["action"]),
-            "outcome": row["outcome"],
-            # IDs stay strings; Number() rounds a snowflake's tail off.
-            "executor_id": str(row["executor_id"] or ""),
-            "executor_name": row["executor_name"] or "",
-            "detail": row["detail"] or "",
-            "at": row["at"],
-        })
-
-    channel = (
-        guild.get_channel(int(settings["channel_id"]))
-        if guild and settings.get("channel_id") else None
-    )
-
+async def get_alerts(guild_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
+    """The part of the anti-nuke overview that dashboards before version 2 read here."""
+    info = await antinuke_service.overview(bot, _guild_or_404(bot, guild_id), actor)
+    alerts = info["alerts"]
     return {
-        "guild_id": str(guild_id),
-        **{k: v for k, v in settings.items() if k != "channel_id"},
-        "enabled": bool(settings["enabled"]),
-        "create_channel": bool(settings["create_channel"]),
-        "clean_channels": bool(settings["clean_channels"]),
-        "ping_owner": bool(settings["ping_owner"]),
-        "dm_owner": bool(settings["dm_owner"]),
-        "channel_id": str(settings["channel_id"]) if settings["channel_id"] else None,
-        "channel_name": channel.name if channel else None,
-        "incidents": entries,
-        # The single most useful number here: without these permissions
-        # the bot can watch an attack and do nothing about it.
-        "missing_permissions": nuke_alert.missing_permissions(guild) if guild else [],
-        "partner_configured": bool(
-            os.getenv("PARTNER_BOT_CLIENT_ID") and partner_bot.is_configured()
-        ),
+        "guild_id": str(guild_id), **{key: value for key, value in alerts.items() if key != "target"}, "ping_owner": False,
+        "channel_name": (alerts["target"] or {}).get("name"),
+        "incidents": [{"id": row["id"], "action": row["events"][0]["action"], "action_label": row["events"][0]["de"], "outcome": row["outcome"],
+                       "executor_id": row["person"]["id"], "executor_name": row["person"]["name"], "detail": "", "at": row["at"]} for row in info["incidents"]],
+        "missing_permissions": nuke_alert.missing_permissions(bot.get_guild(guild_id)),
+        "partner_configured": bool(os.getenv("PARTNER_BOT_CLIENT_ID") and partner_bot.is_configured()),
     }
 
 
 @router.patch("/{guild_id}", summary="Change the alert settings")
-async def patch_alerts(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    updates = {k: v for k, v in data.items() if k in nuke_alert.DEFAULTS}
-    if not updates:
-        return {"status": "success", "result": "Nichts zu ändern."}
-
-    merged = await nuke_alert.save_settings(guild_id, updates)
-    await feature_audit.log_action(
-        "nuke_alert_settings", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id, detail=", ".join(sorted(updates)),
-    )
-    return {"status": "success", "result": "Gespeichert.", "settings": merged}
+async def patch_alerts(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    from api.routes.antinuke import patch_alerts as change
+    return {"status": "success", **await change(guild_id, {key: value for key, value in data.items() if key != "ping_owner"}, bot)}
 
 
 @router.post("/{guild_id}/test", summary="Send a test alert")
-async def test_alert(
-    guild_id: int, data: dict | None = None,
-    bot: "universitybot" = Depends(get_bot),
-):
-    """
-    Post a sample report.
-
-    Worth having: the alert channel is chosen at the moment of an attack,
-    and finding out then that the bot cannot write anywhere is too late.
-    """
-    guild = _guild_or_404(bot, guild_id)
-    settings = await nuke_alert.get_settings(guild_id)
-
-    channel = await nuke_alert.alert_channel(guild, settings)
-    if channel is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Es gibt keinen Kanal, in den ich schreiben könnte — und ich "
-                   "darf auch keinen anlegen. Gib mir „Kanäle verwalten“ oder "
-                   "wähle oben einen Kanal aus.",
-        )
-
-    from utils.panels import Panel
-
-    missing = nuke_alert.missing_permissions(guild)
-    await channel.send(view=Panel(
-        "Testmeldung",
-        "So würde eine Anti-Nuke-Meldung aussehen. Es ist nichts passiert.",
-        (
-            "**Mir fehlen gerade:** " + ", ".join(missing)
-            + "\n\nMit diesen Lücken könnte ich einen echten Angriff nicht stoppen."
-            if missing else
-            "**Rechte:** vollständig — ich könnte eingreifen."
-        ),
-        tone="warning" if missing else "success",
-    ))
-
-    return {
-        "status": "success",
-        "result": f"Testmeldung in #{channel.name} gesendet.",
-        "channel": channel.name,
-        "missing_permissions": missing,
-    }
+async def test_alert(guild_id: int, data: dict | None = None, bot: "universitybot" = Depends(get_bot)):
+    from api.routes.antinuke import test_alert as send
+    return {"status": "success", **await send(guild_id, bot)}
 
 
 @router.get("/{guild_id}/partner-invite", summary="Invite link for the template bot")

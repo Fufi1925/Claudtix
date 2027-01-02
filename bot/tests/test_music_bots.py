@@ -304,7 +304,7 @@ class Lifecycle(Fixture,unittest.IsolatedAsyncioTestCase):
         payload={'components':[{'type':17,'components':[{'type':10,'content':'Keep this text'},
             {'type':12,'items':[{'media':{'url':banner.PUBLIC_URL}},{'media':{'url':'https://example.test/user.gif'}}]},
             {'type':1,'components':[{'type':2,'custom_id':'keep-callback','label':'Keep','style':1}]}]}]}
-        with patch.object(HTTPClient,'request',AsyncMock(return_value={})) as original,patch('utils.banner_policy.visible',AsyncMock(return_value=False)) as visible:
+        with patch.object(HTTPClient,'request',AsyncMock(return_value={})) as original,patch('utils.banner_policy.replacement',AsyncMock(return_value='')) as visible:
             bot=create_client(MusicBotManager(NS()),APP)
             try:
                 with guild_locale.scope(11):

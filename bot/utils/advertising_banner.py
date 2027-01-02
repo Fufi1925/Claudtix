@@ -35,15 +35,17 @@ def _has_banner(kwargs):
     return any(FILENAME in value or 'banner_cloudtix_nur_wolken_weiss.gif' in value for value in values)
 
 
-def without_banner(kwargs):
+def without_banner(kwargs, own=""):
     """Remove only shipped advertising media, preserving user files/callbacks.
+    With ``own`` the shared banner becomes the picture of the server instead.
 
     Operate on wire copies, never the live View: turning advertising back on
     can reuse the original panel and its callbacks. Mixed uploads retain their
     contents and get the correct Discord multipart/attachment indices.
     """
     files=kwargs.get('files') or []
-    removed={i for i,file in enumerate(files) if _own_file(file)}
+    # An own picture takes the place of the one shared banner, not of each welcome scene.
+    removed={i for i,file in enumerate(files) if _own_file(file) and (not own or file.filename==FILENAME)}
     removed_urls = {"attachment://" + files[i].filename for i in removed}
     def advertisement(url):
         if not isinstance(url,str):return False
@@ -55,7 +57,8 @@ def without_banner(kwargs):
         for row in rows:
             item=copy.deepcopy(row)
             if item.get('type')==12:
-                item['items']=[entry for entry in item.get('items',[]) if not advertisement(entry.get('media',{}).get('url'))]
+                item['items']=[dict(entry,media={'url':own}) if own and advertisement(entry.get('media',{}).get('url')) else entry for entry in item.get('items',[])
+                               if own or not advertisement(entry.get('media',{}).get('url'))]
                 if not item['items']:
                     if result and result[-1].get('type')==14:result.pop()
                     continue
@@ -73,7 +76,9 @@ def without_banner(kwargs):
             if not result['components'] and result.get('flags',0)&32768:
                 result['components']=[{'type':10,'content':'-# CloudTIX'}]
         for embed in result.get('embeds',[]):
-            if advertisement(embed.get('image',{}).get('url')):embed.pop('image',None)
+            if advertisement(embed.get('image',{}).get('url')):
+                embed.pop('image',None)
+                if own:embed['image']={'url':own}
         if removed and isinstance(result.get('attachments'),list):
             attachments=[]
             for entry in result['attachments']:
@@ -159,7 +164,8 @@ async def request(original, route, *, guild_id=None, **kwargs):
     from discord import HTTPException
     if guild_id and route.method in {'POST','PATCH'} and _has_banner(kwargs) and (any(part in route.path for part in ('/messages','/callback')) or route.path.startswith('/webhooks/')):
         from utils import banner_policy
-        if not await banner_policy.visible(guild_id):kwargs=without_banner(kwargs)
+        own=await banner_policy.replacement(guild_id)
+        if own is not None:kwargs=without_banner(kwargs,own)
     alternate = _without_upload(kwargs)
     now = time.monotonic()
     with _limit_lock:

@@ -129,7 +129,7 @@ Beispiel:
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 - Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
-  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung, Einstellungen, Bot-Design und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Anti-Nuke, AutoMod, Sprachauswahl, Einrichtung, Einstellungen, Bot-Design und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -180,17 +180,27 @@ Beispiel:
   Produktionsdaten in ausdrücklich angeforderte Bild- oder Vorschaupakete aufnehmen.
 - Nur die im Auftrag enthaltenen Dashboard-Seiten ändern bzw. aufnehmen.
 
-# Serverweite Werbebanner-Einstellung
+# Banner in Nachrichten: ein Standard für alle Module
 
-- Der globale Banner-Schalter im Server-Premium-Tab gilt für alle Module über
-  die gemeinsame Discord-Transportschicht. Neue Module dürfen ihn nicht umgehen.
-- Bei serverbezogenen DMs `_cloudtix_guild_id` an der Ansicht setzen. Nur eigene
-  CloudTIX-Werbemedien entfernen; Benutzerbilder, Anhänge und Callback-IDs erhalten.
-- Ausnahme auf ausdrücklichen Nutzerwunsch: Booster und Einladungs-Log haben eine
-  eigene Bannerwahl (CloudTIX, eigenes Bild, kein Banner), auch ohne Premium. Der
-  globale Schalter gilt dort zusätzlich für den CloudTIX-Banner.
-- Nur aktives Server-Premium erlaubt das globale Abschalten. Einzelne Modulwünsche und
-  historische Nachrichten ohne gespeicherte Referenz nicht eigenmächtig ersetzen.
+- Auf Nutzerwunsch einheitlich für bestehende und künftige Module: Das CloudTIX-Banner ist an, ausschalten darf es jeder Server,
+  ein eigenes Banner gehört zu Server-Premium. Die Regel steht nur in `bot/utils/banner_policy.py`, Beschreibung in `docs/architektur.md`.
+- Keine eigene Bannerlogik in Modulen. `advertising_banner.PUBLIC_URL` verwenden, der Versand entscheidet. Im Dashboard `ServerBannerSettings`.
+- Bei serverbezogenen DMs `_cloudtix_guild_id` an der Ansicht setzen. Nur eigene CloudTIX-Werbemedien entfernen;
+  Benutzerbilder, Anhänge und Callback-IDs erhalten.
+- Booster und Einladungs-Log behalten ihre zusätzliche Bannerwahl. Neue eigene Bilder brauchen auch dort Premium, vorhandene bleiben.
+- Nach Änderungen `bot/tests/test_banner_policy.py` ausführen.
+
+# Anti-Nuke und AutoMod
+
+- Auf Nutzerwunsch beide neu gebaut, der Stand davor ist Commit `b9c0c8f`. Anleitung: `docs/funktionen/moderation.md`.
+- Erkennung nur in `antinuke_engine.py` und `automod_engine.py`, Prüfungen und Rechte nur in `antinuke_service.py` und `automod_service.py`.
+  Dashboard, Befehle, Speedrun und KI-Verbindung verwenden dieselben Funktionen. Nichts direkt in `anti.db` oder `automod.db` schreiben.
+- Anti-Nuke abschwächen dürfen nur Serverbesitz und Vertrauenspersonen (`extraowners`). Diese Grenze nie lockern: Der Schutz richtet sich gegen Administratoren.
+- Kann der Bot nichts ausrichten, schweigt er. Direktnachrichten gibt es nur nach einem schweren Angriff. Meldungen nie in öffentliche Kanäle.
+- Server ohne eigene Schwellen reagieren wie früher ab der ersten Änderung. Neue starten mit der empfohlenen Stufe.
+- Nachrichtentexte nie speichern. Karten nur aus `bot/utils/protection_cards.py`.
+- Nach Änderungen `bot/tests/test_antinuke_engine.py`, `test_automod_engine.py`, `test_protection_services.py` und
+  `CHECK_ONLY=protection node tools/check_user_dashboard.cjs` ausführen.
 
 # Vorheriges Website-Design beibehalten
 

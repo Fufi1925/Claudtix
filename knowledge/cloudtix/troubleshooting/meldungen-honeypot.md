@@ -22,3 +22,11 @@
 - Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Sicherheit → Honeypot
+
+## Meldung: Der Bot ist nicht auf diesem Server.
+
+- Bereich: Honeypot
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: The bot is not on this server.
+- Weg: Dashboard → Server auswählen → Sicherheit → Honeypot

@@ -17,7 +17,7 @@ from typing import Any
 
 import discord
 
-from utils import community_cards as cards, guild_locale
+from utils import banner_policy, community_cards as cards, guild_locale
 
 DB_PATH = "db/invite.db"
 # Entries of members who left. Entries of present members stay, otherwise a
@@ -135,7 +135,9 @@ def merge(config: dict, patch: dict) -> tuple[dict, dict | None, bool]:
 
 def save(guild_id: int, patch: dict) -> dict[str, Any]:
     with connect() as db:
-        config, upload, remove = merge(_read(db, guild_id), patch)
+        before = _read(db, guild_id)
+        banner_policy.check_own(guild_id, before["banner"], patch)
+        config, upload, remove = merge(before, patch)
         if "banner" in patch:
             cards.save_banner(db, BANNER_TABLE, guild_id, config["banner"], upload, remove)
         # The choice is stored first: a new channel must not look like an old log.
@@ -442,7 +444,6 @@ async def example(guild, member) -> dict[str, Any]:
 
 
 async def overview(guild) -> dict[str, Any]:
-    from utils import banner_policy
     from utils.boost_service import _person
     config, past, top = await asyncio.gather(asyncio.to_thread(load, guild.id), asyncio.to_thread(history, guild.id),
                                              asyncio.to_thread(leaderboard, guild.id, 10))
@@ -456,7 +457,7 @@ async def overview(guild) -> dict[str, Any]:
                     "problem": cards.channel_problem(guild, cid, files=upload)} if cid else None,
         "ping_problem": cards.role_problem(guild, config["card"]["ping_role"]) if config["card"]["ping_role"] else None,
         "can_track": guild.me.guild_permissions.manage_guild,
-        "banner": {**config["banner"], "image": config["banner_image"]}, "advertising": await banner_policy.visible(guild.id),
+        "banner": {**config["banner"], "image": config["banner_image"]}, "advertising": await banner_policy.visible(guild.id), "own_banner_allowed": await asyncio.to_thread(banner_policy.own_allowed, guild.id),
         "defaults": {key: texts[key] for key in ("title", "message", "leave_title", "leave")}, "tokens": list(TOKENS),
         "stats": {key: past[key] for key in ("days", "month", "left", "sources", "since", "last_error")},
         "events": [{**{key: event[key] for key in keep}, "person": _person(guild, event["member_id"]),

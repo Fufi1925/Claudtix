@@ -4,6 +4,8 @@
 
 ## Support-Warteraum
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Richte deinen Empfang ein und sieh, wer gerade auf Hilfe wartet.
@@ -70,11 +72,15 @@ Dashboard → Server auswählen → Support & Team → Mehr → Support-Warterau
 
 ## Support-Warteraum: Support-Warteraum
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Mitglieder betreten einen Sprachkanal, hören Wartemusik und werden vom Team abgeholt.
 
 ## Support-Warteraum: Einrichten
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 
@@ -93,6 +99,8 @@ Mit der Berechtigung **Administrator** ist alles davon abgedeckt.
 
 ## Support-Warteraum: Einen Fall bearbeiten
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Für jede wartende Person entsteht genau eine Karte. Sie wird später nur noch bearbeitet, es gibt also keine weiteren Pings.
@@ -110,6 +118,8 @@ Danach bekommt die Person eine Nachricht und kann 1 bis 5 Sterne sowie einen Tex
 
 ## Support-Warteraum: Musik und Ansage
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 - Während der Öffnungszeiten läuft Wartemusik, außerhalb eine kurze Ansage.
@@ -118,11 +128,15 @@ Danach bekommt die Person eine Nachricht und kann 1 bis 5 Sterne sowie einen Tex
 
 ## Support-Warteraum: Wenn keine Karte ankommt
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Anleitung
 
 Öffne im Dashboard den Bereich **Benachrichtigungen**. Dort steht, was fehlt. Nach einer Korrektur versucht der Bot die abgewiesene Nachricht erneut.
 
 ## Support-Warteraum: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Felder
 

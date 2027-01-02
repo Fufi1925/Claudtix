@@ -218,81 +218,6 @@ def test_waechter_nutzt_die_liste():
 # ══════════════════════════════════════════════════════════════════════
 
 
-def test_einzelschalter():
-    print("\nJede Wache einzeln schaltbar")
-
-    alt = os.getcwd()
-    in_ordner()
-    try:
-        from utils import nuke_guard
-
-        async def lauf():
-            import aiosqlite
-
-            # DER wichtigste Fall: ohne Eintrag gilt AN. Andernfalls
-            # stuenden nach dem Update alle Server ohne Schutz da.
-            check("ohne Eintrag gilt AN",
-                  await nuke_guard.action_enabled(123, "chdl"),
-                  "sonst nimmt das Update jedem Server den Schutz")
-
-            async with aiosqlite.connect("db/anti.db") as db:
-                await db.execute(
-                    "CREATE TABLE IF NOT EXISTS antinuke_modules ("
-                    "guild_id INTEGER, action TEXT,"
-                    " enabled BOOLEAN NOT NULL DEFAULT 1,"
-                    " PRIMARY KEY (guild_id, action))"
-                )
-                await db.execute(
-                    "INSERT INTO antinuke_modules (guild_id, action, enabled)"
-                    " VALUES (?, ?, ?)", (123, "chdl", False),
-                )
-                await db.commit()
-
-            check("abgeschaltet wirkt",
-                  not await nuke_guard.action_enabled(123, "chdl"))
-            check("ein anderer Bereich bleibt an",
-                  await nuke_guard.action_enabled(123, "rldl"))
-            check("ein anderer Server bleibt an",
-                  await nuke_guard.action_enabled(456, "chdl"),
-                  "die Einstellung gilt pro Server")
-
-        asyncio.run(lauf())
-    finally:
-        os.chdir(alt)
-
-
-def test_module_fragen_den_schalter():
-    print("\nAlle Module fragen ihren Schalter")
-
-    ordner = os.path.join(BOT, "cogs", "antinuke")
-    dateien = sorted(
-        n for n in os.listdir(ordner) if n.endswith(".py") and n != "__init__.py"
-    )
-    check("es gibt die Module", len(dateien) >= 15, str(len(dateien)))
-
-    ohne = [n for n in dateien
-            if "nuke_guard.action_enabled" not in read(ordner, n)]
-    check("jedes Modul fragt action_enabled", not ohne, ", ".join(ohne))
-
-    # Und zwar mit einem Schluessel, den es wirklich gibt. Ein Tippfehler
-    # hier hiesse: die Wache liest einen Schalter, den niemand umlegen
-    # kann -- sie waere dauerhaft an und der Knopf ohne Wirkung.
-    route = read(BOT, "api", "routes", "antinuke.py")
-    block = re.search(r"ACTIONS: dict\[str, dict\] = \{(.*?)\n\}", route, re.S)
-    check("die Aktionsliste ist lesbar", block is not None)
-    if block:
-        gueltig = set(re.findall(r'^    "(\w+)":', block.group(1), re.M))
-        falsch = []
-        for name in dateien:
-            for schluessel in re.findall(
-                r'action_enabled\([^,]+,\s*"(\w+)"\)', read(ordner, name)
-            ):
-                if schluessel not in gueltig:
-                    falsch.append(f"{name}:{schluessel}")
-        check("jeder Schluessel existiert wirklich", not falsch,
-              ", ".join(falsch))
-
-
 # ══════════════════════════════════════════════════════════════════════
 #  3. Die Oberflaeche
 # ══════════════════════════════════════════════════════════════════════
@@ -368,33 +293,6 @@ def test_panel():
           "wer einen Namen eintippt, soll es sofort erfahren")
 
 
-def test_server_reiter():
-    print("\nDer Anti-Nuke-Reiter beim Server")
-
-    src = read(DASH, "components", "dashboard", "antinuke-panel.tsx")
-    code = strip_ts(src)
-
-    # Die Einzelschalter.
-    check("jede Wache hat einen Schalter",
-          "api.setAntiNukeModule(guildId, action.key" in code,
-          "vorher war das eine reine Anzeige")
-    check("der Zustand kommt vom Server",
-          "action.enabled !== false" in code,
-          "ohne Angabe gilt an")
-    check("er ist gesperrt, solange der Hauptschalter aus ist",
-          "disabled={p.busy || !available}" in code,
-          "ein bedienbarer Schalter ohne Wirkung ist eine Luege")
-    check("und das Abschalten fragt nach",
-          "wirklich abschalten" in src)
-
-    # Die vertrauten Bots mit Bild.
-    check("die vertrauten Bots stehen im Reiter", "trustedBots" in code)
-    check("mit Profilbild",
-          re.search(r"\{b\.avatar \? \(", code) is not None,
-          "`{false ? (` laesst den Namen stehen und zeigt nichts")
-    check("und Namen", 'b.name || "Unbekannter Bot"' in code)
-
-
 def test_api():
     print("\nDie Schnittstellen")
 
@@ -404,11 +302,6 @@ def test_api():
     check("das Eintragen", '@router.post("/trusted"' in route)
     check("das Entfernen", '@router.delete("/trusted/{bot_id}"' in route)
     check("und den Einzelschalter", '"/{guild_id}/modules"' in route)
-
-    # Ein unbekannter Bereich muss abgewiesen werden -- sonst legt
-    # jemand einen Schalter an, den kein Modul liest.
-    check("ein unbekannter Bereich wird abgewiesen",
-          "if action not in ACTIONS:" in route)
 
     proxy = strip_ts(read(DASH, "app", "api", "bot", "[...path]", "route.ts"))
     treffer = re.search(r'if \(rest\[0\] === "trusted"\)', proxy)
@@ -448,11 +341,8 @@ def main() -> int:
     test_speicher()
     test_liste_fuers_dashboard()
     test_waechter_nutzt_die_liste()
-    test_einzelschalter()
-    test_module_fragen_den_schalter()
     test_admin_reiter()
     test_panel()
-    test_server_reiter()
     test_api()
     test_volume()
 

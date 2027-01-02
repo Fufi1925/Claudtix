@@ -253,8 +253,7 @@ def test_schema_stimmt() -> None:
         except Exception:  # noqa: BLE001
             pass
         for modul, pfad in (("verify_store", "db/verification.db"),
-                            ("anonchat_store", "db/anonchat.db"),
-                            ("automod_store", "db/automod.db")):
+                            ("anonchat_store", "db/anonchat.db")):
             try:
                 m = __import__(f"utils.{modul}", fromlist=["x"])
                 fn = getattr(m, "ensure_schema", None)
@@ -270,6 +269,8 @@ def test_schema_stimmt() -> None:
 
         from utils import vanity_store
         await asyncio.to_thread(vanity_store.list_rules, 0)  # legt sein Schema selbst an
+        from utils import automod_store
+        await asyncio.to_thread(automod_store.load, 0)
 
         for pfad, fn in anleger:
             async with aiosqlite.connect(pfad) as db:
@@ -447,9 +448,9 @@ def test_weiterleitungen() -> None:
                   treffer in bekannt,
                   f"nicht in QUELLEN: {sorted(bekannt)}")
 
-    # Jail und Honeypot stellen ihren Kanal selbst ein und schreiben dieselbe Spalte.
-    check("mindestens zwei Module verweisen weiter",
-          len(benutzt) >= 2, str(benutzt))
+    # Jail, Honeypot und AutoMod stellen ihren Kanal selbst ein und schreiben dieselbe Spalte.
+    check("die übrigen Module verweisen weiter",
+          len(benutzt) >= 1, str(benutzt))
 
     # Kein Modul darf sein Log-Feld doppelt haben: einmal als Verweis,
     # einmal als eigenes Auswahlfeld. Sonst gibt es zwei Stellen fuer

@@ -211,6 +211,12 @@ async def update_guild_module_state(
             from api.routes.honeypot import toggle
             result = await toggle(guild_id, {"enabled": data.enabled}, bot=bot)
             return {"guild_id": str(guild_id), "module": module, "enabled": result["enabled"]}
+        if module in ("antinuke", "automod"):
+            # Settings and switch belong together, and turning a protection off has its own rules.
+            from api.routes import antinuke, automod
+            change = (antinuke.patch_antinuke if module == "antinuke" else automod.patch_automod)
+            result = await change(guild_id, {"enabled": data.enabled, "actor": request.query_params.get("actor")}, bot)
+            return {"guild_id": str(guild_id), "module": module, "enabled": result["config"]["enabled"]}
         enabled = await guild_modules.set_enabled(guild_id, module, data.enabled)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

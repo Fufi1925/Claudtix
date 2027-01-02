@@ -17,7 +17,7 @@ from typing import Any
 
 import discord
 
-from utils import community_cards as cards, guild_locale
+from utils import banner_policy, community_cards as cards, guild_locale
 
 DB_PATH = "db/boost.db"
 HISTORY_DAYS = 180
@@ -117,6 +117,7 @@ def save(guild_id: int, patch: dict) -> dict[str, Any]:
     """Only the sent fields change. The former keys stay readable for older versions."""
     with connect() as db:
         config, raw = _read(db, guild_id)
+        banner_policy.check_own(guild_id, config["banner"], patch)
         config, upload, remove = merge(config, patch)
         if "banner" in patch:
             cards.save_banner(db, BANNER_TABLE, guild_id, config["banner"], upload, remove)
@@ -347,7 +348,6 @@ async def ended(member, since: int) -> None:
 
 async def overview(guild) -> dict[str, Any]:
     """Everything the dashboard and connected AIs show. Only measured values."""
-    from utils import banner_policy
     config, past = await asyncio.gather(asyncio.to_thread(load, guild.id), asyncio.to_thread(history, guild.id))
     person = lambda user_id: _person(guild, user_id)
     upload = config["banner"]["mode"] == "custom" and not config["banner"]["url"]
@@ -364,7 +364,7 @@ async def overview(guild) -> dict[str, Any]:
                         "problem": reward_problem(guild, guild.get_role(int(rid)))} for rid in config["roles"]],
         "ping_problem": cards.role_problem(guild, config["card"]["ping_role"]) if config["card"]["ping_role"] else None,
         "manage_roles": permissions.manage_roles,
-        "banner": {**config["banner"], "image": config["banner_image"]}, "advertising": await banner_policy.visible(guild.id),
+        "banner": {**config["banner"], "image": config["banner_image"]}, "advertising": await banner_policy.visible(guild.id), "own_banner_allowed": await asyncio.to_thread(banner_policy.own_allowed, guild.id),
         "defaults": defaults(guild.id), "tokens": list(TOKENS),
         "boost_count": count, "boost_level": guild.premium_tier, "next_level": goal,
         "boosters_total": len(boosters),

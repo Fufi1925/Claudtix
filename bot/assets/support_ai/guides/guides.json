@@ -13,24 +13,34 @@
      "label_en": "Open this area",
      "box": [
       8,
-      439,
-      201,
+      383,
+      245,
       44
      ]
     },
     {
-     "label": "Schutz einschalten",
-     "label_en": "Turn protection on",
+     "label": "Mit Empfehlung einschalten",
+     "label_en": "Turn on with our defaults",
      "box": [
-      446,
-      287,
-      44,
-      24
+      308,
+      325,
+      115,
+      50
+     ]
+    },
+    {
+     "label": "Stufe wählen",
+     "label_en": "Choose a level",
+     "box": [
+      598,
+      637,
+      257,
+      111
      ]
     }
    ],
-   "digest": "67a2d8652cc0391a",
-   "stale": true
+   "digest": "abbc7dad75f12bf6",
+   "stale": false
   },
   {
    "id": "antinuke-mobile",
@@ -41,18 +51,18 @@
    "file": "antinuke-mobile.webp",
    "marks": [
     {
-     "label": "Schutz einschalten",
-     "label_en": "Turn protection on",
+     "label": "Mit Empfehlung einschalten",
+     "label_en": "Turn on with our defaults",
      "box": [
-      606,
-      720,
-      88,
-      48
+      36,
+      638,
+      230,
+      100
      ]
     }
    ],
-   "digest": "67a2d8652cc0391a",
-   "stale": true
+   "digest": "abbc7dad75f12bf6",
+   "stale": false
   },
   {
    "id": "applications-desktop",
@@ -89,24 +99,34 @@
      "label_en": "Open this area",
      "box": [
       8,
-      439,
-      201,
+      383,
+      245,
       44
      ]
     },
     {
-     "label": "AutoMod aktivieren",
-     "label_en": "Enable AutoMod",
+     "label": "Mit Empfehlung einschalten",
+     "label_en": "Turn on with our defaults",
      "box": [
-      441,
-      287,
-      44,
-      24
+      308,
+      325,
+      115,
+      50
+     ]
+    },
+    {
+     "label": "Regeln auswählen",
+     "label_en": "Choose rules",
+     "box": [
+      331,
+      637,
+      390,
+      91
      ]
     }
    ],
-   "digest": "5949e30ebe04248d",
-   "stale": true
+   "digest": "67aedc5a2ee33f41",
+   "stale": false
   },
   {
    "id": "automod-mobile",
@@ -117,18 +137,18 @@
    "file": "automod-mobile.webp",
    "marks": [
     {
-     "label": "AutoMod aktivieren",
-     "label_en": "Enable AutoMod",
+     "label": "Mit Empfehlung einschalten",
+     "label_en": "Turn on with our defaults",
      "box": [
-      606,
-      720,
-      88,
-      48
+      36,
+      638,
+      230,
+      100
      ]
     }
    ],
-   "digest": "5949e30ebe04248d",
-   "stale": true
+   "digest": "67aedc5a2ee33f41",
+   "stale": false
   },
   {
    "id": "autorole-desktop",
@@ -160,7 +180,7 @@
     }
    ],
    "digest": "da0f8e02fb64dc5b",
-   "stale": false
+   "stale": true
   },
   {
    "id": "autorole-mobile",
@@ -182,7 +202,7 @@
     }
    ],
    "digest": "da0f8e02fb64dc5b",
-   "stale": false
+   "stale": true
   },
   {
    "id": "backup-desktop",
@@ -516,7 +536,7 @@
     }
    ],
    "digest": "fc9c44a15f732a93",
-   "stale": false
+   "stale": true
   },
   {
    "id": "reactionroles-mobile",
@@ -548,7 +568,7 @@
     }
    ],
    "digest": "fc9c44a15f732a93",
-   "stale": false
+   "stale": true
   },
   {
    "id": "server-stats-desktop",

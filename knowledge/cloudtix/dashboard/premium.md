@@ -20,8 +20,6 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Expiry preferences saved.
 - Speichern fehlgeschlagen.
   - Could not save.
-- Banner-Einstellung gespeichert.
-  - Banner preference saved.
 - Premium wird geladen
   - Loading Premium
 - Premium nicht erreichbar
@@ -74,10 +72,8 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Active in bot
 - Im Bot inaktiv
   - Inactive in bot
-- CloudTIX-Werbebanner
-  - CloudTIX advertising banners
-- Werbebanner anzeigen
-  - Show advertising banners
+- Banner in Nachrichten
+  - Banner in messages
 - Premium-Funktionen
   - Premium features
 - Verfügbar
@@ -92,3 +88,21 @@ Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
   - Recommended
 - Funktionen pausieren
   - Pause features
+- Dem Bot fehlt noch etwas. Du kannst trotzdem starten und es danach beheben.
+  - The bot is still missing something. You can start anyway and fix it afterwards.
+- Der Bot hat alle nötigen Rechte.
+  - The bot has all the permissions it needs.
+- Hinzufügen
+  - Add
+- Banner gespeichert. Es gilt für alle Module.
+  - Banner saved. It applies to all modules.
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Die Bannerwahl erscheint nach dem nächsten Update des Bots.
+  - The banner choice appears after the next bot update.
+- Banner wird geladen …
+  - Loading the banner…
+- Premium ist abgelaufen. Bis zur Verlängerung erscheint das CloudTIX-Banner, dein Bild bleibt gespeichert.
+  - Premium has expired. Until you renew it, the CloudTIX banner appears. Your picture stays saved.
+- Gilt für alle Module dieses Servers
+  - Applies to every module on this server

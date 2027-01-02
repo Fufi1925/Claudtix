@@ -313,6 +313,12 @@ def run():
 
     # ══ Invite log and banners ════════════════════════════════════
     from test_community_events import picture
+    from unittest.mock import patch
+    from utils import banner_policy
+    r = client.patch(f"{base}/booster", json={"banner": {"mode": "custom", "upload": picture()}})
+    check("an own banner needs Premium", r.status_code == 400 and "Premium" in r.text, r.text[:200])
+    premium = patch.object(banner_policy, "own_allowed", return_value=True)
+    premium.start()
     for path, channel in (("booster", {"channels": [CHANNEL]}), ("invite-log", {"channel_id": CHANNEL})):
         url = f"{base}/{path}"
         r = client.patch(url, json={**channel, "title": "Hallo", "banner": {"mode": "custom", "upload": picture()}})

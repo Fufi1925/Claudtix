@@ -18,8 +18,8 @@ const GUIDES = [
   ['tickets', 'Ticket-Panel einrichten und senden', 'Set up and send a ticket panel', [['general', 'Panel-Kanal wählen', 'Choose the panel channel'], ['Kategorie erstellen', 'Kategorie erstellen', 'Create a category'], ['Panel senden', 'Panel senden', 'Send the panel']]],
   ['welcome', 'Begrüßung einrichten', 'Set up the welcome message', [[SAVE, 'Speichern', 'Save']]],
   ['verification', 'Verifizierung einrichten', 'Set up verification', [[SAVE, 'Speichern', 'Save']]],
-  ['automod', 'AutoMod einschalten', 'Turn on AutoMod', [['AutoMod aktivieren', 'AutoMod aktivieren', 'Enable AutoMod']]],
-  ['antinuke', 'Anti-Nuke prüfen', 'Check Anti-Nuke', [[['Anti-Nuke aktivieren', 'Schutz aktivieren', 'Anti-Nuke'], 'Schutz einschalten', 'Turn protection on']]],
+  ['automod', 'AutoMod einschalten', 'Turn on AutoMod', [[['AutoMod', 'Aus'], 'Mit Empfehlung einschalten', 'Turn on with our defaults'], ['Spam', 'Regeln auswählen', 'Choose rules']]],
+  ['antinuke', 'Anti-Nuke prüfen', 'Check Anti-Nuke', [[['Anti-Nuke', 'Aus'], 'Mit Empfehlung einschalten', 'Turn on with our defaults'], [['Ausgewogen', 'Ausgewogen Empfohlen', 'AusgewogenEmpfohlen'], 'Stufe wählen', 'Choose a level']]],
   ['autorole', 'Auto-Rollen festlegen', 'Choose auto roles', [['Rolle hinzufügen', 'Rolle hinzufügen', 'Add a role']]],
   ['reactionroles', 'Rollen-Panel erstellen', 'Create a role panel', [['Buttons', 'Art wählen', 'Choose a type'], ['Weiter', 'Weiter', 'Continue']]],
   ['logging', 'Protokolle einrichten', 'Set up logs', [[SAVE, 'Speichern', 'Save']]],
@@ -44,7 +44,7 @@ function locate(names) {
     return hit && (element.contains(hit) || hit.contains(element)) ? box : null;
   };
   for (const name of names) {
-    const found = [...document.querySelectorAll(':is(.ct-tab-frame, .ct-event) :is(button, a, label, input, [role="combobox"], select)')]
+    const found = [...document.querySelectorAll(':is(.ct-tab-frame, .ct-event) :is(button, a, label, input, .ct-event-switch, [role="combobox"], select)')]
       .filter(element => [element.innerText, element.getAttribute('aria-label'), element.placeholder].some(value => value && value.trim().split('\n')[0] === name))
       .map(visible).filter(Boolean).sort((a, b) => a.width * a.height - b.width * b.height)[0];
     if (found) return [found.left, found.top, found.width, found.height].map(Math.round);

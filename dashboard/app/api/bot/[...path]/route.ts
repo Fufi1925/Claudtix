@@ -1630,8 +1630,8 @@ async function authorize(
     if (rest[0] === "server") {
       const guildId = rest[1];
       if (!guildId) return { ok: false, response: deny(400, "guild_id missing.") };
-      if (!/^[1-9][0-9]{16,19}$/.test(guildId) || !((request.method === "GET" && rest.length === 2) ||
-          (request.method === "POST" && rest.length === 3 && ["expiry-action", "branding"].includes(rest[2]))))
+      if (!/^[1-9][0-9]{16,19}$/.test(guildId) || !((request.method === "GET" && (rest.length === 2 || rest.length === 3 && rest[2] === "banner" || rest.length === 4 && rest[2] === "banner" && /^[0-9a-f]{64}$/.test(rest[3]))) ||
+          (request.method === "POST" && rest.length === 3 && ["expiry-action", "branding", "banner"].includes(rest[2]))))
         return {ok:false,response:deny(404,"Unknown server Premium action.")};
       if (request.method === "POST" && rest[2] === "branding") {
         if (request.headers.get("origin") !== new URL(websiteOrigin(new URL(request.url).origin)).origin)
@@ -1647,6 +1647,12 @@ async function authorize(
           if (!value || typeof value!=="object" || Array.isArray(value) || typeof value.show_banner!=="boolean" || Object.keys(value).some(key=>!["show_banner","actor"].includes(key)))
             return {ok:false,response:deny(400,"Invalid banner setting.")};
         }catch{return {ok:false,response:deny(400,"Invalid JSON.")};}
+      }
+      if (request.method === "POST" && rest[2] === "banner") {
+        if (request.headers.get("origin") !== new URL(websiteOrigin(new URL(request.url).origin)).origin) return { ok: false, response: deny(403, "Invalid request origin.") };
+        if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+        // Three megabytes of picture as Base64. The bot checks the real content.
+        if (Number(request.headers.get("content-length") || 0) > 4_500_000) return { ok: false, response: deny(413, "Payload too large.") };
       }
       const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
       if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };

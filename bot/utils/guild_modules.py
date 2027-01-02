@@ -136,7 +136,7 @@ async def get_enabled(guild_id: int, module: str) -> bool:
     if not _loaded:
         await load()
     enabled = is_enabled(guild_id, key)
-    if key in {"verification", "honeypot", "supportqueue"}:
+    if key in {"verification", "honeypot", "supportqueue", "antinuke", "automod"}:
         from utils.dashboard_reads import module_switches
         flags = await asyncio.to_thread(module_switches, guild_id, (key,))
         enabled = enabled and flags[key]

@@ -55,7 +55,11 @@ def decorator_permissions(callback):
         source = inspect.getsource(inspect.unwrap(callback))
     except (OSError, TypeError):
         return rights
-    for kind, arguments in DECORATOR.findall(source.split("async def", 1)[0]):
+    source = source.split("async def", 1)[0]
+    # Anti-Nuke und AutoMod: gemeinsame Pruefung aus bot/utils/protection_commands.py.
+    if "@setup_command(" in source and "administrator=False" not in source:
+        rights["user"].append("administrator")
+    for kind, arguments in DECORATOR.findall(source):
         rights["bot" if kind == "bot_has" else "user"] += re.findall(r"(\w+)\s*=\s*True", arguments)
     return rights
 

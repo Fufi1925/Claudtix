@@ -136,18 +136,14 @@ async def _execute(actor, guild_id, bot, operations):
             if module == "honeypot":
                 # Without channel and warning there is no honeypot to switch on.
                 await honeypot.toggle(guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot)
+            # Both bring the module switch along and refuse what the person may not do.
+            elif module == "antinuke":
+                await antinuke.patch_antinuke(guild_id, {"status": enabled, "actor": f"dashboard-ai:{actor}"}, bot)
+            elif module == "automod":
+                await automod.patch_automod(guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot)
             else:
                 await guild_modules.set_enabled(guild_id, module, enabled)
-            # Keep both Anti-Nuke gates synchronized.
-            if module == "antinuke":
-                await antinuke.patch_antinuke(
-                    guild_id, {"status": enabled, "actor": f"dashboard-ai:{actor}"}, bot
-                )
-            elif module == "automod":
-                await automod.patch_automod(
-                    guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot
-                )
-            elif module == "verification":
+            if module == "verification":
                 await verify.patch_verification(
                     guild_id, {"enabled": enabled, "actor": f"dashboard-ai:{actor}"}, bot
                 )
@@ -176,14 +172,8 @@ async def _execute(actor, guild_id, bot, operations):
                 guild_id, int(operation["user_id"]),
                 {"actions": actions, "actor": f"dashboard-ai:{actor}"}, bot,
             )
-            async with aiosqlite.connect(antinuke.DB_PATH) as db:
-                selected = ", ".join(operation["actions"])
-                async with db.execute(
-                    f"SELECT {selected} FROM whitelisted_users WHERE guild_id = ? AND user_id = ?",
-                    (guild_id, int(operation["user_id"])),
-                ) as cursor:
-                    saved = await cursor.fetchone()
-            if not saved or not all(bool(value) for value in saved):
+            saved = (await asyncio.to_thread(antinuke.store.load, guild_id))["exceptions"].get(int(operation["user_id"]), set())
+            if not set(operation["actions"]) <= saved:
                 raise HTTPException(status_code=500, detail="Die Anti-Nuke-Whitelist wurde nicht gespeichert.")
             applied.append(operation)
         elif kind == "dashboard_api":
@@ -469,7 +459,7 @@ async def _directory(bot, guild, member, args):
         from api.routes import guilds
         states = await guild_modules.get_states(guild.id)
         level = await leveling.store.get_settings(await leveling._db(),guild.id)
-        mod = await automod.store.get_settings(await automod.db_manager.get_connection(automod.store.DB_PATH),guild.id)
+        mod = await asyncio.to_thread(automod.store.load, guild.id)
         return {"prefix": (await guilds.get_guild_prefix(guild.id)).prefix,
                 "leveling":{k:level[k] for k in ("min_xp","max_xp","cooldown_seconds")},
                 "automod_rules":{k:bool(v["enabled"]) for k,v in mod["rules"].items()},
@@ -1174,7 +1164,9 @@ async def _device_call(request, data, bot):
                        not {"current","ai_music","delete_command_message","stack_roles"}.intersection(op["changes"]))
         if ops[0].get("resume") and d.mode!="full":
             routine=False
-        if d.mode == "full" or (d.mode == "auto" and routine):
+        # Switching a protection off or making it weaker is confirmed in the dashboard, whatever the mode.
+        critical = any(op.get("critical") or op.get("type") == "set_module" and op["module"] in ("antinuke", "automod") and not op["enabled"] for op in ops)
+        if not critical and (d.mode == "full" or (d.mode == "auto" and routine)):
             await _auto_apply(bot, data.digest, d, ops)
         else:
             if ops[0].get("action") in MODERATION:

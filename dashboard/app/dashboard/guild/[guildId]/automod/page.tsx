@@ -1,15 +1,9 @@
-import { AutomodPanel } from "@/components/dashboard/automod-panel";
-import { AutomodStatus } from "@/components/dashboard/automod-status";
+import { AutomodWorkspace } from "@/components/dashboard/automod/automod-workspace";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function Page(props: { params: Promise<{ guildId: string }> }) {
-  const params = await props.params;
-  return (
-    <AutomodPanel
-      guildId={params.guildId}
-      liveStatus={<AutomodStatus guildId={params.guildId} />}
-    />
-  );
+  const { guildId } = await props.params;
+  return <AutomodWorkspace key={guildId} guildId={guildId} />;
 }

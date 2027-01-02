@@ -4,6 +4,8 @@
 
 ## Abmeldung
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Teammitglieder melden sich über ein Panel ab und später wieder zurück. Auf Wunsch setzt eine Abmeldung die laufende Schicht auf abwesend.
@@ -63,6 +65,8 @@ Dashboard → Server auswählen → Support & Team → Mehr → Abmeldung
 - Dauer „1w 2d“ für neun Tage.
 
 ## Abmeldung: Abmeldungen
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

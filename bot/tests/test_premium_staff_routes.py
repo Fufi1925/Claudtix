@@ -9,7 +9,7 @@ from api.routes import premium
 # Every other Premium route: own account, own server or partner token.
 SELF_SERVICE = {
     "/check/{user_id}", "/grant", "/me/{user_id}", "/purchase-request", "/slots/assign", "/slots/{slot_no}/release",
-    "/server/{guild_id}", "/server/{guild_id}/branding", "/server/{guild_id}/expiry-action", "/notice/dismiss",
+    "/server/{guild_id}", "/server/{guild_id}/branding", "/server/{guild_id}/banner", "/server/{guild_id}/banner/{digest}", "/server/{guild_id}/expiry-action", "/notice/dismiss",
     "/server-notice", "/server-notice/{notice_id}/dismiss", "/redeem", "/codes/servers", "/codes/check", "/codes/redeem",
     "/boosts", "/boosts/orders", "/boosts/check", "/boosts/orders/{order_id}/confirmation", "/boosts/orders/{order_id}/withdraw",
     # These three check the actor in their body.

@@ -1,257 +1,49 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   website  ──  https://cloudtix.vercel.app                              ║
-# ║   github   ──  https://github.com/Fufi1925/Claudtix                    ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
-
-import discord
-from utils.emoji import CROSS, EMOTE, SWORD, TICK, ZSAFE, ZSETTINGS
-from discord.ext import commands
-from discord.ui import LayoutView, TextDisplay, Separator, Container, Button, ActionRow
-import aiosqlite
+"""``antinuke`` in the chat. Everything it changes goes through utils/antinuke_service.py."""
 import asyncio
-from utils.Tools import *
-from utils.cv2 import CV2, build_container
-from utils.config import *
-from utils.owner_commands import is_owner_actor
 
+from discord.ext import commands
 
+from utils import antinuke_service as service, antinuke_store as store
+from utils.protection_commands import confirm, refuse, say, setup_command, words
+
+RESPONSES = {"ban": ("Bannen", "Ban"), "kick": ("Kicken", "Kick"), "strip": ("Teamrollen entziehen", "Remove team roles"), "observe": ("Nur melden", "Only report")}
 
 
 class Antinuke(commands.Cog):
-  def __init__(self, bot):
-    self.bot = bot
-    self.db = None
+    def __init__(self, bot):
+        self.bot = bot
 
-  async def cog_load(self):
-    try:
-      await self.initialize_db()
-    except BaseException:
-      if self.db is not None:
-        await self.db.close()
-        self.db = None
-      raise
-
-  async def cog_unload(self):
-    if self.db is not None:
-      await self.db.close()
-      self.db = None
-
-  async def initialize_db(self):
-    self.db = await aiosqlite.connect('db/anti.db')
-    await self.db.execute('''
-        CREATE TABLE IF NOT EXISTS antinuke (
-            guild_id INTEGER PRIMARY KEY,
-            status BOOLEAN
-        )
-    ''')
-    await self.db.commit()
-
-    
-  @commands.hybrid_command(name='antinuke', aliases=['antiwizz', 'anti'], help="Enables/Disables Anti-Nuke Module in the server")
-  
-  @blacklist_check()
-  @ignore_check()
-  @commands.cooldown(1, 4, commands.BucketType.user)
-  @commands.max_concurrency(1, per=commands.BucketType.default, wait=False)
-  @commands.guild_only()
-  @commands.has_permissions(administrator=True)
-  async def antinuke(self, ctx, option: str = None):
-    guild_id = ctx.guild.id
-    pre=ctx.prefix
-
-    async with self.db.execute('SELECT status FROM antinuke WHERE guild_id = ?', (guild_id,)) as cursor:
-      row = await cursor.fetchone()
-
-    async with self.db.execute(
-            "SELECT owner_id FROM extraowners WHERE guild_id = ? AND owner_id = ?",
-            (ctx.guild.id, ctx.author.id)
-        ) as cursor:
-            check = await cursor.fetchone()
-
-    is_owner = is_owner_actor(ctx.author) or ctx.author.id == ctx.guild.owner_id
-    if not is_owner and not check:
-      view = CV2(f"{CROSS} Access Denied", "Only Server Owner or Extra Owner can Run this Command!")
-      return await ctx.send(view=view)
-
-    is_activated = row[0] if row else False
-
-    if option is None:
-      view = CV2(
-        f"{ZSAFE} {BRAND_NAME} Security",
-        "**Antinuke Defense Mode** — Protect your server from harmful admin actions with smart automated security protocols.",
-        "**Core Functionalities**\n"
-        "• Auto-ban malicious admin activities instantly.\n"
-        "• Whitelist protection for trusted users.\n"
-        "• Live monitoring of admin actions.\n"
-        "• Rapid threat detection & neutralization.",
-        "**Configuration Panel**\n"
-        f"{TICK} Enable Protection: `antinuke enable`\n"
-        f"{CROSS} Disable Protection: `antinuke disable`"
-      )
-      await ctx.send(view=view)
-
-    elif option.lower() == 'enable':
-      if is_activated:
-        view = CV2(
-          f"Security Settings For {ctx.guild.name}",
-          f"Your server __**already has Antinuke enabled.**__\n\nCurrent Status: {TICK} Enabled\nTo Disable use `antinuke disable`"
-        )
-        await ctx.send(view=view)
-      else:
-        
-        setup_view = CV2(f"Antinuke Setup {EMOTE}", f"{TICK} | Initializing Quick Setup!")
-        setup_message = await ctx.send(view=setup_view)
-
-        
-        if not ctx.guild.me.guild_permissions.administrator:
-          view = CV2(f"Antinuke Setup {EMOTE}",
-            f"{TICK} | Initializing Quick Setup!\n"
-            f"{CROSS} | **Ops! It seems I Don't Have Administrator Perm To enable antinuke**.")
-          await setup_message.edit(view=view)
-          return
-
-        await asyncio.sleep(1)
-        view = CV2(f"Antinuke Setup {EMOTE}",
-          f"{TICK} | Initializing Quick Setup!\n"
-          f"{TICK} Checking {BRAND_NAME}'s role position for optimal configuration...")
-        await setup_message.edit(view=view)
-
-        await asyncio.sleep(1)
-        view = CV2(f"Antinuke Setup {EMOTE}",
-          f"{TICK} | Initializing Quick Setup!\n"
-          f"{TICK} Checking {BRAND_NAME}'s role position for optimal configuration...\n"
-          f"{TICK} | Crafting and configuring the {BRAND_NAME} Supreme role...")
-        await setup_message.edit(view=view)
-        
+    @commands.hybrid_command(name="antinuke", aliases=["antiwizz", "anti"], help="Turns Anti-Nuke on or off and shows its state")
+    @setup_command(seconds=4)
+    async def antinuke(self, ctx, option: str = None):
+        guild, wanted = ctx.guild, str(option or "").lower()
+        settings = await asyncio.to_thread(store.load, guild.id)
+        if wanted in ("", "status"):
+            areas = sum(area["enabled"] for area in settings["areas"].values())
+            problems = [item for item in service.issues(self.bot, guild, settings) if item["level"] != "info"]
+            await say(ctx, "anti_nuke", ("Anti-Nuke ist an", "Anti-Nuke is on") if settings["enabled"] else ("Anti-Nuke ist aus", "Anti-Nuke is off"),
+                      ("Stoppt Personen und Bots, die den Server zerstören, und stellt Kanäle und Rollen wieder her.", "Stops people and bots that destroy the server, and restores channels and roles."),
+                      [("shield", words(ctx, "Schutzbereiche", "Protected areas"), f"{areas} / {len(store.AREAS)}"), ("sword", words(ctx, "Maßnahme", "Action"), words(ctx, *RESPONSES[settings["response"]])),
+                       ("member", words(ctx, "Ausnahmen", "Exceptions"), str(len(settings["exceptions"]) + len(settings["trusted"]))),
+                       ("warning", words(ctx, "Hinweis", "Note"), words(ctx, problems[0]["de"], problems[0]["en"]) if problems else "")], page="antinuke")
+            return
+        if wanted not in ("enable", "on", "an", "disable", "off", "aus"):
+            await say(ctx, "info", ("Unbekannte Auswahl", "Unknown option"), (f"Verwende `{ctx.prefix}antinuke enable` oder `{ctx.prefix}antinuke disable`.", f"Use `{ctx.prefix}antinuke enable` or `{ctx.prefix}antinuke disable`."))
+            return
+        on = wanted in ("enable", "on", "an")
+        if settings["enabled"] == on:
+            await say(ctx, "info", ("Anti-Nuke ist schon an", "Anti-Nuke is already on") if on else ("Anti-Nuke ist schon aus", "Anti-Nuke is already off"), page="antinuke")
+            return
+        if not on and not await confirm(ctx, ("Anti-Nuke ausschalten?", "Turn Anti-Nuke off?"), ("Ein gehacktes Teamkonto könnte den Server dann ungehindert zerstören. Deine Einstellungen bleiben gespeichert.", "A hijacked team account could then destroy the server unhindered. Your settings stay saved."), ("Ausschalten", "Turn off")):
+            return
         try:
-          role = await ctx.guild.create_role(
-            name=f"{BRAND_NAME} Supreme™",
-            color=0xFF0000,
-            permissions=discord.Permissions(administrator=True),
-            hoist=False,
-            mentionable=False,
-            reason="Antinuke setup Role Creation"
-          )
-          await ctx.guild.me.add_roles(role)
-        except discord.Forbidden:
-          view = CV2("Antinuke Setup", f"{CROSS} | **Uh oh! I don't Have perms to enable antinuke**.")
-          await setup_message.edit(view=view)
-          return
-        except discord.HTTPException as e:
-          view = CV2("Antinuke Setup", f"{CROSS} | **Uh: HTTPException: {e}\nCheck Guild Audit Logs**.")
-          await setup_message.edit(view=view)
-          return
-
-        await asyncio.sleep(1)
-        view = CV2(f"Antinuke Setup {EMOTE}",
-          f"{TICK} | Initializing Quick Setup!\n"
-          f"{TICK} Checking {BRAND_NAME}'s role position...\n"
-          f"{TICK} | Crafting the {BRAND_NAME} Supreme role...\n"
-          f"{TICK} | Ensuring precise placement of the {BRAND_NAME} Supreme™ role...")
-        await setup_message.edit(view=view)
-
-        try:
-          await ctx.guild.edit_role_positions(positions={role: 1})
-        except discord.Forbidden:
-          view = CV2("Antinuke Setup", f"{CROSS} | Ops! I don't have sufficient perms to move role.")
-          await setup_message.edit(view=view)
-          return
-        except discord.HTTPException as e:
-          view = CV2("Antinuke Setup", f"{CROSS} | Setup failed: HTTPException: {e}.")
-          await setup_message.edit(view=view)
-          return
-
-        await asyncio.sleep(1)
-        await asyncio.sleep(1)
-
-        await self.db.execute('INSERT OR REPLACE INTO antinuke (guild_id, status) VALUES (?, ?)', (guild_id, True))
-        await self.db.commit()
-
-        await asyncio.sleep(1)
-        await setup_message.delete()
-
-        modules = (
-          f"{TICK} **Anti Ban**\n"
-          f"{TICK} **Anti Kick**\n"
-          f"{TICK} **Anti Bot**\n"
-          f"{TICK} **Anti Channel Create**\n"
-          f"{TICK} **Anti Channel Delete**\n"
-          f"{TICK} **Anti Channel Update**\n"
-          f"{TICK} **Anti Everyone/Here**\n"
-          f"{TICK} **Anti Role Create**\n"
-          f"{TICK} **Anti Role Delete**\n"
-          f"{TICK} **Anti Role Update**\n"
-          f"{TICK} **Anti Member Update**\n"
-          f"{TICK} **Anti Guild Update**\n"
-          f"{TICK} **Anti Integration**\n"
-          f"{TICK} **Anti Webhook Create**\n"
-          f"{TICK} **Anti Webhook Delete**\n"
-          f"{TICK} **Anti Webhook Update**\n"
-          f"{TICK} **Anti Prune**\n"
-          f"{TICK} **Auto Recovery**"
-        )
-
-        punishment_btn = Button(label="Show Punishment Type", emoji=SWORD, style=discord.ButtonStyle.secondary)
-        punishment_btn.callback = self._show_punishment
-
-        result_view = LayoutView(timeout=None)
-        result_view.add_item(
-          build_container(
-            TextDisplay(f"**{ZSETTINGS} Security Settings For {ctx.guild.name}**"),
-            Separator(visible=True),
-            TextDisplay("Tip: For optimal functionality, please ensure that my role has **Administration** permissions and is positioned at the **Top** of the roles list."),
-            Separator(visible=True),
-            TextDisplay(f"**Modules Enabled**\n{modules}"),
-            Separator(visible=True),
-            TextDisplay(f"Successfully Enabled Antinuke | Powered by {BRAND_NAME} Development™"),
-            ActionRow(punishment_btn)
-          )
-        )
-
-        await ctx.send(view=result_view)
-
-    elif option.lower() == 'disable':
-      if not is_activated:
-        view = CV2(
-          f"Security Settings For {ctx.guild.name}",
-          f"Uhh, looks like your server hasn't enabled Antinuke.\n\nCurrent Status: {CROSS} Disabled\n\nTo Enable use `antinuke enable`"
-        )
-      else:
-        await self.db.execute('DELETE FROM antinuke WHERE guild_id = ?', (guild_id,))
-        await self.db.commit()
-        view = CV2(
-          f"Security Settings For {ctx.guild.name}",
-          f"Successfully disabled Antinuke for this server.\n\nCurrent Status: {CROSS} Disabled\n\nTo Enable use `antinuke enable`"
-        )
-      await ctx.send(view=view)
-    else:
-      view = CV2(f"{CROSS} Error", "Invalid option. Please use `enable` or `disable`.")
-      await ctx.send(view=view)
-
-  async def _show_punishment(self, interaction: discord.Interaction):
-    view = CV2(
-      "Punishment Types for Unwhitelisted Admins/Mods",
-      "**Anti Ban:** Ban\n"
-      "**Anti Kick:** Ban\n"
-      "**Anti Bot:** Ban the bot Inviter\n"
-      "**Anti Channel Create/Delete/Update:** Ban\n"
-      "**Anti Everyone/Here:** Remove the message & 1 hour timeout\n"
-      "**Anti Role Create/Delete/Update:** Ban\n"
-      "**Anti Member Update:** Ban\n"
-      "**Anti Guild Update:** Ban\n"
-      "**Anti Integration:** Ban\n"
-      "**Anti Webhook Create/Delete/Update:** Ban\n"
-      "**Anti Prune:** Ban\n"
-      "**Auto Recovery:** Automatically recover damaged channels, roles, and settings",
-      "Note: In the case of member updates, action will be taken only if the role contains dangerous permissions such as Ban Members, Administrator, Manage Guild, Manage Channels, Manage Roles, Manage Webhooks, or Mention Everyone"
-    )
-    await interaction.response.send_message(view=view, ephemeral=True)
+            await service.update(self.bot, guild, ctx.author, {"enabled": on})
+        except store.AntinukeError as error:
+            await refuse(ctx, error)
+            return
+        if on:
+            problems = [words(ctx, item["de"], item["en"]) for item in service.issues(self.bot, guild, await asyncio.to_thread(store.load, guild.id)) if item["level"] == "error"]
+            await say(ctx, "warning" if problems else "shield_check", ("Anti-Nuke ist an", "Anti-Nuke is on"),
+                      ("\n".join(problems), "\n".join(problems)) if problems else ("Ab jetzt wird gestoppt, wer den Server zerstören will.", "From now on, whoever tries to destroy the server is stopped."), page="antinuke")
+        else:
+            await say(ctx, "unprotected", ("Anti-Nuke ist aus", "Anti-Nuke is off"), ("Deine Einstellungen bleiben gespeichert.", "Your settings stay saved."), page="antinuke")

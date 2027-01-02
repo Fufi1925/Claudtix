@@ -68,6 +68,24 @@ Ein [eigener Bot](funktionen/eigene-bots.md) läuft als getrennter Prozess auf d
 | Leitung zwischen beiden Bots | `bot/utils/bot_bridge.py` |
 | Rollen und Nachrichten der Verifizierung | `bot/utils/verification_roles.py`, `verification_delivery.py` |
 
+## Banner in Nachrichten
+
+Ein Standard für alle Module, auch für künftige:
+
+| Funktion | Kostenloser Server | Premium-Server |
+|---|---|---|
+| CloudTIX-Standardbanner | Standardmäßig an | Standardmäßig an |
+| Banner ausschalten | Ja | Ja |
+| Eigenes Banner | Nein | Ja |
+
+- **Regel und Speicher:** `bot/utils/banner_policy.py`. Dashboard, KI-Verbindung und Bot fragen nur dort.
+- **Neue Module** setzen `advertising_banner.PUBLIC_URL` als Bild ans Ende der Karte. Mehr ist nicht nötig. Bei Direktnachrichten zu einem Server `_cloudtix_guild_id` an der Ansicht setzen.
+- **Versand:** `advertising_banner.request` lässt das Banner stehen, ersetzt es durch das eigene oder nimmt es heraus. Bilder, Anhänge und Buttons der Nachricht bleiben unberührt.
+- **Premium** prüft der Bot bei jedem Speichern und beim Versand, immer für den jeweiligen Server.
+- **Eigene Bilder** prüft der Bot am Inhalt: Format, Größe, Maße und Lesbarkeit. Discord lädt sie über `/api/server-banner/<Server>/<Prüfsumme>`.
+- **Oberfläche:** `ServerBannerSettings` aus `dashboard/components/dashboard/protection-parts.tsx`, keine zweite Bannerwahl bauen.
+- **Prüfung:** `bot/tests/test_banner_policy.py`.
+
 ## Warum manche Dateien noch alte Namen tragen
 
 Das Produkt heißt überall **CloudTIX**. Einige technische Namen stammen aus der Anfangszeit und bleiben bestehen, weil laufende Installationen sie erwarten:

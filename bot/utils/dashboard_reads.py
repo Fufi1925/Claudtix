@@ -53,11 +53,12 @@ def shift_access(user_id):
     return history, roles, fallback, settings
 
 
-def module_switches(guild_id, keys=('verification', 'honeypot', 'supportqueue')):
-    from utils import verify_store, honeypot, support_queue
+def module_switches(guild_id, keys=('verification', 'honeypot', 'supportqueue', 'antinuke', 'automod')):
+    from utils import antinuke_store, automod_store, verify_store, honeypot, support_queue
     sources = {'verification': (verify_store.DB_PATH, 'verification_config', bool(verify_store.DEFAULTS['enabled'])),
                'honeypot': (honeypot.DB_PATH, 'honeypot', False),
-               'supportqueue': (support_queue.DB_PATH, 'support_queue', False)}
+               'supportqueue': (support_queue.DB_PATH, 'support_queue', False),
+               'antinuke': (antinuke_store.DB_PATH, 'antinuke', False), 'automod': (automod_store.DB_PATH, 'automod', False)}
     result = {}
     with read_snapshots([sources[key][0] for key in keys]) as databases:
         for key in keys:
@@ -66,7 +67,7 @@ def module_switches(guild_id, keys=('verification', 'honeypot', 'supportqueue'))
             row = None
             if db is not None:
                 try:
-                    row = db.execute(f'SELECT enabled FROM [{table}] WHERE guild_id=?', (guild_id,)).fetchone()
+                    row = db.execute(f'SELECT {"status" if key == "antinuke" else "enabled"} FROM [{table}] WHERE guild_id=?', (guild_id,)).fetchone()
                 except sqlite3.OperationalError as error:
                     if 'no such table' not in str(error).lower():
                         raise

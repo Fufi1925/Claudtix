@@ -79,7 +79,7 @@ export function BoosterWorkspace({ guildId }: { guildId: string }) {
         <TokenField label={t("Text", "Text")} value={value.message} fallback={state.defaults.message} limit={2000} tokens={state.tokens.slice(0, 5)} names={TOKEN_NAMES(t)} onChange={(message) => page.set({ message })} t={t} />
         <div className="ct-event-field"><Setting title={t("Belohnungs-Rollen", "Reward roles")} text={t("Bekommt jeder Booster automatisch.", "Every booster receives them automatically.")}>
           {() => <MultiRolePicker guildId={guildId} value={[...value.roles]} onChange={(roles) => page.set({ roles })} placeholder={t("Keine", "None")} excludeManaged maxSelected={25} />}</Setting></div>
-        {state.current && <BannerChoice value={value} image={state.image} path={path} advertising={state.advertising} onChange={(next) => page.set({ banner: next })} t={t} />}
+        {state.current && <BannerChoice value={value} image={state.image} path={path} advertising={state.advertising} ownAllowed={state.ownBannerAllowed} onChange={(next) => page.set({ banner: next })} t={t} />}
       </>}
       detailed={<AdvancedMessage guildId={guildId} value={value} defaults={{ title: state.defaults.title }} pingProblem={value.ping_role === state.settings.ping_role ? state.pingProblem : null}
         pingText={t("Der Booster bekommt eine Erwähnung mit Ton.", "The booster is mentioned with a notification.")} onChange={page.set} t={t}>

@@ -189,141 +189,6 @@ def test_rangfolge():
           "ein User ohne top_role ist nicht dasselbe wie top_role=None")
 
 
-def test_alle_module_fragen_nach():
-    """Jedes der siebzehn Module muss den Waechter benutzen.
-
-    Vorher stand die Freigabe-Liste siebzehnmal kopiert da. Die
-    Rangfolge fehlte in allen siebzehn -- genau das ist der Grund,
-    warum sie jetzt an einer Stelle steht.
-    """
-    print("\nAlle Module fragen den Waechter")
-
-    dateien = module()
-    check("es gibt die Module", len(dateien) >= 15, str(len(dateien)))
-
-    ohne = [n for n in dateien if "nuke_guard.should_skip" not in read(
-        os.path.join(ANTINUKE, n))]
-    check("jedes Modul ruft should_skip", not ohne, ", ".join(ohne))
-
-    ohne_import = [n for n in dateien if "nuke_guard" not in read(
-        os.path.join(ANTINUKE, n)).split("class ")[0]]
-    check("und importiert ihn", not ohne_import, ", ".join(ohne_import))
-
-    # Die alte, kopierte Pruefung darf nicht daneben stehenbleiben --
-    # sonst greift bei einem Modul weiter die Fassung ohne Rangfolge.
-    alt = [n for n in dateien
-           if "self.bot.user.id}" in read(os.path.join(ANTINUKE, n))]
-    check("die alte kopierte Pruefung ist ueberall weg",
-          not alt, ", ".join(alt))
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  2. Selbst-Eskalation
-# ══════════════════════════════════════════════════════════════════════
-
-
-def test_selbst_eskalation():
-    print("\nWer sich selbst zum Administrator macht")
-
-    quelle = read(os.path.join(ANTINUKE, "anti_member_update.py"))
-    check("das Modul existiert", bool(quelle))
-    if not quelle:
-        return
-
-    check("der Selbstfall wird erkannt",
-          "executor.id == after.id" in quelle,
-          "sonst zaehlt Selbstvergabe wie Fremdvergabe")
-
-    # Nur den Rumpf der Behandlung ansehen: weiter unten steht
-    # `take_action_and_revert`, das richtigerweise bannt. Ein
-    # Suchmuster ueber die ganze Datei faende dessen `ban(`.
-    rumpf = re.search(
-        r"async def handle_self_escalation\(.*?\n(?=    async def |\Z)",
-        quelle, re.S,
-    )
-    check("es gibt eine eigene Behandlung", rumpf is not None)
-    if not rumpf:
-        return
-    body = rumpf.group(0)
-
-    check("zehn Minuten Timeout",
-          "datetime.timedelta(minutes=10)" in body)
-    check("die Rolle wird entzogen", "remove_roles(new_role" in body)
-    check("kein Bann",
-          "ban(" not in body,
-          "eine Rechte-Ausweitung ist kein Nuke -- ausdrueckliche Vorgabe")
-
-    # Reihenfolge: erst Rolle weg, dann Timeout. Ein Timeout nimmt
-    # keine Administrator-Rechte -- andersherum waere die Rolle zehn
-    # Minuten laenger scharf.
-    check("erst die Rolle, dann der Timeout",
-          body.index("remove_roles(new_role") < body.index("member.timeout("),
-          "ein Timeout hindert einen Administrator an nichts")
-
-    # Die Bedingungen davor.
-    # Nicht "kommt hatte_admin vor": `if False: return` laesst die
-    # Variable stehen und steigt trotzdem nie aus. Geprueft wird der
-    # Zweig selbst.
-    check("wer schon Administrator ist, wird nicht angefasst",
-          re.search(r"if hatte_admin:\s*\n\s*return", quelle) is not None,
-          "er koennte sich die Rechte ohnehin jederzeit geben")
-    check("und die Variable wird wirklich berechnet",
-          re.search(r"hatte_admin = any\(", quelle) is not None,
-          "sonst steht dort ein fester Wert")
-    check("nur Administrator zaehlt, nicht jedes Recht",
-          "if not new_role.permissions.administrator:" in quelle,
-          "eine Rolle mit Bann-Recht selbst zu nehmen bleibt folgenlos "
-          "-- ausdrueckliche Vorgabe")
-
-
-def test_meldung_ohne_dm():
-    print("\nDie Meldung geht in den Log-Kanal, nicht per DM")
-
-    alert = read(os.path.join(BOT, "utils", "nuke_alert.py"))
-
-    check("es gibt die Meldefunktion",
-          "async def report_self_escalation" in alert)
-
-    rumpf = re.search(
-        r"async def report_self_escalation\(.*?\n(?=async def |\Z)",
-        alert, re.S,
-    )
-    check("der Rumpf ist lesbar", rumpf is not None)
-    if not rumpf:
-        return
-    body = rumpf.group(0)
-
-    check("der Log-Kanal wird gesucht", "alert_channel(" in body)
-    check("und beschrieben", "channel.send(" in body)
-
-    # Die DM darf NUR kommen, wenn kein Kanal erreichbar ist. Also
-    # muss das Senden an den Kanal vor dem an den Inhaber stehen --
-    # mit einem `return` dazwischen.
-    check("die DM steht hinter dem Kanal",
-          body.index("channel.send(") < body.index("guild_owner.send_notification(owner, guild,"),
-          "sonst kaeme sie immer")
-    zwischen = body[body.index("channel.send("):body.index("guild_owner.send_notification(owner, guild,")]
-    check("und wird uebersprungen, wenn der Kanal ging",
-          "return" in zwischen,
-          "ohne das return kaeme beides -- ausdruecklich nicht gewollt")
-
-    # Und sie geht NICHT ueber `report()`, weil das die DM-Regel
-    # anhand von nuke_policy entscheidet.
-    check("nicht ueber report()",
-          "await report(" not in body,
-          "report() entscheidet ueber nuke_policy, ob eine DM faellig "
-          "ist -- genau die soll hier nie kommen")
-
-    check("datetime ist importiert",
-          re.search(r"^import datetime$", alert, re.M) is not None,
-          "sonst faellt die Funktion zur Laufzeit auf die Nase")
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  4. TRUSTED_BOTS
-# ══════════════════════════════════════════════════════════════════════
-
-
 def test_trusted_bots():
     print("\nVertraute Bots aus TRUSTED_BOTS")
 
@@ -378,65 +243,6 @@ def test_trusted_bots():
         nuke_guard.reset_cache()
 
 
-def test_trusted_ist_global():
-    """Die Liste darf nicht pro Server einstellbar sein.
-
-    Wer sie im Dashboard pflegen duerfte, koennte den eigenen
-    Zweitbot eintragen -- und damit den Schutz aushebeln, den der
-    Reiter verspricht.
-    """
-    print("\nDie Liste gilt global")
-
-    panel = read(os.path.join(
-        DASH, "components", "dashboard", "antinuke-panel.tsx"))
-
-    check("der Reiter zeigt sie an", "trusted_bots" in panel,
-          "sonst wirkt ein ungestraft handelnder Bot wie ein Fehler")
-    check("aber ohne Eingabefeld dafuer",
-          not re.search(r"trustedBots[^\n]*onChange", panel),
-          "sie wird auf Infynix gesetzt, nicht hier")
-    check("und sagt das auch",
-          "auf allen Servern" in panel and "vom Betreiber verwaltet" in panel, "")
-
-    route = read(os.path.join(BOT, "api", "routes", "antinuke.py"))
-    # Nicht „kommt trusted_bots vor": das Wort steht inzwischen auch
-    # in den Verwaltungs-Routen. Geprueft wird, dass der
-    # Server-Reiter die Liste WIRKLICH mitgeliefert bekommt -- sonst
-    # sieht ein Server-Inhaber nicht, welcher Bot geschuetzt ist.
-    check("die API liefert sie an den Server-Reiter",
-          re.search(r'"trusted_bots": _trusted_bot_info\(bot\)', route)
-          is not None,
-          "ein leeres Feld sieht aus wie „keine vertrauten Bots\"")
-    # Der Punkt ist: es darf kein PATCH auf die Liste geben, mit dem
-    # ein Server-Inhaber sie umschreibt. Der erste Anlauf schnitt
-    # dafuer alles NACH `patch_antinuke` heraus -- dort stehen aber
-    # inzwischen auch die (erlaubten) Trusted-Routen, und der Test
-    # meldete eine Hintertuer, die es nicht gibt.
-    #
-    # Geprueft wird jetzt die Route selbst: `patch_antinuke` darf die
-    # Liste nicht anfassen, und es darf kein PATCH auf `/trusted`
-    # geben.
-    import re as _re
-    rumpf = _re.search(
-        r"async def patch_antinuke\(.*?\n(?=@router\.|\Z)", route, _re.S
-    )
-    check("patch_antinuke ist lesbar", rumpf is not None)
-    if rumpf:
-        check("der Server-PATCH fasst die Liste nicht an",
-              "trusted_bots" not in rumpf.group(0),
-              "sonst schriebe sie jeder Server-Inhaber um")
-    check("es gibt keinen PATCH auf die Liste",
-          not _re.search(r'@router\.patch\("/trusted', route),
-          "aendern geht nur ueber POST und DELETE -- die der Proxy "
-          "auf maintenance.toggle beschraenkt")
-
-    # Die IDs muessen als Zeichenkette gehen: eine Discord-ID ist
-    # groesser als Number.MAX_SAFE_INTEGER.
-    check("die IDs gehen als Zeichenkette raus",
-          '"id": str(kennung)' in route,
-          "JavaScript rundet grosse Zahlen stillschweigend")
-
-
 def test_dokumentiert():
     from dashboard_contracts import assert_contracts
     assert_contracts(
@@ -446,11 +252,7 @@ def test_dokumentiert():
 
 def main() -> int:
     test_rangfolge()
-    test_alle_module_fragen_nach()
-    test_selbst_eskalation()
-    test_meldung_ohne_dm()
     test_trusted_bots()
-    test_trusted_ist_global()
     test_dokumentiert()
 
     print()

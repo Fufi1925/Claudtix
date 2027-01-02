@@ -8,143 +8,218 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Abbrechen
-  - Cancel
-- Ausnahme speichern
-  - Save exception
-- Anti-Nuke konnte nicht geladen werden
-  - Anti-Nuke could not be loaded
-- Erneut laden
-  - Reload
-- SICHERHEIT / ANTI-NUKE
-  - SECURITY / ANTI-NUKE
-- Anti-Nuke
-- Überwache kritische Serveraktionen und lege gezielt fest, wem du Ausnahmen erlaubst.
-  - Monitor critical server actions and choose carefully who receives exceptions.
-- Anti-Nuke aktivieren
-  - Enable Anti-Nuke
-- Schutzstatus aktualisieren
-  - Refresh protection status
-- Aktive Schutzbereiche
-  - Active protections
-- Ausnahmen für Mitglieder
-  - Member exceptions
-- Berechtigungen pro Aktion
-  - Permissions for each action
-- Nicht geladene Bereiche
-  - Unloaded protections
-- Anti-Nuke-Bereiche
-  - Anti-Nuke sections
-- Was soll CloudTIX schützen?
-  - What should CloudTIX protect?
-- Schutzbereich suchen
-  - Search protections
-- Schutzbereiche durchsuchen …
-  - Search protection areas …
-- Keine passenden Schutzbereiche
-  - No matching protection areas
-- Ändere den Suchbegriff.
-  - Change the search term.
-- Vertrauen gezielt vergeben
-  - Grant trust selectively
-- Ein Mitglied wird nur für die ausgewählten Aktionen ausgenommen. Für alle übrigen gilt der Schutz weiter.
-  - A member is exempt only from the selected actions. Protection remains active for all others.
-- Ausnahme hinzufügen
-  - Add exception
-- Neue Mitglied-Ausnahme
-  - New member exception
-- Wähle ein Mitglied und erlaube nur die benötigten Aktionen.
-  - Select a member and allow only the actions they need.
-- Mitglied
-  - Member
-- Name suchen oder ID einfügen
-  - Search name or paste ID
-- Erlaubte Aktionen
-  - Allowed actions
-- Wähle zuerst ein Mitglied.
-  - Select a member first.
-- Keine Mitglied-Ausnahmen
-  - No member exceptions
-- Es sind keine persönlichen Sonderrechte vergeben.
-  - No personal special permissions have been granted.
-- Bot
-- Entfernen
-  - Remove
-- Voraussetzungen für den Schutz
-  - Protection requirements
-- Prüfe diese Einstellungen direkt auf deinem Discord-Server.
-  - Check these settings directly on your Discord server.
-- Bot-Rolle nach oben setzen
-  - Move the bot role higher
-- CloudTIX kann nur Mitglieder bannen, deren höchste Rolle unter der Bot-Rolle steht.
-  - CloudTIX can only ban members whose highest role is below its own.
-- Benötigte Rechte vergeben
-  - Grant required permissions
-- „Mitglieder bannen“ und „Audit-Log einsehen“ sind nötig, um Angreifer zu erkennen und zu bannen. Für Wiederherstellungen benötigt der Bot zusätzlich die entsprechenden Verwaltungsrechte.
-  - “Ban Members” and “View Audit Log” are required to detect and ban attackers. The bot also needs the relevant management permissions for recovery.
-- Discord-Grenzen beachten
-  - Respect Discord's limits
-- Gegen den Serverinhaber kann kein Bot vorgehen. Aktivierte Module ersetzen keine passenden Discord-Rechte.
-  - No bot can take action against the server owner. Enabled modules do not replace the required Discord permissions.
-- Global vertraute Bots
-  - Globally trusted bots
-- Diese Ausnahmen gelten auf allen Servern und werden vom Betreiber verwaltet.
-  - These exceptions apply to all servers and are managed by the operator.
-- Keine globalen Bot-Ausnahmen vorhanden.
-  - No global bot exceptions configured.
-- Nur Ansicht
-  - Read only
-- Abgewehrt
-  - Blocked
-- Gestoppt, kein Bann
-  - Stopped, no ban
-- NICHT gestoppt
-  - NOT stopped
-- Keine Einsicht, Berechtigungen fehlen
-  - No visibility, permissions missing
-- Anti-Nuke war aus
-  - Anti-Nuke was off
-- Angriffsmeldungen konnten nicht geladen werden
-  - Attack reports could not be loaded
-- Alle nötigen Discord-Rechte sind vorhanden. Prüfe zusätzlich, dass die Bot-Rolle über den Rollen möglicher Angreifer steht.
-  - All required Discord permissions are available. Also check that the bot's role is above potential attackers' roles.
-- Alarm & Benachrichtigungen
-  - Alerts & notifications
-- Entscheide, wie CloudTIX einen Angriff meldet.
-  - Choose how CloudTIX reports an attack.
-- Angriffe melden
-  - Report attacks
-- Meldekanal
-  - Report channel
-- Ohne Auswahl sucht CloudTIX einen geeigneten Moderationsprotokoll- oder Systemkanal.
-  - Without a selection, CloudTIX looks for a suitable moderation log or system channel.
-- Automatisch wählen
-  - Select automatically
-- Testmeldung senden
-  - Send test message
-- Speichere deine Änderungen, bevor du die Testmeldung sendest.
-  - Save your changes before sending the test message.
-- Reaktion auf einen Vorfall
-  - Response to an incident
-- Die aktivierten Optionen bestimmen die Benachrichtigungen.
-  - Enabled options determine which notifications are sent.
-- Kanäle oder Rollen gelöscht
-  - Channels or roles deleted
-- Ein echter Nuke kann einen Alarm, ein Wiederherstellungsangebot und nach dem Bann des Angreifers eine DM auslösen.
-  - An actual nuke can trigger an alert, a recovery offer and a DM after the attacker is banned.
-- Einzelne Aktionen
-  - Individual actions
-- Fehlende Rechte
-  - Missing permissions
-- Ohne passende Rechte kann der Bot einen Angriff nicht abwehren. Prüfe die Rechteanzeige und die Rollenposition.
-  - Without the right permissions, the bot cannot stop an attack. Check permissions and role position.
 - Vorfälle
   - Incidents
-- Noch keine Vorfälle
-  - No incidents yet
-- Erkannte Aktionen und ihre Ergebnisse erscheinen hier.
-  - Detected actions and their results appear here.
-- Aktualisieren
-  - Refresh
-- Konfiguration prüfen
-  - Check configuration
+- Ein Angriff ist ein Eintrag. Einträge verschwinden nach 90 Tagen.
+  - One attack is one entry. Entries disappear after 90 days.
+- Unbekannt
+  - Unknown
+- Weniger zeigen
+  - Show less
+- Keine Vorfälle
+  - No incidents
+- Niemand hat versucht, deinen Server zu zerstören.
+  - Nobody tried to destroy your server.
+- Anti-Nuke
+- Anti-Nuke wird geladen
+  - Loading Anti-Nuke
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Nur noch melden?
+  - Only report from now on?
+- Nur melden
+  - Only report
+- Ein Angriff wird dann weder gestoppt noch rückgängig gemacht.
+  - An attack is then neither stopped nor undone.
+- Stoppt Personen und Bots, die deinen Server zerstören, und baut ihn wieder auf.
+  - Stops people and bots that destroy your server, and rebuilds it.
+- Ausgeschaltet. Deine Einstellungen sind gespeichert.
+  - Switched off. Your settings are saved.
+- Eingeschaltet, aber so nicht wirksam.
+  - Switched on, but not effective like this.
+- Aktiv.
+  - Active.
+- Ein Teamkonto könnte hier viel zerstören, wenn es gehackt wird.
+  - One team account could destroy a lot here if it is hijacked.
+- Ich passe auf, auch nachts.
+  - I keep watch, even at night.
+- Erst stoppe ich die Person, dann repariere ich.
+  - First I stop the person, then I repair.
+- Ein Angriff ist bei mir eine Meldung, nicht vierzig.
+  - An attack is one report from me, not forty.
+- Mir fehlen noch Rechte. Schau kurz hier.
+  - I am still missing permissions. Have a look here.
+- Ich bin bereit.
+  - I am ready.
+- Ich mache Pause. Gerade schützt niemand.
+  - I’m taking a break. Nobody is protecting right now.
+- Geschafft. Ich halte jetzt Wache.
+  - Done. I am keeping watch now.
+- So kann ich niemanden stoppen.
+  - I cannot stop anybody like this.
+- In den letzten 24 Stunden war etwas los. Schau dir die Vorfälle an.
+  - Something happened in the last 24 hours. Have a look at the incidents.
+- Stufen, Maßnahmen und Vorfälle erscheinen nach dem nächsten Update des Bots. Bis dahin gilt deine bisherige Einstellung.
+  - Levels, actions and incidents appear after the next bot update. Until then your former settings apply.
+- Anti-Nuke ist aktiv. Mit einer Testmeldung siehst du, wo Meldungen landen.
+  - Anti-Nuke is active. A test report shows you where reports arrive.
+- Stufe
+  - Level
+- Wie viel eine Person tun darf, bevor Anti-Nuke eingreift.
+  - How much one person may do before Anti-Nuke steps in.
+- Maßnahme
+  - Action
+- Was mit der Person oder dem Bot passiert.
+  - What happens to the person or bot.
+- Erweiterte Einstellungen
+  - Advanced settings
+- Personen und Bots
+  - People and bots
+- Ausnahmen und Vertrauenspersonen
+  - Exceptions and trusted people
+- Wiederherstellen
+  - Restoring
+- Was nach einem Angriff zurückkommt
+  - What comes back after an attack
+- Änderungen rückgängig machen
+  - Undo changes
+- Kanäle, Rollen, Rechte, Banns und Servername. Nachrichten in gelöschten Kanälen sind verloren.
+  - Channels, roles, permissions, bans and the server name. Messages in deleted channels are lost.
+- Angelegte Kanäle löschen
+  - Delete created channels
+- Entfernt Kanäle, die beim Angriff massenhaft entstanden sind.
+  - Removes channels created in bulk during the attack.
+- Hilfe anbieten, wenn etwas fehlt
+  - Offer help if something is missing
+- Legt einen privaten Kanal „backup“ an, falls nicht alles zurückkam.
+  - Creates a private channel “backup” if not everything came back.
+- Meldungen
+  - Reports
+- Kanal und Direktnachricht
+  - Channel and direct message
+- Angriffe melden
+  - Report attacks
+- Ohne Meldungen stehen Vorfälle nur hier.
+  - Without reports, incidents only appear here.
+- Kanal
+  - Channel
+- Nimm einen, den nur dein Team sieht.
+  - Pick one only your team can see.
+- Automatisch
+  - Automatic
+- Kanal anlegen, wenn keiner da ist
+  - Create a channel if there is none
+- Hilft, wenn beim Angriff alle Kanäle verschwinden.
+  - Helps if all channels disappear during the attack.
+- Direktnachricht an den Serverbesitz
+  - Direct message to the owner
+- Nur nach einem schweren Angriff.
+  - Only after a serious attack.
+- Auch kleinere Vorfälle melden
+  - Report smaller incidents too
+- Zum Beispiel zu viele Banns oder neue Webhooks.
+  - For example too many bans or new webhooks.
+- Speichere zuerst deine Änderungen.
+  - Save your changes first.
+- Testmeldung senden
+  - Send a test report
+- Dem Bot fehlt noch etwas. Du kannst trotzdem starten und es danach beheben.
+  - The bot is still missing something. You can start anyway and fix it afterwards.
+- Der Bot hat alle nötigen Rechte.
+  - The bot has all the permissions it needs.
+- Hinzufügen
+  - Add
+- Banner gespeichert. Es gilt für alle Module.
+  - Banner saved. It applies to all modules.
+- Die Bannerwahl erscheint nach dem nächsten Update des Bots.
+  - The banner choice appears after the next bot update.
+- Banner wird geladen …
+  - Loading the banner…
+- Premium ist abgelaufen. Bis zur Verlängerung erscheint das CloudTIX-Banner, dein Bild bleibt gespeichert.
+  - Premium has expired. Until you renew it, the CloudTIX banner appears. Your picture stays saved.
+- Banner in Nachrichten
+  - Banner in messages
+- Gilt für alle Module dieses Servers
+  - Applies to every module on this server
+- Was geschützt ist
+  - What is protected
+- Ein Bereich greift ein, sobald eine Person mehr tut als erlaubt.
+  - An area steps in as soon as one person does more than allowed.
+- Erlaubt sind
+  - Allowed are
+- Änderungen
+  - changes
+- innerhalb von
+  - within
+- Vertrauensperson festlegen?
+  - Add a trusted person?
+- Festlegen
+  - Add
+- Diese Person darf Anti-Nuke ändern oder ausschalten und wird nie gestoppt. Wird das Konto gehackt, hält nichts es auf.
+  - This person may change or turn off Anti-Nuke and is never stopped. If the account is hijacked, nothing stops it.
+- Ausnahmen
+  - Exceptions
+- Diese Personen und Bots werden in den gewählten Bereichen nicht gestoppt, zum Beispiel ein Backup-Bot, der Kanäle anlegt.
+  - These people and bots are not stopped in the chosen areas, for example a backup bot that creates channels.
+- Person oder Bot hinzufügen
+  - Add a person or bot
+- Name suchen oder ID einfügen
+  - Search by name or paste an ID
+- Ausnahmen kann nur anlegen, wem der Server gehört, oder eine Vertrauensperson.
+  - Only the server owner or a trusted person can add exceptions.
+- Darf alles
+  - May do everything
+- Wähle, was erlaubt ist
+  - Choose what is allowed
+- Vertrauenspersonen
+  - Trusted people
+- Dürfen den Schutz ändern und werden nie gestoppt. Alle anderen mit Verwaltungsrechten können ihn nur verstärken.
+  - May change the protection and are never stopped. Everybody else with management permissions can only make it stronger.
+- Vertrauensperson hinzufügen
+  - Add a trusted person
+- Nur wem der Server gehört, kann diese Liste ändern.
+  - Only the server owner can change this list.
+- Von CloudTIX freigegeben:
+  - Approved by CloudTIX:
+- Empfohlen
+  - Recommended
+- Prüfen
+  - Review
+- Wie schnell soll Anti-Nuke eingreifen?
+  - How quickly should Anti-Nuke step in?
+- Gezählt wird je Person. Wer den Server besitzt, wird nie gestoppt.
+  - Each person is counted separately. Whoever owns the server is never stopped.
+- Was passiert mit der Person?
+  - What happens to the person?
+- Gilt auch für Bots, die außer Kontrolle geraten.
+  - Also applies to bots that get out of control.
+- Server wiederherstellen
+  - Restore the server
+- Gelöschte Kanäle und Rollen kommen zurück. Nachrichten in gelöschten Kanälen sind verloren.
+  - Deleted channels and roles come back. Messages in deleted channels are lost.
+- Wer erfährt von einem Angriff?
+  - Who hears about an attack?
+- Meldungen nennen Personen. Nimm einen Kanal, den nur dein Team sieht.
+  - Reports name people. Pick a channel only your team can see.
+- Ohne Auswahl legt CloudTIX bei Bedarf einen privaten Kanal an.
+  - Without a choice, CloudTIX creates a private channel when needed.
+- Direktnachricht an die Serverinhaberin oder den Serverinhaber
+  - Direct message to the server owner
+- Nur nach einem schweren Angriff, höchstens eine in 15 Minuten.
+  - Only after a serious attack, at most one in 15 minutes.
+- Passt alles?
+  - Everything right?
+- Mit dem Start gilt der Schutz sofort. Ändern kannst du ihn jederzeit.
+  - The protection applies as soon as you start. You can change it at any time.
+- Wiederherstellen
+  - Restore
+- Aus
+  - Off
+- Direktnachricht
+  - Direct message
+- Zurück
+  - Back
+- Weiter
+  - Continue
+- Schutz starten
+  - Start the protection

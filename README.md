@@ -104,6 +104,18 @@ Beides läuft ohne Token und ohne Verbindung zu Discord. Bei Pull Requests auf `
 | [`knowledge/`](knowledge/CLOUDTIX_KNOWLEDGE.md) | Aus dem Code erzeugtes Wissen der Beta Ticket-KI |
 | `tools/`, `scripts/` | Übersetzungen, Emojis, Banner und Wartung |
 
+## Banner in Nachrichten
+
+Globaler CloudTIX-Standard für alle bestehenden und künftigen Module:
+
+| Funktion | Kostenloser Server | Premium-Server |
+|---|---|---|
+| CloudTIX-Standardbanner | Standardmäßig an | Standardmäßig an |
+| Banner ausschalten | Ja | Ja |
+| Eigenes Banner | Nein | Ja |
+
+Der Server prüft das Premium des jeweiligen Discord-Servers. Module bauen keine eigene Logik, sondern verwenden `bot/utils/banner_policy.py`. Einzelheiten stehen in der [Architektur](docs/architektur.md#banner-in-nachrichten).
+
 ## Mitmachen und melden
 
 **Keine Pull-Requests von außen.** An CloudTIX arbeitet ein kleines Team. Ideen und Fehler gehören auf den [Support-Server](https://discord.gg/F3TedBAVZT).

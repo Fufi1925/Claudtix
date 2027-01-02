@@ -3,7 +3,7 @@ import { SYSTEM_REDUCED_MOTION_QUERY as QUERY } from "@/lib/website-motion";
 
 /**
  * Booster, invite log, custom bot, vanity roles, notifications, auto roles,
- * reaction roles, server statistics, settings and bot design follow the system's reduced motion
+ * reaction roles, server statistics, settings and bot design, Anti-Nuke and AutoMod follow the system's reduced motion
  * setting, as the owner asked for these pages. Every other page keeps the
  * shared rule in website-motion.ts.
  */

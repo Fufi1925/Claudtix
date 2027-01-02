@@ -8,111 +8,205 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Nachricht löschen
-  - Delete message
-- Löscht die Nachricht ohne weitere Strafe.
-  - Deletes the message without any further penalty.
-- Verwarnen
-  - Warn
-- Vermerkt eine Verwarnung, ohne das Mitglied zu sperren.
-  - Records a warning without restricting the member.
-- Timeout
-- Schränkt das Mitglied für die eingestellte Dauer ein.
-  - Restricts the member for the configured duration.
-- Kicken
-  - Kick
-- Entfernt das Mitglied. Ein erneuter Beitritt ist möglich.
-  - Removes the member. They can rejoin.
-- Bannen
-  - Ban
-- Entfernt das Mitglied und verhindert einen erneuten Beitritt.
-  - Removes the member and prevents them from rejoining.
-- Standardwerte übernehmen
-  - Apply defaults
-- 2 bis 120 Sekunden
-  - 2 to 120 seconds
-- Sek.
-  - sec.
-- Bis zu 7 Tage
-  - Up to 7 days
-- Min.
-  - min
-- AutoMod konnte nicht geladen werden
-  - AutoMod could not be loaded
-- Erneut versuchen
-  - Retry
-- Bitte prüfe die Grenzwerte deiner Regeln.
-  - Please check your rule limits.
-- AutoMod ausschalten? Deine Regeln bleiben gespeichert.
-  - Turn off AutoMod? Your rules will be kept.
-- Ausschalten
-  - Turn off
+- Letzte Vorfälle
+  - Latest incidents
+- Nachrichtentexte werden nie gespeichert.
+  - Message texts are never stored.
+- Weniger zeigen
+  - Show less
+- Alles ruhig
+  - All quiet
+- Sobald AutoMod eingreift, steht es hier.
+  - As soon as AutoMod steps in, it shows up here.
 - AutoMod
-- Stoppe Spam, unerwünschte Links und Massenerwähnungen. Du bestimmst die Grenzen und die Reaktion.
-  - Stop spam, unwanted links and mass mentions. You choose the limits and the response.
-- AutoMod-Bereiche
-  - AutoMod sections
-- AutoMod aktivieren
-  - Enable AutoMod
-- AutoMod ist ausgeschaltet. Deine Regeln bleiben gespeichert und du kannst sie vorbereiten.
-  - AutoMod is off. Your rules are saved and can be prepared in advance.
-- Regel suchen
-  - Search rules
-- Regeln durchsuchen …
-  - Search rules …
-- Regeln filtern
-  - Filter rules
-- Alle Regeln
-  - All rules
-- Eingeschaltet
-  - Enabled
-- Ausgeschaltet
-  - Turned off
-- Keine passenden Regeln
-  - No matching rules
-- Ändere den Suchbegriff oder den Filter.
-  - Change the search term or filter.
-- Wer wird ausgenommen?
-  - Who is exempt?
-- Ausnahmen gelten für alle AutoMod-Regeln.
-  - Exceptions apply to all AutoMod rules.
-- Rollen ausnehmen
-  - Exclude roles
-- Mitglieder mit diesen Rollen werden nicht geprüft.
-  - Members with these roles are not checked.
-- Rollen auswählen
-  - Select roles
-- Kanäle ausnehmen
-  - Exclude channels
-- In diesen Kanälen greift keine AutoMod-Regel.
-  - No AutoMod rules apply in these channels.
-- Kanäle auswählen
-  - Select channels
-- Serverinhaber und Mitglieder mit „Administrator“ oder „Nachrichten verwalten“ sind automatisch ausgenommen.
-  - The server owner and members with “Administrator” or “Manage Messages” are automatically exempt.
-- Moderationsprotokoll
-  - Moderation log
-- Nachvollziehen, welche Nachrichten gelöscht und welche Strafen vergeben wurden.
-  - Track which messages were deleted and which penalties were applied.
-- AutoMod pausieren
-  - Pause AutoMod
-- Schaltet die Moderation sofort aus. Deine Regeln bleiben erhalten.
-  - Turns moderation off immediately. Your rules are retained.
-- AutoMod ausschalten
-  - Turn AutoMod off
-- Live-Status konnte nicht geladen werden
-  - Live status could not be loaded
-- Was läuft gerade wirklich?
-  - What is actually running right now?
-- Keine Regeln im Live-Status vorhanden.
-  - No rules available in live status.
-- Ausgenommene Rollen
-  - Excluded roles
-- Ausgenommene Kanäle
-  - Excluded channels
+- AutoMod wird geladen
+  - Loading AutoMod
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Gib jeder Wortregel einen Namen.
+  - Give every word rule a name.
+- Regeln zurücksetzen?
+  - Reset the rules?
+- Alle sieben Regeln bekommen die empfohlenen Werte. Wortregeln, Ausnahmen und Protokoll bleiben.
+  - All seven rules get the recommended values. Word rules, exceptions and the log stay.
+- Regeln zurückgesetzt.
+  - Rules reset.
+- Liest neue Nachrichten mit und stoppt Spam, Werbung und Massen-Erwähnungen.
+  - Checks new messages and stops spam, advertising and mass mentions.
+- Ausgeschaltet. Deine Regeln sind gespeichert.
+  - Switched off. Your rules are saved.
+- Eingeschaltet, aber so nicht wirksam.
+  - Switched on, but not effective like this.
+- Aktiv mit einer Regel. Auch bearbeitete Nachrichten werden geprüft.
+  - Active with one rule. Edited messages are checked as well.
+- Drei Fragen, dann lese ich mit.
+  - Three questions, then I read along.
+- Meistens genügt eine kurze Pause.
+  - A short break is usually enough.
+- Dein Team lasse ich in Ruhe.
+  - I leave your team alone.
+- Mir fehlen noch Rechte. Schau kurz hier.
+  - I am still missing permissions. Have a look here.
+- Ich bin bereit.
+  - I am ready.
+- Ich mache Pause und lese nichts.
+  - I’m taking a break and read nothing.
+- Geschafft. Ab jetzt räume ich auf.
+  - Done. From now on I tidy up.
+- So kann ich nicht helfen.
+  - I cannot help like this.
+- Die neue Ansicht erscheint nach dem nächsten Update des Bots. Bis dahin gelten deine bisherigen Regeln.
+  - The new view appears after the next bot update. Until then your former rules apply.
+- AutoMod ist aktiv und prüft ab jetzt jede neue Nachricht.
+  - AutoMod is active and checks every new message from now on.
+- Erweiterte Einstellungen
+  - Advanced settings
+- Ausnahmen
+  - Exceptions
+- Rollen und Kanäle, in denen AutoMod nicht eingreift
+  - Roles and channels where AutoMod does not step in
+- Team ausnehmen
+  - Exempt the team
+- Alle, die Nachrichten verwalten dürfen.
+  - Everyone who may manage messages.
+- Rollen
+  - Roles
+- Keine
+  - None
+- Kanäle
+  - Channels
+- Eine Kategorie gilt für alle Kanäle darin, ein Kanal auch für seine Threads.
+  - A category covers all channels in it, a channel also covers its threads.
+- Meldungen
+  - Reports
+- Protokoll und Hinweis im Chat
+  - Log and note in the chat
 - Protokollkanal
   - Log channel
-- Aktualisieren
-  - Refresh
-- Konfiguration prüfen
-  - Check configuration
+- Viele Verstöße hintereinander werden zu einer Meldung.
+  - Many violations in a row become one message.
+- Kein Protokoll
+  - No log
+- Hinweis im Chat
+  - Note in the chat
+- Eine kurze Zeile an die Person, die nach Sekunden verschwindet.
+  - A short line for the person that disappears after seconds.
+- Filter von Discord
+  - Discord’s filter
+- Blockiert, bevor jemand die Nachricht sieht
+  - Blocks before anybody sees the message
+- Anstößige Wörter blockieren
+  - Block explicit words
+- Nutzt die Wortliste von Discord. Der Bot braucht dafür „Server verwalten“.
+  - Uses Discord’s word list. The bot needs “Manage Server” for this.
+- Zurücksetzen
+  - Reset
+- Empfohlene Werte für alle Regeln
+  - Recommended values for all rules
+- Regeln zurücksetzen
+  - Reset the rules
+- Dem Bot fehlt noch etwas. Du kannst trotzdem starten und es danach beheben.
+  - The bot is still missing something. You can start anyway and fix it afterwards.
+- Der Bot hat alle nötigen Rechte.
+  - The bot has all the permissions it needs.
+- Hinzufügen
+  - Add
+- Banner gespeichert. Es gilt für alle Module.
+  - Banner saved. It applies to all modules.
+- Die Bannerwahl erscheint nach dem nächsten Update des Bots.
+  - The banner choice appears after the next bot update.
+- Banner wird geladen …
+  - Loading the banner…
+- Premium ist abgelaufen. Bis zur Verlängerung erscheint das CloudTIX-Banner, dein Bild bleibt gespeichert.
+  - Premium has expired. Until you renew it, the CloudTIX banner appears. Your picture stays saved.
+- Banner in Nachrichten
+  - Banner in messages
+- Gilt für alle Module dieses Servers
+  - Applies to every module on this server
+- Maßnahme
+  - Action
+- Dauer
+  - Length
+- Danach kann die Person wieder schreiben.
+  - After that, the person can write again.
+- Regeln
+  - Rules
+- Treffen mehrere zu, entscheidet die strengste. Es folgt immer nur eine Maßnahme.
+  - If several match, the strictest one decides. There is always only one action.
+- innerhalb von
+  - within
+- Sekunden
+  - seconds
+- Zusätzlich erlaubte Websites
+  - Additional allowed websites
+- Gib eine Adresse wie example.com ein.
+  - Enter an address such as example.com.
+- Eigene Wortregeln
+  - Own word rules
+- Wörter oder Sätze, die auf deinem Server nicht vorkommen sollen.
+  - Words or phrases that should not appear on your server.
+- Neue Regel
+  - New rule
+- Regel anlegen
+  - Add a rule
+- Ohne Namen
+  - Unnamed
+- 1 Wort
+  - 1 word
+- Noch keine Wörter
+  - No words yet
+- Name
+- Steht im Protokoll und im Hinweis an die Person.
+  - Shown in the log and in the note to the person.
+- Wörter oder Sätze
+  - Words or phrases
+- Mit Enter oder Komma trennen
+  - Separate with Enter or a comma
+- Nur ganze Wörter
+  - Whole words only
+- Aus findet das Wort auch in anderen Wörtern, zum Beispiel „bad“ in „Badewanne“.
+  - Off also finds the word inside others, for example “cat” in “category”.
+- Regel löschen
+  - Delete the rule
+- Noch keine. Gut für Beleidigungen, Werbung oder Themen, die nicht passen.
+  - None yet. Good for insults, advertising or topics that do not fit.
+- Prüfen
+  - Review
+- Was soll AutoMod verhindern?
+  - What should AutoMod prevent?
+- Die Empfehlung ist ausgewählt. Eigene Wörter kannst du danach ergänzen.
+  - The recommendation is selected. You can add your own words afterwards.
+- Was passiert bei einem Verstoß?
+  - What happens after a violation?
+- Gilt für alle gewählten Regeln. Einzelne Regeln kannst du später strenger stellen.
+  - Applies to all chosen rules. You can make single rules stricter later.
+- Empfohlen
+  - Recommended
+- Wer ist ausgenommen, und wer schaut zu?
+  - Who is exempt, and who keeps an eye on it?
+- Beides ist freiwillig. Dein Team darf ohnehin alles schreiben.
+  - Both are optional. Your team may write everything anyway.
+- Ausgenommene Rollen
+  - Exempt roles
+- Zum Beispiel Partner oder langjährige Mitglieder.
+  - For example partners or long-time members.
+- Dort steht, wer warum gestoppt wurde. Nachrichtentexte werden nie gespeichert.
+  - It shows who was stopped and why. Message texts are never stored.
+- Passt alles?
+  - Everything right?
+- Mit dem Start prüft AutoMod jede neue Nachricht.
+  - As soon as you start, AutoMod checks every new message.
+- Team und 1 Rolle
+  - Team and 1 role
+- Nur das Team
+  - Only the team
+- Protokoll
+  - Log
+- Aus
+  - Off
+- Zurück
+  - Back
+- Weiter
+  - Continue
+- AutoMod starten
+  - Start AutoMod

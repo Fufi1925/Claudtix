@@ -98,7 +98,8 @@ export const api: any = new Proxy(
             prefix: ">",
             seen: true,
           };
-        if (key === "getGuildModuleState") return { enabled: true };
+        // Anti-Nuke and AutoMod show their first set-up, so they are still off.
+        if (key === "getGuildModuleState") return { enabled: !["antinuke", "automod"].includes(args[1]) };
         if (key in fixtures) return structuredClone((fixtures as any)[key]);
         if (basics.has(key)) return baseApi[key](...args);
         (window as any).auditMissing = [

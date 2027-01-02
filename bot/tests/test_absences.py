@@ -33,7 +33,7 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.enterContext(patch.object(store,"DB_PATH",self.temp.name+"/absences.db"))
         self.enterContext(patch.object(application_emojis,"_cache",return_value={}))
-        self.premium=self.enterContext(patch.object(views,"can_hide_banner",AsyncMock(return_value=False)))
+        self.premium=self.enterContext(patch.object(views,"can_change_chat_log",AsyncMock(return_value=False)))
         self.enterContext(patch.dict(guild_locale._languages,{GID:"de",OTHER:"en"}))
         self.user=types.SimpleNamespace(id=UID,bot=False,display_name="Alex",send=AsyncMock(),guild_permissions=discord.Permissions.none())
         self.message=types.SimpleNamespace(id=MESSAGE,edit=AsyncMock(),delete=AsyncMock())
@@ -204,16 +204,15 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         interaction.response.defer.assert_awaited_once()
         self.assertEqual((await store.overview(GID))["stats"]["active"],1)
 
-    async def test_premium_guard_publish_update_and_expiry_restores_footer(self):
+    async def test_hidden_banner_disappears_and_returns(self):
         headers={"X-Firewall-Actor":str(ADMIN)}
-        self.assertEqual((await self.client.put(f"/absences/{GID}",json=self.config|{"show_banner":False},headers=headers)).status_code,403)
-        self.premium.return_value=True
+        # Every server may hide the banner, see utils/banner_policy.py.
         result=await self.client.put(f"/absences/{GID}",json=self.config|{"show_banner":False},headers=headers)
         self.assertEqual(result.status_code,200)
         self.assertFalse(result.json()["banner_effective"])
         await self.cog.publish(self.guild,ADMIN)
         self.assertEqual(self.message.edit.call_args.kwargs["attachments"],[])
-        self.premium.return_value=False
+        await self.client.put(f"/absences/{GID}",json=self.config|{"show_banner":True},headers=headers)
         await self.cog.publish(self.guild,"system",automatic=True)
         self.assertEqual(len(self.message.edit.call_args.kwargs["attachments"]),1)
         self.assertIn("support-footer.gif",json.dumps(self.message.edit.call_args.kwargs["view"].to_components()))

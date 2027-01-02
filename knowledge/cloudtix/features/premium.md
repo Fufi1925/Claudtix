@@ -133,6 +133,29 @@ Danach speicherst du die Eingangsbestätigung mit Datum und Uhrzeit. Sie kommt a
 | Support | Eigene Musik im Warteraum |
 | Abmeldungen | Chat-Log im Kanal |
 | Roleplay | RP-Assistent und Case-Menü |
-| Erscheinungsbild | CloudTIX-Banner ausblenden |
+| Erscheinungsbild | Eigenes Banner statt des CloudTIX-Banners |
 
 Läuft Premium aus, bleiben deine Einstellungen gespeichert. Die Funktionen pausieren, bis Premium wieder aktiv ist.
+
+## Premium: Banner in Nachrichten
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+### Anleitung
+
+Die Regel gilt für alle Module, auch für künftige.
+
+| Funktion | Kostenloser Server | Premium-Server |
+|---|---|---|
+| CloudTIX-Standardbanner | Standardmäßig an | Standardmäßig an |
+| Banner ausschalten | Ja | Ja |
+| Eigenes Banner | Nein | Ja |
+
+Du änderst das Banner unter **Premium**, **Anti-Nuke** oder **AutoMod**, jeweils mit Vorschau. Es gilt sofort für alle neuen und aktualisierten Nachrichten. **Auf Standard zurücksetzen** bringt das CloudTIX-Banner zurück.
+
+- Eigene Bilder: PNG, JPEG, GIF oder WebP, höchstens 3 MB, mindestens 300 × 60 Pixel.
+- Es zählt das Premium dieses Servers. Läuft es aus, erscheint wieder das CloudTIX-Banner. Dein Bild bleibt gespeichert.
+- Ein ausgeschaltetes Banner bleibt auch ohne Premium aus.
+- Booster und Einladungs-Log haben zusätzlich eine eigene Wahl. Ein neues eigenes Bild braucht auch dort Premium, vorhandene bleiben.
+
+Technik: [Architektur].

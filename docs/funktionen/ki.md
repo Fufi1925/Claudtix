@@ -72,11 +72,16 @@ Zeig Mitglieder und Boosts als Server Stats in der Kategorie Infos.
 | Nachrichten, Ticket-Panel, Begrüßung, Abschied, Sticky | Vollständige Components-V2-Designs aus Text, Bildern, Galerien, Abschnitten, Trennlinien und Link-Knöpfen |
 | Ticket-Panel | Bis zu 25 Ticket-Arten in einem Panel, alle in derselben Discord-Kategorie |
 | Server-Statistiken | Alles aus dem Dashboard: Zähler, eigene Statistiken mit Filtern, Kategorie, Reihenfolge, Abstand, Format und Verhalten. Es gelten dieselben Plätze |
+| Anti-Nuke (`antinuke`) | Ein- und ausschalten, Stufe, Maßnahme, Bereiche mit Grenzen, Ausnahmen, Vertrauenspersonen und Meldungen ändern, Vorfälle lesen, Probleme finden |
+| AutoMod (`automod`) | Ein- und ausschalten, Regeln ändern, Wortregeln anlegen, ändern und löschen, Ausnahmen, erlaubte Websites und Protokoll, Vorfälle und Zahlen lesen |
+| Banner (`banner`) | CloudTIX-Banner, kein Banner oder ein eigenes per Link. Das eigene braucht Premium dieses Servers |
 | Honeypot | Ein- und ausschalten, Kanal, Maßnahme, Warnung, Ausnahmen und Meldungen ändern, Zahlen lesen, Probleme finden, zurücksetzen |
 | Mehrere Panels | Zusammenführen, offene Tickets und Teamrollen bleiben erhalten |
 
 - Stickys unterstützen Text, Bilder, Trennlinien und Link-Knöpfe.
 - Ein Design ersetzt Titel, Text und Bilder des Moduls. Mit **Klassisches Design nutzen** im Dashboard kehrst du zurück.
+- Wird der Schutz schwächer, verlangt Anti-Nuke zuerst `confirm_weaker`, AutoMod beim Ausschalten `confirm_off`. Danach gibst du die Änderung im Dashboard frei, auch im Modus **Vollzugriff**. Sie steht im Protokoll.
+- Anti-Nuke abschwächen können auch über die KI nur der Serverbesitz und Vertrauenspersonen.
 - Beim Honeypot fragt die KI nach, bevor sie einen Kanal verwendet, in dem Mitglieder schreiben. Im Modus **Automatisch** gibst du jede Honeypot-Änderung selbst frei.
 - Ein weiteres Panel legt die KI nur an, wenn du es ausdrücklich verlangst.
 

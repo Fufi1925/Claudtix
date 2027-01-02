@@ -149,21 +149,14 @@ class Ownership(unittest.IsolatedAsyncioTestCase):
         await self.members[OLD].send('Personal ticket transcript')
         self.members[OLD].send.assert_awaited_once()
 
-    async def test_real_antinuke_report_notifies_assigned_owner(self):
+    async def test_antinuke_report_goes_to_the_assigned_owner(self):
         from utils import nuke_alert
-        from test_nuke_alert import FakeGuild, FakeBot, FakeMember
-        guild = FakeGuild()
-        new_owner = FakeMember(NEW, 'Assigned owner')
-        guild.get_member = lambda uid: new_owner if uid == NEW else guild.owner
-        bot = FakeBot(guild)
-        store.assign(guild.id, guild.owner_id, NEW, str(GLOBAL), 0)
-        with patch.object(nuke_alert, 'DB_PATH', str(Path(self.temp.name)/'anti.db')):
-            nuke_alert._last_dm.pop(guild.id,None)
-            await nuke_alert.report(bot,guild,'channel_delete',nuke_alert.OUTCOME_STOPPED,
-                                    executor=FakeMember(50,'Synthetic attacker'),banned=True)
-        self.assertEqual(len(new_owner.dms),1)
-        self.assertEqual(len(guild.owner.dms),0)
-        self.assertEqual(new_owner.dms[0]._cloudtix_guild_id,guild.id)
+        self.owner();await self.transfer()
+        self.members[NEW].send.reset_mock();self.members[OLD].send.reset_mock()
+        from utils.protection_cards import card
+        self.assertTrue(await nuke_alert._tell_owner(self.bot,self.guild,card('shield_check','Test',[])))
+        self.members[NEW].send.assert_awaited_once();self.members[OLD].send.assert_not_awaited()
+        self.assertEqual(self.members[NEW].send.call_args.kwargs['view']._cloudtix_guild_id,self.guild.id)
 
     async def test_existing_custom_bot_server_grant_can_be_managed_without_minting_entitlements(self):
         from api.routes import custom_bots

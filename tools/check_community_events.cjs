@@ -201,7 +201,7 @@ exports.checkEvents = async (page, base, gid) => {
   await again('tracking', { testNoManage: true });
   await main.getByText(/Dem Bot fehlt „Server verwalten“/).waitFor();
   await again('booster', { testAdsOff: true });
-  await main.getByText(/unter Server-Premium ausgeschaltet/).waitFor(); assert.equal(await preview.locator('.ct-event-picture').count(), 0);
+  await main.getByText(/für diesen Server ausgeschaltet/).waitFor(); assert.equal(await preview.locator('.ct-event-picture').count(), 0);
   await again('booster', { testEventsDown: true }, '?lang=en');
   await page.getByRole('heading', { name: 'Booster could not be loaded', exact: true }).waitFor();
   await page.evaluate(() => { sessionStorage.removeItem('eventFlags'); window.testEventsDown = false; });

@@ -2,7 +2,7 @@
 
 # Meldungen: Anti-Nuke
 
-## Hinweis des Bots: Your server already has Antinuke enabled. Current Status: … Enabled To Disable use antinuke disable
+## Hinweis des Bots: Die nächsten 15 Minuten kommen keine weiteren Direktnachrichten.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
@@ -11,7 +11,7 @@
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
-## Hinweis des Bots: Invalid option. Please use enable or disable.
+## Hinweis des Bots: Rolle konnte nicht entzogen werden. Prüft das sofort.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
@@ -20,7 +20,7 @@
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
-## Hinweis des Bots: | Setup failed: HTTPException: ….
+## Hinweis des Bots: The role could not be removed. Check this right away.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
@@ -29,7 +29,25 @@
 - Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
-## Meldung: Der Bot ist nicht auf diesem Server (oder noch nicht bereit).
+## Hinweis des Bots: Nicht alles kam von selbst zurück. 1. Auf Server wiederherstellen tippen und den Bot bestätigen 2. Er baut Kanäle und Rollen aus einer Vorlage neu auf Gibt es ein CloudTIX-Backup, kannst du es auch im Dashboard einspielen.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Anti-Nuke
+- Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
+- Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
+- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
+
+## Hinweis des Bots: Not everything came back by itself. 1. Tap Restore server and confirm the bot 2. It rebuilds channels and roles from a template If there is a CloudTIX backup, you can also restore it in the dashboard.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Anti-Nuke
+- Bedeutung: Der Bot zeigt diesen Hinweis in Discord an.
+- Lösung: Folge dem Hinweis. Hilft das nicht, stehen Ursachen und Lösungen in der Anleitung des genannten Bereichs.
+- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
+
+## Meldung: Der Bot ist nicht auf diesem Server oder noch nicht bereit.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
@@ -49,23 +67,13 @@
 - Englisch: This entry does not exist.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
-## Meldung: Unbekannter Bereich: ….
+## Meldung: Keine Änderung gesendet.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Anti-Nuke
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: Unbekannter Schutzbereich.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: Unknown protection area.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
 ## Meldung: „actions“ muss ein Objekt sein.
@@ -76,52 +84,4 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: "actions" must be an object.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: „enabled“ fehlt.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: „status“ fehlt.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: Der Bot ist nicht auf diesem Server.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
-- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
-- Englisch: The bot is not on this server.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: Es gibt keinen Kanal, in den ich schreiben könnte — und ich darf auch keinen anlegen. Gib mir „Kanäle verwalten“ oder wähle oben einen Kanal aus.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: There is no channel I can write in and I cannot create one. Give me Manage Channels or choose a channel above.
-- Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke
-
-## Meldung: PARTNER_BOT_CLIENT_ID ist nicht gesetzt — ohne die Client-ID des zweiten Bots kann ich keinen Link bauen.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Anti-Nuke
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Englisch: PARTNER_BOT_CLIENT_ID is not set. Without the second bot's client ID, I cannot create a link.
 - Weg: Dashboard → Server auswählen → Sicherheit → Anti-Nuke

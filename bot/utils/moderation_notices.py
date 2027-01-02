@@ -48,6 +48,8 @@ AUTOMATIC_REASONS = {
     "Link gepostet": ("Link posted", "Link gepostet"),
     "Server-Einladung": ("Server invite posted", "Server-Einladung gepostet"),
     "Massen-Erwähnung": ("Mass mentions", "Massen-Erwähnung"),
+    "Wiederholte Nachricht": ("Repeated message", "Wiederholte Nachricht"),
+    "Unerwünschtes Wort": ("Unwanted word", "Unerwünschtes Wort"),
     "Zu viele Großbuchstaben": ("Excessive capital letters", "Zu viele Großbuchstaben"),
     "Selbst Administrator-Rolle vergeben": ("Self-assigned administrator role", "Adminrolle selbst vergeben"),
     "Mentioned Everyone/Here | Unwhitelisted User": ("Everyone/here mention without security exemption", "Everyone-/Here-Erwähnung ohne Sicherheitsausnahme"),

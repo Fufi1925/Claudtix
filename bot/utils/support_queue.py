@@ -128,14 +128,13 @@ async def save(db, guild_id, **fields):
     return await get(db, guild_id)
 
 
-def banner_customizable(guild_id):
-    """This branding setting requires the server's own active Premium entitlement."""
-    from utils.feature_gates import can_configure_premium_guild
-    return can_configure_premium_guild(guild_id)
+def banner_customizable(_guild_id):
+    """Every server may hide the banner, see utils/banner_policy.py."""
+    return True
 
 
 def banner_enabled(record):
-    return bool(record.get("show_banner", True)) or not banner_customizable(record["guild_id"])
+    return bool(record.get("show_banner", True))
 
 def validate_hours(value):
     if not isinstance(value, dict) or set(value) - set(map(str, range(7))):

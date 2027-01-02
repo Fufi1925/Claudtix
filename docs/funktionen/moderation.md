@@ -6,19 +6,66 @@ CloudTIX schützt deinen Server vor Übernahmen, Spam und unerwünschten Bots un
 
 ## Anti-Nuke
 
-Anti-Nuke reagiert, wenn jemand in kurzer Zeit Schaden anrichtet: Banns, Kicks, gelöschte Kanäle oder Rollen, fremde Bots, Webhooks und mehr.
+Anti-Nuke stoppt Personen und Bots, die deinen Server zerstören wollen, und stellt Kanäle und Rollen wieder her.
 
-- Vertraute Personen und Bots nimmst du je Bereich aus.
-- Unter **Erweitert** legst du eigene Schwellen fest, zum Beispiel „2 Aktionen in 30 Sekunden“. Die nächste Aktion löst den Schutz aus.
-- Erlaubt sind 0 bis 100 Aktionen in 1 bis 3600 Sekunden. Bei 0 greift der Schutz sofort.
-- Eigene Schwellen brauchen kein Premium.
+1. **Dashboard → Anti-Nuke** öffnen. Empfohlene Stufe und Maßnahme sind schon ausgewählt.
+2. Festlegen, wohin Meldungen gehen.
+3. Rechte prüfen und **Schutz starten**.
+
+| Stufe | Wann Anti-Nuke eingreift |
+|---|---|
+| Streng | Ab der ersten Änderung |
+| Ausgewogen | Nach wenigen Änderungen in kurzer Zeit, zum Beispiel beim dritten gelöschten Kanal in einer Minute |
+| Locker | Bei doppelt so vielen Änderungen |
+
+- **Bereiche:** Jeden der 14 Bereiche schaltest du einzeln und legst fest, wie viele Änderungen in welcher Zeit erlaubt sind. Themen, Farben und Slowmode zählen nie.
+- **Verteilte Angriffe:** Wer in mehreren Bereichen knapp unter der Grenze bleibt, wird trotzdem gestoppt.
+- **Maßnahme:** Bannen, Kicken, Teamrollen entziehen oder nur melden. Beim Erwähnen von @everyone ist es immer eine Stunde Timeout.
+- **Wiederherstellen:** Kanäle, Rollen samt Mitgliedern, Rechte, Banns und Servername kommen zurück. Nachrichten in gelöschten Kanälen und gekickte Mitglieder nicht.
+- **Meldungen:** Ein Angriff ist eine Nachricht. Ohne gewählten Kanal nimmt CloudTIX einen privaten Teamkanal oder legt einen an, nie einen öffentlichen.
+- **Ausnahmen** gelten für einzelne Personen oder Bots und nur in den gewählten Bereichen.
+
+Den Schutz verstärken darf jeder mit Zugriff auf das Dashboard. Abschwächen, Ausschalten und Ausnahmen anlegen dürfen nur der Serverbesitz und **Vertrauenspersonen**. Diese legt allein der Serverbesitz fest.
 
 > [!IMPORTANT]
-> Die Rolle des Bots muss über allen Rollen stehen, vor denen er schützen soll.
+> Die Rolle des Bots muss über allen Rollen stehen, vor denen er schützen soll. Nötig sind „Audit-Log anzeigen“ und das Recht für die gewählte Maßnahme.
+
+Server von früher behalten ihre Einstellungen. Ohne eigene Schwellen gilt dort **Streng**, wie bisher.
+
+| Befehl | Wirkung |
+|---|---|
+| `antinuke`, `antinuke enable`, `antinuke disable` | Zustand zeigen, ein- und ausschalten |
+| `whitelist @Person`, `unwhitelist @Person` | Ausnahme anlegen oder entfernen |
+| `whitelisted`, `whitelistreset` | Ausnahmen zeigen oder alle entfernen |
+| `extraowner set @Person`, `extraowner reset @Person` | Vertrauenspersonen verwalten |
+
+Für Entwickler: Ereignisse kommen als Audit-Log-Einträge von Discord und laufen durch `bot/utils/antinuke_engine.py`. Regeln, Rechte und Prüfungen stehen in `antinuke_service.py`, gespeichert wird nur über `antinuke_store.py`.
 
 ## Automod
 
-Filter gegen Spam, Großschreibung, Links, Einladungen, Massen-Erwähnungen und Emoji-Fluten. Jeder Filter hat eigene Einstellungen und Ausnahmen.
+AutoMod prüft neue und bearbeitete Nachrichten. Treffen mehrere Regeln zu, entscheidet die strengste, und es folgt nur eine Maßnahme.
+
+1. **Dashboard → AutoMod** öffnen und Regeln wählen. Die Empfehlung ist ausgewählt.
+2. Maßnahme, ausgenommene Rollen und Protokollkanal festlegen.
+3. Rechte prüfen und **AutoMod starten**.
+
+| Regel | Findet |
+|---|---|
+| Spam | Zu viele Nachrichten in kurzer Zeit |
+| Wiederholungen | Dieselbe Nachricht mehrmals, auch in verschiedenen Kanälen |
+| Fremde Einladungen | Einladungen zu anderen Servern, der eigene ist erlaubt |
+| Massen-Erwähnungen | Viele Personen oder Rollen in einer Nachricht |
+| Links | Websites außer Discord, Spotify, GIFs und deiner Liste |
+| Emoji-Flut, Großbuchstaben | Nachrichten voller Emojis oder Großbuchstaben |
+| Eigene Wortregeln | Bis zu 10 Regeln mit je 50 Wörtern oder Sätzen |
+
+- **Maßnahmen:** nur protokollieren, löschen, verwarnen, Timeout bis 28 Tage, kicken oder bannen.
+- **Ausgenommen** sind der Serverbesitz und alle, die Nachrichten verwalten dürfen. Das Team kannst du einschließen. Kategorien und Threads zählen mit.
+- **Protokoll:** Viele Verstöße hintereinander werden zu einer Meldung. Nachrichtentexte speichert CloudTIX nie.
+- **Filter von Discord** blockiert anstößige Wörter, bevor sie jemand sieht. Der Bot braucht dafür „Server verwalten“.
+- **Kein doppeltes Eingreifen:** @everyone übernimmt Anti-Nuke, wenn es diesen Bereich schützt. Den Köderkanal übernimmt der Honeypot.
+
+Für Entwickler: Erkennung in `bot/utils/automod_engine.py`, Prüfungen in `automod_service.py`, Speicher in `automod_store.py`. Prüfung für beide Seiten: `CHECK_ONLY=protection node tools/check_user_dashboard.cjs`.
 
 ## Honeypot
 

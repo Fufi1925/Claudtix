@@ -1,613 +1,336 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║   Automod: rules, punishments and the shared bookkeeping         ║
-# ╚══════════════════════════════════════════════════════════════════╝
+"""What a server decided about AutoMod, and what AutoMod did.
 
+Rules from the chat command and from earlier dashboards are adopted once. Their
+tables stay, and so do the numbers a server never touched. Message texts are
+never stored, neither here nor anywhere else.
 """
-One source of truth for the automod rules.
-
-The tab was wired to nothing. Three separate faults, each reproduced
-before this module existed:
-
-  * **The dashboard and the bot used different names.** The tab saved
-    ``anti_spam`` / ``mute``; the cogs looked for ``Anti spam`` /
-    ``Mute``. Nothing set in the tab ever took effect -- switching a
-    rule on wrote a row that no listener would ever match.
-
-  * **A rule could be switched on but never off.** "Is this rule
-    active?" was answered by *whether a punishment row exists*, so the
-    only way to disable one was to delete the row. The tab had no way to
-    do that, and the toggle in it did nothing at all.
-
-  * **The spam counter was keyed by user, not by user and guild.** Three
-    messages on one server plus three on another added up to six, so
-    somebody talking normally in two servers the bot shares got muted
-    for spam in one of them.
-
-Everything is addressed by a stable key (``spam``, ``caps``, ...) and
-translated to the legacy event names on the way in, so a server that was
-set up over chat keeps working.
-"""
-
 from __future__ import annotations
 
+import copy
+import json
+import re
+import threading
 import time
-
 from typing import Any
 
-import aiosqlite
+from utils.community_cards import transaction
 
 DB_PATH = "db/automod.db"
+ACTIONS = ("log", "delete", "warn", "mute", "kick", "ban")   # weakest first
+MAX_DURATION = 40320            # Discord ends a timeout after 28 days at the latest
+MAX_IGNORED, MAX_DOMAINS = 50, 50
+MAX_WORD_RULES, MAX_WORDS, MAX_WORD = 10, 50, 60
+EVENT_DAYS, EVENT_ROWS = 30, 500
+CACHE_SECONDS = 15.0
 
-# What the cogs historically wrote into automod_punishments.event. Kept
-# as the storage format so an existing setup keeps working; the API and
-# the dashboard speak the short key on the left.
-LEGACY_EVENTS = {
-    "spam": "Anti spam",
-    "caps": "Anti caps",
-    "links": "Anti link",
-    "invites": "Anti invites",
-    "mentions": "Anti mass mention",
-    "emoji": "Anti emoji spam",
+# ``limit`` is (default, lowest, highest). ``window`` only exists where time matters.
+RULES: dict[str, dict[str, Any]] = {
+    "spam": {"de": "Spam", "en": "Spam", "de_text": "Zu viele Nachrichten in kurzer Zeit.", "en_text": "Too many messages in a short time.",
+             "limit": (5, 3, 20), "window": 10, "duration": 12, "de_unit": "Nachrichten erlaubt", "en_unit": "messages allowed", "reason": "Spam", "recommended": True},
+    "duplicates": {"de": "Wiederholungen", "en": "Repetition", "de_text": "Dieselbe Nachricht mehrmals, auch in verschiedenen Kanälen.", "en_text": "The same message several times, also in different channels.",
+                   "limit": (4, 2, 10), "window": 60, "duration": 12, "de_unit": "gleiche Nachrichten", "en_unit": "identical messages", "reason": "Wiederholte Nachricht", "recommended": True},
+    "invites": {"de": "Fremde Einladungen", "en": "Other servers’ invites", "de_text": "Einladungen zu anderen Servern. Der eigene Server ist erlaubt.", "en_text": "Invites to other servers. Your own server is allowed.",
+                "limit": (1, 1, 10), "window": None, "duration": 12, "de_unit": "Einladungen", "en_unit": "invites", "reason": "Server-Einladung", "recommended": True},
+    "mentions": {"de": "Massen-Erwähnungen", "en": "Mass mentions", "de_text": "Viele Personen oder Rollen in einer Nachricht.", "en_text": "Many people or roles in one message.",
+                 "limit": (5, 3, 25), "window": None, "duration": 3, "de_unit": "Erwähnungen", "en_unit": "mentions", "reason": "Massen-Erwähnung", "recommended": True},
+    "links": {"de": "Links", "en": "Links", "de_text": "Links zu Websites. Discord, Spotify und GIFs bleiben erlaubt.", "en_text": "Links to websites. Discord, Spotify and GIFs stay allowed.",
+              "limit": (1, 1, 10), "window": None, "duration": 7, "de_unit": "Links", "en_unit": "links", "reason": "Link gepostet", "recommended": False},
+    "emoji": {"de": "Emoji-Flut", "en": "Emoji floods", "de_text": "Nachrichten voller Emojis.", "en_text": "Messages full of emojis.",
+              "limit": (5, 3, 30), "window": None, "duration": 1, "de_unit": "Emojis erlaubt", "en_unit": "emojis allowed", "reason": "Zu viele Emojis", "recommended": False},
+    "caps": {"de": "Großbuchstaben", "en": "Capital letters", "de_text": "Lange Nachrichten fast nur in Großbuchstaben.", "en_text": "Long messages almost only in capital letters.",
+             "limit": (70, 40, 100), "window": None, "duration": 1, "de_unit": "% erlaubt", "en_unit": "% allowed", "reason": "Zu viele Großbuchstaben", "recommended": False},
 }
-
-# Accepts anything a previous version may have written, so a row saved
-# by the broken dashboard is still recognised rather than ignored.
+# Written into automod_punishments by the chat command of former versions.
+LEGACY_EVENTS = {"spam": "Anti spam", "caps": "Anti caps", "links": "Anti link", "invites": "Anti invites",
+                 "mentions": "Anti mass mention", "emoji": "Anti emoji spam"}
+LEGACY_NSFW = "Anti NSFW link"
 ALIASES = {
-    "anti_spam": "spam", "anti spam": "spam", "spam": "spam",
-    "anti_caps": "caps", "anti caps": "caps", "caps": "caps",
-    "anti_links": "links", "anti_link": "links", "anti link": "links",
-    "links": "links", "link": "links",
-    "anti_invites": "invites", "anti invites": "invites",
-    "invites": "invites", "invite": "invites",
-    "anti_mentions": "mentions", "anti mass mention": "mentions",
-    "anti_mass_mention": "mentions", "mentions": "mentions",
-    "anti_emoji": "emoji", "anti emoji spam": "emoji", "emoji": "emoji",
+    **{key: key for key in RULES}, **{name.lower(): key for key, name in LEGACY_EVENTS.items()},
+    "anti_spam": "spam", "anti_caps": "caps", "anti_links": "links", "anti_link": "links", "link": "links", "anti_invites": "invites", "invite": "invites",
+    "anti_mentions": "mentions", "anti_mass_mention": "mentions", "anti_emoji": "emoji",
 }
-
-PUNISHMENTS = ("delete", "warn", "mute", "kick", "ban")
-
-# Punishment names as the cogs used to write them.
-LEGACY_PUNISHMENTS = {
-    "mute": "Mute", "kick": "Kick", "ban": "Ban",
-    "delete": "Delete", "warn": "Warn",
-}
+OPTIONS: dict[str, Any] = {"protect_staff": True, "notify": True, "allowed_domains": [], "explicit": False}
+_DOMAIN = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 
 
-def normalise_rule(name: str) -> str | None:
-    """Map any spelling of a rule onto its stable key."""
+class AutomodError(ValueError):
+    """Something the server team can correct. Both texts are shown as they are."""
+
+    def __init__(self, de: str, en: str, code: str = "invalid"):
+        super().__init__(de)
+        self.de, self.en, self.code = de, en, code
+
+
+def normalise_rule(name: Any) -> str | None:
     return ALIASES.get(str(name or "").strip().lower())
 
 
-def normalise_punishment(value: str) -> str:
+def _action(value: Any) -> str:
     text = str(value or "").strip().lower()
-    return text if text in PUNISHMENTS else "mute"
+    return text if text in ACTIONS else "mute"
 
 
-# Per-rule defaults. Thresholds and durations were hard-coded in six
-# near-identical copies; the numbers here are the ones those copies used,
-# so nothing changes for a server that never touches them.
-RULES: dict[str, dict[str, Any]] = {
-    "spam": {
-        "label": "Anti-Spam",
-        "description": "Zu viele Nachrichten in kurzer Zeit.",
-        "punishment": "mute",
-        "threshold": 5,          # messages
-        "window": 10,            # seconds
-        "duration": 12,          # minutes of timeout
-        "threshold_label": "Nachrichten",
-        "threshold_min": 3,
-        "threshold_max": 20,
-        "has_window": True,
-    },
-    "caps": {
-        "label": "Anti-Caps",
-        "description": "Nachrichten fast nur in Großbuchstaben.",
-        "punishment": "mute",
-        "threshold": 70,         # percent
-        "window": 0,
-        "duration": 1,
-        "threshold_label": "% Großbuchstaben",
-        "threshold_min": 40,
-        "threshold_max": 100,
-        "has_window": False,
-        # Short messages are all caps by accident far too often.
-        "min_length": 45,
-    },
-    "links": {
-        "label": "Anti-Link",
-        "description": "Links von außerhalb. Spotify und GIFs bleiben erlaubt.",
-        "punishment": "mute",
-        "threshold": 1,
-        "window": 0,
-        "duration": 7,
-        "threshold_label": "Links",
-        "threshold_min": 1,
-        "threshold_max": 10,
-        "has_window": False,
-    },
-    "invites": {
-        "label": "Anti-Einladung",
-        "description": "Einladungen zu anderen Servern.",
-        "punishment": "mute",
-        "threshold": 1,
-        "window": 0,
-        "duration": 12,
-        "threshold_label": "Einladungen",
-        "threshold_min": 1,
-        "threshold_max": 10,
-        "has_window": False,
-    },
-    "mentions": {
-        "label": "Anti-Massenping",
-        "description": "Viele Leute auf einmal anpingen.",
-        "punishment": "mute",
-        "threshold": 5,
-        "window": 0,
-        "duration": 3,
-        "threshold_label": "Erwähnungen",
-        "threshold_min": 3,
-        "threshold_max": 25,
-        "has_window": False,
-    },
-    "emoji": {
-        "label": "Anti-Emoji-Spam",
-        "description": "Nachrichten voller Emojis.",
-        "punishment": "mute",
-        "threshold": 5,
-        "window": 0,
-        "duration": 1,
-        "threshold_label": "Emojis",
-        "threshold_min": 3,
-        "threshold_max": 30,
-        "has_window": False,
-    },
-}
-
-DEFAULT_DURATION_MIN = 1
-DEFAULT_DURATION_MAX = 10080     # Discord caps a timeout at 28 days
+def _bounded(value: Any, low: int, high: int, default: int) -> int:
+    try:
+        return max(low, min(high, int(value))) if value is not None else default
+    except (TypeError, ValueError):
+        return default
 
 
-async def ensure_schema(db: aiosqlite.Connection) -> None:
-    """
-    Create the tables and add the columns the new settings need.
-
-    ALTER-if-absent rather than one CREATE: the tables already exist on
-    every running server, and CREATE TABLE IF NOT EXISTS would silently
-    leave the old shape in place -- which is exactly how custom_roles
-    ended up raising "no such column" in production.
-    """
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS automod ("
-        " guild_id INTEGER PRIMARY KEY, enabled INTEGER DEFAULT 0)"
-    )
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS automod_punishments ("
-        " guild_id INTEGER, event TEXT, punishment TEXT)"
-    )
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS automod_ignored ("
-        " guild_id INTEGER, type TEXT, id INTEGER)"
-    )
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS automod_logging ("
-        " guild_id INTEGER, log_channel INTEGER)"
-    )
-    # A rule used to be "on" purely because a punishment row existed, so
-    # it could never be switched off again. This table holds the switch.
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS automod_rules ("
-        " guild_id INTEGER NOT NULL,"
-        " rule TEXT NOT NULL,"
-        " enabled INTEGER DEFAULT 0,"
-        " punishment TEXT DEFAULT 'mute',"
-        " threshold INTEGER,"
-        " window INTEGER,"
-        " duration INTEGER,"
-        " PRIMARY KEY (guild_id, rule))"
-    )
-    await db.commit()
+def schema(db) -> None:
+    db.execute("CREATE TABLE IF NOT EXISTS automod (guild_id INTEGER PRIMARY KEY, enabled INTEGER DEFAULT 0)")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_punishments (guild_id INTEGER, event TEXT, punishment TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_ignored (guild_id INTEGER, type TEXT, id INTEGER)")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_logging (guild_id INTEGER, log_channel INTEGER)")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_rules (guild_id INTEGER NOT NULL, rule TEXT NOT NULL, enabled INTEGER DEFAULT 0,"
+               " punishment TEXT DEFAULT 'mute', threshold INTEGER, window INTEGER, duration INTEGER, PRIMARY KEY (guild_id, rule))")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_options (guild_id INTEGER PRIMARY KEY, options TEXT NOT NULL DEFAULT '{}', words TEXT NOT NULL DEFAULT '[]')")
+    db.execute("CREATE TABLE IF NOT EXISTS automod_events (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, user_name TEXT NOT NULL DEFAULT '',"
+               " rules TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, messages INTEGER NOT NULL DEFAULT 1, channel_id INTEGER, at REAL NOT NULL)")
+    db.execute("CREATE INDEX IF NOT EXISTS automod_events_guild ON automod_events (guild_id, at DESC)")
+    db.execute("CREATE INDEX IF NOT EXISTS automod_events_at ON automod_events (at)")
 
 
-async def _migrate_legacy(db: aiosqlite.Connection, guild_id: int) -> None:
-    """
-    Adopt a setup made through the chat command.
-
-    Those servers only have rows in automod_punishments; without this
-    they would appear switched off the first time the new tab is opened.
-    """
-    async with db.execute(
-        "SELECT 1 FROM automod_rules WHERE guild_id = ? LIMIT 1", (guild_id,)
-    ) as cursor:
-        if await cursor.fetchone():
-            return
-
-    async with db.execute(
-        "SELECT event, punishment FROM automod_punishments WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        rows = await cursor.fetchall()
-
-    if not rows:
-        return
-
-    for event, punishment in rows:
-        rule = normalise_rule(event)
-        if rule is None:
-            continue
-        # A row existing was the old "enabled", so that is what it means.
-        await db.execute(
-            "INSERT OR REPLACE INTO automod_rules"
-            " (guild_id, rule, enabled, punishment, threshold, window, duration)"
-            " VALUES (?, ?, 1, ?, NULL, NULL, NULL)",
-            (guild_id, rule, normalise_punishment(punishment)),
-        )
-    await db.commit()
+_cache: dict[int, tuple[float, dict[str, Any]]] = {}
+_lock = threading.Lock()
 
 
-async def get_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
-    await ensure_schema(db)
-    await _migrate_legacy(db, guild_id)
+def forget(guild_id: int | None = None) -> None:
+    with _lock:
+        _cache.clear() if guild_id is None else _cache.pop(int(guild_id), None)
 
-    async with db.execute(
-        "SELECT enabled FROM automod WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-    enabled = bool(row[0]) if row else False
 
-    async with db.execute(
-        "SELECT rule, enabled, punishment, threshold, window, duration"
-        " FROM automod_rules WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        stored = {r[0]: r for r in await cursor.fetchall()}
+def cached(guild_id: int) -> dict[str, Any] | None:
+    """The settings without touching the disk, or None. Never change the result."""
+    with _lock:
+        entry = _cache.get(int(guild_id))
+    return entry[1] if entry and entry[0] > time.monotonic() else None
 
+
+def _json(text: Any, kind: type):
+    try:
+        value = json.loads(text or "null")
+    except (TypeError, ValueError):
+        value = None
+    return value if isinstance(value, kind) else kind()
+
+
+def _read(db, guild_id: int) -> dict[str, Any]:
+    row = db.execute("SELECT enabled FROM automod WHERE guild_id=?", (guild_id,)).fetchone()
+    saved = {line[0]: line for line in db.execute("SELECT rule,enabled,punishment,threshold,window,duration FROM automod_rules WHERE guild_id=?", (guild_id,)).fetchall()}
+    legacy = db.execute("SELECT event,punishment FROM automod_punishments WHERE guild_id=?", (guild_id,)).fetchall()
+    if not saved:
+        # A row existing was the former "on".
+        saved = {key: (key, 1, punishment, None, None, None) for event, punishment in legacy if (key := normalise_rule(event))}
     rules = {}
     for key, spec in RULES.items():
-        row = stored.get(key)
-        rules[key] = {
-            "enabled": bool(row[1]) if row else False,
-            "punishment": normalise_punishment(row[2]) if row else spec["punishment"],
-            "threshold": _clamp(
-                row[3] if row and row[3] is not None else spec["threshold"],
-                spec["threshold_min"], spec["threshold_max"],
-            ),
-            "window": max(2, min(120, int(
-                row[4] if row and row[4] is not None else spec["window"] or 10
-            ))),
-            "duration": _clamp(
-                row[5] if row and row[5] is not None else spec["duration"],
-                DEFAULT_DURATION_MIN, DEFAULT_DURATION_MAX,
-            ),
-        }
-
-    async with db.execute(
-        "SELECT type, id FROM automod_ignored WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        ignored = await cursor.fetchall()
-
-    async with db.execute(
-        "SELECT log_channel FROM automod_logging WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-    log_channel = int(row[0]) if row and row[0] else None
-
-    return {
-        "enabled": enabled,
-        "rules": rules,
-        "ignored_roles": [int(i) for t, i in ignored if t == "role" and i],
-        "ignored_channels": [int(i) for t, i in ignored if t == "channel" and i],
-        "log_channel": log_channel,
-    }
+        _, on, action, limit, window, duration = saved.get(key) or (key, 0, "mute", None, None, None)
+        default, low, high = spec["limit"]
+        rules[key] = {"enabled": bool(on), "punishment": _action(action), "threshold": _bounded(limit, low, high, default),
+                      "window": _bounded(window, 2, 120, spec["window"] or 10), "duration": _bounded(duration, 1, MAX_DURATION, spec["duration"])}
+    options, words = db.execute("SELECT options, words FROM automod_options WHERE guild_id=?", (guild_id,)).fetchone() or ("{}", "[]")
+    ignored = db.execute("SELECT type,id FROM automod_ignored WHERE guild_id=?", (guild_id,)).fetchall()
+    log = db.execute("SELECT log_channel FROM automod_logging WHERE guild_id=?", (guild_id,)).fetchone()
+    chosen = {**OPTIONS, **{key: value for key, value in _json(options, dict).items() if key in OPTIONS and type(value) is type(OPTIONS[key])}}
+    if options == "{}":
+        chosen["explicit"] = any(event == LEGACY_NSFW for event, _ in legacy)
+    return {"configured": bool(row is not None or saved), "enabled": bool(row and row[0]), "rules": rules, "words": _json(words, list),
+            "ignored_roles": list(dict.fromkeys(int(item) for kind, item in ignored if kind == "role" and item)),
+            "ignored_channels": list(dict.fromkeys(int(item) for kind, item in ignored if kind == "channel" and item)),
+            "log_channel": int(log[0]) if log and log[0] else None, **copy.deepcopy(chosen)}
 
 
-def _clamp(value, low, high) -> int:
+def load(guild_id: int) -> dict[str, Any]:
+    guild_id = int(guild_id)
+    with transaction(DB_PATH, schema, "automod_events", write=False) as db:
+        settings = _read(db, guild_id)
+    with _lock:
+        if len(_cache) >= 4096:
+            _cache.pop(next(iter(_cache)))
+        _cache[guild_id] = (time.monotonic() + CACHE_SECONDS, settings)
+    return copy.deepcopy(settings)
+
+
+# ── changes ─────────────────────────────────────────────────────────
+
+
+def _flag(value) -> bool:
+    if type(value) is not bool:
+        raise AutomodError("Bitte An oder Aus senden.", "Please send on or off.")
+    return value
+
+
+def _number(value, low: int, high: int, de: str, en: str) -> int:
+    if type(value) is not int or not low <= value <= high:
+        raise AutomodError(f"{de}: Bitte {low} bis {high} angeben.", f"{en}: Please enter {low} to {high}.")
+    return value
+
+
+def _consequence(target: dict, change: dict, de: str, en: str) -> None:
+    if "enabled" in change:
+        target["enabled"] = _flag(change["enabled"])
+    if "punishment" in change:
+        if change["punishment"] not in ACTIONS:
+            raise AutomodError("Diese Maßnahme gibt es nicht.", "This action does not exist.")
+        target["punishment"] = change["punishment"]
+    if "duration" in change:
+        target["duration"] = _number(change["duration"], 1, MAX_DURATION, f"{de}, Dauer", f"{en}, duration")
+
+
+def _ids(values, known) -> list[int]:
+    if not isinstance(values, (list, tuple)):
+        raise AutomodError("Bitte eine Liste senden.", "Please send a list.")
+    found = []
+    for value in values:
+        if isinstance(value, bool) or not str(value).isdigit() or not 0 < int(value) < 2 ** 63:
+            raise AutomodError("Diese Discord-ID ist ungültig.", "This Discord ID is not valid.")
+        if int(value) not in found:
+            found.append(int(value))
+    if len(found) > max(MAX_IGNORED, len(known)):
+        raise AutomodError(f"Höchstens {MAX_IGNORED} Ausnahmen sind möglich.", f"Up to {MAX_IGNORED} exceptions are possible.")
+    return found
+
+
+def domain(value: Any) -> str:
+    """"https://www.Example.com/page" and "example.com" are the same entry."""
+    text = str(value or "").strip().lower()
+    text = re.sub(r"^[a-z][a-z0-9+.-]*://", "", text).split("/")[0].split("?")[0].split("#")[0].rsplit("@", 1)[-1].split(":")[0].removeprefix("www.").rstrip(".")
     try:
-        return max(low, min(high, int(value)))
-    except (TypeError, ValueError):
-        return low
-
-
-async def save_settings(
-    db: aiosqlite.Connection, guild_id: int, updates: dict
-) -> dict:
-    """Partial update: only what was sent is written."""
-    await ensure_schema(db)
-    current = await get_settings(db, guild_id)
-
-    if "enabled" in updates:
-        await db.execute(
-            "INSERT OR REPLACE INTO automod (guild_id, enabled) VALUES (?, ?)",
-            (guild_id, 1 if updates["enabled"] else 0),
-        )
-
-    for raw_key, values in (updates.get("rules") or {}).items():
-        key = normalise_rule(raw_key)
-        if key is None or key not in RULES:
-            continue
-        spec = RULES[key]
-        merged = {**current["rules"][key], **(values or {})}
-
-        enabled = bool(merged.get("enabled"))
-        punishment = normalise_punishment(merged.get("punishment"))
-        threshold = _clamp(
-            merged.get("threshold"), spec["threshold_min"], spec["threshold_max"]
-        )
-        window = max(2, min(120, int(merged.get("window") or 10)))
-        duration = _clamp(
-            merged.get("duration"), DEFAULT_DURATION_MIN, DEFAULT_DURATION_MAX
-        )
-
-        await db.execute(
-            "INSERT OR REPLACE INTO automod_rules"
-            " (guild_id, rule, enabled, punishment, threshold, window, duration)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (guild_id, key, int(enabled), punishment, threshold, window, duration),
-        )
-
-        # Mirrored into the legacy table so a downgrade, or any code path
-        # still reading it, sees the same thing.
-        legacy_event = LEGACY_EVENTS[key]
-        await db.execute(
-            "DELETE FROM automod_punishments WHERE guild_id = ? AND event = ?",
-            (guild_id, legacy_event),
-        )
-        if enabled:
-            await db.execute(
-                "INSERT INTO automod_punishments (guild_id, event, punishment)"
-                " VALUES (?, ?, ?)",
-                (guild_id, legacy_event, LEGACY_PUNISHMENTS[punishment]),
-            )
-
-    if "ignored_roles" in updates:
-        await db.execute(
-            "DELETE FROM automod_ignored WHERE guild_id = ? AND type = 'role'",
-            (guild_id,),
-        )
-        for role_id in _clean_ids(updates["ignored_roles"]):
-            await db.execute(
-                "INSERT INTO automod_ignored (guild_id, type, id)"
-                " VALUES (?, 'role', ?)",
-                (guild_id, role_id),
-            )
-
-    if "ignored_channels" in updates:
-        await db.execute(
-            "DELETE FROM automod_ignored WHERE guild_id = ? AND type = 'channel'",
-            (guild_id,),
-        )
-        for channel_id in _clean_ids(updates["ignored_channels"]):
-            await db.execute(
-                "INSERT INTO automod_ignored (guild_id, type, id)"
-                " VALUES (?, 'channel', ?)",
-                (guild_id, channel_id),
-            )
-
-    if "log_channel" in updates:
-        raw = updates["log_channel"]
-        await db.execute(
-            "DELETE FROM automod_logging WHERE guild_id = ?", (guild_id,)
-        )
-        if str(raw or "").isdigit() and int(raw):
-            await db.execute(
-                "INSERT INTO automod_logging (guild_id, log_channel)"
-                " VALUES (?, ?)",
-                (guild_id, int(raw)),
-            )
-
-    await db.commit()
-    return await get_settings(db, guild_id)
-
-
-def _clean_ids(values) -> list[int]:
-    """Snowflakes arrive as strings from JSON; keep them exact."""
-    out: list[int] = []
-    for value in values or []:
-        text = str(value).strip()
-        if text.isdigit() and int(text) not in out:
-            out.append(int(text))
-    return out
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  Rule evaluation
-# ══════════════════════════════════════════════════════════════════════
-
-
-def rule_active(settings: dict, rule: str) -> bool:
-    """
-    Whether a rule should act.
-
-    The master switch counts too: turning automod off used to leave
-    every individual listener running, because each one checked its own
-    row and the master flag separately -- and one of them forgot.
-    """
-    if not settings.get("enabled"):
-        return False
-    entry = (settings.get("rules") or {}).get(rule)
-    return bool(entry and entry.get("enabled"))
-
-
-def is_exempt(settings: dict, *, channel_id=None, role_ids=(),
-              is_owner=False, is_admin=False) -> bool:
-    """
-    Whether this message is none of automod's business.
-
-    Admins were not exempt before, only the owner -- so a moderator
-    posting a link got muted by their own bot.
-    """
-    if is_owner or is_admin:
-        return True
-    if channel_id is not None and int(channel_id) in (
-        settings.get("ignored_channels") or []
-    ):
-        return True
-    ignored = set(settings.get("ignored_roles") or [])
-    return any(int(r) in ignored for r in role_ids or ())
-
-
-class SpamTracker:
-    """
-    Message timestamps per member, per guild.
-
-    The old dict was keyed on the user id alone, so activity in one
-    server counted towards the spam limit in another: three messages
-    here and three there tripped a five-message threshold in whichever
-    server got the sixth.
-    """
-
-    def __init__(self) -> None:
-        self._seen: dict[tuple[int, int], list[float]] = {}
-
-    def hit(self, guild_id: int, user_id: int, *, window: float,
-            now: float | None = None) -> int:
-        now = time.time() if now is None else now
-        key = (int(guild_id), int(user_id))
-
-        recent = [t for t in self._seen.get(key, []) if now - t < window]
-        recent.append(now)
-        self._seen[key] = recent
-        return len(recent)
-
-    def clear(self, guild_id: int, user_id: int) -> None:
-        """Forget somebody after they have been punished."""
-        self._seen.pop((int(guild_id), int(user_id)), None)
-
-    def prune(self, older_than: float = 300.0, now: float | None = None) -> int:
-        """
-        Drop stale entries.
-
-        Without this the dict grows for every member the bot ever sees
-        and is never emptied -- a slow leak on a busy bot.
-        """
-        now = time.time() if now is None else now
-        dead = [
-            key for key, times in self._seen.items()
-            if not times or now - times[-1] > older_than
-        ]
-        for key in dead:
-            self._seen.pop(key, None)
-        return len(dead)
-
-    def __len__(self) -> int:
-        return len(self._seen)
-
-
-async def punish(bot, message, rule: str, settings: dict, reason: str):
-    """
-    Carry out the punishment for one rule.
-
-    This lived as six near-identical copies, one per module, which is
-    why the same three bugs appeared in all of them: `.avatar` instead
-    of `.display_avatar` (None for anybody on a default avatar), an
-    embed where the rest of the bot uses Components V2, and a bare
-    `except: pass` that hid missing permissions.
-
-    Returns a short description of what was done, or None.
-    """
-    import discord
-
-    entry = (settings.get("rules") or {}).get(rule) or {}
-    punishment = normalise_punishment(entry.get("punishment"))
-    duration = _clamp(
-        entry.get("duration"), DEFAULT_DURATION_MIN, DEFAULT_DURATION_MAX
-    )
-
-    member = message.author
-    guild = message.guild
-    done = None
-
-    # The offending message goes first: leaving it up while the member
-    # is being muted means the spam stays visible either way.
-    try:
-        await message.delete()
-    except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+        text = text.encode("idna").decode()
+    except UnicodeError:
         pass
-
-    try:
-        if punishment == "mute":
-            from datetime import timedelta
-
-            until = discord.utils.utcnow() + timedelta(minutes=duration)
-            await member.edit(timed_out_until=until, reason=reason)
-            done = f"stummgeschaltet für {duration} Min."
-        elif punishment == "kick":
-            await member.kick(reason=reason)
-            done = "gekickt"
-        elif punishment == "ban":
-            await member.ban(reason=reason, delete_message_days=0)
-            done = "gebannt"
-        elif punishment == "warn":
-            done = "verwarnt"
-            from utils.moderation_notices import notify
-            await notify(bot, member, guild, "warn", reason=reason)
-        else:
-            done = "Nachricht gelöscht"
-    except discord.Forbidden:
-        # Silence here is what made automod look broken: the owner saw
-        # nothing at all and assumed the rule was off.
-        print(
-            f"automod: missing permission to {punishment} "
-            f"{member} in {guild.id} -- is the bot role above theirs?"
-        )
-        return None
-    except discord.HTTPException as exc:
-        print(f"automod: Discord refused the {punishment}: {exc}")
-        return None
-
-    return done
+    if not _DOMAIN.fullmatch(text):
+        raise AutomodError("Bitte eine Adresse wie example.com eingeben.", "Please enter an address such as example.com.")
+    return text
 
 
-async def log_action(bot, message, settings: dict, rule: str,
-                     action: str, reason: str) -> None:
-    """Write one line to the configured log channel, if there is one."""
-    import discord
-
-    channel_id = settings.get("log_channel")
-    if not channel_id:
-        return
-
-    guild = message.guild
-    channel = guild.get_channel(int(channel_id)) if guild else None
-    if channel is None or not hasattr(channel, "send"):
-        return
-
-    member = message.author
-    spec = RULES.get(rule, {})
-
-    try:
-        from utils.panels import Panel
-
-        view = Panel(
-            f"Automod: {spec.get('label', rule)}",
-            f"**Wer:** {member.mention} (`{member.id}`)",
-            f"**Was:** {reason}",
-            f"**Aktion:** {action}",
-            f"**Wo:** {getattr(message.channel, 'mention', 'unbekannt')}",
-            tone="warning",
-        )
-        await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
-    except (discord.Forbidden, discord.HTTPException):
-        pass
-    except Exception as exc:
-        print(f"automod: could not log to #{getattr(channel, 'name', '?')}: {exc}")
+def _word_rules(values) -> list[dict[str, Any]]:
+    if not isinstance(values, list) or len(values) > MAX_WORD_RULES:
+        raise AutomodError(f"Höchstens {MAX_WORD_RULES} eigene Regeln sind möglich.", f"Up to {MAX_WORD_RULES} own rules are possible.")
+    result = []
+    for value in values:
+        if not isinstance(value, dict) or value.keys() - {"id", "name", "words", "whole", "enabled", "punishment", "duration"}:
+            raise AutomodError("Diese Wortregel ist ungültig.", "This word rule is not valid.")
+        name = " ".join(str(value.get("name") or "").split())
+        if not 1 <= len(name) <= 40:
+            raise AutomodError("Der Name einer Wortregel braucht 1 bis 40 Zeichen.", "The name of a word rule needs 1 to 40 characters.")
+        if not isinstance(value.get("words"), list):
+            raise AutomodError(f"{name}: Bitte Wörter eingeben.", f"{name}: Please enter words.")
+        words = list(dict.fromkeys(" ".join(str(word).split()).casefold() for word in value["words"] if str(word).strip()))
+        # One letter would hit nearly every message.
+        if not words or len(words) > MAX_WORDS or any(not 2 <= len(word) <= MAX_WORD for word in words):
+            raise AutomodError(f"{name}: 1 bis {MAX_WORDS} Wörter mit 2 bis {MAX_WORD} Zeichen sind möglich.", f"{name}: 1 to {MAX_WORDS} words with 2 to {MAX_WORD} characters are possible.")
+        rule = {"id": str(value.get("id") or "") if re.fullmatch(r"w[0-9]{1,4}", str(value.get("id") or "")) else "", "name": name, "words": words,
+                "whole": _flag(value.get("whole", True)), "enabled": True, "punishment": "delete", "duration": 10}
+        _consequence(rule, value, name, name)
+        result.append(rule)
+    used = {rule["id"] for rule in result if rule["id"]}
+    if len(used) != sum(bool(rule["id"]) for rule in result):
+        raise AutomodError("Diese Wortregel ist doppelt.", "This word rule exists twice.")
+    for rule in result:
+        if not rule["id"]:
+            rule["id"] = next(f"w{number}" for number in range(1, 9999) if f"w{number}" not in used)
+            used.add(rule["id"])
+    return result
 
 
-def readiness(settings: dict) -> list[str]:
-    """Plain-German reasons this configuration will not do much."""
-    problems: list[str] = []
+def merge(before: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    """The settings after one change. Refuses what makes no sense, corrects nothing."""
+    after = copy.deepcopy(before)
+    if patch.keys() - {"enabled", "rules", "words", "ignored_roles", "ignored_channels", "log_channel", *OPTIONS}:
+        raise AutomodError("Diese Einstellung gibt es nicht.", "This setting does not exist.")
+    for key in ("enabled", "protect_staff", "notify", "explicit"):
+        if key in patch:
+            after[key] = _flag(patch[key])
+    rules = patch.get("rules") or {}
+    if not isinstance(rules, dict):
+        raise AutomodError("Die Regeln sind ungültig.", "The rules are not valid.")
+    for name, change in rules.items():
+        key = normalise_rule(name)
+        if key is None or not isinstance(change, dict) or change.keys() - {"enabled", "punishment", "threshold", "window", "duration"}:
+            raise AutomodError("Diese Regel gibt es nicht.", "This rule does not exist.")
+        rule, spec = after["rules"][key], RULES[key]
+        _consequence(rule, change, spec["de"], spec["en"])
+        if "threshold" in change:
+            rule["threshold"] = _number(change["threshold"], spec["limit"][1], spec["limit"][2], spec["de"], spec["en"])
+        if "window" in change and spec["window"]:
+            rule["window"] = _number(change["window"], 2, 120, f"{spec['de']}, Sekunden", f"{spec['en']}, seconds")
+    for key in ("ignored_roles", "ignored_channels"):
+        if key in patch:
+            after[key] = _ids(patch[key], before[key])
+    if "log_channel" in patch:
+        after["log_channel"] = None if patch["log_channel"] in (None, "", "0", 0) else _ids([patch["log_channel"]], ())[0]
+    if "allowed_domains" in patch:
+        if not isinstance(patch["allowed_domains"], list) or len(patch["allowed_domains"]) > MAX_DOMAINS:
+            raise AutomodError(f"Höchstens {MAX_DOMAINS} Adressen sind möglich.", f"Up to {MAX_DOMAINS} addresses are possible.")
+        after["allowed_domains"] = list(dict.fromkeys(domain(value) for value in patch["allowed_domains"]))
+    if "words" in patch:
+        after["words"] = _word_rules(patch["words"])
+    return after
 
-    active = [k for k in RULES if rule_active(settings, k)]
 
-    if settings.get("enabled") and not active:
-        problems.append(
-            "Automod ist an, aber keine einzige Regel ist eingeschaltet."
-        )
-    if not settings.get("enabled") and any(
-        (settings.get("rules") or {}).get(k, {}).get("enabled") for k in RULES
-    ):
-        problems.append(
-            "Es sind Regeln eingeschaltet, aber der Hauptschalter steht auf aus — "
-            "es passiert nichts."
-        )
+def save(guild_id: int, patch: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    guild_id = int(guild_id)
+    with transaction(DB_PATH, schema, "automod_events") as db:
+        before = _read(db, guild_id)
+        after = merge(before, patch)
+        db.execute("INSERT INTO automod (guild_id,enabled) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET enabled=excluded.enabled", (guild_id, int(after["enabled"])))
+        for key, rule in after["rules"].items():
+            db.execute("INSERT OR REPLACE INTO automod_rules (guild_id,rule,enabled,punishment,threshold,window,duration) VALUES (?,?,?,?,?,?,?)",
+                       (guild_id, key, int(rule["enabled"]), rule["punishment"], rule["threshold"], rule["window"], rule["duration"]))
+        db.execute("DELETE FROM automod_ignored WHERE guild_id=?", (guild_id,))
+        db.executemany("INSERT INTO automod_ignored (guild_id,type,id) VALUES (?,?,?)",
+                       [(guild_id, kind, item) for kind in ("role", "channel") for item in after[f"ignored_{kind}s"]])
+        db.execute("DELETE FROM automod_logging WHERE guild_id=?", (guild_id,))
+        if after["log_channel"]:
+            db.execute("INSERT INTO automod_logging (guild_id,log_channel) VALUES (?,?)", (guild_id, after["log_channel"]))
+        db.execute("INSERT OR REPLACE INTO automod_options (guild_id,options,words) VALUES (?,?,?)",
+                   (guild_id, json.dumps({key: after[key] for key in OPTIONS}), json.dumps(after["words"], ensure_ascii=False)))
+        after = _read(db, guild_id)
+    forget(guild_id)
+    return before, after
 
-    return problems
+
+def active(settings: dict[str, Any], key: str) -> bool:
+    return bool(settings["enabled"] and settings["rules"][key]["enabled"])
+
+
+# ── what happened ───────────────────────────────────────────────────
+
+
+def record(guild_id: int, user_id: int, name: str, rules: list[str], action: str, result: str, messages: int, channel_id: int | None) -> None:
+    now = time.time()
+    with transaction(DB_PATH, schema, "automod_events") as db:
+        db.execute("INSERT INTO automod_events (guild_id,user_id,user_name,rules,action,result,messages,channel_id,at) VALUES (?,?,?,?,?,?,?,?,?)",
+                   (guild_id, user_id, str(name)[:100], ",".join(rules), action, result, messages, channel_id, now))
+        db.execute("DELETE FROM automod_events WHERE at < ?", (now - EVENT_DAYS * 86400,))
+        db.execute("DELETE FROM automod_events WHERE guild_id=? AND id NOT IN (SELECT id FROM automod_events WHERE guild_id=? ORDER BY id DESC LIMIT ?)", (guild_id, guild_id, EVENT_ROWS))
+
+
+def history(guild_id: int, limit: int = 20) -> dict[str, Any]:
+    """The newest incidents and how often each rule was needed in the last 30 days."""
+    since = time.time() - EVENT_DAYS * 86400
+    with transaction(DB_PATH, schema, "automod_events", write=False) as db:
+        rows = db.execute("SELECT id,user_id,user_name,rules,action,result,messages,channel_id,at FROM automod_events WHERE guild_id=? AND at>=? ORDER BY id DESC LIMIT ?",
+                          (guild_id, since, limit)).fetchall()
+        counted = db.execute("SELECT rules, COUNT(*), SUM(messages), SUM(at >= ?) FROM automod_events WHERE guild_id=? AND at>=? GROUP BY rules",
+                             (time.time() - 7 * 86400, guild_id, since)).fetchall()
+    per_rule: dict[str, int] = {}
+    for rules, count, _, _ in counted:
+        for key in rules.split(","):
+            per_rule[key] = per_rule.get(key, 0) + count
+    return {"events": [dict(zip(("id", "user_id", "name", "rules", "action", "result", "messages", "channel_id", "at"), row)) | {"rules": row[3].split(",")} for row in rows],
+            "total": sum(row[1] for row in counted), "week": sum(row[3] or 0 for row in counted), "messages": sum(row[2] or 0 for row in counted), "per_rule": per_rule}
+
+
+def erase_user(user_id: int) -> int:
+    with transaction(DB_PATH, schema, "automod_events") as db:
+        return db.execute("DELETE FROM automod_events WHERE user_id=?", (int(user_id),)).rowcount
+
+
+def remove_guild(guild_id: int) -> None:
+    """The bot was removed from the server."""
+    with transaction(DB_PATH, schema, "automod_events") as db:
+        for table in ("automod", "automod_rules", "automod_punishments", "automod_ignored", "automod_logging", "automod_options", "automod_events"):
+            db.execute(f"DELETE FROM {table} WHERE guild_id=?", (int(guild_id),))
+    forget(guild_id)

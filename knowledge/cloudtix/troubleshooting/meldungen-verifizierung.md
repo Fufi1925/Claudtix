@@ -131,6 +131,16 @@
 - Englisch: The blocklist log channel no longer exists.
 - Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
 
+## Meldung: Den Kanal gibt es nicht mehr.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Verifizierung
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: The channel no longer exists.
+- Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
+
 ## Meldung: Der Bot darf in #… nicht schreiben.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
@@ -178,6 +188,16 @@
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
 - Englisch: The bot cannot write in the temporary channel.
+- Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
+
+## Meldung: Der Bot ist nicht auf diesem Server (oder noch nicht bereit).
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Verifizierung
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Englisch: The bot is not in this server or is not ready yet.
 - Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
 
 ## Meldung: Der Code ist abgelaufen. Fordere einen neuen an.
@@ -567,6 +587,24 @@
 - Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
 
 ## Meldung: „…“ darf nicht leer sein.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Verifizierung
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
+
+## Meldung: „…“ kann nicht negativ sein.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Verifizierung
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Weg: Dashboard → Server auswählen → Sicherheit → Verifizierung
+
+## Meldung: „…“ muss eine Zahl sein.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 

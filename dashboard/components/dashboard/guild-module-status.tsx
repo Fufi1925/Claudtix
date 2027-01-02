@@ -13,7 +13,7 @@ import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } f
 type ModuleSwitch = Readonly<{ enabled: boolean; saving: boolean; toggle: () => void }>;
 const SwitchContext = createContext<ModuleSwitch | null>(null);
 /** These pages explain themselves while the module is off and bring their own switch. */
-const HERO_SWITCH = new Set(["booster", "tracking", "vanityroles", "notify", "server-stats", "autorole", "reactionroles"]);
+const HERO_SWITCH = new Set(["booster", "tracking", "vanityroles", "notify", "server-stats", "autorole", "reactionroles", "antinuke", "automod"]);
 export const useModuleSwitch = () => useContext(SwitchContext);
 /** These pages bring their own switch, which also knows what is missing for a start. */
 const OWN_SWITCH = new Set(["todo", "honeypot"]);

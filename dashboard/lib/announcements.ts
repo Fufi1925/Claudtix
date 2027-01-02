@@ -56,6 +56,19 @@ export const ANNOUNCEMENTS: Announcement[] = [
     ],
   },
   {
+    id: "antinuke-automod-rebuilt",
+    label: "Channel Log · Anti-Nuke, AutoMod and banners",
+    summary: "Both protections rebuilt: guided setup, fewer false alarms, and the banner can be turned off everywhere.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:mono_shield_check}} Anti-Nuke and AutoMod, rebuilt" },
+      { type: "text", text: "{{emoji:mono_anti_nuke}} **Anti-Nuke stops first, then repairs**\nDuring a long attack it no longer pauses. The person is stopped, then channels, roles and permissions come back. One attack is one report. Choose a level, or set a limit for each of the 14 areas." },
+      { type: "text", text: "{{emoji:mono_role_lock}} **Safe from its own administrators**\nEverybody with access can make the protection stronger. Only the server owner and trusted people can weaken it, in the dashboard, by command and through connected AIs." },
+      { type: "text", text: "{{emoji:mono_automod}} **AutoMod with your own word rules**\nEdited messages are checked too, repeated messages are recognised across channels, and your own invites stay allowed. Several violations in a row lead to one action and one log entry." },
+      { type: "text", text: "{{emoji:mono_image}} **One banner setting for every module**\nEvery server can turn the CloudTIX banner off. Servers with Premium can use their own picture. Existing settings were kept." },
+    ],
+  },
+  {
     id: "server-setup-rebuilt",
     label: "Channel Log · Server setup rebuilt",
     summary: "A new language question and a guided setup with six short steps.",

@@ -2,15 +2,6 @@
 
 # Meldungen: Premium
 
-## Meldung: Active server Premium is required.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Premium
-- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
-- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
-- Weg: Dashboard → Server auswählen → Allgemein → Premium
-
 ## Meldung: Bitte einen Key eingeben.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
@@ -208,6 +199,15 @@
 - Englisch: Sign in with Discord.
 - Weg: Dashboard → Server auswählen → Allgemein → Premium
 
+## Meldung: No picture stored.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Premium
+- Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
+- Lösung: Lade die Seite neu und wähle einen vorhandenen Eintrag.
+- Weg: Dashboard → Server auswählen → Allgemein → Premium
+
 ## Meldung: Nutzungen: 1 bis 1000.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
@@ -292,6 +292,15 @@
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Invalid redemption.
+- Weg: Dashboard → Server auswählen → Allgemein → Premium
+
+## Meldung: Unknown field.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Premium
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Premium
 
 ## Meldung: Your account already has Tester Premium.

@@ -4,6 +4,8 @@
 
 ## Team-Update
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Richte Rollenwechsel und Nachrichten für Änderungen im Team ein.
@@ -64,6 +66,8 @@ Dashboard → Server auswählen → Support & Team → Mehr → Team-Update
 - Support & Team → Mehr → Team-Update öffnen.
 
 ## Team-Update: Team-Update
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

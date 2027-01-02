@@ -146,7 +146,22 @@ class Boosts(Base):
         self.assertIn(advertising_banner.FILENAME, self.sent[0]["wire"])
         self.assertEqual(self.sent[0]["bytes"], advertising_banner.FOOTER.read_bytes())
 
+    async def test_a_new_own_banner_needs_premium_and_a_saved_one_stays(self):
+        from utils import banner_policy
+        for module in (boosts, invites):
+            with self.assertRaises(cards.CardError), patch.object(banner_policy, "own_allowed", return_value=False):
+                module.save(GID, {"banner": {"mode": "custom", "upload": picture()}})
+            with patch.object(banner_policy, "own_allowed", return_value=True):
+                module.save(GID, {"banner": {"mode": "custom", "upload": picture()}})
+            with patch.object(banner_policy, "own_allowed", return_value=False):
+                module.save(GID, {"title": "Hallo", "banner": {"mode": "custom", "url": ""}})
+                self.assertEqual(module.load(GID)["banner"]["mode"], "custom")
+                with self.assertRaises(cards.CardError):
+                    module.save(GID, {"banner": {"mode": "custom", "upload": picture((400, 100))}})
+
     async def test_own_banner_is_sent_and_survives_switching(self):
+        from utils import banner_policy
+        self.enterContext(patch.object(banner_policy, "own_allowed", return_value=True))
         self.choose(banner={"mode": "custom", "upload": picture()})
         await boosts.boosted(self.member, since=1)
         self.assertEqual(self.sent[0]["bytes"], boosts.banner_file(GID)["data"])

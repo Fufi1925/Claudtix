@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from utils import message_style
 from utils.emoji import CELEBRATE
+import asyncio
 import json
 import re
 from typing import TYPE_CHECKING
@@ -30,7 +31,7 @@ from utils import custom_command_messages
 from utils.panels import from_embed
 from utils.links import dashboard_url
 from utils.emoji import TICK
-from utils import bot_permissions
+from utils import bot_permissions, message_colors
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -464,47 +465,16 @@ async def automod_status(guild_id: int, bot: "universitybot" = Depends(get_bot))
     """
     guild = _guild_or_404(bot, guild_id)
 
-    # Do not maintain another rule list here.  The settings endpoint and every
-    # listener use automod_store; reading the legacy punishment table directly
-    # made Anti-Link disappear ("Anti link" vs "Anti links") and treated a
-    # disabled rule as active merely because an old punishment row survived.
     from utils import automod_store as store
 
-    cog_names = {
-        "spam": "AntiSpam",
-        "caps": "AntiCaps",
-        "links": "AntiLink",
-        "invites": "AntiInvite",
-        "mentions": "AntiMassMention",
-        "emoji": "AntiEmojiSpam",
-    }
-
-    async with aiosqlite.connect(store.DB_PATH) as db:
-        settings = await store.get_settings(db, guild_id)
-
-    master = bool(settings["enabled"])
+    settings = await asyncio.to_thread(store.load, guild_id)
+    loaded = bot.get_cog("AutoModGuard") is not None
     entries = []
     for key, spec in store.RULES.items():
         rule = settings["rules"][key]
-        loaded = bot.get_cog(cog_names[key]) is not None
-        configured_active = store.rule_active(settings, key)
-        actually_active = bool(configured_active and loaded)
-        entries.append(
-            {
-                "key": key,
-                "event": store.LEGACY_EVENTS[key],
-                "label": spec["label"],
-                "enabled": bool(rule["enabled"]),
-                "punishment": rule["punishment"],
-                "active": actually_active,
-                "listener_loaded": loaded,
-                "state": (
-                    "active" if actually_active
-                    else "paused" if rule["enabled"]
-                    else "off"
-                ),
-            }
-        )
+        working = loaded and store.active(settings, key)
+        entries.append({"key": key, "event": store.LEGACY_EVENTS.get(key, key), "label": spec["de"], "enabled": rule["enabled"], "punishment": rule["punishment"],
+                        "active": working, "listener_loaded": loaded, "state": "active" if working else "paused" if rule["enabled"] else "off"})
 
     log_id = settings.get("log_channel")
     log_channel = guild.get_channel(int(log_id)) if log_id else None
@@ -515,7 +485,7 @@ async def automod_status(guild_id: int, bot: "universitybot" = Depends(get_bot))
 
     return {
         "guild_id": str(guild_id),
-        "master_enabled": master,
+        "master_enabled": settings["enabled"],
         "modules": entries,
         "active_count": sum(1 for e in entries if e["active"]),
         "ignored_channels": [str(i) for i in settings["ignored_channels"]],

@@ -6,7 +6,7 @@
 
 ### Beschreibung
 
-Enables/Disables Anti-Nuke Module in the server
+Turns Anti-Nuke on or off and shows its state
 
 ### Funktionsweise
 
@@ -60,7 +60,7 @@ Dashboard → Server auswählen → Sicherheit → Anti-Nuke
 
 ### Beschreibung
 
-Configure automatic moderation and inspect its current settings.
+Shows what AutoMod does
 
 ### Funktionsweise
 
@@ -68,12 +68,12 @@ Configure automatic moderation and inspect its current settings.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „AutoMod“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
-- Du: keine besondere Discord-Berechtigung im Befehl hinterlegt
+- Du: Administrator
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -92,15 +92,17 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Häufige Fehler
 
+- Der Bot meldet fehlende Berechtigungen.
 - Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
-- Der Befehl ist 1 Mal je 4 Sekunden möglich. Warte die genannte Zeit ab.
+- Du brauchst auf dem Server: Administrator.
+- Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 4 Sekunden.
+1 Aufruf(e) je 5 Sekunden.
 
 ### Beispiele
 
@@ -110,7 +112,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-View Automod settings.
+Shows the AutoMod settings
 
 ### Funktionsweise
 
@@ -161,7 +163,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Disable Automod in the server.
+Turns AutoMod off and keeps its settings
 
 ### Funktionsweise
 
@@ -211,7 +213,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Enable Automod on the server.
+Turns AutoMod on
 
 ### Funktionsweise
 
@@ -225,7 +227,7 @@ Enable Automod on the server.
 ### Benötigte Berechtigungen
 
 - Du: Administrator
-- Bot: Server verwalten
+- Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
 
@@ -242,13 +244,11 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 ### Häufige Fehler
 
 - Der Bot meldet fehlende Berechtigungen.
-- Der Bot meldet, dass ihm Rechte fehlen.
 - Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Gib der Bot-Rolle: Server verwalten. Prüfe außerdem ihre Position in der Rollenliste.
 - Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
@@ -263,7 +263,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Manage whitelisted roles and channels for Automod.
+Shows roles and channels AutoMod ignores
 
 ### Funktionsweise
 
@@ -272,12 +272,12 @@ Manage whitelisted roles and channels for Automod.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „AutoMod“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
-- Du: keine besondere Discord-Berechtigung im Befehl hinterlegt
+- Du: Administrator
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -296,15 +296,17 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Häufige Fehler
 
+- Der Bot meldet fehlende Berechtigungen.
 - Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
-- Der Befehl ist 1 Mal je 4 Sekunden möglich. Warte die genannte Zeit ab.
+- Du brauchst auf dem Server: Administrator.
+- Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 4 Sekunden.
+1 Aufruf(e) je 5 Sekunden.
 
 ### Beispiele
 
@@ -314,7 +316,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Add a channel to the whitelist.
+Lets AutoMod ignore a channel
 
 ### Funktionsweise
 
@@ -366,7 +368,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Reset the whitelist.
+Removes all AutoMod exceptions
 
 ### Funktionsweise
 
@@ -416,7 +418,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Add a role to the whitelist.
+Lets AutoMod ignore a role
 
 ### Funktionsweise
 
@@ -468,7 +470,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Show the whitelisted roles and channels.
+Shows roles and channels AutoMod ignores
 
 ### Funktionsweise
 
@@ -519,7 +521,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Set the logging channel for Automod events.
+Chooses the channel for AutoMod reports
 
 ### Funktionsweise
 
@@ -571,7 +573,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Set the punishment for automod events.
+Chooses what happens when a rule is broken
 
 ### Funktionsweise
 
@@ -622,7 +624,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Remove channels and roles from the whitelist.
+Ends an AutoMod exception
 
 ### Funktionsweise
 
@@ -631,12 +633,12 @@ Remove channels and roles from the whitelist.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „AutoMod“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
 
-- Du: keine besondere Discord-Berechtigung im Befehl hinterlegt
+- Du: Administrator
 - Bot: Kanal ansehen und Nachrichten senden
 
 ### Einrichtung
@@ -655,10 +657,12 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Häufige Fehler
 
+- Der Bot meldet fehlende Berechtigungen.
 - Der Bot nennt eine Wartezeit.
 
 ### Problemlösungen
 
+- Du brauchst auf dem Server: Administrator.
 - Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
@@ -673,7 +677,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Remove a channel from the whitelist.
+Lets AutoMod check a channel again
 
 ### Funktionsweise
 
@@ -725,7 +729,7 @@ Dashboard → Server auswählen → Sicherheit → AutoMod
 
 ### Beschreibung
 
-Remove a role from the whitelist.
+Lets AutoMod check a role again
 
 ### Funktionsweise
 
@@ -1372,7 +1376,7 @@ Kein eigener Bereich im Dashboard.
 
 ### Beschreibung
 
-Unwhitelist a user from antinuke
+Ends the Anti-Nuke exception of a member
 
 ### Funktionsweise
 
@@ -1408,11 +1412,11 @@ Kein eigener Bereich im Dashboard.
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Der Befehl ist 1 Mal je 10 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 10 Sekunden.
+1 Aufruf(e) je 5 Sekunden.
 
 ### Beispiele
 
@@ -1808,7 +1812,7 @@ Keine eigene Wartezeit im Befehl hinterlegt.
 
 ### Beschreibung
 
-Whitelists a user from antinuke for a specific action.
+Lets a member do certain things without Anti-Nuke stepping in
 
 ### Funktionsweise
 
@@ -1858,7 +1862,7 @@ Kein eigener Bereich im Dashboard.
 
 ### Beschreibung
 
-Shows the list of whitelisted users.
+Shows everybody Anti-Nuke makes an exception for
 
 ### Funktionsweise
 
@@ -1908,7 +1912,7 @@ Kein eigener Bereich im Dashboard.
 
 ### Beschreibung
 
-Resets the whitelisted users.
+Removes every exception from Anti-Nuke
 
 ### Funktionsweise
 

@@ -621,10 +621,64 @@ FILES += [
 ]
 BASES += ['b9c0c8f7ee224a9f5090bcde99ac62e7b1254948']
 
+# Anti-Nuke und AutoMod neu: je eine Erkennung statt 23 einzelner Module, ein Banner-Standard fuer alle Module.
+FILES += [
+    'bot/api/routes/nukealert.py',
+    'bot/cogs/commands/extraown.py',
+    'bot/utils/automod_store.py',
+    'bot/utils/support_queue.py',
+    'bot/cogs/antinuke/guard.py',
+    'bot/cogs/automod/guard.py',
+    'bot/utils/ai_antinuke.py',
+    'bot/utils/ai_automod.py',
+    'bot/utils/ai_banner.py',
+    'bot/utils/antinuke_engine.py',
+    'bot/utils/antinuke_service.py',
+    'bot/utils/antinuke_store.py',
+    'bot/utils/automod_engine.py',
+    'bot/utils/automod_service.py',
+    'bot/utils/protection_cards.py',
+    'bot/utils/protection_commands.py',
+]
+REMOVED += [
+    'bot/cogs/antinuke/antiIntegration.py',
+    'bot/cogs/antinuke/anti_member_update.py',
+    'bot/cogs/antinuke/antiban.py',
+    'bot/cogs/antinuke/antibotadd.py',
+    'bot/cogs/antinuke/antichcr.py',
+    'bot/cogs/antinuke/antichdl.py',
+    'bot/cogs/antinuke/antichup.py',
+    'bot/cogs/antinuke/antieveryone.py',
+    'bot/cogs/antinuke/antiguild.py',
+    'bot/cogs/antinuke/antikick.py',
+    'bot/cogs/antinuke/antiprune.py',
+    'bot/cogs/antinuke/antirlcr.py',
+    'bot/cogs/antinuke/antirldl.py',
+    'bot/cogs/antinuke/antirlup.py',
+    'bot/cogs/antinuke/antiwebhook.py',
+    'bot/cogs/antinuke/antiwebhookcr.py',
+    'bot/cogs/antinuke/antiwebhookdl.py',
+    'bot/cogs/automod/anti_emoji_spam.py',
+    'bot/cogs/automod/anti_invites.py',
+    'bot/cogs/automod/anti_mass_mention.py',
+    'bot/cogs/automod/anticaps.py',
+    'bot/cogs/automod/antilink.py',
+    'bot/cogs/automod/antispam.py',
+    'bot/utils/nuke_policy.py',
+]
+FILES = [name for name in FILES if name not in REMOVED]
+BASES += ['268380f606cb636895e4e0fbe2b08826ab069c00']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    '268380f6': {
+        'bot/assets/support_ai/knowledge.json.gz': '35c4f9b74499533f3144f2bfc82e54f9fcbe73baeeb31e495cb49bef31696c5e',
+        'bot/assets/support_ai/knowledge-1.json.gz': 'c3932072cfdc07c591aa9e9120b77cc1fb3d7caa5d5f6e0f15479b607b018178',
+        'bot/assets/support_ai/knowledge-2.json.gz': '89d57d1d44b079558b9097034aaed299a831b51286ed81e94d78bd86751ee582',
+        'dashboard/public/cloudy-knowledge.json': '1c834ee632a6af6f930a3b53c2a14046eeeaa0a9d486624e8ccce1a7b0e16744',
+    },
     'b9c0c8f7': {
         'bot/assets/support_ai/knowledge.json.gz': '0d361a058b2ab8c98f62949222553ffc2fe2fed8b9630a8f400c799a269bab77',
         'bot/assets/support_ai/knowledge-1.json.gz': '6fd7d8889a35b39dec795545c70a7f0b3f9de177e97d32d52a61ee16973747fd',

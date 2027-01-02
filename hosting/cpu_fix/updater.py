@@ -426,6 +426,53 @@ CPU_FILES.update([
 CPU_REMOVED = {'bot/cogs/commands/emergency.py', 'bot/cogs/commands/nightmode.py', 'bot/cogs/events/nightmode_schedule.py',
                'bot/cogs/commands/Invc.py', 'bot/utils/youtube_watch.py', 'bot/cogs/events/selfroles.py'}
 
+# Anti-Nuke und AutoMod neu, ein Banner-Standard fuer alle Module.
+CPU_FILES.update([
+    'bot/api/routes/nukealert.py',
+    'bot/cogs/commands/extraown.py',
+    'bot/utils/automod_store.py',
+    'bot/utils/support_queue.py',
+    'bot/cogs/antinuke/guard.py',
+    'bot/cogs/automod/guard.py',
+    'bot/utils/ai_antinuke.py',
+    'bot/utils/ai_automod.py',
+    'bot/utils/ai_banner.py',
+    'bot/utils/antinuke_engine.py',
+    'bot/utils/antinuke_service.py',
+    'bot/utils/antinuke_store.py',
+    'bot/utils/automod_engine.py',
+    'bot/utils/automod_service.py',
+    'bot/utils/protection_cards.py',
+    'bot/utils/protection_commands.py',
+])
+CPU_REMOVED.update([
+    'bot/cogs/antinuke/antiIntegration.py',
+    'bot/cogs/antinuke/anti_member_update.py',
+    'bot/cogs/antinuke/antiban.py',
+    'bot/cogs/antinuke/antibotadd.py',
+    'bot/cogs/antinuke/antichcr.py',
+    'bot/cogs/antinuke/antichdl.py',
+    'bot/cogs/antinuke/antichup.py',
+    'bot/cogs/antinuke/antieveryone.py',
+    'bot/cogs/antinuke/antiguild.py',
+    'bot/cogs/antinuke/antikick.py',
+    'bot/cogs/antinuke/antiprune.py',
+    'bot/cogs/antinuke/antirlcr.py',
+    'bot/cogs/antinuke/antirldl.py',
+    'bot/cogs/antinuke/antirlup.py',
+    'bot/cogs/antinuke/antiwebhook.py',
+    'bot/cogs/antinuke/antiwebhookcr.py',
+    'bot/cogs/antinuke/antiwebhookdl.py',
+    'bot/cogs/automod/anti_emoji_spam.py',
+    'bot/cogs/automod/anti_invites.py',
+    'bot/cogs/automod/anti_mass_mention.py',
+    'bot/cogs/automod/anticaps.py',
+    'bot/cogs/automod/antilink.py',
+    'bot/cogs/automod/antispam.py',
+    'bot/utils/nuke_policy.py',
+])
+CPU_FILES -= CPU_REMOVED
+
 # Obergrenze des gepackten Pakets samt Emoji-Bildern.
 CPU_PATCH_LIMIT = 6 * 1024 * 1024
 

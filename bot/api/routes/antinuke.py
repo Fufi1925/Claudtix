@@ -1,529 +1,104 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║   Anti-Nuke                                                      ║
-# ╚══════════════════════════════════════════════════════════════════╝
+"""Anti-Nuke for the dashboard. Rules and checks live in utils/antinuke_service.py.
 
+The separate paths for one exception, one area and one limit are older than
+version 2. They stay until every dashboard sends a single change.
 """
-The anti-nuke tab.
-
-Replaces the pair of handlers in guilds.py. What was wrong:
-
-  * **Four invented modules.** The tab listed "Anti Ban & Kick",
-    "Anti Server Edit", "Anti Role Modifier" and "Anti Channel Nukes",
-    each with a green "Protected" badge. None of those four ids exists
-    anywhere in the bot; the real thing is seventeen listeners, and none
-    of them is individually switchable. So the tab showed four labels
-    that stood for nothing and hid thirteen modules that do work.
-
-  * **The whitelist was per-action, the dashboard was not.** The table
-    has one boolean column per action (`ban`, `kick`, `chdl`, ...) and
-    each module reads only its own column. The dashboard's "add to
-    whitelist" wrote every column as True -- a full bypass of all
-    seventeen protections -- while the chat command defaults them all to
-    False and then asks. Both were shown in the same flat list of ids,
-    so "who is whitelisted for what" was unanswerable from the web.
-
-  * **A silent no-op.** Adding to the whitelist only worked if the table
-    already existed, and did nothing at all otherwise. The API returned
-    success either way.
-
-The module list here is generated from the cogs themselves at import, so
-it cannot drift from what is actually loaded.
-"""
-
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
-import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, StrictBool
 
 from api.dependencies import get_bot
-from utils import feature_audit, nuke_thresholds
+from utils import antinuke_service as service, antinuke_store as store, feature_audit, nuke_alert
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
 
 router = APIRouter()
-
-DB_PATH = "db/anti.db"
-
-# The whitelist columns, in the order the tab shows them. The key is the
-# column name in `whitelisted_users`; every anti-nuke module reads
-# exactly one of these. Verified against the cogs by tests/test_antinuke_tab.py.
-ACTIONS: dict[str, dict] = {
-    "ban": {
-        "label": "Bannen",
-        "description": "Mitglieder bannen und entbannen.",
-        "cogs": ["AntiBan"],
-    },
-    "kick": {
-        "label": "Kicken",
-        "description": "Mitglieder vom Server werfen.",
-        "cogs": ["AntiKick"],
-    },
-    "prune": {
-        "label": "Aufräumen",
-        "description": "Massenweise inaktive Mitglieder entfernen.",
-        "cogs": ["AntiPrune"],
-    },
-    "botadd": {
-        "label": "Bots hinzufügen",
-        "description": "Neue Bots auf den Server holen.",
-        "cogs": ["AntiBotAdd"],
-    },
-    "serverup": {
-        "label": "Server ändern",
-        "description": "Servername, Symbol und Einstellungen.",
-        "cogs": ["AntiGuildUpdate"],
-    },
-    "memup": {
-        "label": "Mitglieder ändern",
-        "description": "Rollen vergeben, Namen ändern, timeouten.",
-        "cogs": ["AntiMemberUpdate"],
-    },
-    "chcr": {
-        "label": "Kanäle anlegen",
-        "description": "Neue Kanäle erstellen.",
-        "cogs": ["AntiChannelCreate"],
-    },
-    "chdl": {
-        "label": "Kanäle löschen",
-        "description": "Der klassische Nuke-Angriff.",
-        "cogs": ["AntiChannelDelete"],
-    },
-    "chup": {
-        "label": "Kanäle ändern",
-        "description": "Kanäle umbenennen oder Rechte ändern.",
-        "cogs": ["AntiChannelUpdate"],
-    },
-    "rlcr": {
-        "label": "Rollen anlegen",
-        "description": "Neue Rollen erstellen.",
-        "cogs": ["AntiRoleCreate"],
-    },
-    "rlup": {
-        "label": "Rollen ändern",
-        "description": "Rechte einer Rolle ändern.",
-        "cogs": ["AntiRoleUpdate"],
-    },
-    "rldl": {
-        "label": "Rollen löschen",
-        "description": "Rollen entfernen.",
-        "cogs": ["AntiRoleDelete"],
-    },
-    "meneve": {
-        "label": "@everyone pingen",
-        "description": "Alle auf einmal erwähnen.",
-        "cogs": ["AntiEveryone"],
-    },
-    "mngweb": {
-        "label": "Webhooks & Integrationen",
-        "description": "Webhooks anlegen, ändern, löschen — und Bots einbinden.",
-        "cogs": [
-            "AntiWebhookCreate",
-            "AntiWebhookUpdate",
-            "AntiWebhookDelete",
-            "AntiIntegration",
-        ],
-    },
-}
-
-# Present in the table but read by no module. Kept so a row written by
-# the chat command is not silently dropped on a rewrite.
-UNUSED_COLUMNS = ["mngstemo"]
-
-COLUMNS = list(ACTIONS) + UNUSED_COLUMNS
+DB_PATH = store.DB_PATH
+ACTIONS = store.AREAS
 
 
-def _guild_or_404(bot, guild_id: int):
+def _guild(bot, guild_id: int):
     guild = bot.get_guild(guild_id)
     if guild is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Der Bot ist nicht auf diesem Server (oder noch nicht bereit).",
-        )
+        raise HTTPException(404, "Der Bot ist nicht auf diesem Server oder noch nicht bereit.")
     return guild
 
 
-async def _ensure_schema(db):
-    """
-    Create the tables if they are not there yet.
-
-    The old handler checked whether `whitelisted_users` existed and did
-    nothing when it did not -- which is exactly the state a fresh deploy
-    is in, because the table is created by a cog on its own schedule.
-    Adding somebody to the whitelist then returned success and changed
-    nothing.
-    """
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS antinuke ("
-        "guild_id INTEGER PRIMARY KEY, status BOOLEAN)"
-    )
-    # Die Einzelschalter. Fehlt eine Zeile, gilt die Wache als AN --
-    # so war es, als es nur den Gesamtschalter gab, und ein Update
-    # darf keinem Server stillschweigend den Schutz nehmen.
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS antinuke_modules ("
-        "guild_id INTEGER, action TEXT, "
-        "enabled BOOLEAN NOT NULL DEFAULT 1, "
-        "PRIMARY KEY (guild_id, action))"
-    )
-    await nuke_thresholds.ensure_schema(db)
-    columns = ", ".join(f"{name} BOOLEAN DEFAULT FALSE" for name in COLUMNS)
-    await db.execute(
-        "CREATE TABLE IF NOT EXISTS whitelisted_users ("
-        "guild_id INTEGER, user_id INTEGER, "
-        f"{columns}, PRIMARY KEY (guild_id, user_id))"
-    )
-    await db.commit()
+async def _change(bot, guild_id: int, actor, patch: dict) -> dict:
+    guild = _guild(bot, guild_id)
+    try:
+        await service.update(bot, guild, actor, patch)
+    except store.AntinukeError as error:
+        raise HTTPException(403 if error.code in ("not_allowed", "owner_only") else 503 if error.code == "not_loaded" else 400,
+                            str(error) if service.guild_locale.language(guild_id) == "de" else error.en) from error
+    return {"result": "Gespeichert.", "config": await service.overview(bot, guild, actor)}
 
 
-def _member_info(guild, user_id):
-    member = guild.get_member(int(user_id)) if guild and user_id else None
-    avatar = getattr(member, "display_avatar", None)
-    return {
-        # Snowflakes travel as strings: a JSON number loses the last digits.
-        "id": str(user_id),
-        "name": getattr(member, "display_name", None),
-        "avatar": str(avatar.url) if avatar is not None else None,
-        "bot": bool(getattr(member, "bot", False)),
-        "missing": member is None,
-    }
+@router.get("/{guild_id}", summary="Anti-nuke settings, incidents and checks")
+async def get_antinuke(guild_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
+    return await service.overview(bot, _guild(bot, guild_id), actor)
 
 
-def _warnings(guild, status: bool, entries: list[dict]) -> list[str]:
-    """Everything standing between this configuration and it working."""
-    problems: list[str] = []
-    if guild is None:
-        return problems
-
-    me = getattr(guild, "me", None)
-    perms = getattr(me, "guild_permissions", None) if me is not None else None
-
-    if status and perms is not None:
-        if not getattr(perms, "ban_members", False):
-            problems.append(
-                "Ohne „Mitglieder bannen“ kann der Bot einen Angreifer nicht "
-                "stoppen — er sieht den Angriff nur zu."
-            )
-        if not getattr(perms, "view_audit_log", False):
-            problems.append(
-                "Ohne „Audit-Log einsehen“ erfährt der Bot gar nicht, wer "
-                "etwas gelöscht hat. Anti-Nuke ist damit wirkungslos."
-            )
-
-    # The bot bans people who outrank it only if its own role is high
-    # enough. An administrator below the bot is the normal case; above it
-    # is the one that matters.
-    if status and me is not None and getattr(me, "top_role", None) is not None:
-        above = [
-            role.name
-            for role in getattr(guild, "roles", [])
-            if role.position > me.top_role.position
-            and getattr(getattr(role, "permissions", None), "administrator", False)
-        ]
-        if above:
-            problems.append(
-                "Diese Rollen stehen über dem Bot und haben Administrator: "
-                + ", ".join(above[:5])
-                + ". Gegen die kommt der Bot nicht an."
-            )
-
-    if not status:
-        problems.append("Anti-Nuke ist ausgeschaltet — es wird nichts überwacht.")
-
-    full = [e for e in entries if all(e["actions"].values())]
-    if status and full:
-        names = ", ".join(e["name"] or e["id"] for e in full[:5])
-        problems.append(
-            f"{len(full)} Eintrag/Einträge auf der Ausnahmeliste dürfen "
-            f"alles ({names}). Für die greift keine einzige Schutzregel."
-        )
-
-    return problems
-
-
-async def _read(db, guild_id: int) -> tuple[bool, list[dict]]:
-    async with db.execute(
-        "SELECT status FROM antinuke WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-    status = bool(row[0]) if row else False
-
-    selected = ", ".join(ACTIONS)
-    async with db.execute(
-        f"SELECT user_id, {selected} FROM whitelisted_users WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        rows = await cursor.fetchall()
-
-    entries = []
-    for row in rows:
-        entries.append({
-            "user_id": int(row[0]),
-            "actions": {
-                name: bool(row[i + 1]) for i, name in enumerate(ACTIONS)
-            },
-        })
-    return status, entries
-
-
-@router.get("/{guild_id}", summary="Anti-nuke settings")
-async def get_antinuke(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    guild = bot.get_guild(guild_id)
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        status, raw = await _read(db, guild_id)
-
-    entries = []
-    for item in raw:
-        info = _member_info(guild, item["user_id"])
-        entries.append({**info, "actions": item["actions"]})
-
-    # Sort the fullest bypasses to the top -- those are the ones worth
-    # looking at.
-    entries.sort(key=lambda e: -sum(e["actions"].values()))
-
-    loaded = {
-        name: bot.get_cog(name) is not None
-        for spec in ACTIONS.values()
-        for name in spec["cogs"]
-    }
-
-    # Welche der vierzehn Wachen einzeln abgeschaltet sind.
-    modul_status: dict[str, bool] = {}
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        async with db.execute(
-            "SELECT action, enabled FROM antinuke_modules WHERE guild_id = ?",
-            (guild_id,),
-        ) as cursor:
-            async for zeile in cursor:
-                modul_status[str(zeile[0])] = bool(zeile[1])
-        thresholds = await nuke_thresholds.snapshot(db, guild_id)
-
-    return {
-        "guild_id": str(guild_id),
-        "status": status,
-        "actions": [
-            {
-                "key": key,
-                "label": spec["label"],
-                "description": spec["description"],
-                # A module that failed to load protects nothing, and the
-                # tab used to claim otherwise.
-                "loaded": all(loaded.get(name) for name in spec["cogs"]),
-                "modules": spec["cogs"],
-                # Ob diese eine Wache laeuft. Ohne Eintrag: an.
-                "enabled": modul_status.get(key, True),
-                "threshold": thresholds.get(key, dict(nuke_thresholds.DEFAULTS)),
-            }
-            for key, spec in ACTIONS.items()
-        ],
-        "module_count": sum(len(spec["cogs"]) for spec in ACTIONS.values()),
-        "whitelist": entries,
-        "warnings": _warnings(guild, status, entries),
-        # Die vertrauten Bots aus `TRUSTED_BOTS`.
-        #
-        # Nur zum Anschauen: die Liste gilt global und laesst sich hier
-        # nicht aendern. Sie steht trotzdem im Reiter, weil sonst
-        # niemand nachvollziehen kann, warum ein bestimmter Bot
-        # ungestraft Kanaele anlegt -- und das sieht von aussen aus
-        # wie ein kaputter Anti-Nuke.
-        "trusted_bots": _trusted_bot_info(bot),
-    }
-
-
-def _trusted_bot_info(bot) -> list[dict]:
-    """Namen zu den IDs aus ``TRUSTED_BOTS``, soweit der Bot sie kennt.
-
-    Kennt er einen nicht, bleibt die ID stehen. Das ist ehrlicher als
-    ein erfundener Name -- und ein Hinweis darauf, dass der Bot
-    vielleicht gar nicht auf dem Server ist.
-    """
-    from utils import nuke_guard
-
-    out = []
-    for kennung in sorted(nuke_guard.trusted_bot_ids()):
-        # `get_user` kann fehlen oder werfen -- etwa solange der Bot
-        # noch startet. Das darf nicht den ganzen Reiter mit einem
-        # HTTP 500 abschiessen: die Namen sind eine Nebenangabe, die
-        # Liste selbst ist die Auskunft.
-        try:
-            user = bot.get_user(kennung)
-        except Exception:  # noqa: BLE001
-            user = None
-        out.append({
-            # Als Zeichenkette: eine Discord-ID ist groesser als das,
-            # was JavaScript unfallfrei als Zahl haelt.
-            "id": str(kennung),
-            "name": getattr(user, "display_name", "") or getattr(user, "name", ""),
-            "avatar": (
-                str(user.display_avatar.url)
-                if user is not None and getattr(user, "display_avatar", None)
-                else None
-            ),
-        })
-    return out
-
-
-@router.patch("/{guild_id}", summary="Switch anti-nuke on or off")
-async def patch_antinuke(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    _guild_or_404(bot, guild_id)
-
-    if "status" not in data:
-        raise HTTPException(status_code=400, detail="„status“ fehlt.")
-    status = bool(data["status"])
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        await db.execute(
-            "INSERT INTO antinuke (guild_id, status) VALUES (?, ?) "
-            "ON CONFLICT(guild_id) DO UPDATE SET status = excluded.status",
-            (guild_id, status),
-        )
-        await db.execute("UPDATE antinuke_thresholds SET revision=revision+1 WHERE guild_id=?", (guild_id,))
-        await db.commit()
-
-    await feature_audit.log_action(
-        "antinuke_toggled",
-        actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id,
-        detail="enabled" if status else "disabled",
-    )
-    return {
-        "result": "Anti-Nuke ist an." if status else "Anti-Nuke ist aus."
-    }
+@router.patch("/{guild_id}", summary="Change anti-nuke")
+async def patch_antinuke(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    """One change with any number of fields. Everything or nothing is saved."""
+    patch = {key: value for key, value in data.items() if key != "actor"}
+    if "status" in patch:
+        patch["enabled"] = patch.pop("status")
+    if not patch:
+        raise HTTPException(400, "Keine Änderung gesendet.")
+    return await _change(bot, guild_id, data.get("actor"), patch)
 
 
 @router.put("/{guild_id}/whitelist/{user_id}", summary="Set one entry's actions")
-async def put_whitelist(
-    guild_id: int,
-    user_id: int,
-    data: dict,
-    bot: "universitybot" = Depends(get_bot),
-):
-    """
-    Write exactly the actions given, nothing else.
-
-    The old endpoint had one behaviour: add with every column True. That
-    is a complete bypass of all seventeen protections, handed out by a
-    button labelled "Add".
-    """
-    _guild_or_404(bot, guild_id)
-
+async def put_whitelist(guild_id: int, user_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     actions = data.get("actions")
     if not isinstance(actions, dict):
-        raise HTTPException(status_code=400, detail="„actions“ muss ein Objekt sein.")
-
+        raise HTTPException(400, "„actions“ muss ein Objekt sein.")
     unknown = set(actions) - set(ACTIONS)
     if unknown:
-        raise HTTPException(
-            status_code=400,
-            detail="Unbekannte Aktion: " + ", ".join(sorted(unknown)),
-        )
-
-    values = {name: bool(actions.get(name, False)) for name in ACTIONS}
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        names = list(ACTIONS)
-        placeholders = ", ".join("?" for _ in names)
-        updates = ", ".join(f"{name} = excluded.{name}" for name in names)
-        await db.execute(
-            f"INSERT INTO whitelisted_users (guild_id, user_id, {', '.join(names)}) "
-            f"VALUES (?, ?, {placeholders}) "
-            f"ON CONFLICT(guild_id, user_id) DO UPDATE SET {updates}",
-            (guild_id, user_id, *[values[name] for name in names]),
-        )
-        await db.commit()
-
-    count = sum(values.values())
-    if count == 0:
-        return {
-            "result": (
-                "Gespeichert — dieser Eintrag darf nichts, wirkt also wie "
-                "keine Ausnahme."
-            )
-        }
-    return {"result": f"Gespeichert: {count} von {len(ACTIONS)} Aktionen erlaubt."}
+        raise HTTPException(400, "Unbekannte Aktion: " + ", ".join(sorted(unknown)))
+    return await _change(bot, guild_id, data.get("actor"), {"exceptions": {str(user_id): [key for key, allowed in actions.items() if allowed is True]}})
 
 
 @router.delete("/{guild_id}/whitelist/{user_id}", summary="Remove an entry")
-async def delete_whitelist(
-    guild_id: int, user_id: int, bot: "universitybot" = Depends(get_bot)
-):
-    _guild_or_404(bot, guild_id)
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        cursor = await db.execute(
-            "DELETE FROM whitelisted_users WHERE guild_id = ? AND user_id = ?",
-            (guild_id, user_id),
-        )
-        await db.commit()
-
-    if not cursor.rowcount:
-        raise HTTPException(status_code=404, detail="Dieser Eintrag existiert nicht.")
-    return {"result": "Von der Ausnahmeliste entfernt."}
+async def delete_whitelist(guild_id: int, user_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
+    if user_id not in (await asyncio.to_thread(store.load, guild_id))["exceptions"]:
+        raise HTTPException(404, "Dieser Eintrag existiert nicht.")
+    return await _change(bot, guild_id, actor, {"exceptions": {str(user_id): None}})
 
 
-@router.patch("/{guild_id}/modules", summary="Eine einzelne Wache an- oder abschalten")
-async def patch_module(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    """Einen der vierzehn Bereiche einzeln umlegen.
+@router.patch("/{guild_id}/modules", summary="Switch one area")
+async def patch_module(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    return await _change(bot, guild_id, data.get("actor"), {"areas": {str(data.get("action") or ""): {"enabled": data.get("enabled")}}})
 
-    Erwartet ``{"action": "chdl", "enabled": false}``.
 
-    Warum das nicht Teil des Hauptschalters ist: der schaltet den
-    ganzen Anti-Nuke, und wer eine einzelne Wache stoert -- etwa weil
-    ein Bot staendig Kanaele anlegt --, soll nicht alles abschalten
-    muessen. Genau das ist bisher passiert.
-    """
-    _guild_or_404(bot, guild_id)
+@router.patch("/{guild_id}/thresholds", summary="Change one limit")
+async def patch_threshold(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    change = {"limit": data.get("limit") if data.get("advanced") is True else None, "window": data.get("window_seconds")}
+    return await _change(bot, guild_id, data.get("actor"), {"areas": {str(data.get("action") or ""): change}})
 
-    action = str(data.get("action") or "").strip()
-    if action not in ACTIONS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unbekannter Bereich: {action!r}.",
-        )
-    if "enabled" not in data:
-        raise HTTPException(status_code=400, detail="„enabled“ fehlt.")
-    enabled = bool(data["enabled"])
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        await db.execute(
-            "INSERT INTO antinuke_modules (guild_id, action, enabled)"
-            " VALUES (?, ?, ?)"
-            " ON CONFLICT(guild_id, action) DO UPDATE SET"
-            "   enabled = excluded.enabled",
-            (guild_id, action, enabled),
-        )
-        await db.execute("UPDATE antinuke_thresholds SET revision=revision+1 WHERE guild_id=? AND action=?", (guild_id, action))
-        await db.commit()
+@router.patch("/{guild_id}/alerts", summary="Change where reports go")
+async def patch_alerts(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild, actor = _guild(bot, guild_id), data.get("actor")
+    try:
+        await service.update_alerts(guild, actor, {key: value for key, value in data.items() if key != "actor"})
+    except store.AntinukeError as error:
+        raise HTTPException(403 if error.code == "not_allowed" else 400, str(error) if service.guild_locale.language(guild_id) == "de" else error.en) from error
+    return {"result": "Gespeichert.", "config": await service.overview(bot, guild, actor)}
 
-    await feature_audit.log_action(
-        "antinuke_module_toggled",
-        actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id,
-        detail=f"{action}={'an' if enabled else 'aus'}",
-    )
 
-    return {
-        "result": (
-            f"„{ACTIONS[action]['label']}“ ist jetzt "
-            f"{'an' if enabled else 'aus'}."
-        ),
-        "action": action,
-        "enabled": enabled,
-    }
+@router.post("/{guild_id}/test", summary="Send a test report")
+async def test_alert(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    channel = await nuke_alert.send_test(_guild(bot, guild_id))
+    if channel is None:
+        raise HTTPException(400, service.PROBLEMS["no_channel"][0 if service.guild_locale.language(guild_id) == "de" else 1])
+    return {"result": f"#{channel.name}", "channel": channel.name}
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -611,29 +186,3 @@ async def remove_trusted(
     )
     return {"result": "Der Bot ist nicht mehr geschützt.",
             "bots": trusted_bots.list_all(bot)}
-
-
-class ThresholdChange(BaseModel):
-    action: str
-    advanced: StrictBool
-    limit: int = Field(ge=0, le=100, strict=True)
-    window_seconds: int = Field(ge=1, le=3600, strict=True)
-    actor: str = "dashboard"
-
-
-@router.patch("/{guild_id}/thresholds", summary="Configure per-user Anti-Nuke thresholds")
-async def patch_threshold(guild_id: int, data: ThresholdChange, bot=Depends(get_bot)):
-    _guild_or_404(bot, guild_id)
-    if data.action not in ACTIONS:
-        raise HTTPException(400, "Unbekannter Schutzbereich.")
-    async with aiosqlite.connect(DB_PATH) as db:
-        await _ensure_schema(db)
-        await db.execute("""INSERT INTO antinuke_thresholds(guild_id,action,advanced,action_limit,window_seconds,revision)
-            VALUES(?,?,?,?,?,1) ON CONFLICT(guild_id,action) DO UPDATE SET
-            advanced=excluded.advanced,action_limit=excluded.action_limit,
-            window_seconds=excluded.window_seconds,revision=antinuke_thresholds.revision+1""",
-            (guild_id,data.action,int(data.advanced),data.limit,data.window_seconds))
-        await db.commit()
-    await feature_audit.log_action("antinuke_threshold_changed", actor=data.actor, guild_id=guild_id,
-        detail=f"{data.action}: advanced={data.advanced}, allowed={data.limit}, window={data.window_seconds}s")
-    return {"result": "Schwelle gespeichert."}

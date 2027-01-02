@@ -34,14 +34,15 @@ def error_text(gid, error):
     return tr(guild_locale.language(gid), *ERRORS.get(str(error), ("Das Abmeldesystem ist gerade nicht erreichbar. Bitte versuche es erneut.", "The absence system is temporarily unavailable. Please try again.")))
 
 
-async def can_hide_banner(gid):
+async def can_change_chat_log(gid):
     from utils.feature_gates import can_configure_premium_guild
     return await asyncio.to_thread(can_configure_premium_guild, gid)
 
 
 async def banner_options(gid, config):
-    premium = await can_hide_banner(gid)
-    return {"banner_customizable": premium, "banner_effective": bool(config["show_banner"]) or not premium,
+    premium = await can_change_chat_log(gid)
+    # Every server may hide the banner, see utils/banner_policy.py.
+    return {"banner_customizable": True, "banner_effective": bool(config["show_banner"]),
             "chat_log_customizable":premium,"chat_log_effective":premium and bool(config.get("log_in_chat",False))}
 
 

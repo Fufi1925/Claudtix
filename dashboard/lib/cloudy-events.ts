@@ -34,7 +34,7 @@ export type CloudySettingsSavedDetail = Readonly<{
 const GUILD_CONFIG_WRITES = [
   /^\/guilds\/\d+\/(?:setup|prefix|nickname|admin-dashboard|tickets|welcome|verification|autorole|tracking|autoreact|reactionroles|invites|behaviour|greet-extras|modules\/[^/]+)$/,
   /^\/(?:automod|leveling|logging|verify|antinuke|nukealert|server-stats|honeypot|teamlist|music|teamupdate|todo)\/\d+$/,
-  /^\/antinuke\/\d+\/(?:modules|whitelist\/\d+)$/,
+  /^\/antinuke\/\d+\/(?:modules|alerts|whitelist\/\d+)$/,
   /^\/logging\/\d+\/bot\/[^/]+$/,
   /^\/perks\/\d+\/(?:joindm|reactionroles(?:\/[a-f0-9]+)?)$/,
   /^\/extras\/\d+\/(?:booster|invite-log|jail|counting|notify\/\d+)$/,
@@ -63,7 +63,7 @@ const GUILD_CONFIG_POSTS = [
   /^\/actions\/\d+\/custom-commands\/marketplace\/\d+\/import$/,
   /^\/voice\/\d+\/customroles$/,
   /^\/support-operations\/\d+\/(?:settings\/error-channel|features\/[^/]+)$/,
-  /^\/premium\/server\/\d+\/expiry-action$/,
+  /^\/premium\/server\/\d+\/(?:expiry-action|banner)$/,
   /^\/music\/\d+\/playlists(?:\/\d+\/tracks)?$/,
   /^\/dashboard-ai\/\d+\/apply$/,
 ];
@@ -147,6 +147,7 @@ function booleanFeedback(
     readonly [RegExp, string, CloudySettingsFeature]
   > = [
     [/^\/antinuke\/\d+$/, "status", "antinuke"],
+    [/^\/antinuke\/\d+$/, "enabled", "antinuke"],
     [/^\/automod\/\d+$/, "enabled", "automod"],
     [
       /^\/(?:verify\/\d+|guilds\/\d+\/verification)$/,

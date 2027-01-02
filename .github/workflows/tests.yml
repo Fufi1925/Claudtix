@@ -104,6 +104,8 @@ jobs:
             utils/storage.py \
             utils/social_store.py utils/social_platforms.py utils/social_service.py utils/vanity_store.py utils/vanity_service.py \
             utils/server_stats_store.py utils/server_stats_service.py utils/ai_server_stats.py cogs/events/server_stats.py api/routes/server_stats.py \
+            utils/antinuke_store.py utils/antinuke_service.py utils/antinuke_engine.py utils/automod_store.py utils/automod_service.py utils/automod_engine.py \
+            utils/nuke_alert.py utils/nuke_thresholds.py utils/banner_policy.py utils/protection_cards.py utils/protection_commands.py utils/ai_antinuke.py utils/ai_automod.py utils/ai_banner.py \
             utils/autorole_store.py utils/autorole_service.py utils/reaction_role_store.py utils/reaction_role_service.py \
             utils/voice_store.py \
             utils/feature_services.py \
@@ -118,7 +120,8 @@ jobs:
             tests/test_storage.py \
             tests/test_social_notifications.py tests/test_vanity_roles.py tests/test_server_stats.py \
             tests/test_autorole.py tests/test_reaction_panels.py tests/test_role_modules_api.py \
-            utils/guild_settings.py utils/name_style.py utils/ai_behaviour.py utils/ai_design.py cogs/events/guild_settings_enforcement.py tests/test_guild_settings.py tests/test_name_style.py
+            utils/guild_settings.py utils/name_style.py utils/ai_behaviour.py utils/ai_design.py cogs/events/guild_settings_enforcement.py tests/test_guild_settings.py tests/test_name_style.py \
+            tests/discord_world.py tests/test_antinuke_engine.py tests/test_automod_engine.py tests/test_protection_services.py
 
       - name: Every cog loads
         working-directory: bot

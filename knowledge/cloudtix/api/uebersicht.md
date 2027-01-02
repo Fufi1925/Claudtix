@@ -46,15 +46,17 @@
 
 ### Funktionen
 
-- Lesen: Anti-nuke settings
-- Ändern: Switch anti-nuke on or off
+- Lesen: Anti-nuke settings, incidents and checks
+- Ändern: Change anti-nuke
 - Speichern: Set one entry's actions
 - Löschen: Remove an entry
-- Ändern: Eine einzelne Wache an- oder abschalten
+- Ändern: Switch one area
+- Ändern: Change one limit
+- Ändern: Change where reports go
+- Ausführen: Send a test report
 - Lesen: Die vertrauten Bots
 - Ausführen: Einen Bot eintragen
 - Löschen: Einen Bot austragen
-- Ändern: Configure per-user Anti-Nuke thresholds
 
 ## Schnittstelle: applications
 
@@ -74,9 +76,9 @@
 
 ### Funktionen
 
-- Lesen: Automod settings
-- Ändern: Change the automod settings
-- Ausführen: Switch automod off
+- Lesen: Automod settings, incidents and checks
+- Ändern: Change automod
+- Ausführen: Switch automod off, or restore its defaults
 
 ## Schnittstelle: backup
 
@@ -404,6 +406,10 @@
 - Ausführen: Assign one available Premium slot
 - Ausführen: Release your server slot with a 30-day cooldown
 - Lesen: Premium state for one dashboard server
+- Ausführen: Show or hide the banner on this server
+- Lesen: The banner of this server
+- Ausführen: Choose the banner of this server
+- Lesen: The server's own banner picture
 - Ausführen: Choose what happens after expiry
 - Ausführen: Dismiss the account Premium grant popup
 - Lesen: Pending direct server Premium notice

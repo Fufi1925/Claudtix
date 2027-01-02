@@ -546,24 +546,14 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  /**
-   * Anti-nuke moved off /guilds onto its own router.
-   *
-   * The pair under /guilds could only add a whitelist entry with every
-   * action allowed — a complete bypass of all seventeen protections —
-   * and did nothing at all when the table did not exist yet.
-   */
   getAntiNuke: (guildId: string) => request<any>(`/antinuke/${guildId}`),
-
-  // Eine einzelne Wache an- oder abschalten. Der Hauptschalter legt
-  // alles um; hier geht es um einen der vierzehn Bereiche.
-  setAntiNukeThreshold: (guildId: string, action: string, value: {advanced:boolean;limit:number;window_seconds:number}) =>
-    request<any>(`/antinuke/${guildId}/thresholds`, {method:"PATCH",body:JSON.stringify({action,...value})}),
-  setAntiNukeModule: (guildId: string, action: string, enabled: boolean) =>
-    request<any>(`/antinuke/${guildId}/modules`, {
-      method: "PATCH",
-      body: JSON.stringify({ action, enabled }),
-    }),
+  /** One change with any number of fields. The bot saves everything or nothing. */
+  updateAntiNuke: (guildId: string, data: Record<string, unknown>) =>
+    request<any>(`/antinuke/${guildId}`, { method: "PATCH", body: JSON.stringify(data) }),
+  updateAntiNukeAlerts: (guildId: string, data: Record<string, unknown>) =>
+    request<any>(`/antinuke/${guildId}/alerts`, { method: "PATCH", body: JSON.stringify(data) }),
+  /** Post a sample report, so a broken setup shows up before an attack. */
+  testAntiNuke: (guildId: string) => request<any>(`/antinuke/${guildId}/test`, { method: "POST", body: "{}" }),
 
   // ── Vertraute Bots ───────────────────────────────────────────────
   //
@@ -584,24 +574,6 @@ export const api = {
     }),
   removeTrustedBot: (botId: string) =>
     request<any>(`/antinuke/trusted/${botId}`, { method: "DELETE" }),
-  updateAntiNuke: (guildId: string, data: any) =>
-    request<any>(`/antinuke/${guildId}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  setAntiNukeWhitelist: (
-    guildId: string,
-    userId: string,
-    actions: Record<string, boolean>
-  ) =>
-    request<any>(`/antinuke/${guildId}/whitelist/${userId}`, {
-      method: "PUT",
-      body: JSON.stringify({ actions }),
-    }),
-  removeAntiNukeWhitelist: (guildId: string, userId: string) =>
-    request<any>(`/antinuke/${guildId}/whitelist/${userId}`, {
-      method: "DELETE",
-    }),
 
   // The verification tab moved to /verify: the old /guilds handlers knew
   // five columns and wrote 0 for "not set", which the read side then
@@ -788,6 +760,9 @@ export const api = {
   assignPremiumSlot: (guildId: string) => request<any>("/premium/slots/assign", { method: "POST", body: JSON.stringify({ guild_id: guildId }) }),
   releasePremiumSlot: (slotNo: number) => request<any>(`/premium/slots/${slotNo}/release`, { method: "POST", body: "{}" }),
   getServerPremium: (guildId: string) => request<any>(`/premium/server/${guildId}`),
+  getServerBanner: (guildId: string) => request<any>(`/premium/server/${guildId}/banner`),
+  setServerBanner: (guildId: string, banner: { mode: string; url: string; upload?: { data_url: string; name: string }; remove?: boolean }) =>
+    request<any>(`/premium/server/${guildId}/banner`, { method: "POST", body: JSON.stringify(banner) }),
   setServerBranding: (guildId:string,showBanner:boolean) => request<{show_banner:boolean;effective:boolean;customizable:boolean}>(`/premium/server/${guildId}/branding`,{method:"POST",body:JSON.stringify({show_banner:showBanner})}),
   setServerPremiumExpiryAction: (guildId: string, action: "keep" | "disable") => request<any>(`/premium/server/${guildId}/expiry-action`, { method: "POST", body: JSON.stringify({ action }) }),
   dismissPremiumNotice: () => request<any>("/premium/notice/dismiss", { method: "POST", body: "{}" }),
@@ -873,18 +848,6 @@ export const api = {
   /** One-time link a TikTok creator signs in with. */
   linkNotify: (g: string, channelId: string) =>
     request<any>(`/extras/${g}/notify/link`, { method: "POST", body: JSON.stringify({ channel_id: channelId }) }),
-
-  // Anti-nuke alerts
-  getNukeAlerts: (guildId: string) => request<any>(`/nukealert/${guildId}`),
-  updateNukeAlerts: (guildId: string, data: any) =>
-    request<any>(`/nukealert/${guildId}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  /** Post a sample report, so a broken setup shows up before an attack. */
-  testNukeAlert: (guildId: string) =>
-    request<any>(`/nukealert/${guildId}/test`, { method: "POST", body: "{}" }),
-
 
   // Compose: design a message and post it as the bot
   /** Validate before sending — Discord's own 400 names no field. */
@@ -1252,7 +1215,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  getAutomodStatus: (guildId: string) => request<any>(`/actions/${guildId}/automod/status`),
 
   // Giveaways
   // Giveaways moved to their own router: button entries, custom text,

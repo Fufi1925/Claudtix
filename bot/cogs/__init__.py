@@ -162,29 +162,8 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  '_encrypt': ('.universitybot.encryption', '_encrypt'),
  '_mc': ('.universitybot.mc', '_mc'),
  '_joindm': ('.universitybot.joindm', '_joindm'),
- 'AntiMemberUpdate': ('.antinuke.anti_member_update', 'AntiMemberUpdate'),
- 'AntiBan': ('.antinuke.antiban', 'AntiBan'),
- 'AntiBotAdd': ('.antinuke.antibotadd', 'AntiBotAdd'),
- 'AntiChannelCreate': ('.antinuke.antichcr', 'AntiChannelCreate'),
- 'AntiChannelDelete': ('.antinuke.antichdl', 'AntiChannelDelete'),
- 'AntiChannelUpdate': ('.antinuke.antichup', 'AntiChannelUpdate'),
- 'AntiEveryone': ('.antinuke.antieveryone', 'AntiEveryone'),
- 'AntiGuildUpdate': ('.antinuke.antiguild', 'AntiGuildUpdate'),
- 'AntiIntegration': ('.antinuke.antiIntegration', 'AntiIntegration'),
- 'AntiKick': ('.antinuke.antikick', 'AntiKick'),
- 'AntiPrune': ('.antinuke.antiprune', 'AntiPrune'),
- 'AntiRoleCreate': ('.antinuke.antirlcr', 'AntiRoleCreate'),
- 'AntiRoleDelete': ('.antinuke.antirldl', 'AntiRoleDelete'),
- 'AntiRoleUpdate': ('.antinuke.antirlup', 'AntiRoleUpdate'),
- 'AntiWebhookUpdate': ('.antinuke.antiwebhook', 'AntiWebhookUpdate'),
- 'AntiWebhookCreate': ('.antinuke.antiwebhookcr', 'AntiWebhookCreate'),
- 'AntiWebhookDelete': ('.antinuke.antiwebhookdl', 'AntiWebhookDelete'),
- 'AntiSpam': ('.automod.antispam', 'AntiSpam'),
- 'AntiCaps': ('.automod.anticaps', 'AntiCaps'),
- 'AntiLink': ('.automod.antilink', 'AntiLink'),
- 'AntiInvite': ('.automod.anti_invites', 'AntiInvite'),
- 'AntiMassMention': ('.automod.anti_mass_mention', 'AntiMassMention'),
- 'AntiEmojiSpam': ('.automod.anti_emoji_spam', 'AntiEmojiSpam'),
+ 'AntiNukeGuard': ('.antinuke.guard', 'AntiNukeGuard'),
+ 'AutoModGuard': ('.automod.guard', 'AutoModGuard'),
  'Ban': ('.moderation.ban', 'Ban'),
  'Unban': ('.moderation.unban', 'Unban'),
  'Mute': ('.moderation.timeout', 'Mute'),
@@ -248,11 +227,8 @@ async def setup(bot: universitybot):
         Steal, Timer,
         Blacklist, Block, Badges, Antinuke, Whitelist, 
         Unwhitelist, Extraowner, Blackjack, Slots, Guild, Errors, Autorole2, Autorole, greet, AutoResponder,
-        Mention, AutoRole, React, AntiMemberUpdate, AntiBan, AntiBotAdd,
-        AntiChannelCreate, AntiChannelDelete, AntiChannelUpdate, AntiEveryone, AntiGuildUpdate,
-        AntiIntegration, AntiKick, AntiPrune, AntiRoleCreate, AntiRoleDelete,
-        AntiRoleUpdate, AntiWebhookUpdate, AntiWebhookCreate, 
-        AntiWebhookDelete, AntiSpam, AntiCaps, AntiLink, AntiInvite, AntiMassMention, Stats, Status, NoPrefix, FilterCog, AutoReaction, AutoReactListener, Ban, Unban, Mute, Unmute, Lock, Unlock, Hide, Unhide, Kick, Warn, Role, Message, Moderation, TopCheck, Snipe, Global, QR, VanityRoles, ReactionRoles, Messages, TranslateCog, FastGreet, Jail, inviteTracker,Counting,Premium,AI
+        Mention, AutoRole, React, AntiNukeGuard,                         
+        AutoModGuard, Stats, Status, NoPrefix, FilterCog, AutoReaction, AutoReactListener, Ban, Unban, Mute, Unmute, Lock, Unlock, Hide, Unhide, Kick, Warn, Role, Message, Moderation, TopCheck, Snipe, Global, QR, VanityRoles, ReactionRoles, Messages, TranslateCog, FastGreet, Jail, inviteTracker,Counting,Premium,AI
     ]
 
 
@@ -391,40 +367,14 @@ async def setup(bot: universitybot):
   await bot.add_cog(PremiumBoosts(bot))
 
 
-  await bot.add_cog(AntiMemberUpdate(bot))
-  await bot.add_cog(AntiBan(bot))
-  await bot.add_cog(AntiBotAdd(bot))
-  await bot.add_cog(AntiChannelCreate(bot))
-  await bot.add_cog(AntiChannelDelete(bot))
-  await bot.add_cog(AntiChannelUpdate(bot))
-  await bot.add_cog(AntiEveryone(bot))
-  await bot.add_cog(AntiGuildUpdate(bot))
-  await bot.add_cog(AntiIntegration(bot))
-  await bot.add_cog(AntiKick(bot))
-  await bot.add_cog(AntiPrune(bot))
-  await bot.add_cog(AntiRoleCreate(bot))
-  await bot.add_cog(AntiRoleDelete(bot))
-  await bot.add_cog(AntiRoleUpdate(bot))
-  await bot.add_cog(AntiWebhookUpdate(bot))
-  await bot.add_cog(AntiWebhookCreate(bot))
-  await bot.add_cog(AntiWebhookDelete(bot))
+  await bot.add_cog(AntiNukeGuard(bot))
 
 
 #Extra Optional Events 
 
-  #await bot.add_cog(AntiEmojiCreate(bot))
-  #await bot.add_cog(AntiEmojiDelete(bot))
-  #await bot.add_cog(AntiEmojiUpdate(bot))
-  #await bot.add_cog(AntiSticker(bot))
-  #await bot.add_cog(AntiUnban(bot))
 
 
-  await bot.add_cog(AntiSpam(bot))
-  await bot.add_cog(AntiCaps(bot))
-  await bot.add_cog(AntiInvite(bot))
-  await bot.add_cog(AntiLink(bot))
-  await bot.add_cog(AntiMassMention(bot))
-  await bot.add_cog(AntiEmojiSpam(bot))
+  await bot.add_cog(AutoModGuard(bot))
 
 
   await bot.add_cog(Ban(bot))

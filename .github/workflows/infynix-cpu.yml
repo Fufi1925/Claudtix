@@ -24,6 +24,19 @@ on:
       - bot/cogs/commands/booster.py
       - bot/cogs/commands/tracking.py
       - bot/utils/honeypot*.py
+      - bot/utils/antinuke_*.py
+      - bot/utils/automod_*.py
+      - bot/utils/nuke_*.py
+      - bot/utils/protection_*.py
+      - bot/utils/banner_policy.py
+      - bot/utils/advertising_banner.py
+      - bot/utils/ai_antinuke.py
+      - bot/utils/ai_automod.py
+      - bot/utils/ai_banner.py
+      - bot/cogs/antinuke/**
+      - bot/cogs/automod/**
+      - bot/api/routes/antinuke.py
+      - bot/api/routes/automod.py
       - bot/utils/vanity_*.py
       - bot/utils/social_*.py
       - bot/utils/ai_vanity.py

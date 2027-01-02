@@ -278,6 +278,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         icons={key:f'<:ct_{key}:123456789012345678>' for key in ('neutral_statistics','neutral_member','neutral_clock','neutral_ticket','neutral_star','neutral_calendar','neutral_rating_4')}
         with patch.object(premium_membership,'DB_PATH',os.path.join(self.temp.name,'premium.db')), \
              patch.object(premium_membership,'_tester_access',return_value=False), \
+             patch.object(banner_policy,'DB_PATH',os.path.join(self.temp.name,'banner.db')), \
              patch.object(banner_policy,'_cache',{}),patch.object(banner_policy,'_generation',{}), \
              patch.dict(guild_locale._languages,{42:'de'}), \
              patch('utils.ticket_cards.load_collection',return_value=icons), \
@@ -285,8 +286,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             for premium, show, expected in [(False,True,True),(True,False,False),(True,True,True)]:
                 if premium:
                     premium_membership.grant_server(42,'1',30,'admin')
-                    state=premium_membership.set_branding(42,show)
-                    banner_policy.invalidate(42,state)
+                    banner_policy.set_visible(42,show)
                 private.send.reset_mock();public.send.reset_mock()
                 await log_rating(self.cog,ticket,prefs,4,[{'label':'Internal note','value':'PRIVATE ANSWER','public':False}])
                 self.assertEqual(public.send.await_count,1)

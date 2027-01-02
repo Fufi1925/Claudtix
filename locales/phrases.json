@@ -5248,5 +5248,8 @@
 ["Mitglieder geben sich ihre Rollen selbst, per Button, Menü oder Reaktion.", "Members give themselves roles with a button, a menu or a reaction."],
 ["Warteliste für Rollen nach dem Beitritt", "Waiting list for roles after joining"],
 ["Auto-Rollen", "Auto Roles"],
-["Richte Sprache, Begrüßung, Schutz und Tickets Schritt für Schritt ein.", "Set up language, welcome, protection and tickets step by step."]
+["Richte Sprache, Begrüßung, Schutz und Tickets Schritt für Schritt ein.", "Set up language, welcome, protection and tickets step by step."],
+["Tag", "day"],
+["Stunde", "hour"],
+["Sekunde", "second"]
 ]

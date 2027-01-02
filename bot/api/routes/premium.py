@@ -39,7 +39,7 @@ from utils import bot_settings, dashboard_roles
 from utils import feature_audit
 from utils import premium_store as store
 from utils import premium_codes_store as code_store
-from utils import premium_membership
+from utils import banner_policy, premium_membership
 
 # The support server, same default as the compose route.
 HOME_GUILD_ID = int(os.getenv("HOME_GUILD_ID") or 1530378233579704370)
@@ -297,21 +297,61 @@ async def server_premium_state(guild_id: int, actor: str = "", bot: "universityb
     owner = (bot.get_user(int(state["account_user_id"])) or guild.get_member(int(state["account_user_id"]))) if state.get("account_user_id") else None
     state["account_user_name"] = owner.display_name if owner else None
     state["account_user_avatar"] = str(owner.display_avatar.url) if owner else None
-    state["branding"] = await asyncio.to_thread(premium_membership.branding_state, guild_id)
+    state["branding"] = _branding(await asyncio.to_thread(banner_policy.state, guild_id))
     return state
 
 
-@router.post('/server/{guild_id}/branding',summary='Server-wide advertising banner preference')
-async def server_branding(guild_id:int,data:dict,bot: "universitybot" = Depends(get_bot)):
-    if bot.get_guild(guild_id) is None:raise HTTPException(404,'Server unavailable.')
-    if set(data)-{'show_banner','actor'} or type(data.get('show_banner')) is not bool:
-        raise HTTPException(400,'show_banner must be a boolean.')
-    try:state=await asyncio.to_thread(premium_membership.set_branding,guild_id,data['show_banner'])
-    except PermissionError:raise HTTPException(403,'Active server Premium is required.') from None
-    from utils import banner_policy
-    banner_policy.invalidate(guild_id,state)
-    await feature_audit.log_action('premium_branding_changed',actor=str(data.get('actor','')),guild_id=guild_id,detail=f"show_banner={state['show_banner']}")
+def _branding(state: dict) -> dict:
+    """The plain switch in the words of dashboards before the shared banner settings."""
+    return {"show_banner": state["mode"] != "none", "effective": state["effective"] != "none", "customizable": True}
+
+
+@router.post("/server/{guild_id}/branding", summary="Show or hide the banner on this server")
+async def server_branding(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    if bot.get_guild(guild_id) is None:
+        raise HTTPException(404, "Server unavailable.")
+    if set(data) - {"show_banner", "actor"} or type(data.get("show_banner")) is not bool:
+        raise HTTPException(400, "show_banner must be a boolean.")
+    state = await asyncio.to_thread(banner_policy.set_visible, guild_id, data["show_banner"])
+    await feature_audit.log_action("server_banner_changed", actor=str(data.get("actor", "")), guild_id=guild_id, detail=f"mode={state['mode']}")
+    return _branding(state)
+
+
+@router.get("/server/{guild_id}/banner", summary="The banner of this server")
+async def get_server_banner(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    if bot.get_guild(guild_id) is None:
+        raise HTTPException(404, "Server unavailable.")
+    return await asyncio.to_thread(banner_policy.state, guild_id)
+
+
+@router.post("/server/{guild_id}/banner", summary="Choose the banner of this server")
+async def set_server_banner(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    """Every server may turn it off. An own picture needs Premium of this very server."""
+    from utils.community_cards import CardError
+    if bot.get_guild(guild_id) is None:
+        raise HTTPException(404, "Server unavailable.")
+    if set(data) - {"mode", "url", "upload", "remove", "actor"}:
+        raise HTTPException(400, "Unknown field.")
+    try:
+        state = await asyncio.to_thread(banner_policy.save, guild_id, data)
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from None
+    except CardError as error:
+        raise HTTPException(400, str(error)) from None
+    await feature_audit.log_action("server_banner_changed", actor=str(data.get("actor", "")), guild_id=guild_id,
+                                   detail=f"mode={state['mode']} upload={bool(data.get('upload'))}")
     return state
+
+
+@router.get("/server/{guild_id}/banner/{digest}", summary="The server's own banner picture")
+async def server_banner_image(guild_id: int, digest: str):
+    """Public on purpose: Discord shows this picture to everybody. The fingerprint names one picture."""
+    from fastapi import Response
+    found = await asyncio.to_thread(banner_policy.image, guild_id, digest)
+    if found is None:
+        raise HTTPException(404, "No picture stored.")
+    return Response(found["data"], media_type=found["mime"], headers={
+        "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox"})
 
 
 @router.post("/server/{guild_id}/expiry-action", summary="Choose what happens after expiry")

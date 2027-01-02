@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Ban, Check, ChevronDown, ExternalLink, ImagePlus, Loader2, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
+import { ArrowLeft, Ban, Check, ChevronDown, ExternalLink, ImagePlus, Loader2, Lock, RotateCcw, Send, SlidersHorizontal, TriangleAlert, Upload } from "lucide-react";
 import { MessageColorPicker } from "@/components/dashboard/design-color-picker";
 import { markdown } from "@/components/dashboard/compose-message-preview";
 import { RolePicker } from "@/components/dashboard/pickers";
@@ -124,8 +124,9 @@ export function bannerSource(value: CardSettings, image: BannerImage | null, pat
 }
 
 /** Three ways to end the message: the official banner, an own picture or nothing. */
-export function BannerChoice({ value, image, path, advertising, onChange, t }: {
-  value: CardSettings; image: BannerImage | null; path: string; advertising: boolean; onChange: (banner: CardSettings["banner"]) => void; t: Copy;
+export function BannerChoice({ value, image, path, advertising, ownAllowed = true, disabled = false, onChange, t }: {
+  value: CardSettings; image: BannerImage | null; path: string; advertising: boolean; /** An own picture needs Premium of this server. A saved one may stay. */ ownAllowed?: boolean; disabled?: boolean;
+  onChange: (banner: CardSettings["banner"]) => void; t: Copy;
 }) {
   const name = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -134,6 +135,7 @@ export function BannerChoice({ value, image, path, advertising, onChange, t }: {
   const alive = useRef(0);
   useEffect(() => () => { alive.current = -1; }, []);
   const banner = value.banner;
+  const locked = !ownAllowed && value.banner.mode !== "custom";
   const own = bannerSource({ ...value, banner: { ...banner, mode: "custom" } }, image, path);
   const pick = (mode: BannerMode) => {
     setProblem(null);
@@ -161,13 +163,13 @@ export function BannerChoice({ value, image, path, advertising, onChange, t }: {
     // eslint-disable-next-line @next/next/no-img-element
     ["cloudtix", t("CloudTIX-Banner", "CloudTIX banner"), t("Standard", "Default"), <img key="a" src={ADVERTISING_BANNER_URL} alt="" />],
     // eslint-disable-next-line @next/next/no-img-element
-    ["custom", t("Eigener Banner", "Own banner"), label, own ? <img key="b" src={own} alt="" /> : <ImagePlus key="b" size={22} aria-hidden="true" />],
+    ["custom", t("Eigener Banner", "Own banner"), locked ? t("Mit Server-Premium", "With Server Premium") : label, locked ? <Lock key="b" size={22} aria-hidden="true" /> : own ? <img key="b" src={own} alt="" /> : <ImagePlus key="b" size={22} aria-hidden="true" />],
     ["none", t("Kein Banner", "No banner"), t("Nur deine Nachricht", "Only your message"), <Ban key="c" size={22} aria-hidden="true" />],
   ];
-  return <fieldset className="ct-event-banner" aria-busy={reading}>
+  return <fieldset className="ct-event-banner" aria-busy={reading} disabled={disabled}>
     <legend>{t("Banner unter der Nachricht", "Banner below the message")}</legend>
-    <div className="ct-event-banner-options">{options.map(([mode, title, text, visual]) => <label key={mode} data-selected={banner.mode === mode}>
-      <input type="radio" name={name} value={mode} checked={banner.mode === mode} onChange={() => pick(mode)} />
+    <div className="ct-event-banner-options">{options.map(([mode, title, text, visual]) => <label key={mode} data-selected={banner.mode === mode} data-locked={mode === "custom" && locked || undefined}>
+      <input type="radio" name={name} value={mode} checked={banner.mode === mode} disabled={mode === "custom" && locked} onChange={() => pick(mode)} />
       <span className="ct-event-banner-visual">{visual}</span>
       <span className="ct-event-banner-copy"><b>{title}</b><small>{text}</small></span>
       <Check className="ct-event-banner-check" size={17} aria-hidden="true" />
@@ -175,11 +177,12 @@ export function BannerChoice({ value, image, path, advertising, onChange, t }: {
     <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden aria-label={t("Eigenen Banner hochladen", "Upload your own banner")}
       onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ""; }} />
     <div className="ct-event-banner-actions">
-      <button type="button" onClick={() => input.current?.click()} disabled={reading}>{reading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Upload size={17} aria-hidden="true" />}{own ? t("Anderes Bild wählen", "Choose another picture") : t("Bild hochladen", "Upload a picture")}</button>
+      {ownAllowed && <button type="button" onClick={() => input.current?.click()} disabled={reading}>{reading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Upload size={17} aria-hidden="true" />}{own ? t("Anderes Bild wählen", "Choose another picture") : t("Bild hochladen", "Upload a picture")}</button>}
       {(banner.mode !== "cloudtix" || own) && <button type="button" onClick={() => { setProblem(null); onChange({ mode: "cloudtix", url: "", ...(image ? { remove: true } : {}) }); }}><RotateCcw size={17} aria-hidden="true" />{t("Auf Standard zurücksetzen", "Reset to default")}</button>}
     </div>
-    <p>{t("PNG, JPEG, GIF oder WebP bis 3 MB. Breite Bilder passen am besten, zum Beispiel 1000 × 200 Pixel.", "PNG, JPEG, GIF or WebP up to 3 MB. Wide pictures work best, such as 1000 × 200 pixels.")}</p>
-    {!advertising && banner.mode === "cloudtix" && <p>{t("Werbebanner sind für diesen Server unter Server-Premium ausgeschaltet. Deshalb erscheint hier keiner.", "Advertising banners are switched off for this server in Server Premium, so none appears here.")}</p>}
+    <p>{ownAllowed ? t("PNG, JPEG, GIF oder WebP bis 3 MB. Breite Bilder passen am besten, zum Beispiel 1000 × 200 Pixel.", "PNG, JPEG, GIF or WebP up to 3 MB. Wide pictures work best, such as 1000 × 200 pixels.")
+      : t("Ausschalten geht auf jedem Server. Ein eigenes Bild gehört zu Server-Premium.", "Every server can turn it off. An own picture is part of Server Premium.")}</p>
+    {!advertising && banner.mode === "cloudtix" && <p>{t("Das Banner ist für diesen Server ausgeschaltet. Deshalb erscheint hier keins.", "The banner is turned off for this server, so none appears here.")}</p>}
     {problem && <p className="ct-event-problem" role="alert">{problem}</p>}
   </fieldset>;
 }

@@ -46,6 +46,8 @@ class FakeChannel:
 
 
 class FakeGuild:
+    me = None
+    get_member = staticmethod(lambda user_id: None)
     id, name, icon, owner_id, member_count = GUILD, "Test", None, 1, 42
     members: list = []
 
@@ -72,8 +74,8 @@ class FakeBot:
     def get_guild(self, gid):
         return self.guilds[0] if int(gid) == GUILD else None
 
-    def get_cog(self, _name):
-        return None
+    def get_cog(self, name):
+        return object() if name in ("AntiNukeGuard", "AutoModGuard") else None
 
     def is_ready(self):
         return True

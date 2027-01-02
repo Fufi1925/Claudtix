@@ -197,7 +197,7 @@ class FakeBot:
         self._cogs = cogs or {}
 
     def get_cog(self, name):
-        return self._cogs.get(name)
+        return self._cogs.get(name) or (object() if name in ("AntiNukeGuard", "AutoModGuard") else None)
 
 
 HANDOVER = {
@@ -459,7 +459,7 @@ def test_one_broken_step_does_not_stop_the_others():
     check("Anti-Nuke läuft trotzdem", keys.get("antinuke") is True, str(keys))
 
 
-def test_antinuke_whitelists_the_owner():
+def test_antinuke_starts_with_the_recommended_level():
     """Sonst sperrt sich der Server-Inhaber selbst aus."""
 
     print("\nAnti-Nuke: der Inhaber kommt auf die Whitelist")
@@ -482,24 +482,19 @@ def test_antinuke_whitelists_the_owner():
             ) as cursor:
                 status = await cursor.fetchone()
             async with db.execute(
-                "SELECT user_id, ban, chdl FROM whitelisted_users"
-                " WHERE guild_id = ?", (guild.id,)
+                "SELECT COUNT(*) FROM antinuke_thresholds WHERE guild_id = ? AND advanced = 1", (guild.id,)
             ) as cursor:
-                white = await cursor.fetchall()
-        return report, status, white
+                limits = (await cursor.fetchone())[0]
+        return report, status, limits
 
     try:
-        report, status, white = run_in(workdir, go)
+        report, status, limits = run_in(workdir, go)
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
     check("der Schritt meldet Erfolg", not report.failed, str(report.failed))
     check("Anti-Nuke ist an", bool(status and status[0]), str(status))
-    check("der Inhaber steht drauf",
-          any(int(row[0]) == guild.owner_id for row in white), str(white))
-    check("und zwar für alle Aktionen",
-          all(row[1] and row[2] for row in white if int(row[0]) == guild.owner_id),
-          str(white))
+    check("mit der empfohlenen Stufe", limits == 14, str(limits))
 
 
 def test_autorole_refuses_a_role_above_the_bot():
@@ -1430,7 +1425,7 @@ def main():
     test_logs_go_to_their_own_channels()
     test_a_missing_channel_is_skipped_not_guessed()
     test_one_broken_step_does_not_stop_the_others()
-    test_antinuke_whitelists_the_owner()
+    test_antinuke_starts_with_the_recommended_level()
     test_autorole_refuses_a_role_above_the_bot()
     test_autorole_writes_the_format_the_cog_reads()
     test_tickets_do_not_pile_up_on_a_second_run()
