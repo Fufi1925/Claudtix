@@ -114,7 +114,7 @@ def _is_message(route):
     return route.method in ("POST", "PATCH") and (any(part in route.path for part in ("/messages", "/callback")) or route.path.startswith("/webhooks/"))
 
 
-async def _style(route, kwargs, *, dm, fetch=None):
+async def _style(route, kwargs, *, dm, fetch=None, guild_id=None):
     """Turn classic messages into Components V2. Returns the packet and a finisher."""
     from utils import message_style as style
     nothing = lambda result: None
@@ -161,7 +161,8 @@ async def _style(route, kwargs, *, dm, fetch=None):
                 live = None
         if live:
             state = style.merge_live(message, style.live_state(live))
-    converted, classic = style.convert(message, edit=edit, state=state, dm=dm)
+    from utils import guild_settings
+    converted, classic = style.convert(message, edit=edit, state=state, dm=dm, look=guild_settings.message_look(guild_id))
     packet = dict(kwargs)
     wire = dict(body, data=converted) if callback else converted
     if slot in ("json", "payload"):
@@ -229,7 +230,7 @@ def install(bot):
                 return await original_request(Route("GET", "/channels/{channel_id}/messages/{message_id}",
                                                     channel_id=channel_id, message_id=message_id))
             private = isinstance(channel, discord.abc.PrivateChannel) or not gid
-            kwargs, finish = await _style(route, kwargs, dm=private, fetch=fetch if channel_id else None)
+            kwargs, finish = await _style(route, kwargs, dm=private, fetch=fetch if channel_id else None, guild_id=gid)
             async def send():
                 result = await advertising_banner.request(original_request, route, guild_id=gid, **kwargs)
                 finish(result)
@@ -251,7 +252,7 @@ def install(bot):
                 return await original_adapter(target, *args, **packet)
             with retain_current_task():
                 gid = _followup_guild(getattr(route, "webhook_token", None)) or guild_locale.current_guild()
-                packet, finish = await _style(route, transform(route, kwargs), dm=not gid)
+                packet, finish = await _style(route, transform(route, kwargs), dm=not gid, guild_id=gid)
                 result = await advertising_banner.request(send, route, guild_id=guild_locale.current_guild(), **packet)
                 finish(result)
                 return result

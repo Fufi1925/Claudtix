@@ -56,7 +56,6 @@ if os.getenv("CUSTOM_BOT_WORKER") == "true":
     Thread(target=_watch_custom_parent, daemon=True).start()
 
 import aiohttp
-import aiosqlite
 import discord
 from discord import Spotify
 from discord.ext import commands, tasks
@@ -306,27 +305,6 @@ client.apply_nickname_rules = apply_nickname_rules
 
 @client.event
 async def on_command_completion(context: commands.Context) -> None:
-    if context.guild:
-        try:
-            async with aiosqlite.connect("db/settings.db") as db:
-                await db.execute('''
-                    CREATE TABLE IF NOT EXISTS guild_extra_settings (
-                        guild_id INTEGER PRIMARY KEY,
-                        delete_command_messages INTEGER DEFAULT 0,
-                        mention_prefix_response INTEGER DEFAULT 1,
-                        same_voice_only INTEGER DEFAULT 1
-                    )
-                ''')
-                async with db.execute("SELECT delete_command_messages FROM guild_extra_settings WHERE guild_id = ?", (context.guild.id,)) as cursor:
-                    row = await cursor.fetchone()
-            if row and row[0]:
-                try:
-                    await context.message.delete()
-                except Exception:
-                    pass
-        except Exception:
-            pass
-
     if context.author.id in OWNER_IDS:
         return
 

@@ -266,6 +266,12 @@ async def notify(bot, user, guild, action, **metadata):
     """Return the sent receipt, or None. Do not turn a DM error into an action error."""
     if user is None or getattr(user, "bot", False) or action not in COPY:
         return None
+    if action != "honeypot" and not metadata.get("preview"):
+        # The honeypot has its own choice for this.
+        from utils import guild_settings
+        await guild_settings.load(guild.id)
+        if not guild_settings.get_bool(guild.id, "dm_mod_actions"):
+            return None
     async def deliver():
         from utils.dm_delivery import send_urgent
         lang = dm_preferences.language(user.id)

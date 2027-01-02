@@ -14,7 +14,7 @@ Create a reaction role.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Reaktions-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen
@@ -67,7 +67,7 @@ Enable or disable DM messages for reaction roles.
 
 ### Voraussetzungen
 
-- Keine besonderen Voraussetzungen im Quellstand.
+- Der Befehl läuft auf einem Server, nicht in Direktnachrichten.
 - Der Bereich „Reaktions-Rollen“ ist eingeschaltet.
 
 ### Benötigte Berechtigungen

@@ -4470,5 +4470,8 @@
 ["Eigene Zählertexte benötigen Premium auf dem Zielserver.", "Custom counter names require Premium on the target server.", "Eigene Zählertexte benötigen Premium auf dem Zielserver."],
 ["Das Limit für eigene Statistiken ist erreicht.", "The limit for your own statistics is reached.", "Das Limit für eigene Statistiken ist erreicht."],
 ["Unknown setup step.", "Unknown setup step.", "Diesen Einrichtungsschritt gibt es nicht."],
-["This setup step cannot be skipped.", "This setup step cannot be skipped.", "Dieser Einrichtungsschritt lässt sich nicht überspringen."]
+["This setup step cannot be skipped.", "This setup step cannot be skipped.", "Dieser Einrichtungsschritt lässt sich nicht überspringen."],
+["Invalid request.", "Invalid request. Reload the page.", "Ungültige Anfrage. Lade die Seite neu."],
+["Administrators are protected on this server", "Administrators are protected on this server.", "Administratoren sind auf diesem Server geschützt."],
+["Changing these settings requires Manage Server or settings.edit.", "You need Manage Server or the settings permission for this.", "Dafür brauchst du „Server verwalten“ oder das Recht für Einstellungen."]
 ]

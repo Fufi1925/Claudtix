@@ -138,8 +138,10 @@ class Warn(commands.Cog):
 
             dispatch_action(self.bot, ctx.guild, user.id, "warn", source="command", reason=reason, moderator=ctx.author, count=total_warns)
             await notify(self.bot, user, ctx.guild, "warn", reason=reason, moderator=ctx.author, count=total_warns)
+            from cogs.events.guild_settings_enforcement import escalate
+            followup = await escalate(self.bot, ctx.guild, user, total_warns)
 
-            embed = discord.Embed(description=f"**{TICK} | Successfully Warned [{user}](https://discord.com/users/{user.id})\nReason {reason_to_send}\nNow He has {total_warns} Warns**",
+            embed = discord.Embed(description=f"**{TICK} | Successfully Warned [{user}](https://discord.com/users/{user.id})\nReason {reason_to_send}\nNow He has {total_warns} Warns**" + (f"\n{followup}" if followup else ""),
                                               color=self.color)
             embed.set_thumbnail(url=ctx.author.display_avatar.url)
             embed.set_author(name=f"Successfully Warned {user.name}", icon_url=self.get_user_avatar(user))

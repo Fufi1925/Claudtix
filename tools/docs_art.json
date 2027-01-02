@@ -30,6 +30,7 @@
     ["beta-ticket-ki", "Beta Ticket-KI", "Support mit geprüftem CloudTIX-Wissen", "bot"],
     ["musik", "Musik", "Lavalink, Player und Zusatzbots", "music"],
     ["premium", "Premium", "Serverplätze durch Support-Boosts", "gem"],
+    ["einstellungen", "Einstellungen & Bot-Design", "Verhalten, Name und Schrift des Bots", "sliders-horizontal"],
     ["eigene-bots", "Eigene Bots", "CloudTIX unter eigenem Namen", "bot-message-square"],
     ["vorlagen", "Backups & Vorlagen", "Sichern, übertragen und wiederverwenden", "archive-restore"],
     ["statusbot", "Statusbot", "Der unabhängige Wächter", "activity"],

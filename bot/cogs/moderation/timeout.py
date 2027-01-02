@@ -204,7 +204,8 @@ class Mute(commands.Cog):
 
     @mute.error
     async def mute_error(self, ctx, error):
-        
+        if type(error).__name__ in ("SettingsBlocked", "FeatureBlocked"):
+            return  # cogs/events/feature_enforcement.py antwortet bereits.
         if isinstance(error, commands.BotMissingPermissions):
             embed = discord.Embed(title=f"{CROSS}> Access Denied", description="I don't have permission to mute members.", color=self.color)
             await ctx.send(view=from_embed(embed))

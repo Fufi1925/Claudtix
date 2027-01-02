@@ -117,6 +117,12 @@ def prefix_commands(bot):
                    if public_command(command)}.values(), key=lambda command: command.qualified_name)
 
 
+def command_names(bot):
+    """Every name that can be switched off on a server: single commands and whole groups."""
+    names = {command.qualified_name.lower() for command in prefix_commands(bot)} | {name.lower() for name in public_slash_commands(bot)}
+    return sorted(names | {name.split()[0] for name in names})
+
+
 def command_counts(bot):
     return {'prefix': len(prefix_commands(bot)), 'slash': len(public_slash_commands(bot)),
             'slash_roots': len(bot.tree.get_commands())}

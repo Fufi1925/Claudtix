@@ -242,6 +242,8 @@ class FeatureEnforcement(Cog):
         from cogs.events.guild_settings_enforcement import SettingsBlocked
 
         if isinstance(error, SettingsBlocked):
+            if ctx.command:
+                ctx.command.reset_cooldown(ctx)
             try:
                 await ctx.reply(f"⚠️ {error.reason}", delete_after=10)
             except Exception:

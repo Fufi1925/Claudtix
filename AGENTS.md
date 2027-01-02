@@ -129,7 +129,7 @@ Beispiel:
   `node tools/check_motion.cjs` ausführen. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
 - Ausnahme auf ausdrücklichen Nutzerwunsch: Die Seiten Booster, Einladungs-Log,
-  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
+  Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung, Einstellungen, Bot-Design und Custom Bot (Server- und Admin-Dashboard) beachten reduzierte Systembewegung
   über `dashboard/lib/calm-motion.ts`.
 
 # Cloudy als Assistent
@@ -319,6 +319,16 @@ Beispiel:
 - Ob ein Schritt fertig ist, sagt das Modul. `guild_setup_progress` merkt sich nur Übersprungenes und den letzten Schritt.
 - In der Sprachauswahl gibt es nur den Cloudy mit den Flaggen, der fliegende bleibt so lange aus.
 - Nach Änderungen `bot/tests/test_guild_setup.py` und `CHECK_ONLY=setup node tools/check_user_dashboard.cjs` ausführen.
+
+# Einstellungen und Bot-Design
+
+- Auf Nutzerwunsch beide Seiten neu gebaut, der Stand davor ist Commit `b9c0c8f7`. Anleitung: `docs/funktionen/einstellungen.md`.
+- Register, Grenzen und Prüfungen nur in `bot/utils/guild_settings.py`. Eine Einstellung gehört nur dorthin, wenn der Bot sie auswertet.
+  Farbe, Kurzform und Fußzeile wirken zentral in `bot/utils/message_style.py`.
+- Schriften und Effekte nur über `bot/utils/name_style.py`. Es sind Discords eigene Namensstile, keine Unicode-Zeichen. Als übernommen gilt
+  nur, was Discord zurückmeldet. Frühere Unicode-Namen nie ungefragt ändern.
+- Beim ersten Besuch gibt es eine kurze Einrichtung, der Stand liegt je Server und Modul in `module_setup`. Eingerichtete Server sehen sie nie.
+- Nach Änderungen `bot/tests/test_guild_settings.py`, `bot/tests/test_name_style.py` und `CHECK_ONLY=bot-look node tools/check_user_dashboard.cjs` ausführen.
 
 # Keine Sprachrollen
 

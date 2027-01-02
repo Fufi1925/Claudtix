@@ -43,6 +43,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "settings-and-bot-design-rebuilt",
+    label: "Channel Log · Settings and bot design rebuilt",
+    summary: "Every setting now works, and the bot can wear Discord’s own fonts.",
+    guilds: [BOT_GUILD_ID], channelLog: true, date: "02.01.2027", accent: "#BDBDBD",
+    blocks: [
+      { type: "text", text: "# {{emoji:cloud}} Settings and bot design, rebuilt" },
+      { type: "text", text: "{{emoji:mono_bot_settings}} **Settings that do what they say**\nMessage colour, short messages, the moderation log, punishments after several warnings, the DJ role and the queue limit now really act in Discord. Slash commands follow the same rules as text commands. Switches without an effect are gone." },
+      { type: "text", text: "{{emoji:mono_message_edit}} **See it before you save it**\nThe settings page plays a short talk in Discord that follows every change. Each setting has its own way back to the default." },
+      { type: "text", text: "{{emoji:mono_role_check}} **Discord’s own fonts for your bot**\nTwelve fonts and seven effects, directly from Discord and only on your server. A style counts as applied once Discord confirms it. Names made of special characters stay until you choose a real font. Bot design needs server Premium and the server owner." },
+      { type: "text", text: "{{emoji:mono_yes}} **A short start**\nBoth pages begin with three optional steps. Servers that are already set up go straight to the overview. A connected AI can change both as well." },
+    ],
+  },
+  {
     id: "server-setup-rebuilt",
     label: "Channel Log · Server setup rebuilt",
     summary: "A new language question and a guided setup with six short steps.",

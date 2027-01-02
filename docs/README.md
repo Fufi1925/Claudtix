@@ -20,6 +20,7 @@ Hier findest du jede Anleitung zu CloudTIX. Such dir aus, was du vorhast.
 | [Beta Ticket-KI](funktionen/beta-ticket-ki.md) | Support-KI des offiziellen Support-Servers |
 | [Musik](funktionen/musik.md) | Player, Quellen, Zusatzbots |
 | [Premium](funktionen/premium.md) | Boosts, Serverplätze, Vorteile |
+| [Einstellungen & Bot-Design](funktionen/einstellungen.md) | Präfix, Regeln, Nachrichtenfarbe, Name und Schrift des Bots |
 | [Eigene Bots](funktionen/eigene-bots.md) | CloudTIX mit eigenem Namen und Bild |
 | [Backups & Vorlagen](funktionen/backups-vorlagen.md) | Sichern, auffüllen, exportieren |
 

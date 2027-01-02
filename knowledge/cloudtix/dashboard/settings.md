@@ -4,13 +4,214 @@
 
 ## Einstellungen: Beschriftungen im Dashboard
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Das Präfix muss 1–10 Zeichen lang sein.
-  - The prefix must be 1-10 characters.
-- Einstellungen gespeichert.
-  - Settings saved.
-- Embed-Farbe
-  - Embed colour
+- Einstellungen
+  - Settings
+- Wird geladen …
+  - Loading…
+- Gespeichert. Nur dein Stand in der Einrichtung ließ sich nicht merken.
+  - Saved. Only your place in the setup could not be stored.
+- Alle Einstellungen zurücksetzen?
+  - Reset all settings?
+- Zurücksetzen
+  - Reset
+- Drei kurze Fragen, dann weiß CloudTIX, wie es sich hier verhalten soll.
+  - Three short questions and CloudTIX knows how to behave here.
+- Alles steht auf Standard.
+  - Everything uses the defaults.
+- Das hat nicht geklappt. Deine Eingaben sind noch da.
+  - That did not work. Your input is still here.
+- Ich höre auf dieses Zeichen.
+  - I listen for this character.
+- Ich sage den Leuten, warum.
+  - I tell people why.
+- Gleich geschafft. Welche Farbe magst du?
+  - Almost done. Which colour do you like?
+- Hier fehlt mir etwas.
+  - I’m missing something here.
+- Gemerkt! Gilt ab sofort.
+  - Got it! It applies right away.
+- Da stimmt noch ein Wert nicht.
+  - One value is not right yet.
+- Nicht alles wirkt in Discord
+  - Not everything works in Discord
+- Erneut prüfen
+  - Check again
+- Der Bot wird gerade aktualisiert. Präfix, Löschen und Gründe wirken schon, alles Weitere nach dem Update.
+  - The bot is being updated. Prefix, deleting and reasons already work, everything else after the update.
+- Du siehst die Einstellungen, ändern kannst du sie nicht. Dafür brauchst du „Server verwalten“.
+  - You can see the settings but not change them. That takes the “Manage Server” permission.
+- Befehle
+  - Commands
+- Moderation
+- Nachrichten
+  - Messages
+- Vorschau wählen
+  - Choose a preview
+- Befehl
+  - Command
+- Strafe
+  - Punishment
+- Erweiterte Einstellungen
+  - Advanced settings
+- Befehle sperren, Verwarnungen und Musik
+  - Block commands, warnings and music
+- Verwarnungen
+  - Warnings
+- Musik
+  - Music
+- Alle Einstellungen zurücksetzen
+  - Reset all settings
+- Vorschau in Discord
+  - Preview in Discord
+- Ohne Kategorie
+  - No category
 - Präfix
   - Prefix
+- Auf Erwähnung antworten
+  - Reply to mentions
+- Befehle aufräumen
+  - Tidy up commands
+- Wartezeit vor dem Löschen
+  - Wait before deleting
+- Pause zwischen Befehlen
+  - Pause between commands
+- Ausgeschaltete Befehle
+  - Disabled commands
+- Betroffene informieren
+  - Inform the member
+- Grund verlangen
+  - Require a reason
+- Administratoren schützen
+  - Protect administrators
+- Moderationsprotokoll
+  - Moderation log
+- Grenze für Verwarnungen
+  - Warning limit
+- Folge
+  - Consequence
+- Dauer des Timeouts
+  - Timeout length
+- Farbe der Nachrichten
+  - Message colour
+- Kurze Nachrichten
+  - Short messages
+- „Angefragt von“ zeigen
+  - Show “Requested by”
+- Nur im selben Sprachkanal
+  - Same voice channel only
+- DJ-Rolle
+  - DJ role
+- Länge der Warteschlange
+  - Queue length
+- Wer CloudTIX erwähnt, erfährt das Präfix.
+  - Whoever mentions CloudTIX learns the prefix.
+- Die Nachricht mit dem Befehl verschwindet nach der Antwort.
+  - The message with the command disappears after the answer.
+- Sekunden. 0 löscht sofort. Gilt nur, wenn Befehle aufgeräumt werden.
+  - Seconds. 0 deletes at once. Only applies when commands are tidied up.
+- Sekunden je Mitglied, 0 schaltet sie aus. Wer Nachrichten verwalten darf, ist ausgenommen.
+  - Seconds per member, 0 turns it off. Members who can manage messages are exempt.
+- Niemand kann sie auf diesem Server verwenden. Eine Gruppe schließt ihre Unterbefehle ein.
+  - Nobody can use them on this server. A group includes its subcommands.
+- Bei Verwarnung, Timeout, Kick und Bann schickt CloudTIX eine Direktnachricht mit dem Grund.
+  - CloudTIX sends a direct message with the reason after a warning, timeout, kick or ban.
+- Ohne Grund führt CloudTIX ban, kick, mute und warn nicht aus.
+  - CloudTIX does not run ban, kick, mute or warn without a reason.
+- Nur der Inhaber kann Administratoren über CloudTIX bestrafen.
+  - Only the owner can punish administrators through CloudTIX.
+- Hier steht jede Strafe mit Grund und Moderator.
+  - Every punishment appears here with reason and moderator.
+- So viele aktive Verwarnungen lösen die Folge aus. 0 schaltet sie aus.
+  - This many active warnings trigger the consequence. 0 turns it off.
+- Was danach automatisch passiert.
+  - What happens automatically then.
+- Minuten, höchstens 28 Tage.
+  - Minutes, 28 days at most.
+- Für alle Nachrichten, die CloudTIX selbst gestaltet. Ohne Farbe gilt das CloudTIX-Grau.
+  - For all messages CloudTIX designs itself. Without a colour it is the CloudTIX grey.
+- Ohne kleine Bilder und ohne Fußzeile.
+  - Without small pictures and without a footer.
+- Kurze Nachrichten haben keine Fußzeile.
+  - Short messages have no footer.
+- Unter der Antwort steht, wer den Befehl benutzt hat.
+  - The answer says who used the command.
+- Sonst steuert jeder die Musik, egal wo er ist.
+  - Otherwise anyone controls the music from anywhere.
+- Nur diese Rolle steuert die Musik. Ohne Auswahl darf es jeder.
+  - Only this role controls the music. Without a choice everyone may.
+- Höchstens so viele Titel. 0 verwendet die Grenze von CloudTIX.
+  - This many tracks at most. 0 uses the limit of CloudTIX.
+- Befehl eingeben
+  - Type a command
+- Befehl hinzufügen
+  - Add command
+- Kein Protokoll
+  - No log
+- Alle dürfen steuern
+  - Everyone may control
+- Nichts
+  - Nothing
+- Vom Server entfernen
+  - Kick
+- Bannen
+  - Ban
+- Auf Standard
+  - Use the default
+- Werbung
+  - advertising
+- CloudTIX
+- Lena wurde gebannt
+  - Lena was banned
+- Lena bekommt eine Direktnachricht mit dem Grund.
+  - Lena receives a direct message with the reason.
+- Der Vorgang steht im Protokollkanal.
+  - The action is in the log channel.
+- CloudTIX: Administratoren sind auf diesem Server geschützt.
+  - CloudTIX: Administrators are protected on this server.
+- Lena
+- Mein Präfix hier ist
+  - My prefix here is
+- Über diesen Server
+  - About this server
+- 128 Mitglieder, 24 davon online
+  - 128 members, 24 of them online
+- Wie ruft ihr CloudTIX?
+  - How do you call CloudTIX?
+- Der Standard passt, wenn kein anderer Bot dasselbe Zeichen verwendet.
+  - The default is fine unless another bot uses the same character.
+- Was soll bei Strafen gelten?
+  - What applies to punishments?
+- Das hilft deinem Team, fair und nachvollziehbar zu handeln.
+  - This helps your team to act fairly and traceably.
+- Wie sollen Nachrichten aussehen?
+  - What should messages look like?
+- Rechts siehst du jede Änderung sofort.
+  - The preview shows every change at once.
+- Wird gespeichert …
+  - Saving…
+- Fertig
+  - Finish
+- Weiter
+  - Continue
+- Zurück
+  - Back
+- Standard behalten
+  - Keep the defaults
+- Deutsch
+  - English
+- Welche Sprache spricht dein Server?
+  - Which language does your server speak?
+- So spricht CloudTIX auf deinem Server.
+  - How CloudTIX speaks on your server.
+- Sprache
+  - Language
+- Gespeichert
+  - Saved
+- Später
+  - Later
+- Deutsch ist eingestellt.
+  - English is set.

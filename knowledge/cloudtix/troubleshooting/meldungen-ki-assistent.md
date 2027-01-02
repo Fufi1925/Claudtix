@@ -41,6 +41,16 @@
 - Englisch: Your role is too low
 - Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
 
+## Meldung: Administrators are protected on this server
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: KI-Assistent
+- Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
+- Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
+- Englisch: Administrators are protected on this server.
+- Weg: Dashboard → Server auswählen → Support & Team → Mehr → KI-Assistent
+
 ## Meldung: Already connected
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.

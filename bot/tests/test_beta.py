@@ -344,8 +344,8 @@ def main():
         pruefe(f"api.ts kennt {name.rstrip(':')}", name in api_ts)
 
     assert_contracts(
-        [('dashboard/components/dashboard/design-panel.tsx',
-          ('data.deviates.abweichung', 'useDashboardConfirmation()', '!await ask({', 'api.designReset(guildId)'),
+        [('dashboard/components/dashboard/design/design-workspace.tsx',
+          ('!data.own.size', 'useDashboardConfirmation()', '!await confirm({', 'api.designReset(guildId)'),
           ('localizedConfirm(', 'window.confirm('))]
     )
 

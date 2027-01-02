@@ -1,115 +1,145 @@
 import type { CSSProperties } from "react";
+import type { Copy } from "@/lib/community-events";
 
-export type NameStyle = {
-  font: "standard" | "bold" | "serif" | "monospace" | "script";
-  effect: "solid" | "glow" | "gradient" | "neon" | "toon" | "pop";
-  color: string | null;
-  preview_font: PreviewFont;
-  secondary_color: string;
+/** Discord's own display name styles. Keys and numbers belong to bot/utils/name_style.py. */
+export type NameStyle = Readonly<{ font: string; effect: string; colors: readonly string[] }>;
+export type SyncState = "ok" | "differs" | "unknown";
+export type DesignField = "nickname" | "name_style" | "avatar" | "banner" | "bio";
+export const DESIGN_STEPS = ["name", "images", "bio"] as const;
+export type DesignStep = (typeof DESIGN_STEPS)[number];
+
+type FontFace = Readonly<{ family: string; weight: number; /** The preview uses a similar font, Discord shows the original. */ similar?: true }>;
+/** Real files of Discord's fonts where their licence allows it, see public/fonts/design. */
+const FACES: Readonly<Record<string, FontFace>> = {
+  ggsans: { family: "var(--font-inter), system-ui, sans-serif", weight: 600, similar: true },
+  tempo: { family: '"CloudTIX Tempo", serif', weight: 600 },
+  sakura: { family: '"CloudTIX Sakura", cursive', weight: 400 },
+  jellybean: { family: '"CloudTIX Jellybean", cursive', weight: 400 },
+  modern: { family: '"CloudTIX Modern", sans-serif', weight: 600 },
+  medieval: { family: '"CloudTIX Medieval", serif', weight: 600, similar: true },
+  "8bit": { family: '"CloudTIX 8Bit", monospace', weight: 600 },
+  vampyre: { family: '"CloudTIX Vampyre", serif', weight: 700 },
+  monkeybars: { family: '"CloudTIX Monkey Bars", cursive', weight: 600 },
+  mainframe: { family: '"CloudTIX Mainframe", sans-serif', weight: 700 },
+  headbang: { family: '"CloudTIX Headbang", serif', weight: 400 },
+  journal: { family: '"CloudTIX Journal", cursive', weight: 700 },
 };
-export type PreviewFont = "standard" | "bangers" | "biorhyme" | "cherrybombone" | "chicle" | "museomoderno" | "pixelifysans" | "zillaslab" | "unbounded";
-export const DESIGN_FONTS: { value: PreviewFont; label: string; family: string; weight: number }[] = [
-  { value: "standard", label: "Standard", family: "var(--font-inter), sans-serif", weight: 650 },
-  { value: "bangers", label: "Bangers", family: "CloudTIX Bangers, cursive", weight: 400 },
-  { value: "biorhyme", label: "BioRhyme", family: "CloudTIX BioRhyme, serif", weight: 700 },
-  { value: "cherrybombone", label: "Cherry Bomb", family: "CloudTIX Cherry Bomb, cursive", weight: 400 },
-  { value: "chicle", label: "Chicle", family: "CloudTIX Chicle, cursive", weight: 400 },
-  { value: "museomoderno", label: "Museo Moderno", family: "CloudTIX Museo Moderno, sans-serif", weight: 600 },
-  { value: "pixelifysans", label: "Pixelify Sans", family: "CloudTIX Pixelify Sans, monospace", weight: 600 },
-  { value: "zillaslab", label: "Zilla Slab", family: "CloudTIX Zilla Slab, serif", weight: 400 },
-  { value: "unbounded", label: "Unbounded", family: "CloudTIX Unbounded, sans-serif", weight: 800 },
-];
-export const DEFAULT_NAME_STYLE: NameStyle = {
-  font: "standard",
-  effect: "solid",
-  color: null,
-  preview_font: "standard",
-  secondary_color: "#FFFFFF",
-};
-/** Old saved profiles gain the new preview fields without becoming dirty. */
-export function normalizeNameStyle(style?: Partial<NameStyle> | null): NameStyle {
+export const fontFace = (key: string): FontFace => FACES[key] ?? FACES.ggsans;
+
+/** Five calm starting colours, so an effect with several never starts empty. */
+const PALETTE = ["#62A8FF", "#F07CC0", "#F5C84B", "#3FD29A", "#A78BFA"] as const;
+
+export type DesignData = Readonly<{
+  guildId: string; guildName: string; premium: boolean; mayEdit: boolean;
+  nickname: string; bio: string;
+  logoId: string | null; logos: ReadonlyArray<Readonly<{ id: string; name: string; url: string }>>;
+  /** Null while the bot runs a version without Discord's own styles. */
+  styles: Readonly<{
+    value: NameStyle | null; suggested: NameStyle | null;
+    fonts: ReadonlyArray<Readonly<{ key: string; name: string; available: boolean }>>;
+    effects: ReadonlyArray<Readonly<{ key: string; name: string; colors: number; available: boolean }>>;
+  }> | null;
+  unicodeName: boolean; nicknameProblem: string | null;
+  sync: Readonly<Partial<Record<DesignField, SyncState>>>; checkedAt: number | null;
+  setup: Readonly<{ step: DesignStep | null; done: boolean; configured: boolean }> | null;
+  limits: Readonly<{ nickname: number; bio: number; imageBytes: number }>;
+  live: Readonly<{ name: string; nickname: string | null; avatar: string | null; guildAvatar: string | null; globalAvatar: string | null; banner: string | null }>;
+  /** Fields that differ from the bot's normal look. */
+  own: ReadonlySet<DesignField>;
+}>;
+
+const text = (value: unknown): string => typeof value === "string" ? value : "";
+const maybe = (value: unknown): string | null => text(value) || null;
+const list = (value: unknown): any[] => Array.isArray(value) ? value : [];
+
+export function readNameStyle(raw: any): NameStyle | null {
+  return raw && typeof raw.font === "string" && typeof raw.effect === "string" && Array.isArray(raw.colors)
+    ? { font: raw.font, effect: raw.effect, colors: raw.colors.filter((color: unknown): color is string => /^#[0-9a-f]{6}$/i.test(text(color))) } : null;
+}
+
+export function readDesign(raw: any): DesignData {
+  const current = raw?.current ?? {}, styles = raw?.name_style, setup = raw?.setup;
+  const own = new Set<DesignField>();
+  if (current.nickname) own.add("nickname");
+  if (current.guild_avatar) own.add("avatar");
+  if (current.banner) own.add("banner");
+  if (raw?.bio) own.add("bio");
+  if (styles?.value) own.add("name_style");
   return {
-    font: style?.font || DEFAULT_NAME_STYLE.font,
-    effect: style?.effect || DEFAULT_NAME_STYLE.effect,
-    color: style?.color ?? DEFAULT_NAME_STYLE.color,
-    preview_font: DESIGN_FONTS.some(font => font.value === style?.preview_font) ? style!.preview_font! : "standard",
-    secondary_color: /^#[0-9a-f]{6}$/i.test(style?.secondary_color || "") ? style!.secondary_color! : "#FFFFFF",
+    guildId: text(raw?.guild_id), guildName: text(raw?.guild_name), premium: raw?.premium === true, mayEdit: raw?.may_edit === true,
+    nickname: text(raw?.editable_nickname ?? current.nickname), bio: text(raw?.bio),
+    logoId: maybe(raw?.logo_id), logos: list(raw?.logos),
+    styles: styles ? { value: readNameStyle(styles.value), suggested: readNameStyle(styles.suggested), fonts: list(styles.fonts), effects: list(styles.effects) } : null,
+    unicodeName: raw?.unicode_name === true, nicknameProblem: raw?.permissions?.ok === false ? text(raw.permissions.detail) : null,
+    sync: raw?.sync?.fields ?? {}, checkedAt: typeof raw?.sync?.checked_at === "number" ? raw.sync.checked_at : null,
+    setup: setup ? { step: DESIGN_STEPS.includes(setup.step) ? setup.step : null, done: setup.done === true, configured: setup.configured === true } : null,
+    limits: { nickname: raw?.limits?.nickname ?? 32, bio: raw?.limits?.bio ?? 190, imageBytes: raw?.limits?.image_bytes ?? 8 * 1024 * 1024 },
+    live: { name: text(current.name) || "CloudTIX", nickname: maybe(current.nickname), avatar: maybe(current.avatar), guildAvatar: maybe(current.guild_avatar), globalAvatar: maybe(current.global_avatar), banner: maybe(current.banner) },
+    own,
   };
 }
-export type DesignLogo = {
-  id: string;
-  name: string;
-  url: string;
-  category: string;
-};
-export type GuildDesign = {
-  guild_id: string;
-  premium: boolean;
-  may_edit: boolean;
-  guild_name: string;
-  editable_nickname: string;
-  bio: string;
-  logo_id: string | null;
-  logos: DesignLogo[];
-  display_name_style: NameStyle;
-  permissions: { ok: boolean; detail: string };
-  deviates: { abweichung: boolean };
-  limits: {
-    nickname: number;
-    bio: number;
-    image_bytes: number;
-    types: string[];
-  };
-  current: {
-    name: string;
-    nickname: string | null;
-    avatar: string | null;
-    guild_avatar: string | null;
-    global_avatar: string | null;
-    banner: string | null;
-  };
-};
-export function renderProfileName(value: string, font: NameStyle["font"]) {
-  if (font === "standard") return value;
-  const offsets = {
-    bold: [0x1d5d4, 0x1d5ee, 0x1d7ec],
-    serif: [0x1d400, 0x1d41a, 0x1d7ce],
-    monospace: [0x1d670, 0x1d68a, 0x1d7f6],
-    script: [0x1d4d0, 0x1d4ea, null],
-  }[font];
-  return Array.from(value, (letter) => {
-    const code = letter.codePointAt(0)!;
-    if (code >= 65 && code <= 90)
-      return String.fromCodePoint(offsets[0]! + code - 65);
-    if (code >= 97 && code <= 122)
-      return String.fromCodePoint(offsets[1]! + code - 97);
-    if (offsets[2] !== null && code >= 48 && code <= 57)
-      return String.fromCodePoint(offsets[2]! + code - 48);
-    return letter;
-  }).join("");
+
+/** The guided start appears once per server and never where something is set up already. */
+export const needsSetup = (setup: { step: unknown; done: boolean; configured: boolean } | null): boolean =>
+  Boolean(setup && !setup.done && (setup.step !== null || !setup.configured));
+
+/** Undefined means untouched, null means "the bot's normal picture". */
+export type ImageDraft = string | null | undefined;
+export type DesignDraft = Readonly<{ nickname?: string; bio?: string; style?: NameStyle | null; avatar?: ImageDraft; banner?: ImageDraft; /** A picture of the CloudTIX collection. */ logo?: string }>;
+
+const same = (a: NameStyle | null, b: NameStyle | null) => JSON.stringify(a) === JSON.stringify(b);
+/** Keeps only what really differs from the saved design. */
+export function editDesign(draft: DesignDraft, saved: DesignData, patch: DesignDraft): DesignDraft {
+  const next: Record<string, unknown> = { ...draft, ...patch };
+  // A picture is either uploaded or taken from the collection.
+  if ("logo" in patch && patch.logo !== undefined) delete next.avatar;
+  if ("avatar" in patch && patch.avatar !== undefined) delete next.logo;
+  if (next.nickname === saved.nickname) delete next.nickname;
+  if (next.bio === saved.bio) delete next.bio;
+  if ("style" in next && same(next.style as NameStyle | null, saved.styles?.value ?? null)) delete next.style;
+  if (next.logo === saved.logoId) delete next.logo;
+  if (next.avatar === null && !saved.live.guildAvatar) delete next.avatar;
+  if (next.banner === null && !saved.live.banner) delete next.banner;
+  for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+  return next as DesignDraft;
 }
-export function namePreviewStyle(style: NameStyle): CSSProperties {
-  const color =
-    style.color && /^#[0-9a-f]{6}$/i.test(style.color)
-      ? style.color
-      : "#F2F2F2";
-  const font = DESIGN_FONTS.find(font => font.value === style.preview_font) || DESIGN_FONTS[0];
-  const typography: CSSProperties = { fontFamily: font.family, fontWeight: font.weight };
-  if (style.effect === "gradient")
-    return {
-      ...typography,
-      backgroundImage: `linear-gradient(110deg, ${color}, ${/^#[0-9a-f]{6}$/i.test(style.secondary_color) ? style.secondary_color : "#FFFFFF"})`,
-      backgroundClip: "text",
-      WebkitBackgroundClip: "text",
-      color: "transparent",
-    };
-  const effects: Record<NameStyle["effect"], CSSProperties> = {
-    solid: {},
-    gradient: {},
-    glow: { textShadow: `0 0 8px ${color}88, 0 0 20px ${color}55` },
-    neon: { color: "#FFFFFF", WebkitTextStroke: `1px ${color}`, textShadow: `0 0 3px ${color}, 0 0 9px ${color}, 0 0 24px ${color}AA` },
-    toon: { WebkitTextStroke: "1px #090909", textShadow: `2px 2px 0 #090909, -1px -1px 0 #090909, 3px 3px 0 ${color}77` },
-    pop: { textShadow: `1px 1px 0 #090909, 2px 2px 0 ${color}99, 3px 3px 0 ${color}77, 4px 4px 0 #090909` },
+
+/** Changes font, effect or colours and keeps the rest valid. */
+export function restyle(style: NameStyle | null, patch: Partial<NameStyle>, effects: ReadonlyArray<{ key: string; colors: number }>): NameStyle | null {
+  const next = { font: "ggsans", effect: "solid", colors: [] as readonly string[], ...style, ...patch };
+  const needed = effects.find((effect) => effect.key === next.effect)?.colors ?? 1;
+  const colors = Array.from({ length: needed }, (_, index) => next.colors[index] ?? (needed === 1 ? "#FFFFFF" : PALETTE[index % PALETTE.length]));
+  // White gg sans without an effect is exactly how Discord shows every name.
+  return next.font === "ggsans" && next.effect === "solid" && colors[0].toUpperCase() === "#FFFFFF" ? null : { font: next.font, effect: next.effect, colors };
+}
+
+const shade = (hex: string, amount: number) => `color-mix(in srgb, ${hex} ${100 - Math.abs(amount)}%, ${amount > 0 ? "#fff" : "#000"})`;
+/** CSS close to what the Discord app draws. Only the preview uses it. */
+export function namePreview(style: NameStyle | null): { style: CSSProperties; effect: string } {
+  const face = fontFace(style?.font ?? "ggsans");
+  const base: CSSProperties = { fontFamily: face.family, fontWeight: face.weight };
+  if (!style) return { style: { ...base, color: "#F2F3F5" }, effect: "none" };
+  const colors = style.colors.length ? style.colors : ["#FFFFFF"], first = colors[0];
+  const clip = (image: string): CSSProperties => ({ ...base, backgroundImage: image, backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent" });
+  const drawn: Record<string, CSSProperties> = {
+    solid: { ...base, color: first },
+    gradient: clip(`linear-gradient(90deg, ${colors.join(", ")})`),
+    neon: { ...base, color: "#fff", textShadow: `0 0 2px ${first}, 0 0 7px ${first}, 0 0 16px ${first}` },
+    toon: { ...clip(`linear-gradient(180deg, ${shade(first, 45)} 15%, ${first} 60%, ${shade(first, -25)})`), filter: "drop-shadow(0 1px 0 #0009) drop-shadow(1px 0 0 #0009) drop-shadow(-1px 0 0 #0009)" },
+    pop: { ...base, color: "#fff", textShadow: `1px 1px 0 ${first}, 2px 2px 0 ${first}` },
+    gummy: clip(`linear-gradient(180deg, ${shade(first, 60)} 20%, ${first} 52%, ${shade(first, -18)} 56%, ${shade(first, 20)})`),
+    prism: { ...clip(`linear-gradient(90deg, ${[...colors, colors[0]].join(", ")})`), backgroundSize: "200% 100%" },
   };
-  return { ...typography, color, textShadow: "none", ...effects[style.effect] };
+  return { style: drawn[style.effect] ?? drawn.solid, effect: style.effect };
+}
+
+export const count = (value: string) => Array.from(value).length;
+export const limit = (value: string, most: number) => Array.from(value).slice(0, most).join("");
+
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
+export function imageProblem(file: { type: string; size: number }, most: number, t: Copy): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) return t("Bitte wähle PNG, JPEG, GIF oder WebP.", "Choose PNG, JPEG, GIF or WebP.");
+  if (!file.size) return t("Diese Datei ist leer.", "This file is empty.");
+  return file.size > most ? t(`Das Bild darf höchstens ${Math.floor(most / 1048576)} MB groß sein.`, `The picture may be up to ${Math.floor(most / 1048576)} MB.`) : null;
 }

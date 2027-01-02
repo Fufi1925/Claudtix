@@ -127,8 +127,10 @@ async def add_warning(guild_id: int, data: dict, bot: "universitybot" = Depends(
         moderator = guild.get_member(int(actor)) if actor.isdigit() else None
         await run_on_bot_loop(notify(bot, member, guild, "warn", reason=reason,
                                      moderator=moderator or "Dashboard moderation", count=neuer_stand))
+    from cogs.events.guild_settings_enforcement import escalate
+    followup = await run_on_bot_loop(escalate(bot, guild, member, neuer_stand))
 
-    return {"status": "success", "user_id": user_id, "count": neuer_stand}
+    return {"status": "success", "user_id": user_id, "count": neuer_stand, "followup": followup}
 
 
 @router.delete("/{guild_id}/warnings/{entry_id}", summary="Remove a single warning")

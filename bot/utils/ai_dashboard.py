@@ -1,7 +1,7 @@
 """Guild-scoped MCP settings. Only named handlers can run, never an arbitrary URL."""
 import time
 from fastapi import HTTPException
-from utils import ai_autorole, ai_honeypot, ai_reactionroles, ai_server_stats, ai_social, ai_vanity, guild_modules, guild_settings, feature_audit, ticket_settings
+from utils import ai_autorole, ai_behaviour, ai_design, ai_honeypot, ai_reactionroles, ai_server_stats, ai_social, ai_vanity, guild_modules, feature_audit, ticket_settings
 
 
 def booleans(keys):
@@ -68,11 +68,12 @@ FIELDS = {
     "autorole":ai_autorole.FIELDS,
     "reactionroles":ai_reactionroles.FIELDS,
     "server-stats":ai_server_stats.FIELDS,
-    "behaviour": {s.key: {"bool":"bool", "choice":list(s.choices), "number":[s.minimum, s.maximum or 2147483647],
-                          "text":1000}[s.kind] for s in guild_settings.SETTINGS if s.key not in ("dj_role","mod_log_channel")},
+    "behaviour":ai_behaviour.FIELDS,
+    "design":ai_design.FIELDS,
 }
 # These modules bring their own words, checks and snapshots.
-ADAPTERS = {"vanityroles": ai_vanity, "notify": ai_social, "autorole": ai_autorole, "reactionroles": ai_reactionroles}
+ADAPTERS = {"vanityroles": ai_vanity, "notify": ai_social, "autorole": ai_autorole, "reactionroles": ai_reactionroles,
+            "behaviour": ai_behaviour, "design": ai_design}
 ACTIONS = {"reset": "honeypot", "send_panel": "tickets", "create_panel": "tickets", "send_rules": "counting"}
 
 
@@ -206,7 +207,7 @@ def catalog():
     from api.routes.dashboard_ai import CONNECT_MODULES
     return {"fields":FIELDS, "giveaways":{"actions":GIVEAWAY_ACTIONS,"duration":"minutes","id":"message ID string","request_id":"stable create key"}, "extra_actions":{**ACTIONS,"send_panel":["tickets","verification","honeypot"]},"ticket_settings":ticket_settings.DEFAULTS,"ticket_categories":{"item":TICKET_CATEGORY_FIELDS,
             "note":"One panel holds up to 25 ticket types. Add types to an existing panel instead of creating a panel per topic. Send categories alone as a list of patches. null in settings restores the default or inherits"},
-            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":ai_server_stats.HELP,"honeypot":ai_honeypot.HELP,"vanityroles":ai_vanity.HELP,"notify":ai_social.HELP,"autorole":ai_autorole.HELP,"reactionroles":ai_reactionroles.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
+            "layout":LAYOUT_HELP,"event_messages":{**CARD_HELP,"placeholders":event_tokens()},"server_stats":ai_server_stats.HELP,"honeypot":ai_honeypot.HELP,"vanityroles":ai_vanity.HELP,"notify":ai_social.HELP,"autorole":ai_autorole.HELP,"reactionroles":ai_reactionroles.HELP,"behaviour":ai_behaviour.HELP,"design":ai_design.HELP,"publish_to":"Optional channel name or ID for send_panel or send_rules", "switches":sorted(CONNECT_MODULES)}
 
 
 def check(condition, message, status=400):
@@ -232,6 +233,10 @@ def validate(module, changes):
             valid = ai_social.valid(spec,v)
         elif spec in ai_autorole.SPECS:
             valid = ai_autorole.valid(spec,v)
+        elif spec in ai_behaviour.SPECS:
+            valid = ai_behaviour.valid(spec,v)
+        elif spec in ai_design.SPECS:
+            valid = ai_design.valid(spec,v)
         elif spec in ai_reactionroles.SPECS:
             valid = ai_reactionroles.valid(spec,v)
         elif spec == "https_audio_or_null":
@@ -495,13 +500,12 @@ async def snapshot(module, guild, member, bot):
         return {k:info[k] for k in ("language","prefix","language_set","progress")}
     if module=="honeypot":
         return await ai_honeypot.snapshot(guild,member)
-    if module in ("vanityroles","autorole","reactionroles"):
+    if module in ("vanityroles","autorole","reactionroles","behaviour"):
         return await ADAPTERS[module].snapshot(bot,guild)
     if module=="notify":
         return await ai_social.snapshot(bot,guild,member)
-    if module=="behaviour":
-        values = await guild_settings.load(gid,force=True)
-        return {k:values.get(k) for k in FIELDS[module]}
+    if module=="design":
+        return await ai_design.snapshot(bot,guild,member)
     if module=="tickets":
         data = await tickets.get_panels(gid,str(member.id))
         panels = []
@@ -636,7 +640,7 @@ async def prepare(bot, device, args, *, execute_giveaway=False):
     if module=="honeypot":
         op["confirmed"] = op["changes"].pop("confirm_active_channel",False)
         check(op["changes"],"Check fields against catalog")
-    if module in ("vanityroles","autorole"):
+    if module in ("vanityroles","autorole","behaviour","design"):
         words = ADAPTERS[module]
         op["changes"] = {k:words.resolve(guild,member,FIELDS[module][k],v) if FIELDS[module][k] in words.SPECS else v for k,v in changes.items()}
     if module=="reactionroles" and "panels" in changes:
@@ -878,8 +882,6 @@ async def apply(bot, device, op):
         if "message" in data and data.get("leave_type",cfg["leave_type"])=="embed":
             patch["leave_embed_data"] = dict(cfg["leave_embed_data"] or {},description=data["message"])
         await guilds.patch_greet_extras(gid,patch,actor)
-    elif module=="behaviour":
-        await guilds.patch_guild_behaviour(gid,dict(data,actor=actor))
     else:
         if "channel_id" in data:
             channel_for(guild,member,data["channel_id"],module=="music")

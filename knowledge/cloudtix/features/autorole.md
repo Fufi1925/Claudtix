@@ -103,5 +103,16 @@ Neue Mitglieder und neue Bots bekommen ihre Rollen von selbst.
 
 ### Felder
 
-- `bots`: vorhandene Rollen
-- `humans`: vorhandene Rollen
+- `bots`: eigener Aufbau, im Dashboard bearbeiten
+- `bots_enabled`: Schalter an oder aus
+- `delay`: Zahl von 0 bis 86400
+- `enabled`: Schalter an oder aus
+- `exempt_members`: eigener Aufbau, im Dashboard bearbeiten
+- `humans`: eigener Aufbau, im Dashboard bearbeiten
+- `humans_enabled`: Schalter an oder aus
+- `log_channel`: eigener Aufbau, im Dashboard bearbeiten
+- `log_failed`: Schalter an oder aus
+- `log_given`: Schalter an oder aus
+- `min_account_days`: Zahl von 0 bis 365
+- `retry`: Schalter an oder aus
+- `wait_for_rules`: Schalter an oder aus

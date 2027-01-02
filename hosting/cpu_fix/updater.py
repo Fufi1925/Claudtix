@@ -397,6 +397,17 @@ CPU_FILES.update([
 # Server-Statistiken neu: gemeinsame Regeln und KI-Anbindung.
 CPU_FILES.update(['bot/utils/ai_server_stats.py', 'bot/utils/server_stats_service.py'])
 
+# Einstellungen und Bot-Design neu: jede Einstellung wirkt, Namensstile von Discord, KI-Anbindung.
+CPU_FILES.update([
+    'bot/api/routes/moderation.py',
+    'bot/cogs/events/feature_enforcement.py',
+    'bot/utils/ai_behaviour.py',
+    'bot/utils/ai_design.py',
+    'bot/utils/guild_design.py',
+    'bot/utils/guild_settings.py',
+    'bot/utils/name_style.py',
+])
+
 # Auto-Rollen und Reaktions-Rollen neu, Rollenmenues zusammengefuehrt.
 CPU_FILES.update([
     'bot/api/routes/memberperks.py',

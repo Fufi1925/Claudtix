@@ -109,3 +109,13 @@ Reaktionen gehen auch auf einer Nachricht, die es schon gibt: **Vorhandene Nachr
 
 > [!IMPORTANT]
 > Für beide Module braucht der Bot **Rollen verwalten**, und seine Rolle muss über den vergebenen Rollen stehen. Damit eine Einzelauswahl auch die alte Reaktion entfernt, braucht er **Nachrichten verwalten**.
+
+## Reaktions-Rollen: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+### Felder
+
+- `dm_enabled`: Schalter an oder aus
+- `enabled`: Schalter an oder aus
+- `panels`: eigener Aufbau, im Dashboard bearbeiten

@@ -88,8 +88,6 @@ CASES = [
     # logging_channel -- the old name was never read by anything.
     ("automod", "/api/v1/automod/{guild}",
      ("enabled", True), ("log_channel", None)),
-    ("extra-settings", "/extra-settings",
-     ("delete_command_messages", True), ("same_voice_only", False)),
     # Verification moved to its own router (/verify/{guild_id}); a full
     # path here overrides the /guilds base.
     ("verification", "/api/v1/verify/{guild}",
@@ -98,7 +96,6 @@ CASES = [
      ("welcome_message", "hello"), ("auto_delete_duration", 30)),
     # Anti-nuke moved to its own router (/antinuke/{guild_id}).
     ("antinuke", "/api/v1/antinuke/{guild}", ("status", True), ("status", True)),
-    ("settings-features", "/settings-features", None, None),
     ("admin-dashboard", "/admin-dashboard", None, None),
 ]
 

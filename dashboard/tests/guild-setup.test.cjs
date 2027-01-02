@@ -66,5 +66,5 @@ test("steps match the bot and only managers may write", () => {
   const python = fs.readFileSync(path.join(root, "../bot/utils/guild_locale.py"), "utf8").match(/SETUP_STEPS = \(([^)]*)\)/)[1].match(/\w+/g);
   assert.deepEqual([...s.SETUP_STEPS], python);
   const route = fs.readFileSync(path.join(root, "app/api/bot/[...path]/route.ts"), "utf8");
-  assert.match(route, /rest\[1\] === "setup" && rest\[2\] !== "seen" && request\.method !== "GET" && !await mayChangeGuildSetup/);
+  assert.match(route, /rest\[1\] === "setup" && rest\[2\] !== "seen" .*&& request\.method !== "GET" && !await mayChangeGuildSetup/);
 });

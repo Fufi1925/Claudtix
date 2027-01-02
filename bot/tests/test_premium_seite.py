@@ -72,7 +72,7 @@ def entkette(src: str) -> str:
 
 
 SEITE = os.path.join(DASH, "app", "premium", "page.tsx")
-PANEL = os.path.join(DASH, "components", "dashboard", "design-panel.tsx")
+PANEL = os.path.join(DASH, "components", "dashboard", "design", "design-workspace.tsx")
 
 
 def test_seite_existiert():
@@ -128,12 +128,12 @@ def test_keine_falschen_versprechen():
 def test_standard_knopf():
     from dashboard_contracts import assert_contracts
     assert_contracts(
-        [('dashboard/components/dashboard/design-panel.tsx',
-          ('data.deviates.abweichung',
+        [('dashboard/components/dashboard/design/design-workspace.tsx',
+          ('!data.own.size',
            'useDashboardConfirmation()',
-           '!await ask({',
+           '!await confirm({',
            'api.designReset(guildId)',
-           'if (locked || action.current) return;'),
+           'if (acting.current) return false;'),
           ('localizedConfirm(', 'window.confirm('))]
     )
 

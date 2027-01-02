@@ -129,7 +129,7 @@ test('generated messages retain reordered parameters and custom text', () => {
 
 test('setup writes require server permissions and use the authenticated actor', () => {
   const bff = fs.readFileSync(path.join(__dirname, '..', 'app/api/bot/[...path]/route.ts'), 'utf8');
-  const block = bff.slice(bff.indexOf('if (rest[1] === "setup"'), bff.indexOf('if (scope === "leveling"'));
+  const block = bff.slice(bff.indexOf('if ((rest[1] === "setup"'), bff.indexOf('if (scope === "leveling"'));
   assert.match(block, /rest\[2\] !== "seen"/);
   assert.match(block, /request\.method !== "GET"/);
   assert.match(block, /settings\.edit/);

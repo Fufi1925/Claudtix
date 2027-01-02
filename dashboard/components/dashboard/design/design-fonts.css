@@ -1,0 +1,15 @@
+/* Die Schriften der Discord-App für die Vorschau im Bot-Design. Dateien und SIL-Lizenzen liegen in public/fonts/design.
+ * Nur „Medieval“ ist eine ähnliche freie Schrift (Grenze Gotisch), das Original Néo-Castel hat keine offene Lizenz.
+ * Der Browser lädt jede Datei erst, wenn sie auf der Seite vorkommt.
+ */
+@font-face { font-family:"CloudTIX Tempo"; src:url("/fonts/design/tempo.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Sakura"; src:url("/fonts/design/sakura.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Jellybean"; src:url("/fonts/design/jellybean.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Modern"; src:url("/fonts/design/modern.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Medieval"; src:url("/fonts/design/medieval.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX 8Bit"; src:url("/fonts/design/8bit.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Vampyre"; src:url("/fonts/design/vampyre.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Monkey Bars"; src:url("/fonts/design/monkeybars.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Mainframe"; src:url("/fonts/design/mainframe.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Headbang"; src:url("/fonts/design/headbang.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"CloudTIX Journal"; src:url("/fonts/design/journal.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap; }

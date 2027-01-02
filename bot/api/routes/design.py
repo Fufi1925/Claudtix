@@ -4,8 +4,8 @@
 
 """
 Der Design-Reiter: Nickname, Server-Avatar, Server-Banner und Guild-Bio.
-Sammlungslogos verwenden eigene lokale Dateien. Schriftarten werden als
-Unicode-Nickname umgesetzt; Farbe und Effekt sind gespeicherte Vorschauwerte.
+Sammlungslogos verwenden eigene lokale Dateien. Schrift, Effekt und Farben sind
+Discords eigene Namensstile, siehe utils/name_style.py.
 
 Nur das Server-Profil
 ---------------------
@@ -41,7 +41,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot
-from utils import feature_audit
+from utils import feature_audit, guild_locale, guild_settings, name_style
 from utils import guild_design as store
 from utils import feature_gates
 
@@ -222,7 +222,36 @@ def _editable_name(current: dict, record: dict) -> str:
     return base if (current.get("nickname") or "") == expected else current.get("nickname") or ""
 
 
-async def _antwort(db, guild, record: dict, user_id: str, current: dict | None = None) -> dict:
+def _unicode_name(current: dict, record: dict) -> bool:
+    """Der Name steht noch in Unicode-Zeichen der früheren Schriftarten in Discord."""
+    font = record.get("display_name_style", store.DEFAULT_STYLE)["font"]
+    return font != "standard" and bool(current.get("nickname")) and _editable_name(current, record) != current.get("nickname")
+
+
+async def _stil(bot, guild, record: dict) -> dict:
+    """Gespeicherter Schriftstil und ob Discord ihn gerade wirklich zeigt."""
+    chosen = record.get("name_style")
+    try:
+        live = await name_style.live(bot, guild.id)
+        state = "ok" if name_style.matches(chosen, live) else "differs"
+    except Exception:  # noqa: BLE001 - die Seite bleibt auch ohne diese Auskunft nutzbar
+        state = "unknown"
+    return {"value": chosen, "state": state, "suggested": None if chosen else name_style.suggestion(record.get("display_name_style") or {}),
+            **name_style.options()}
+
+
+def _abgleich(record: dict, current: dict, stil: dict) -> dict:
+    """Je Bereich: stimmt Discord mit dem gespeicherten Design überein?"""
+    felder = {
+        "nickname": "ok" if (_editable_name(current, record) or "") == (record.get("nickname") or "") else "differs",
+        "avatar": "ok" if (current.get("guild_avatar") or None) == (record.get("avatar_url") or None) else "differs",
+        "banner": "ok" if (current.get("banner") or None) == (record.get("banner_url") or None) else "differs",
+        "name_style": stil["state"],
+    }
+    return {"checked_at": int(time.time()), "fields": felder}
+
+
+async def _antwort(db, guild, record: dict, user_id: str, current: dict | None = None, *, bot=None, warning=None) -> dict:
     """Was das Dashboard bekommt.
 
     Enthaelt bewusst KEIN Feld darueber, ob der Server freigeschaltet
@@ -232,9 +261,9 @@ async def _antwort(db, guild, record: dict, user_id: str, current: dict | None =
     premium = feature_gates.has_premium_access(guild.id, user_id)
     darf = feature_gates.has_premium_access(guild.id, user_id, configure=True)
     current = current if current is not None else _aktuelles_aussehen(guild)
-    fields = [key for key, value in (("nickname", current.get("nickname")), ("avatar", current.get("guild_avatar")), ("banner", current.get("banner")), ("bio", record.get("bio"))) if value]
-    if record.get("display_name_style") != store.DEFAULT_STYLE:
-        fields.append("display_name_style")
+    stil = await _stil(bot, guild, record)
+    fields = [key for key, value in (("nickname", current.get("nickname")), ("avatar", current.get("guild_avatar")), ("banner", current.get("banner")), ("bio", record.get("bio")), ("name_style", record.get("name_style"))) if value]
+    setup = await guild_settings.setup_state(guild.id, "design")
 
     return {
         "guild_id": str(guild.id),
@@ -248,8 +277,11 @@ async def _antwort(db, guild, record: dict, user_id: str, current: dict | None =
         "bio": record.get("bio") or "",
         "logo_id": record.get("logo_id") if current.get("guild_avatar") == record.get("avatar_url") else None,
         "logos": [{"id": key, "name": logo["name"], "url": logo["url"], "category": "Standard"} for key, logo in store.LOGOS.items()],
-        "display_name_style": record.get("display_name_style", dict(store.DEFAULT_STYLE)),
-        "style_capabilities": {"font": "guild_nickname", "color": "dashboard_preview", "effect": "dashboard_preview"},
+        "name_style": stil,
+        "unicode_name": _unicode_name(current, record),
+        "sync": _abgleich(record, current, stil),
+        "setup": {**setup, "configured": bool(fields or record.get("updated_at"))},
+        "warning": warning,
         "avatar_url": record.get("avatar_url"),
         "banner_url": record.get("banner_url"),
         "updated_at": record.get("updated_at") or 0,
@@ -341,7 +373,7 @@ async def reset_design(
     Loeschen ist, kann man nicht versehentlich halb ausfuehren.
 
     Auch die Guild-Bio wird entfernt. Das globale Anwendungsprofil bleibt
-    unberührt; Farb- und Effektvorschauen werden in unserer Speicherung gelöscht.
+    unberührt; der Schriftstil fällt auf Discords Standard zurück.
     """
     import discord
 
@@ -382,6 +414,12 @@ async def reset_design(
             status_code=400, detail=f"Discord hat abgelehnt: {exc.text or exc}"
         ) from exc
 
+    warning = None
+    if (await store.get(db, guild_id)).get("name_style"):
+        try:
+            await name_style.apply(bot, guild_id, None, f"Auf Standard zurückgesetzt von {actor}")
+        except name_style.StyleError as error:
+            warning = {"de": error.de, "en": error.en}
     record = await store.clear(db, guild_id, actor=actor)
 
     await feature_audit.log_action(
@@ -390,7 +428,7 @@ async def reset_design(
     current = _aktuelles_aussehen(guild)
     if edited is not None:
         current = _aktuelles_aussehen(guild, edited)
-    return await _antwort(db, guild, record, actor, current)
+    return await _antwort(db, guild, record, actor, current, bot=bot, warning=warning)
 
 
 @router.get("/{guild_id}", summary="Design dieses Servers")
@@ -400,7 +438,21 @@ async def get_design(
     guild = _guild_or_404(bot, guild_id)
     db = await _db()
     record = await store.get(db, guild_id)
-    return await _antwort(db, guild, record, actor)
+    return await _antwort(db, guild, record, actor, bot=bot)
+
+
+@router.patch("/{guild_id}/setup", summary="Stand der geführten Einrichtung")
+async def save_setup(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    actor, done = str(data.get("actor") or ""), data.get("done")
+    if not feature_gates.has_premium_access(guild_id, actor, configure=True) or not await store.may_edit(await _db(), guild, actor):
+        raise HTTPException(status_code=403, detail="Das Design darf hier nur der Server-Inhaber ändern.")
+    if done is not None and type(done) is not bool:
+        raise HTTPException(status_code=400, detail="Invalid request.")
+    try:
+        return await guild_settings.save_setup(guild_id, "design", step=data.get("step"), done=done)
+    except (guild_settings.SettingError, TypeError) as error:
+        raise HTTPException(status_code=400, detail=error.en if isinstance(error, guild_settings.SettingError) else "Invalid request.") from error
 
 
 @router.post("/{guild_id}/image-chunk", summary="Designbild übertragen")
@@ -488,16 +540,19 @@ async def save_design(
     aenderungen: dict = {}
     felder: dict = {}
     previous = await store.get(db, guild_id)
-    style = previous["display_name_style"]
-    if "display_name_style" in data:
+    current = _aktuelles_aussehen(guild)
+    unicode_name = _unicode_name(current, previous)
+    style_given, style = "name_style" in data, None
+    if style_given:
         try:
-            style = store.name_style(data["display_name_style"])
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        felder["display_name_style"] = style
+            style = name_style.clean(data["name_style"])
+        except name_style.StyleError as error:
+            raise HTTPException(status_code=400, detail=error.de if guild_locale.language(guild_id) == "de" else error.en) from error
 
-    if "nickname" in data or style["font"] != previous["display_name_style"]["font"]:
-        roh = data.get("nickname", _editable_name(_aktuelles_aussehen(guild), previous))
+    # Die echte Schrift braucht normale Buchstaben. Ein Name aus den früheren
+    # Unicode-Zeichen wird deshalb beim Setzen des Stils mit umgestellt.
+    if "nickname" in data or style_given and unicode_name:
+        roh = data.get("nickname", _editable_name(current, previous))
         text = str(roh or "").strip()
         if len(text) > store.MAX_NICK:
             raise HTTPException(
@@ -505,11 +560,9 @@ async def save_design(
                 detail=f"Der Name darf höchstens {store.MAX_NICK} Zeichen haben.",
             )
         # Leer heisst: zurueck auf den globalen Namen.
-        rendered = store.render_name(text or me.name, style["font"]) if style["font"] != "standard" else text
-        if len(rendered) > store.MAX_NICK:
-            raise HTTPException(status_code=400, detail=f"Der gestaltete Name darf höchstens {store.MAX_NICK} Zeichen haben.")
-        aenderungen["nick"] = rendered or None
+        aenderungen["nick"] = text or None
         felder["nickname"] = text or None
+        felder["display_name_style"] = {**previous["display_name_style"], "font": "standard"}
 
     if "bio" in data:
         bio = data["bio"]
@@ -556,7 +609,7 @@ async def save_design(
             # vergibt sie. Deshalb wird sie unten nachgetragen.
             felder[f"{schluessel}_url"] = None
 
-    if not aenderungen and not felder:
+    if not aenderungen and not felder and not style_given:
         raise HTTPException(status_code=400, detail="Nichts zu ändern.")
 
     try:
@@ -588,6 +641,18 @@ async def save_design(
     if "banner" in aenderungen:
         felder["banner_url"] = frisch.get("banner")
 
+    # Eigene Anfrage: lehnt Discord nur den Stil ab, bleibt alles andere gespeichert.
+    warning = None
+    if style_given:
+        try:
+            await name_style.apply(bot, guild_id, style, f"Design geändert von {actor}")
+            felder["name_style"] = style
+            felder["display_name_style"] = dict(store.DEFAULT_STYLE)
+        except name_style.StyleError as error:
+            warning = {"de": error.de, "en": error.en}
+            if not aenderungen:
+                raise HTTPException(status_code=400, detail=error.de if guild_locale.language(guild_id) == "de" else error.en) from error
+
     record = await store.save(db, guild_id, actor=actor, **felder)
 
     await feature_audit.log_action(
@@ -595,4 +660,4 @@ async def save_design(
         actor=actor,
         detail=f"guild {guild_id}: {', '.join(sorted(felder))}",
     )
-    return await _antwort(db, guild, record, actor, frisch)
+    return await _antwort(db, guild, record, actor, frisch, bot=bot, warning=warning)

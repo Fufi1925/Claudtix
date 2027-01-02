@@ -52,6 +52,22 @@ from utils.config import *
 
 
 
+async def control_problem(member, player, *, control=True):
+    """Warum dieses Mitglied den Player nicht bedienen darf, sonst None. Regeln: Einstellungen > Musik."""
+    from utils import guild_locale, guild_settings
+    gid = player.guild.id
+    values = await guild_settings.load(gid)
+    def say(de, en): return de if guild_locale.language(gid) == "de" else en
+    voice = getattr(member, "voice", None)
+    here = bool(voice and voice.channel and player.channel and voice.channel.id == player.channel.id)
+    if not here and values["same_voice_only"]:
+        return say("Du musst dafür im selben Sprachkanal sein wie ich.", "You need to be in the same voice channel as me for this.")
+    role = player.guild.get_role(int(values["dj_role"])) if control and values["dj_role"] else None
+    if role is None or role in getattr(member, "roles", []) or member.guild_permissions.manage_guild:
+        return None
+    return say(f"Nur Mitglieder mit der Rolle {role.name} dürfen die Musik steuern.", f"Only members with the role {role.name} can control the music.")
+
+
 class PlatformSelectView(cards.MusicView):
     def __init__(self, ctx, query):
         super().__init__(timeout=60)
@@ -266,9 +282,10 @@ class MusicControlView(cards.MusicView):
         if self.ctx.voice_client is not self.player or not self.player.playing:
             await cards.send(interaction,"error","I'm not currently playing this anymore.",initial=True)
             return False
-        if interaction.user in self.ctx.voice_client.channel.members:
+        problem = await control_problem(interaction.user, self.ctx.voice_client)
+        if problem is None:
             return True
-        await cards.send(interaction,"access","Only members in the same voice channel can control the player.",initial=True)
+        await cards.send(interaction,"access",problem,initial=True)
         return False
 
     async def _studio(self, action, interaction):
@@ -554,6 +571,13 @@ class Music(commands.Cog):
         self._song_request_lock = threading.Lock()
         self._panel_tasks = set()
         self._status_players = {}
+
+    async def _may_use(self, ctx, player, *, control=True):
+        """Ein Satz an das Mitglied, wenn es den Player hier nicht bedienen darf."""
+        problem = await control_problem(ctx.author, player, control=control)
+        if problem:
+            await ctx.send(view=CV2(f"{cards.icon('error')} {problem}"))
+        return problem is None
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -1964,8 +1988,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2("No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2("You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc, control=False):
             return
 
         track = vc.current
@@ -2017,8 +2040,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc:
@@ -2037,8 +2059,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc:
@@ -2058,8 +2079,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and vc.playing and not vc.paused:
@@ -2079,8 +2099,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('voice')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and vc.paused:
@@ -2099,8 +2118,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2("No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if not await self._song_request(ctx=ctx):
@@ -2128,8 +2146,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')}  No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and vc.queue and not vc.queue.is_empty:
@@ -2149,8 +2166,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and player:
@@ -2174,8 +2190,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} I'm not connected to a voice channel."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc:
@@ -2198,8 +2213,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} The queue is currently empty."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} you need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc, control=False):
             return
 
 
@@ -2224,8 +2238,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} No Queue to clear."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and vc.queue:
@@ -2246,8 +2259,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('error')} I'm not connected to any voice channel."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc and vc.playing:
@@ -2287,8 +2299,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{cards.icon('voice')}  I'm not connected to any voice channel."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2(f"{cards.icon('error')} You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         if vc:
@@ -2314,8 +2325,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2("No song is currently playing."))
             return
 
-        if not ctx.author.voice or ctx.author.voice.channel.id != vc.channel.id:
-            await ctx.send(view=CV2("You need to be in the same voice channel as me to use this command."))
+        if not await self._may_use(ctx, vc):
             return
 
         track = vc.current
@@ -2468,7 +2478,9 @@ class Music(commands.Cog):
 
     async def _queue_add(self, player, tracks):
         items = tracks if isinstance(tracks, list) else [tracks]
-        room = max(0, music_search.queue_limit() - len(player.queue))
+        from utils import guild_settings
+        own = (await guild_settings.load(player.guild.id))["queue_limit"]
+        room = max(0, min(music_search.queue_limit(), own or music_search.queue_limit()) - len(player.queue))
         accepted = items[:room]
         if accepted: await player.queue.put_wait(accepted)
         return len(accepted)

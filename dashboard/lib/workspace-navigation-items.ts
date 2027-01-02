@@ -23,10 +23,10 @@ export function guildWorkspaceNavigation(guildId: string, access: {
     { name: "Hilfe", href: `${root}/help`, icon: LifeBuoy, notification: access.supportRequests },
     { name: "Server", icon: Settings, items: [
       { name: "Einrichtung", href: `${root}/setup`, icon: Settings, keywords: "language sprache prefix präfix setup onboarding willkommen start" },
-      { name: "Einstellungen", href: `${root}/settings`, icon: Settings },
+      { name: "Einstellungen", href: `${root}/settings`, icon: Settings, keywords: "settings präfix prefix farbe embed verwarnung warn dj musik befehle cooldown moderationsprotokoll" },
       { name: "Dashboard-Zugriff", href: `${root}/dashboard-access`, icon: KeyRound, keywords: "access rechte berechtigungen" },
       ...(access.customBot ? [{ name: "Custom Bot", href: `${root}/custom-bot`, icon: Bot, keywords: "eigener bot token hosting" }] : []),
-      { name: "Bot-Design", href: `${root}/design`, icon: Palette, highlight: true, keywords: "logo banner bio schrift branding" },
+      { name: "Bot-Design", href: `${root}/design`, icon: Palette, highlight: true, keywords: "logo banner bio schrift schriftart font branding name nickname avatar profilbild effekt" },
       { name: "Premium", href: `${root}/premium`, icon: Crown, highlight: true },
     ] },
     { name: "Statistik & Logs", icon: BarChart4, items: [

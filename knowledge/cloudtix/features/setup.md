@@ -61,3 +61,12 @@ Dashboard → Server auswählen → Allgemein → Einrichtung
 ### Beispiele
 
 - Sprache auf Deutsch stellen: Einrichtung öffnen, Deutsch wählen, speichern.
+
+## Einrichtung: Felder und Grenzwerte
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+### Felder
+
+- `language`: Auswahl aus en, de
+- `prefix`: Text mit höchstens 10 Zeichen

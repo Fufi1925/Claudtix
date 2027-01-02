@@ -284,6 +284,45 @@ def restyle(components, *, dm=False):
             item["style"] = 2
 
 
+_REQUESTED = re.compile(r"^(?:-#\s*)?[*_]{0,2}(?:Requested by|Angefragt von|Action by|Aktion von|Ausgeführt von)\b[^\n]*$", re.I)
+
+
+def personalise(components, look):
+    """The server's own choices: colour, short form, no 'Requested by …' line."""
+    if not look or mode() == "own":
+        return components
+    def shorten(rows, top):
+        result = []
+        for row in rows:
+            row = dict(row)
+            kind = row.get("type")
+            if kind == 10 and not look["footer"]:
+                kept = "\n".join(line for line in str(row.get("content") or "").split("\n") if not _REQUESTED.match(line.strip()))
+                if not kept.strip():
+                    continue
+                row["content"] = kept
+            if kind == 9 and look["compact"] and (row.get("accessory") or {}).get("type") == 11:
+                result.extend(shorten(row.get("components") or [], False))
+                continue
+            if kind == 17:
+                row["components"] = shorten(row.get("components") or [], True)
+                if not row["components"]:
+                    continue
+                if look["color"] is not None and row.get("accent_color") == GREY:
+                    row["accent_color"] = look["color"]
+            result.append(row)
+        if top and look["compact"]:
+            # The footer is the last text of the card, in small print.
+            at = next((i for i in range(len(result) - 1, 0, -1) if result[i].get("type") not in (1, 14)), None)
+            if at and result[at].get("type") == 10 and all(line.startswith("-#") for line in result[at]["content"].split("\n") if line.strip()):
+                result.pop(at)
+        # No line at the end and never two in a row after something was removed.
+        tidy = [row for i, row in enumerate(result) if row.get("type") != 14 or i + 1 < len(result) and result[i + 1].get("type") != 14]
+        return tidy
+    short = shorten(components or [], False)
+    return short or components
+
+
 # ── the wire ────────────────────────────────────────────────────────
 
 
@@ -312,7 +351,7 @@ def missing_parts(message, *, edit):
     return bool(given) and given != keys
 
 
-def convert(message, *, edit=False, state=None, dm=False):
+def convert(message, *, edit=False, state=None, dm=False, look=None):
     """Return (message, classic state). The state is None when nothing was rebuilt."""
     if mode() == "raw" or not isinstance(message, dict):
         return message, None
@@ -331,6 +370,8 @@ def convert(message, *, edit=False, state=None, dm=False):
             # A message that used embeds before can only change with both cleared.
             result["content"], result["embeds"] = None, []
         restyle(result.get("components"), dm=dm)
+        if not dm:
+            result["components"] = personalise(result.get("components"), look)
         return result, None
     if message.get("poll") or message.get("sticker_ids") or flags & VOICE_MESSAGE or (message.get("message_reference") or {}).get("type") == 1:
         return message, None
@@ -357,6 +398,8 @@ def convert(message, *, edit=False, state=None, dm=False):
     if edit:
         result["content"], result["embeds"] = None, []
     restyle(rendered, dm=dm)
+    if not dm:
+        result["components"] = personalise(rendered, look)
     return result, {k: full.get(k) for k in ("content", "embeds", "components")} | {"v2": True}
 
 

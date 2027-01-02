@@ -32,7 +32,7 @@ DM_COPY = ROOT / "bot/utils/dm_translations.json"
 
 SLOT = re.compile(r"\{[^{}\s]*\}")
 LANGUAGE_TEST = re.compile(r"\b(lang|language|german|locale|de|is_de|sprache|LANG)\b")
-PAIR_CALLS = {"tr", "text", "t", "label", "say", "both"}
+PAIR_CALLS = {"tr", "text", "t", "label", "say", "both", "SettingError", "StyleError"}
 # Interne Aufrufe zeigen ihre Texte nie an.
 INTERNAL_CALL = re.compile(
     r"(router|app)\.|APIRouter|re\.|print$|(log|logger|LOG|logging|_log|self\.log)\.|os\.(getenv|environ)"

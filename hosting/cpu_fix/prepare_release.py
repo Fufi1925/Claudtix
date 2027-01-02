@@ -609,10 +609,28 @@ BASES += ['ca36ea45c3fc2d00ca13011444069c2925a70486']
 # Sprachauswahl und Einrichtung neu: Serversprache, Stand der Einrichtung, Modul „setup“ der KI-Verbindung.
 BASES += ['872ce7e158dd4e054a88c0470480d335240c904c']
 
+# Einstellungen und Bot-Design neu: jede Einstellung wirkt, Namensstile von Discord, KI-Anbindung.
+FILES += [
+    'bot/api/routes/moderation.py',
+    'bot/cogs/events/feature_enforcement.py',
+    'bot/utils/ai_behaviour.py',
+    'bot/utils/ai_design.py',
+    'bot/utils/guild_design.py',
+    'bot/utils/guild_settings.py',
+    'bot/utils/name_style.py',
+]
+BASES += ['b9c0c8f7ee224a9f5090bcde99ac62e7b1254948']
+
 # Actions erzeugt das Wissen nach dem Auschecken neu. Die Git-Staende allein
 # kennen diese Dateien deshalb nicht. Hier stehen die exakt ausgelieferten
 # Pruefsummen aus cpu-update.zip. Nach jedem Release den neuen Stand ergaenzen.
 PUBLISHED = {
+    'b9c0c8f7': {
+        'bot/assets/support_ai/knowledge.json.gz': '0d361a058b2ab8c98f62949222553ffc2fe2fed8b9630a8f400c799a269bab77',
+        'bot/assets/support_ai/knowledge-1.json.gz': '6fd7d8889a35b39dec795545c70a7f0b3f9de177e97d32d52a61ee16973747fd',
+        'bot/assets/support_ai/knowledge-2.json.gz': '76a4bcc19a103d67f6def7deaadca2a25124ed313783ee92beef0aca6801baf5',
+        'dashboard/public/cloudy-knowledge.json': '1c834ee632a6af6f930a3b53c2a14046eeeaa0a9d486624e8ccce1a7b0e16744',
+    },
     '872ce7e1': {
         'bot/assets/support_ai/knowledge.json.gz': '6fd7d8889a35b39dec795545c70a7f0b3f9de177e97d32d52a61ee16973747fd',
         'bot/assets/support_ai/knowledge-1.json.gz': '76a4bcc19a103d67f6def7deaadca2a25124ed313783ee92beef0aca6801baf5',

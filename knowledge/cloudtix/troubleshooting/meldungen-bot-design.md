@@ -81,15 +81,6 @@
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Weg: Dashboard → Server auswählen → Allgemein → Bot-Design
 
-## Meldung: Der gestaltete Name darf höchstens … Zeichen haben.
-
-> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
-
-- Bereich: Bot-Design
-- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
-- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
-- Weg: Dashboard → Server auswählen → Allgemein → Bot-Design
-
 ## Meldung: Die Guild-Bio darf höchstens … Zeichen haben.
 
 > **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.

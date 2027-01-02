@@ -117,7 +117,8 @@ jobs:
             tests/test_status_bot.py \
             tests/test_storage.py \
             tests/test_social_notifications.py tests/test_vanity_roles.py tests/test_server_stats.py \
-            tests/test_autorole.py tests/test_reaction_panels.py tests/test_role_modules_api.py
+            tests/test_autorole.py tests/test_reaction_panels.py tests/test_role_modules_api.py \
+            utils/guild_settings.py utils/name_style.py utils/ai_behaviour.py utils/ai_design.py cogs/events/guild_settings_enforcement.py tests/test_guild_settings.py tests/test_name_style.py
 
       - name: Every cog loads
         working-directory: bot

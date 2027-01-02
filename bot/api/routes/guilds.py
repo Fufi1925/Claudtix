@@ -224,7 +224,8 @@ async def get_guild_prefix(guild_id: int):
     db = await db_manager.get_connection('db/prefix.db')
     cursor = await db.execute("SELECT prefix FROM prefixes WHERE guild_id = ?", (guild_id,))
     row = await cursor.fetchone()
-    prefix = row[0] if row else ">"
+    from utils import bot_settings
+    prefix = row[0] if row else bot_settings.get("default_prefix", ">")
     return PrefixConfig(guild_id=guild_id, prefix=prefix)
 
 @router.post("/{guild_id}/prefix", summary="Update guild prefix", description="Updates or resets the custom command prefix for the specified guild.")
@@ -668,61 +669,6 @@ async def cancel_nickname_rules(guild_id: int, bot: "universitybot" = Depends(ge
             return {"application": await nicknames.stop_apply(guild_id)}
     return await run_on_bot_loop(stop())
 
-async def _ensure_extra_settings_table(db):
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS guild_extra_settings (
-            guild_id INTEGER PRIMARY KEY,
-            delete_command_messages INTEGER DEFAULT 0,
-            mention_prefix_response INTEGER DEFAULT 1,
-            same_voice_only INTEGER DEFAULT 1
-        )
-    """)
-    await db.commit()
-
-@router.get("/{guild_id}/extra-settings", summary="Get additional guild settings")
-async def get_extra_settings(guild_id: int):
-    db = await db_manager.get_connection("db/settings.db")
-    await _ensure_extra_settings_table(db)
-    async with db.execute(
-        "SELECT delete_command_messages, mention_prefix_response, same_voice_only FROM guild_extra_settings WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        row = await cursor.fetchone()
-    if not row:
-        return {"guild_id": str(guild_id), "delete_command_messages": False, "mention_prefix_response": True, "same_voice_only": True}
-    return {"guild_id": str(guild_id), "delete_command_messages": bool(row[0]), "mention_prefix_response": bool(row[1]), "same_voice_only": bool(row[2])}
-
-@router.patch("/{guild_id}/extra-settings", summary="Update additional guild settings")
-async def update_extra_settings(guild_id: int, data: dict):
-    db = await db_manager.get_connection("db/settings.db")
-    await _ensure_extra_settings_table(db)
-
-    async with db.execute(
-        "SELECT delete_command_messages, mention_prefix_response, same_voice_only"
-        " FROM guild_extra_settings WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    current = {
-        "delete_command_messages": bool(row[0]) if row else False,
-        "mention_prefix_response": bool(row[1]) if row else True,
-        "same_voice_only": bool(row[2]) if row else True,
-    }
-    values = merge_partial(
-        current, data, coerce={k: bool for k in current}
-    )
-    await db.execute(
-        """
-        INSERT OR REPLACE INTO guild_extra_settings
-        (guild_id, delete_command_messages, mention_prefix_response, same_voice_only)
-        VALUES (?, ?, ?, ?)
-        """,
-        (guild_id, int(values["delete_command_messages"]), int(values["mention_prefix_response"]), int(values["same_voice_only"])),
-    )
-    await db.commit()
-    return {"status": "success", **values}
-
 async def _ensure_feature_settings_table(db):
     await db.execute("""
         CREATE TABLE IF NOT EXISTS dashboard_feature_settings (
@@ -733,19 +679,6 @@ async def _ensure_feature_settings_table(db):
         )
     """)
     await db.commit()
-
-SETTINGS_DEFAULTS = {
-    "delete_command_messages": False,
-    "mention_prefix_response": True,
-    "same_voice_only": True,
-    "auto_cleanup_invites": False,
-    "compact_embeds": False,
-    "dm_mod_actions": False,
-    "log_dashboard_changes": True,
-    "require_reason_moderation": False,
-    "auto_slowmode_alerts": False,
-    "protect_admin_roles": True,
-}
 
 ADMIN_DASHBOARD_DEFAULTS = {
     "anti_raid_watch": True,
@@ -793,14 +726,6 @@ async def _set_feature_scope(guild_id: int, scope: str, defaults: dict, data: di
     )
     await db.commit()
     return clean
-
-@router.get("/{guild_id}/settings-features", summary="Get settings tab feature toggles")
-async def get_settings_features(guild_id: int):
-    return {"guild_id": str(guild_id), **await _get_feature_scope(guild_id, "settings", SETTINGS_DEFAULTS)}
-
-@router.patch("/{guild_id}/settings-features", summary="Update settings tab feature toggles")
-async def update_settings_features(guild_id: int, data: dict):
-    return {"status": "success", **await _set_feature_scope(guild_id, "settings", SETTINGS_DEFAULTS, data)}
 
 @router.get("/{guild_id}/admin-dashboard", summary="Get admin dashboard feature toggles")
 async def get_admin_dashboard(guild_id: int):
@@ -1184,34 +1109,87 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         },
     }
 
-@router.get("/{guild_id}/behaviour", summary="Per-guild behaviour settings")
-async def get_guild_behaviour(guild_id: int):
-    """Settings that change how the bot acts on this server."""
-    from utils import guild_settings
+async def _behaviour(bot, guild_id: int) -> dict:
+    """What the bot acts on right now, read back from storage."""
+    import time
+    from utils import bot_settings, command_catalog, guild_locale, guild_settings
 
+    default_prefix = bot_settings.get("default_prefix", ">")
     values = await guild_settings.load(guild_id, force=True)
+    guild = bot.get_guild(guild_id)
+    prefix = (await get_guild_prefix(guild_id)).prefix
+    setup = await guild_settings.setup_state(guild_id, "settings")
+    problems = {key: guild_settings.reference_problem(guild, key, values[key]) for key in ("mod_log_channel", "dj_role")}
     return {
         "guild_id": str(guild_id),
+        "language": guild_locale.language(guild_id),
+        "prefix": prefix,
+        "default_prefix": default_prefix,
         "groups": list(guild_settings.SETTING_GROUPS),
         "settings": guild_settings.describe(values),
+        "commands": command_catalog.command_names(bot),
+        "problems": [{"key": key, "de": found[0], "en": found[1]} for key, found in problems.items() if found],
+        "setup": {**setup, "configured": prefix != default_prefix or await guild_settings.has_rows(guild_id)},
+        "checked_at": int(time.time()),
     }
 
+@router.get("/{guild_id}/behaviour", summary="Per-guild behaviour settings")
+async def get_guild_behaviour(guild_id: int, bot=Depends(get_bot)):
+    """Settings that change how the bot acts on this server."""
+    return await _behaviour(bot, guild_id)
+
 @router.patch("/{guild_id}/behaviour", summary="Update behaviour settings")
-async def patch_guild_behaviour(guild_id: int, data: dict):
-    from utils import guild_settings, feature_audit
+async def patch_guild_behaviour(guild_id: int, data: dict, bot=Depends(get_bot)):
+    """Change the sent settings only. null restores the default. Everything is checked before the first write."""
+    from utils import bot_settings, command_catalog, feature_audit, guild_locale, guild_settings
 
-    payload = {k: v for k, v in data.items() if k != "actor"}
-    changed = await guild_settings.set_values(guild_id, payload)
-
-    if changed and guild_settings.get_bool(guild_id, "log_dashboard_changes"):
+    payload = {k: v for k, v in data.items() if k not in ("actor", "prefix")}
+    german = guild_locale.language(guild_id) == "de"
+    guild = bot.get_guild(guild_id)
+    try:
+        prefix = data.get("prefix")
+        if "prefix" in data:
+            prefix = bot_settings.get("default_prefix", ">") if prefix is None else prefix
+            if not isinstance(prefix, str) or not 1 <= len(prefix) <= 10 or any(c.isspace() for c in prefix):
+                raise guild_settings.SettingError("prefix", "Das Präfix braucht 1 bis 10 Zeichen ohne Leerzeichen.",
+                                                  "The prefix needs 1 to 10 characters without spaces.")
+        before = await guild_settings.load(guild_id)
+        values = guild_settings.clean(payload)
+        names = values.get("disabled_commands")
+        if names and names != before["disabled_commands"]:
+            # Commands that no longer exist may stay in the list, new ones must be real.
+            known = set(command_catalog.command_names(bot)) | guild_settings.disabled_commands(guild_id)
+            guild_settings.clean({"disabled_commands": names}, commands=known)
+        for key in ("mod_log_channel", "dj_role"):
+            if values.get(key) and values[key] != before[key]:
+                problem = guild_settings.reference_problem(guild, key, values[key])
+                if problem:
+                    raise guild_settings.SettingError(key, *problem)
+        changed = await guild_settings.set_values(guild_id, values)
+    except guild_settings.SettingError as error:
+        raise HTTPException(status_code=400, detail=error.de if german else error.en) from error
+    if "prefix" in data and prefix != (await get_guild_prefix(guild_id)).prefix:
+        await update_guild_prefix(guild_id, PrefixUpdate(prefix=prefix))
+        changed["prefix"] = prefix
+    if changed:
         await feature_audit.log_action(
             "guild_settings_changed",
             actor=str(data.get("actor", "dashboard")),
             guild_id=guild_id,
             detail=", ".join(f"{k}={v}" for k, v in changed.items())[:400],
         )
+    return {"status": "success", "changed": changed, **await _behaviour(bot, guild_id)}
 
-    return {"status": "success", "changed": changed}
+@router.patch("/{guild_id}/behaviour/setup", summary="Remember where the guided settings stopped")
+async def patch_behaviour_setup(guild_id: int, data: dict):
+    from utils import guild_settings
+    done = data.get("done")
+    if done is not None and type(done) is not bool:
+        raise HTTPException(status_code=400, detail="Invalid request.")
+    try:
+        return await guild_settings.save_setup(guild_id, "settings", step=data.get("step"), done=done)
+    except (guild_settings.SettingError, TypeError) as error:
+        raise HTTPException(status_code=400, detail=error.en if isinstance(error, guild_settings.SettingError) else "Invalid request.") from error
 
 @router.get("/{guild_id}/greet-extras", summary="Bild-Schalter und Abschied")
 async def get_greet_extras(guild_id: int):

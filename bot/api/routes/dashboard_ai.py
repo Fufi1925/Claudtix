@@ -763,6 +763,10 @@ async def _discord_action(bot, d, args):
         require(True)
         if kind == "identify":
             return {"username": target.name}
+        from utils import guild_settings
+        await guild_settings.load(gid)
+        if kind in ("ban", "kick", "timeout") and guild_settings.protected(guild, target, member.id):
+            raise HTTPException(403,"Administrators are protected on this server")
         if kind in ("timeout","untimeout"):
             require(not target.guild_permissions.administrator and not target.bot)
             await target.timeout(datetime.timedelta(minutes=args["minutes"]) if kind=="timeout" else None,reason=reason)

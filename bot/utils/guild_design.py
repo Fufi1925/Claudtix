@@ -41,6 +41,8 @@ from pathlib import Path
 
 import aiosqlite
 
+from utils import name_style as discord_style
+
 DB_PATH = "db/guild_design.db"
 
 #: Discord-Grenzen. Ein Nickname darf 32 Zeichen haben; darueber
@@ -62,7 +64,7 @@ DEFAULT_STYLE = {"font": "standard", "effect": "solid", "color": None, "preview_
 
 
 def name_style(raw) -> dict:
-    """A strict, small style document; effect and colour are preview settings."""
+    """The former style document. Only its Unicode font ever reached Discord."""
     import re
     if not isinstance(raw, dict):
         raise ValueError("Bitte wähle einen gültigen Schriftstil.")
@@ -82,7 +84,7 @@ def name_style(raw) -> dict:
 
 
 def render_name(value: str, font: str) -> str:
-    """Unicode letter styles supported by normal Discord guild nicknames."""
+    """The Unicode letters of the former fonts, to recognise names saved back then."""
     if font == "standard":
         return value
     starts = {
@@ -119,7 +121,9 @@ COLUMNS: tuple[tuple[str, str], ...] = (
     ("banner_url", "TEXT"),
     ("bio", "TEXT"),
     ("logo_id", "TEXT"),
+    # Bis 2027: Unicode-Schrift und reine Dashboard-Vorschau. Wird nur noch gelesen.
     ("display_name_style", "TEXT"),
+    ("name_style", "TEXT"),
     ("updated_at", "REAL DEFAULT 0"),
     ("updated_by", "TEXT"),
 )
@@ -175,6 +179,7 @@ async def get(db: aiosqlite.Connection, guild_id: int) -> dict:
             "bio": "",
             "logo_id": None,
             "display_name_style": dict(DEFAULT_STYLE),
+            "name_style": None,
             "updated_at": 0.0,
             "updated_by": None,
         }
@@ -184,6 +189,10 @@ async def get(db: aiosqlite.Connection, guild_id: int) -> dict:
         style = name_style(json.loads(daten.get("display_name_style") or "{}"))
     except (ValueError, TypeError):
         style = dict(DEFAULT_STYLE)
+    try:
+        chosen = discord_style.clean(json.loads(daten.get("name_style") or "null"))
+    except (ValueError, TypeError):
+        chosen = None
     return {
         "guild_id": guild_id,
         "nickname": daten.get("nickname") or None,
@@ -192,6 +201,7 @@ async def get(db: aiosqlite.Connection, guild_id: int) -> dict:
         "bio": daten.get("bio") or "",
         "logo_id": daten.get("logo_id") if daten.get("logo_id") in LOGOS else None,
         "display_name_style": style,
+        "name_style": chosen,
         "updated_at": float(daten.get("updated_at") or 0),
         "updated_by": daten.get("updated_by") or None,
     }
@@ -219,6 +229,8 @@ async def save(db: aiosqlite.Connection, guild_id: int, *,
                 raise ValueError("Dieses Logo ist nicht verfügbar.")
         elif schluessel == "display_name_style":
             wert = json.dumps(name_style(wert), ensure_ascii=False)
+        elif schluessel == "name_style":
+            wert = json.dumps(discord_style.clean(wert))
         zu_setzen[schluessel] = wert
 
     if not zu_setzen:
@@ -256,7 +268,7 @@ async def clear(db: aiosqlite.Connection, guild_id: int, *,
     )
     await db.execute(
         "UPDATE guild_design SET nickname = NULL, avatar_url = NULL, "
-        "banner_url = NULL, bio = NULL, logo_id = NULL, display_name_style = NULL, "
+        "banner_url = NULL, bio = NULL, logo_id = NULL, display_name_style = NULL, name_style = NULL, "
         "updated_at = ?, updated_by = ? WHERE guild_id = ?",
         (time.time(), str(actor or ""), guild_id),
     )

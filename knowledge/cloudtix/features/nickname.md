@@ -4,6 +4,8 @@
 
 ## Discord-Nickname
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 ### Beschreibung
 
 Lege für jede Rolle einen Zusatz vor oder nach dem Namen fest.
@@ -25,6 +27,9 @@ Der Bot nutzt je nach Einstellung diese Discord-Rechte:
 - Kanal ansehen
 - Nachrichten senden
 - Links einbetten
+- Mitglieder bannen
+- Mitglieder kicken
+- Mitglieder im Timeout
 - Nachrichten verwalten
 - Nicknames verwalten
 
@@ -64,6 +69,8 @@ Im Quellstand ist keine besondere Grenze dokumentiert.
 - Rolle Moderator mit Zusatz „[MOD] “ vor dem Namen.
 
 ## Discord-Nickname: Nicknames nach Rolle
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 ### Anleitung
 

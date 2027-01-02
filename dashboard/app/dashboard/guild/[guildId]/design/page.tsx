@@ -1,9 +1,8 @@
-import { DesignPanel } from "@/components/dashboard/design-panel";
+import { DesignWorkspace } from "@/components/dashboard/design/design-workspace";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
-export default async function Page(props: { params: Promise<{ guildId: string }> }) {
-  const params = await props.params;
-  return <DesignPanel guildId={params.guildId} />;
+export default async function GuildDesignPage({ params }: { params: Promise<{ guildId: string }> }) {
+  const { guildId } = await params;
+  return <DesignWorkspace key={guildId} guildId={guildId} />;
 }

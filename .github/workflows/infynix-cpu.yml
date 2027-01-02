@@ -54,6 +54,19 @@ on:
       - bot/utils/owner_voice.py
       - bot/utils/cv2.py
       - bot/utils/ai_dashboard.py
+      - bot/api/routes/moderation.py
+      - bot/cogs/events/feature_enforcement.py
+      - bot/utils/ai_behaviour.py
+      - bot/utils/ai_design.py
+      - bot/utils/guild_design.py
+      - bot/utils/guild_settings.py
+      - bot/utils/name_style.py
+      - bot/api/routes/dashboard_ai.py
+      - bot/api/routes/design.py
+      - bot/cogs/events/guild_settings_enforcement.py
+      - bot/cogs/moderation/timeout.py
+      - bot/cogs/moderation/warn.py
+      - bot/utils/command_catalog.py
       - bot/utils/guild_locale.py
       - bot/api/routes/guilds.py
       - bot/utils/ai_server_plan.py

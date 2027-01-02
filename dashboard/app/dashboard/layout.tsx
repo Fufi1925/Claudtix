@@ -52,7 +52,7 @@ import "@/components/dashboard/mobile-workspace.css";
 import "@/components/dashboard/dashboard-navigation-design.css";
 import "@/components/dashboard/workspace-sidebar.css";
 import "@/components/dashboard/server-directory.css";
-import "@/components/dashboard/design-profile.css";
+import "@/components/dashboard/design/design-fonts.css";
 import "@/components/dashboard/dashboard-page-header.css";
 import { isOfficialSupportGuild } from "@/lib/official-server";
 import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";

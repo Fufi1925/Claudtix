@@ -2,10 +2,6 @@
 
 # Design & Sprache
 
-## Serverprofil des Bots
-
-Unter **Design** lassen sich Logo und Banner als PNG, JPEG, GIF oder WebP auswählen. Für die Discord-ID `1033826242270609449` beträgt die Grenze 50 MB je Bild, für andere Konten 8 MB. Discord prüft das Bild beim Speichern zusätzlich und kann es ablehnen.
-
 ## Gestaltung
 
 Das Dashboard wirkt ruhig, präzise und freundlich: Graphitflächen, dezente Linien und klare Abstände. Schrift ist Geist, Zahlen stehen in Geist Mono.
@@ -81,6 +77,8 @@ Alle Seiten eines Servers liegen unter einem Himmel: nachts dunkel mit Sternen, 
 - **Benachrichtigungen:** erst Plattform, dann Creator, dann Kanal. Im Creator sind nur die Ereignisse offen. Fehlende Ereignisse bleiben sichtbar und nennen den Grund. Dateien: `components/dashboard/social/` und `lib/social.ts`. Prüfung für beide: `CHECK_ONLY=social node tools/check_user_dashboard.cjs`.
 - **Server-Statistiken:** Jede Zeile heißt wie ihr Kanal in Discord, deshalb braucht die Liste keine zweite Vorschau. Der erste Besuch stellt zwei Fragen, Cloudy begleitet sie vom Platz im Himmel. Seltenes steht unter **Erweiterte Einstellungen**. Dateien: `components/dashboard/server-stats/` und `lib/server-stats.ts`. Prüfung: `CHECK_ONLY=stats node tools/check_user_dashboard.cjs`.
 - **Eigener Bot:** ein Schritt nach dem anderen. Am Computer stehen Bot-Vorschau und Aufgabenteilung daneben, am Handy steht darüber nur, welcher Bot für welchen Server eingerichtet wird. Jeder Zustand hat ein Symbol und einen Satz. Die Seite folgt der reduzierten Bewegung des Systems. Dateien: `components/dashboard/custom-bot/` und `lib/custom-bot.ts`. Prüfung: `CHECK_ONLY=custom-bot node tools/check_user_dashboard.cjs`.
+- **Einstellungen:** links die Regeln, rechts ein Gespräch in Discord, das sie mit den aktuellen Werten vormacht. Jede Abweichung vom Standard hat ihren eigenen Rückweg, Seltenes steht unter **Erweiterte Einstellungen**. Jede Einstellung muss im Bot etwas bewirken, `bot/tests/test_guild_settings.py` prüft das. Dateien: `components/dashboard/settings/` und `lib/guild-behaviour.ts`.
+- **Bot-Design:** Die Bühne mit dem Bot bleibt stehen, daneben wählst du aus. Am Handy sitzt sie als schmale Karte oben. Schriften sind die echten aus Discord (`public/fonts/design/`, SIL-Lizenz), nie Sonderzeichen. Grün heißt: von Discord bestätigt. Ohne Premium oder Recht zeigt die Seite nur die Vorschau, keine gesperrten Felder. Dateien: `components/dashboard/design/`, `lib/guild-design.ts` und `bot/utils/name_style.py`. Prüfung für beide: `CHECK_ONLY=bot-look node tools/check_user_dashboard.cjs`.
 - **Botstatus:** Ein Hinweis über den Tabs erscheint nur, wenn der Bot nicht oder langsam erreichbar ist. Status und Server-ID stehen unten auf der Übersicht.
 - **Dateien:** `components/dashboard/workspace-sky.css`, Bilder in `public/images/workspace-sky/` (dieselben Fotos wie auf der neuen Homepage mit Himmel). Studio-Server, Admin-Bereich und Website bleiben unberührt.
 
@@ -129,7 +127,7 @@ Der Stand vor der Umgestaltung liegt im Branch `backup/konto-before-redesign-3e8
 
 ## Bewegung
 
-Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster, Einladungs-Log, Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung und beide Seiten für eigene Bots beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
+Die Animationen laufen auf jeder Seite, jedem Gerät und in jedem Browser. Das gilt auch, wenn das System reduzierte Bewegung verlangt. Für Stylesheets sorgt `dashboard/postcss/desktop-motion.cjs` beim Build, für Komponenten `dashboard/lib/website-motion.ts`. Ausnahme auf Nutzerwunsch: Booster, Einladungs-Log, Vanity-Rollen, Benachrichtigungen, Auto-Rollen, Reaktions-Rollen, Server-Statistiken, Sprachauswahl, Einrichtung, Einstellungen, Bot-Design und beide Seiten für eigene Bots beachten die Systemeinstellung (`dashboard/lib/calm-motion.ts`). In versteckten Browser-Tabs pausiert alles. Pausentasten und Cloudys Einstellung **Animationen** gelten weiter.
 
 Ausnahme sind das Honeypot-Dashboard und `/honeypot/stats`. Sie folgen der Einstellung des Geräts. Im Stylesheet steht dafür direkt vor der Abfrage ein Kommentar mit `system-motion`.
 

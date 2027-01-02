@@ -1561,9 +1561,9 @@
    "cog": "AutoRole",
    "cooldown": [
     1,
-    5
+    3
    ],
-   "description": "Configure automatic roles for joining members or bots.",
+   "description": "Shows the current autorole configuration",
    "flags": [
     "guild_only"
    ],
@@ -1672,7 +1672,7 @@
    "cog": "AutoRole",
    "cooldown": [
     1,
-    5
+    3
    ],
    "description": "Shows the current autorole configuration",
    "flags": [
@@ -3732,7 +3732,9 @@
    "cog": "ReactionRoles",
    "cooldown": null,
    "description": "Create a reaction role.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -4048,7 +4050,9 @@
    "cog": "ReactionRoles",
    "cooldown": null,
    "description": "Enable or disable DM messages for reaction roles.",
-   "flags": [],
+   "flags": [
+    "guild_only"
+   ],
    "parameters": [
     {
      "default": "",
@@ -13000,25 +13004,13 @@
  "default_off": [
   "voice-stats"
  ],
- "fingerprint": "24edb2d983ca192b",
+ "fingerprint": "61e7b9e030065fb5",
  "guild_settings": [
-  {
-   "choices": [],
-   "default": false,
-   "description": "Remove the message a member sent to run a command.",
-   "effect": "The invoking message is deleted right after the command finishes.",
-   "group": "Commands",
-   "key": "delete_command_messages",
-   "kind": "bool",
-   "label": "Delete command messages",
-   "maximum": 0,
-   "minimum": 0
-  },
   {
    "choices": [],
    "default": true,
    "description": "Answer with the current prefix when somebody just pings the bot.",
-   "effect": "A plain @mention gets 'My prefix here is …' as a reply.",
+   "effect": null,
    "group": "Commands",
    "key": "mention_prefix_response",
    "kind": "bool",
@@ -13028,9 +13020,21 @@
   },
   {
    "choices": [],
+   "default": false,
+   "description": "Remove the message a member sent to run a command.",
+   "effect": null,
+   "group": "Commands",
+   "key": "delete_command_messages",
+   "kind": "bool",
+   "label": "Delete command messages",
+   "maximum": 0,
+   "minimum": 0
+  },
+  {
+   "choices": [],
    "default": 0,
-   "description": "Seconds to wait before deleting the command message.",
-   "effect": "0 deletes immediately. Only applies when deletion is on.",
+   "description": "Seconds to wait before deleting the command message. 0 deletes immediately.",
+   "effect": null,
    "group": "Commands",
    "key": "delete_command_delay",
    "kind": "number",
@@ -13040,21 +13044,9 @@
   },
   {
    "choices": [],
-   "default": "",
-   "description": "Command names that cannot be used on this server, comma separated.",
-   "effect": "Listed commands are rejected with a short notice.",
-   "group": "Commands",
-   "key": "disabled_commands",
-   "kind": "text",
-   "label": "Disabled commands",
-   "maximum": 0,
-   "minimum": 0
-  },
-  {
-   "choices": [],
    "default": 0,
-   "description": "Minimum seconds between two commands from the same member.",
-   "effect": "0 disables the extra cooldown. Staff with Manage Messages bypass it.",
+   "description": "Minimum seconds between two commands from the same member. 0 disables it. Staff with Manage Messages are exempt.",
+   "effect": null,
    "group": "Commands",
    "key": "command_cooldown",
    "kind": "number",
@@ -13064,9 +13056,21 @@
   },
   {
    "choices": [],
+   "default": "",
+   "description": "Command names that cannot be used on this server, comma separated.",
+   "effect": null,
+   "group": "Commands",
+   "key": "disabled_commands",
+   "kind": "text",
+   "label": "Disabled commands",
+   "maximum": 0,
+   "minimum": 0
+  },
+  {
+   "choices": [],
    "default": true,
    "description": "Send the member a DM when they are warned, muted, kicked or banned.",
-   "effect": "The member receives the action, the server name and the reason.",
+   "effect": null,
    "group": "Moderation",
    "key": "dm_mod_actions",
    "kind": "bool",
@@ -13077,8 +13081,8 @@
   {
    "choices": [],
    "default": false,
-   "description": "Moderation commands refuse to run without a reason.",
-   "effect": "Ban, kick, mute and warn abort when no reason is given.",
+   "description": "Ban, kick, mute and warn refuse to run without a reason.",
+   "effect": null,
    "group": "Moderation",
    "key": "require_reason_moderation",
    "kind": "bool",
@@ -13089,8 +13093,8 @@
   {
    "choices": [],
    "default": true,
-   "description": "Members with administrator permission cannot be punished through the bot.",
-   "effect": "Moderation commands and dashboard actions refuse to target admins.",
+   "description": "Administrators cannot be punished through the bot. Only the server owner can.",
+   "effect": null,
    "group": "Moderation",
    "key": "protect_admin_roles",
    "kind": "bool",
@@ -13101,11 +13105,11 @@
   {
    "choices": [],
    "default": "",
-   "description": "Channel that receives a message for every moderation action.",
-   "effect": "Leave empty to disable. Enter a channel ID.",
+   "description": "Text channel that receives a message for every moderation action.",
+   "effect": null,
    "group": "Moderation",
    "key": "mod_log_channel",
-   "kind": "text",
+   "kind": "channel",
    "label": "Moderation log",
    "maximum": 0,
    "minimum": 0
@@ -13113,8 +13117,8 @@
   {
    "choices": [],
    "default": 0,
-   "description": "How many warnings trigger the automatic punishment below.",
-   "effect": "0 disables escalation.",
+   "description": "How many active warnings trigger warn_action. 0 disables it.",
+   "effect": null,
    "group": "Moderation",
    "key": "warn_threshold",
    "kind": "number",
@@ -13131,7 +13135,7 @@
    ],
    "default": "none",
    "description": "What happens when a member reaches the warning threshold.",
-   "effect": "Applied automatically once the threshold is hit.",
+   "effect": null,
    "group": "Moderation",
    "key": "warn_action",
    "kind": "choice",
@@ -13141,34 +13145,46 @@
   },
   {
    "choices": [],
+   "default": 60,
+   "description": "Minutes of the timeout when warn_action is mute.",
+   "effect": null,
+   "group": "Moderation",
+   "key": "warn_mute_minutes",
+   "kind": "number",
+   "label": "Timeout length",
+   "maximum": 40320,
+   "minimum": 1
+  },
+  {
+   "choices": [],
    "default": "",
-   "description": "Accent colour for the bot's embeds on this server.",
-   "effect": "Hex value such as 5865F2. Empty keeps the default.",
-   "group": "Appearance",
+   "description": "Accent colour of the bot's messages on this server, six hex digits. Empty keeps the CloudTIX grey.",
+   "effect": null,
+   "group": "Messages",
    "key": "embed_color",
-   "kind": "text",
-   "label": "Embed colour",
+   "kind": "color",
+   "label": "Message colour",
    "maximum": 0,
    "minimum": 0
   },
   {
    "choices": [],
    "default": false,
-   "description": "Use shorter embeds without thumbnails and footers.",
-   "effect": "Saves vertical space in busy channels.",
-   "group": "Appearance",
+   "description": "Shorter messages without thumbnails and footers.",
+   "effect": null,
+   "group": "Messages",
    "key": "compact_embeds",
    "kind": "bool",
-   "label": "Compact embeds",
+   "label": "Compact messages",
    "maximum": 0,
    "minimum": 0
   },
   {
    "choices": [],
    "default": true,
-   "description": "Add 'requested by …' underneath command responses.",
-   "effect": "Turn off for a cleaner look.",
-   "group": "Appearance",
+   "description": "Keep 'Requested by …' underneath command responses.",
+   "effect": null,
+   "group": "Messages",
    "key": "show_command_footer",
    "kind": "bool",
    "label": "Show command footer",
@@ -13179,7 +13195,7 @@
    "choices": [],
    "default": true,
    "description": "Only members in the bot's voice channel may control playback.",
-   "effect": "Skip, pause and stop are rejected from elsewhere.",
+   "effect": null,
    "group": "Music",
    "key": "same_voice_only",
    "kind": "bool",
@@ -13190,71 +13206,51 @@
   {
    "choices": [],
    "default": "",
-   "description": "Role required for playback control. Empty means everyone.",
-   "effect": "Enter a role ID.",
+   "description": "Role required for playback control. Empty means everyone. Managers are exempt.",
+   "effect": null,
    "group": "Music",
    "key": "dj_role",
-   "kind": "text",
+   "kind": "role",
    "label": "DJ role",
    "maximum": 0,
    "minimum": 0
   },
   {
    "choices": [],
-   "default": 100,
-   "description": "How many tracks the queue may hold.",
-   "effect": "Additional tracks are rejected once the limit is reached.",
+   "default": 0,
+   "description": "How many tracks the queue may hold on this server. 0 uses the CloudTIX limit.",
+   "effect": null,
    "group": "Music",
-   "key": "max_queue_size",
+   "key": "queue_limit",
    "kind": "number",
    "label": "Queue limit",
    "maximum": 500,
-   "minimum": 10
-  },
-  {
-   "choices": [],
-   "default": true,
-   "description": "Record configuration changes made through the dashboard.",
-   "effect": "Entries appear under Admin → Audit.",
-   "group": "Privacy & Safety",
-   "key": "log_dashboard_changes",
-   "kind": "bool",
-   "label": "Log dashboard changes",
-   "maximum": 0,
-   "minimum": 0
-  },
-  {
-   "choices": [],
-   "default": false,
-   "description": "Delete invite links the bot itself posts after they are used.",
-   "effect": "Applies to invites created through dashboard actions.",
-   "group": "Privacy & Safety",
-   "key": "auto_cleanup_invites",
-   "kind": "bool",
-   "label": "Clean up bot invites",
-   "maximum": 0,
-   "minimum": 0
-  },
-  {
-   "choices": [],
-   "default": true,
-   "description": "Skip messages from other bots in automod and leveling.",
-   "effect": "Prevents bot loops and inflated XP.",
-   "group": "Privacy & Safety",
-   "key": "ignore_bots",
-   "kind": "bool",
-   "label": "Ignore other bots",
-   "maximum": 0,
    "minimum": 0
   }
  ],
  "module_fields": {
   "autorole": {
-   "bots": "roles",
-   "humans": "roles"
+   "bots": "auto_roles",
+   "bots_enabled": "bool",
+   "delay": [
+    0,
+    86400
+   ],
+   "enabled": "bool",
+   "exempt_members": "auto_people",
+   "humans": "auto_roles",
+   "humans_enabled": "bool",
+   "log_channel": "auto_channel",
+   "log_failed": "bool",
+   "log_given": "bool",
+   "min_account_days": [
+    0,
+    365
+   ],
+   "retry": "bool",
+   "wait_for_rules": "bool"
   },
   "behaviour": {
-   "auto_cleanup_invites": "bool",
    "command_cooldown": [
     0,
     60
@@ -13265,17 +13261,17 @@
     60
    ],
    "delete_command_messages": "bool",
-   "disabled_commands": 1000,
+   "disabled_commands": "setting_commands",
+   "dj_role": "setting_role",
    "dm_mod_actions": "bool",
-   "embed_color": 1000,
-   "ignore_bots": "bool",
-   "log_dashboard_changes": "bool",
-   "max_queue_size": [
-    10,
+   "embed_color": "setting_color",
+   "mention_prefix_response": "bool",
+   "mod_log_channel": "setting_channel",
+   "protect_admin_roles": "bool",
+   "queue_limit": [
+    0,
     500
    ],
-   "mention_prefix_response": "bool",
-   "protect_admin_roles": "bool",
    "require_reason_moderation": "bool",
    "same_voice_only": "bool",
    "show_command_footer": "bool",
@@ -13284,6 +13280,10 @@
     "mute",
     "kick",
     "ban"
+   ],
+   "warn_mute_minutes": [
+    1,
+    40320
    ],
    "warn_threshold": [
     0,
@@ -13346,6 +13346,12 @@
     "continue",
     null
    ]
+  },
+  "design": {
+   "bio": "design_text",
+   "logo": "design_logo",
+   "name_style": "design_style",
+   "nickname": "design_text"
   },
   "discord-control": {
    "channel": "channel",
@@ -13521,6 +13527,11 @@
    "creators": "social_creators",
    "enabled": "bool"
   },
+  "reactionroles": {
+   "dm_enabled": "bool",
+   "enabled": "bool",
+   "panels": "role_panels"
+  },
   "server-stats": {
    "auto_repair": "bool",
    "boosts": "bool",
@@ -13547,6 +13558,13 @@
    "styles": "stat_styles",
    "sync_order": "bool",
    "use_channels": "stat_channels"
+  },
+  "setup": {
+   "language": [
+    "en",
+    "de"
+   ],
+   "prefix": 10
   },
   "sticky": {
    "auto_delete_after": [

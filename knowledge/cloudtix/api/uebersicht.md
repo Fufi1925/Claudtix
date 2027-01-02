@@ -186,6 +186,7 @@
 - Löschen: Freischaltung zurücknehmen
 - Ausführen: Zurück auf das Portal-Profil
 - Lesen: Design dieses Servers
+- Ändern: Stand der geführten Einrichtung
 - Ausführen: Designbild übertragen
 - Ausführen: Design ändern
 
@@ -277,10 +278,6 @@
 - Ändern: Save and apply nickname role rules
 - Ausführen: Reapply saved nickname rules
 - Ausführen: Stop nickname application without removing saved rules
-- Lesen: Get additional guild settings
-- Ändern: Update additional guild settings
-- Lesen: Get settings tab feature toggles
-- Ändern: Update settings tab feature toggles
 - Lesen: Get admin dashboard feature toggles
 - Ändern: Update admin dashboard feature toggles
 - Lesen: Download the full server configuration
@@ -291,6 +288,7 @@
 - Lesen: Which modules are actually configured
 - Lesen: Per-guild behaviour settings
 - Ändern: Update behaviour settings
+- Ändern: Remember where the guided settings stopped
 - Lesen: Bild-Schalter und Abschied
 - Ändern: Bild-Schalter und Abschied speichern
 - Lesen: Recorded server actions and command usage

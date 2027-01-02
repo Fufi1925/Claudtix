@@ -8,145 +8,195 @@
 
 Diese Texte zeigt das Dashboard in dieser Reihenfolge. Deutsch, danach Englisch.
 
-- Bitte wähle PNG, JPEG, GIF oder WebP.
-  - Please choose PNG, JPEG, GIF or WebP.
-- Das Bild konnte nicht gelesen werden.
-  - The image could not be read.
-- Bild wählen
-  - Choose an image
-- Entfernen
-  - Remove
-- Entwurf verwerfen
-  - Discard draft
-- Design zurücksetzen?
-  - Reset design?
-- CloudTIX setzt Anzeigename, Profilbild, Banner, Beschreibung und Schriftstil auf diesem Server zurück. Ungespeicherte Änderungen gehen verloren.
-  - CloudTIX will reset the display name, profile picture, banner, bio and type style on this server. You’ll lose unsaved changes.
+- Name
+- Schrift und Effekt
+  - Font and effect
+- Profilbild
+  - Profile picture
+- Über mich
+  - About me
+- Bot-Design
+  - Bot design
+- Wird geladen …
+  - Loading…
+- Das hat nicht geklappt. Versuche es noch einmal.
+  - That did not work. Try again.
+- Discord zeigt jetzt dein Design.
+  - Discord now shows your design.
+- Auf diesem Server gilt dafür wieder das normale Aussehen des Bots. Alles andere bleibt.
+  - This server shows the bot’s normal look for it again. Everything else stays.
+- Zurückgesetzt.
+  - Reset.
+- Ganzes Design zurücksetzen?
+  - Reset the whole design?
+- Name, Schrift, Bilder und Text verschwinden von diesem Server. Der Bot sieht dann aus wie überall.
+  - Name, font, pictures and text disappear from this server. The bot then looks as it does everywhere.
+- Der Bot sieht wieder aus wie überall.
+  - The bot looks as it does everywhere again.
+- Gib dem Bot einen eigenen Namen und ein eigenes Gesicht, nur auf deinem Server.
+  - Give the bot its own name and face, only on your server.
+- So sieht der Bot auf diesem Server aus. Ändern kann es nur der Inhaber.
+  - This is how the bot looks on this server. Only the owner can change it.
+- Name, Bild, ein kurzer Text. Jeder Schritt ist freiwillig.
+  - Name, picture, a short text. Every step is optional.
+- Der Bot sieht hier aus wie überall.
+  - The bot looks the same here as everywhere.
+- Discord wollte nicht. Dein Entwurf ist noch da.
+  - Discord refused. Your draft is still here.
+- Steht mir gut, oder?
+  - Suits me, doesn’t it?
+- Darf ich anders heißen?
+  - May I have a new name?
+- Zeig mir dein schönstes Bild.
+  - Show me your best picture.
+- Ein Satz genügt.
+  - One sentence is enough.
+- In Discord sieht es anders aus.
+  - It looks different in Discord.
+- Probier ruhig. Erst Speichern zählt.
+  - Go ahead and try. Only saving counts.
+- Mit Premium gestalten
+  - Design with Premium
+- Weicht von Discord ab
+  - Differs from Discord
+- Schrift gerade nicht prüfbar
+  - Font cannot be checked right now
+- Erneut prüfen
+  - Check again
+- Die Schriften von Discord erscheinen nach dem nächsten Update des Bots. Name, Bilder und Text funktionieren schon.
+  - Discord’s fonts appear after the next bot update. Name, pictures and text already work.
+- Wieder übernommen.
+  - Applied again.
+- Wieder übernehmen
+  - Apply again
+- Dein Name besteht noch aus Sonderzeichen, die wie eine Schrift aussehen. Jetzt gibt es die echten Schriften von Discord.
+  - Your name still uses special characters that look like a font. Discord’s real fonts are available now.
+- Deine frühere Schrift war nur eine Vorschau. Jetzt kann Discord sie wirklich zeigen.
+  - Your former font was only a preview. Discord can really show it now.
+- Ausprobieren
+  - Try it
+- Nur für den Inhaber
+  - Owner only
+- Teil von Server-Premium
+  - Part of server Premium
+- Das Aussehen des Bots betrifft alle auf dem Server. Deshalb legt es der Inhaber fest.
+  - The bot’s look affects everyone on the server. That is why the owner decides.
+- Eigener Name, zwölf Schriften von Discord, Profilbild, Banner und ein Text im Profil.
+  - Your own name, twelve Discord fonts, profile picture, banner and a profile text.
+- Farbe der Nachrichten ändern
+  - Change the message colour
+- Erweiterte Einstellungen
+  - Advanced settings
+- Einzelne Bereiche zurücksetzen, Farbe der Nachrichten, eigener Bot
+  - Reset single parts, message colour, your own bot
 - Zurücksetzen
   - Reset
-- Standardprofil wiederhergestellt.
-  - Default profile restored.
-- Design wird geladen …
-  - Loading design …
-- Design nicht erreichbar
-  - Design unavailable
-- Erneut laden
-  - Reload
+- In Discord geändert
+  - Changed in Discord
+- Eigenes Design
+  - Your own design
+- Wie überall
+  - As everywhere
+- Verwandtes
+  - Related
+- Farbe der Nachrichten
+  - Message colour
+- Steht in den Einstellungen und braucht kein Premium.
+  - It is in the settings and needs no Premium.
+- Eigener Bot
+  - Your own bot
+- Für einen Namen, der auch außerhalb dieses Servers gilt.
+  - For a name that applies beyond this server.
+- Ganzes Design zurücksetzen
+  - Reset the whole design
+- Vorschau in Discord
+  - Preview in Discord
+- Ohne Kategorie
+  - No category
 - Einfarbig
-  - Solid colour
-- Farbverlauf
+  - Solid
+- Verlauf
   - Gradient
-- Leuchten
-  - Glow
-- DEIN SERVER. DEIN STIL.
-  - YOUR SERVER. YOUR STYLE.
-- Design
-- Gestalte Name, Logo, Banner und Server-Bio von CloudTIX für deinen Server.
-  - Customise CloudTIX's name, logo, banner and server bio for your server.
-- Das Design darf hier nur der Server-Inhaber ändern.
-  - Only the server owner may change the design here.
-- Der Anzeigename kann hier nicht geändert werden.
-  - The display name cannot be changed here.
-- Serverdesign einstellen
-  - Customise server design
-- Anzeigename
-  - Display name
-- Ein eigener Name für deine Community.
-  - A custom name for your community.
-- Bot-Name auf diesem Server
-  - Bot name on this server
-- Leer lassen für den normalen Bot-Namen.
-  - Leave empty to use the regular bot name.
-- Lade ein eigenes Profilbild hoch oder wähle aus unserer Sammlung.
-  - Upload your own avatar or choose from our collection.
-- Bot-Logo
-  - Bot logo
-- Das breite Bild hinter deinem Serverprofil.
-  - The wide image behind your server profile.
-- Bot-Banner
-  - Bot banner
-- Logo-Sammlung
-  - Logo collection
-- CloudTIX-Logos, direkt für deinen Server ausrüsten.
-  - CloudTIX logos you can equip directly on your server.
-- Kein Sammlungslogo aktiv
-  - No collection logo active
-- Sammlung öffnen
-  - Open collection
-- Server-Bio
-  - Server bio
-- Die Beschreibung im Bot-Profil, nur auf diesem Server.
-  - The bot profile description, only on this server.
-- Erzähle kurz, was CloudTIX für deine Community macht …
-  - Briefly describe what CloudTIX does for your community…
-- Schriftstil
-  - Font style
-- Schriftarten, Effekte und eigene Farben für deine Profil-Vorschau.
-  - Fonts, effects and custom colours for your profile preview.
-- Schriftart
+- Name auf diesem Server
+  - Name on this server
+- CloudTIX fehlt das Recht „Nickname ändern“. Gib es der Bot-Rolle in den Servereinstellungen von Discord.
+  - CloudTIX lacks the “Change Nickname” permission. Give it to the bot role in Discord’s server settings.
+- Leer heißt: der normale Name des Bots.
+  - Empty means the bot’s normal name.
+- Schrift
   - Font
+- Blasse Schriften hat Discord zuletzt abgelehnt. Morgen kannst du sie wieder versuchen.
+  - Discord refused the faded fonts recently. You can try them again tomorrow.
+- Medieval ist hier mit einer ähnlichen Schrift gezeichnet. Discord zeigt das Original.
+  - Medieval is drawn with a similar font here. Discord shows the original.
+- Das sind die Schriften aus Discord selbst, keine Sonderzeichen.
+  - These are Discord’s own fonts, not special characters.
 - Effekt
   - Effect
-- Zweite Farbe · Verlauf
-  - Second colour · Gradient
-- Zweite Farbe
-  - Second colour
-- Schriftarten, Farbe und Effekte gestalten deine Dashboard-Vorschau. Das Namensformat unten bestimmt den Namen, den Discord anzeigt.
-  - Fonts, colours and effects style your dashboard preview. The name format below determines the name displayed in Discord.
-- Discord-Name
-  - Discord name
-- Namensformat in Discord
-  - Name format in Discord
-- Standard
-- Fett · Sans
-  - Bold · Sans serif
-- Fett · Serif
-  - Bold · Serif
-- Schreibschrift
-  - Cursive
-- Stil zurücksetzen
-  - Reset style
-- Live-Vorschau
-  - Live preview
-- Profilvorschau
-  - Profile preview
+- Farben
+  - Colours
+- Farbe
+  - Colour
+- Eigene Farbe
+  - Own colour
+- Das Bild ließ sich nicht lesen. Versuche ein anderes.
+  - The picture could not be read. Try another one.
+- Bild wählen
+  - Choose picture
+- Änderung verwerfen
+  - Discard change
+- Entfernen
+  - Remove
+- Wird beim Speichern entfernt.
+  - Will be removed when you save.
+- Logos von CloudTIX
+  - Logos by CloudTIX
+- Oder ein Logo von CloudTIX
+  - Or a logo by CloudTIX
+- Zum Beispiel: Hilfe bekommst du im Kanal #support.
+  - For example: You can get help in #support.
+- Steht im Profil des Bots, nur auf diesem Server.
+  - Appears in the bot’s profile, on this server only.
+- Am besten quadratisch. Discord schneidet es rund zu.
+  - Square works best. Discord crops it to a circle.
+- Banner
+- Breites Bild oben im Profil, am besten 680 × 240.
+  - Wide picture at the top of the profile, ideally 680 × 240.
+- Wie soll der Bot heißen?
+  - What should the bot be called?
+- Welches Gesicht bekommt er?
+  - Which face does it get?
+- Was sollen alle über ihn wissen?
+  - What should everyone know about it?
+- Discord übernimmt …
+  - Discord is applying…
+- Fertig
+  - Finish
+- Übernehmen und weiter
+  - Apply and continue
+- Weiter
+  - Continue
+- Zurück
+  - Back
+- Nichts ändern
+  - Change nothing
 - Profil
   - Profile
-- Nachricht
-  - Message
-- Dein Server-Banner
-  - Your server banner
-- Vorschau
-  - Preview
-- ÜBER MICH
-  - ABOUT ME
-- CloudTIX · Serverprofil
-  - CloudTIX · server profile
-- Heute um 12:00 Uhr
-  - Today at 12:00
-- Willkommen in unserer Community! Schön, dass du dabei bist.
-  - Welcome to our community! Great to have you here.
-- Dein Server. Dein Stil.
-  - Your server. Your style.
-- So erscheint CloudTIX mit deinem Profil auf diesem Server.
-  - This is how CloudTIX appears with your profile on this server.
-- Name, Logo, Banner und Bio werden nach dem Speichern übernommen. Farben und Effekte sind eine Vorschau im Dashboard.
-  - Name, logo, banner and bio are applied after saving. Colours and effects are previews within the dashboard.
-- Nur mit Premium
-  - Premium only
-- Dein Server. Dein Design.
-  - Your server. Your design.
-- Gib CloudTIX einen eigenen Namen, ein Logo, ein Banner und eine Server-Bio. Mit Premium kannst du dein Serverprofil hier gestalten.
-  - Give CloudTIX a custom name, logo, banner and server bio. With Premium, you can customise your server profile here.
-- Premium öffnen
-  - Open Premium
-- Wähle ein CloudTIX-Logo für deinen Server.
-  - Choose a CloudTIX logo for your server.
-- Logo-Sammlung schließen
-  - Close logo collection
-- Zum Ausrüsten wird Premium benötigt.
-  - Premium is required to equip this.
-- Ausrüsten ersetzt das Profilbild auf diesem Server. Ein gewählter Bildentwurf wird dabei verworfen.
-  - Equipping replaces the avatar on this server. Any selected image draft will be discarded.
-- Suchen …
-  - Search…
+- Chat
+- Mitglieder
+  - Members
+- Ansicht
+  - View
+- Willkommen, Lena!
+  - Welcome, Lena!
+- Schön, dass du da bist. Lies kurz die Regeln.
+  - Good to have you here. Have a quick look at the rules.
+- Bot, 1
+- Online, 2
+- Lena
+- Dieser Server
+  - This server
+- Hier gilt dein Design.
+  - Your design applies here.
+- Alle anderen Server
+  - All other servers

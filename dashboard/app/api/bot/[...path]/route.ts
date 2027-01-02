@@ -351,8 +351,9 @@ async function authorize(
 
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET" && !await mayChangeGuildSetup(guildId, await sessionForRequest(request))) {
-      return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
+    // Prefix and behaviour decide how the bot acts for everyone, like the setup they are also part of.
+    if ((rest[1] === "setup" && rest[2] !== "seen" || rest[1] === "behaviour" || rest[1] === "prefix") && request.method !== "GET" && !await mayChangeGuildSetup(guildId, await sessionForRequest(request))) {
+      return { ok: false, response: deny(403, rest[1] === "setup" ? "Changing server setup requires Manage Server or settings.edit." : "Changing these settings requires Manage Server or settings.edit.") };
     }
     return { ok: true };
   }

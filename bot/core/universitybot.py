@@ -342,7 +342,8 @@ class universitybot(commands.AutoShardedBot):
             if not guild_modules.is_enabled(interaction.guild_id, module):
                 await interaction_notices.notify(interaction, module)
                 return False
-            return True
+            from cogs.events.guild_settings_enforcement import interaction_check
+            return await interaction_check(interaction)
 
         self.tree.interaction_check = module_interaction_check
         from utils import dashboard_roles
@@ -801,23 +802,12 @@ class universitybot(commands.AutoShardedBot):
             return
         if message.guild and self.user and self.user in message.mentions and message.content.strip() in {self.user.mention, f"<@!{self.user.id}>"}:
             try:
-                enabled = True
-                async with aiosqlite.connect('db/settings.db') as db:
-                    await db.execute('''
-                        CREATE TABLE IF NOT EXISTS guild_extra_settings (
-                            guild_id INTEGER PRIMARY KEY,
-                            delete_command_messages INTEGER DEFAULT 0,
-                            mention_prefix_response INTEGER DEFAULT 1,
-                            same_voice_only INTEGER DEFAULT 1
-                        )
-                    ''')
-                    async with db.execute("SELECT mention_prefix_response FROM guild_extra_settings WHERE guild_id = ?", (message.guild.id,)) as cursor:
-                        row = await cursor.fetchone()
-                        if row is not None:
-                            enabled = bool(row[0])
-                if enabled:
+                from utils import guild_locale, guild_settings
+                await guild_settings.load(message.guild.id)
+                if guild_settings.get_bool(message.guild.id, "mention_prefix_response"):
                     config = await getConfig(message.guild.id)
-                    await message.channel.send(f"My prefix here is `{config.get('prefix', '>')}`")
+                    prefix = config.get('prefix', '>')
+                    await message.channel.send(f"Mein Präfix hier ist `{prefix}`" if guild_locale.language(message.guild.id) == "de" else f"My prefix here is `{prefix}`")
             except Exception:
                 pass
         music_manager = getattr(self, "music_bots", None)

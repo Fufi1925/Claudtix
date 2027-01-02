@@ -4,6 +4,8 @@
 
 ## Meldung: Dem Bot fehlt die Berechtigung Nicknames verwalten.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Einstellungen
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
@@ -11,6 +13,8 @@
 - Weg: Dashboard → Server auswählen → Allgemein → Einstellungen
 
 ## Meldung: Die Datei oder Auswahl ist ungültig.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Einstellungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
@@ -20,6 +24,8 @@
 
 ## Meldung: Eine bestätigte Dashboard-Sitzung ist erforderlich.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Einstellungen
 - Bedeutung: Dir oder dem Bot fehlt eine Berechtigung.
 - Lösung: Prüfe deine Rechte auf dem Server, die Dashboard-Freigabe und die Rechte sowie die Rollenposition des Bots.
@@ -27,6 +33,8 @@
 - Weg: Dashboard → Server auswählen → Allgemein → Einstellungen
 
 ## Meldung: Guild not found
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
 
 - Bereich: Einstellungen
 - Bedeutung: Der gesuchte Eintrag, Kanal, die Rolle oder der Server ist nicht mehr vorhanden.
@@ -36,8 +44,20 @@
 
 ## Meldung: Invalid prefix. Must be 1-10 characters.
 
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
 - Bereich: Einstellungen
 - Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
 - Lösung: Prüfe die Eingaben im Formular und speichere erneut.
 - Englisch: Invalid prefix. Use 1 to 10 characters.
+- Weg: Dashboard → Server auswählen → Allgemein → Einstellungen
+
+## Meldung: Invalid request.
+
+> **Prüfbedürftig:** Der Quellcode hat sich seit der letzten Prüfung geändert.
+
+- Bereich: Einstellungen
+- Bedeutung: Eine Angabe fehlt oder hat das falsche Format.
+- Lösung: Prüfe die Eingaben im Formular und speichere erneut.
+- Englisch: Invalid request. Reload the page.
 - Weg: Dashboard → Server auswählen → Allgemein → Einstellungen

@@ -404,20 +404,6 @@ export const api = {
   cancelNicknameRules: (guildId: string, signal?: AbortSignal) =>
     request<any>(`/guilds/${guildId}/nickname/cancel`, { method: "POST", signal }),
 
-  getExtraSettings: (guildId: string) => request<any>(`/guilds/${guildId}/extra-settings`),
-  updateExtraSettings: (guildId: string, data: any) =>
-    request<{ status: string }>(`/guilds/${guildId}/extra-settings`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-
-  getSettingsFeatures: (guildId: string) => request<any>(`/guilds/${guildId}/settings-features`),
-  updateSettingsFeatures: (guildId: string, data: any) =>
-    request<{ status: string }>(`/guilds/${guildId}/settings-features`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-
   getAdminDashboard: (guildId: string) => request<any>(`/guilds/${guildId}/admin-dashboard`),
   updateAdminDashboard: (guildId: string, data: any) =>
     request<{ status: string }>(`/guilds/${guildId}/admin-dashboard`, {
@@ -1399,12 +1385,15 @@ export const api = {
 
   // Per-guild behaviour settings
   getGuildBehaviour: (guildId: string) =>
-    request<{ groups: string[]; settings: any[] }>(`/guilds/${guildId}/behaviour`),
+    request<any>(`/guilds/${guildId}/behaviour`),
   updateGuildBehaviour: (guildId: string, data: Record<string, any>) =>
     request<any>(`/guilds/${guildId}/behaviour`, {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
+
+  saveBehaviourSetup: (guildId: string, data: { step?: string; done?: boolean }) =>
+    request<any>(`/guilds/${guildId}/behaviour/setup`, { method: "PATCH", body: JSON.stringify(data) }),
 
   // Server overview + full config transfer
   getGuildActivity: (guildId: string, days = 30) => request<any>(`/guilds/${guildId}/activity?days=${days}`),
@@ -2014,6 +2003,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  saveDesignSetup: (guildId: string, data: { step?: string; done?: boolean }) =>
+    request<any>(`/design/${guildId}/setup`, { method: "PATCH", body: JSON.stringify(data) }),
   // Zurueck auf das Profil aus dem Developer Portal: Server-Nickname,
   // -Avatar und -Banner werden bei Discord entfernt.
   designReset: (guildId: string) =>

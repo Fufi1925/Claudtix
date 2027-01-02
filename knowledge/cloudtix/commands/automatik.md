@@ -265,7 +265,7 @@ Dashboard → Server auswählen → Community → Mehr → Autoresponder
 
 ### Beschreibung
 
-Configure automatic roles for joining members or bots.
+Shows the current autorole configuration
 
 ### Funktionsweise
 
@@ -303,11 +303,11 @@ Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 5 Sekunden.
+1 Aufruf(e) je 3 Sekunden.
 
 ### Beispiele
 
@@ -507,11 +507,11 @@ Dashboard → Server auswählen → Community → Mehr → Auto-Rolle
 ### Problemlösungen
 
 - Du brauchst auf dem Server: Administrator.
-- Der Befehl ist 1 Mal je 5 Sekunden möglich. Warte die genannte Zeit ab.
+- Der Befehl ist 1 Mal je 3 Sekunden möglich. Warte die genannte Zeit ab.
 
 ### Einschränkungen
 
-1 Aufruf(e) je 5 Sekunden.
+1 Aufruf(e) je 3 Sekunden.
 
 ### Beispiele
 
